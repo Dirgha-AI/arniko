@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Dirgha-AI/.github/main/assets/dirgha_banner.png" alt="Arniko — Pre-Release Code and Supply-Chain Security Verification" width="100%">
+  <img src="assets/banner.png" alt="Arniko — Pre-Release Code and Supply-Chain Security Verification" width="100%">
 </p>
 
 # Arniko
