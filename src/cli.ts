@@ -780,6 +780,9 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --format <type>        Output format (default: table): ${FORMAT_NAMES.join(', ')}.
                          'arniko sbom' adds cyclonedx-json (default) and spdx-json
   --output, -o <file>    Write output to file instead of stdout
+  --sarif <file>         Also write the run as SARIF 2.1.0 to this file, from
+                         the same contract the report above was rendered from.
+                         'arniko ci --sarif' writes SARIF for the head scan
   --all                  Run every registered scanner except the ones whose
                          licence needs a condition you confirm (codeql); name
                          those with --tools
@@ -1580,6 +1583,21 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     writeFileSync(1, output);
   } else {
     process.stdout.write(output);
+  }
+
+  // `--sarif <file>` writes a second, code-scanning view of this same run. It is
+  // projected from the reported contract, so it cannot disagree with the JSON,
+  // table or any other format above. Without this, a flag that `arniko ci`
+  // accepts would be silently dropped by `arniko scan` and a pipeline would
+  // report success with no artifact at the path it asked for.
+  if (args.sarif) {
+    writeFileSync(
+      args.sarif,
+      SarifExporter.toJson(
+        sarifFromContract(reported, { driverName: 'arniko', toolVersion: packageVersion() }),
+      ),
+    );
+    log(`${COLORS.dim}SARIF written to ${args.sarif}${COLORS.reset}`);
   }
   stages.end('output');
   stages.print();
