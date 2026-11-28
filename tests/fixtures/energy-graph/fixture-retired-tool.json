@@ -1,0 +1,20 @@
+{
+  "schema": "arniko.energy-repo/1",
+  "id": "fixture/retired-tool",
+  "name": "fixture-retired-tool",
+  "url": "https://example.invalid/fixture/retired-tool",
+  "layer": "telemetry-integration",
+  "role": "sample dashboard nobody runs in production",
+  "functions": ["dashboard"],
+  "licence": { "spdx": "MIT", "file": "LICENSE", "sha256": null, "fetched_from": null, "state": "verified" },
+  "language": { "value": "JavaScript", "basis": "direct", "source": "package.json", "rationale": null },
+  "operator_use": { "value": "a demo, not part of an operational path", "basis": "documented", "source": "README.md:2", "rationale": null },
+  "operator_deployed": { "value": "no", "basis": "documented", "source": "README.md:2", "rationale": null },
+  "standards": [],
+  "trust_boundary": { "value": "corporate-to-cloud", "basis": "inferred", "source": null, "rationale": "no operational boundary is claimed" },
+  "failure_consequence": { "value": "unknown", "basis": "unknown", "source": null, "rationale": "the project states it is not deployed" },
+  "dependencies": null,
+  "aliases": [],
+  "head_sha": "2222222222222222222222222222222222222222",
+  "read_at": "2026-11-24"
+}

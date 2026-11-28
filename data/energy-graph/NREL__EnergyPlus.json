@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/EnergyPlus",
+ "name": "EnergyPlus",
+ "url": "https://github.com/NREL/EnergyPlus",
+ "layer": "building-facilities",
+ "role": "Whole-building energy simulation engine",
+ "functions": [
+  "building-simulation"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.txt",
+  "sha256": "6056c62430939d292fe52a0a7e1cf037d30b110ddb58fe4d51397531d187d653",
+  "fetched_from": "https://github.com/NREL/EnergyPlus/blob/3659eb79c07bcd68f746385bca15668f038b254d/LICENSE.txt",
+  "state": "verified",
+  "note": "the repository ships a BSD-3-Clause licence for the engine and separate terms for third-party components; only the root licence was read"
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at 3659eb79c07b: 3278 of 5712 source files end in .hpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "design, compliance and retrofit studies for buildings",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: html) \u2014 the theoretical background, algorithms, and calculation methods used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "compliance and retrofit decisions are drawn from simulation output",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "3659eb79c07bcd68f746385bca15668f038b254d",
+ "read_at": "2026-11-24"
+}

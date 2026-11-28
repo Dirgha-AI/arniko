@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "FlexiblePower/powermatcher",
+ "name": "powermatcher",
+ "url": "https://github.com/FlexiblePower/powermatcher",
+ "layer": "markets-operations",
+ "role": "Market-based coordination of flexible devices",
+ "functions": [
+  "vpp",
+  "flexibility-coordination"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+  "fetched_from": "https://github.com/FlexiblePower/powermatcher/blob/7ac5a4049787dd5d4f1fc4fe577d31048cdf19ba/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 7ac5a4049787: 138 of 163 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "aggregating devices into a virtual power plant or flexibility market",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "an agent that misprices or misreports flexibility moves real load on the grid",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "7ac5a4049787dd5d4f1fc4fe577d31048cdf19ba",
+ "read_at": "2026-11-24"
+}

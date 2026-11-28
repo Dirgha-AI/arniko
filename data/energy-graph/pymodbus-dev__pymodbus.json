@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "pymodbus-dev/pymodbus",
+ "name": "pymodbus",
+ "url": "https://github.com/pymodbus-dev/pymodbus",
+ "layer": "ot-control",
+ "role": "Modbus client and server library",
+ "functions": [
+  "modbus-client",
+  "modbus-server"
+ ],
+ "licence": {
+  "spdx": "BSD-2-Clause",
+  "file": "LICENSE",
+  "sha256": "572a4d6fa7541553f70cc6d494fbcbee7eb7d3f2fbd16080d39b20cccda26f0b",
+  "fetched_from": "https://github.com/pymodbus-dev/pymodbus/blob/fa733cb40c5b0ffd8a64190a6d030fab55ea8f5d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at fa733cb40c5b: 129 of 129 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "polling and serving plant devices from operator tooling and gateways",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: onous API for applications * Very simple setup and call sequence (just 6 lines of code) * Utilities to convert python data types to/from multiple registers `Cli",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [
+  {
+   "key": "modbus",
+   "occurrences": 301,
+   "example": ".github/ISSUE_TEMPLATE/issue-template.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": ".github/ISSUE_TEMPLATE/issue-template.md implements modbus",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised client can write arbitrary holding registers on plant devices, and a compromised server can answer with false measurements",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "fa733cb40c5b0ffd8a64190a6d030fab55ea8f5d",
+ "read_at": "2026-11-24"
+}

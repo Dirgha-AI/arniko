@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 69,
+  "file": "poetry.lock",
+  "sample": [
+   "altgraph",
+   "annotated-types",
+   "apkinspector",
+   "appdirs",
+   "apsw",
+   "ar",
+   "astroid",
+   "attrs",
+   "certifi",
+   "charset-normalizer",
+   "colorama",
+   "coverage",
+   "custom-json-diff",
+   "defusedxml",
+   "dill",
+   "dnspython",
+   "email-validator",
+   "exceptiongroup",
+   "flake8",
+   "idna",
+   "iniconfig",
+   "isort",
+   "jinja2",
+   "json-flatten",
+   "jsonschema",
+   "jsonschema-specifications",
+   "lief",
+   "macholib",
+   "markdown-it-py",
+   "markupsafe",
+   "mccabe",
+   "mdurl",
+   "multi-demangle",
+   "mypy-extensions",
+   "nyxstone",
+   "oras",
+   "orjson",
+   "packageurl-python",
+   "packaging",
+   "pefile",
+   "platformdirs",
+   "pluggy",
+   "pycodestyle",
+   "pydantic",
+   "pydantic-core",
+   "pyflakes",
+   "pygments",
+   "pyinstaller",
+   "pyinstaller-hooks-contrib",
+   "pylint",
+   "pyrefly",
+   "pytest",
+   "pytest-cov",
+   "pywin32-ctypes",
+   "pyyaml",
+   "referencing",
+   "requests",
+   "rich",
+   "rpds-py",
+   "ruff"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "rtgs"
+ ],
+ "head_sha": "af4906214e2592d24a5d6f583ca22dec983d75fb",
+ "id": "owasp-dep-scan/blint",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at af4906214e25: 294 of 381 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/owasp-dep-scan/blint/blob/af4906214e2592d24a5d6f583ca22dec983d75fb/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "de652243910a4107d86b90944326f7f9c7ae980da4aacaa001fdd29b2842c976",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "blint",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: 28` for RHEL 8), used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "tests/test_nuget_package.py",
+   "key": "rtgs",
+   "occurrences": 3
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/owasp-dep-scan/blint"
+}

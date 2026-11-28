@@ -1,0 +1,14 @@
+# nektos/act: the container each `runs-on` label in .github/workflows/ci.yml
+# resolves to on this machine. act does not know GitHub's hosted labels, so the
+# mapping is explicit; scripts/act-ci.sh reads this file like act itself does.
+#
+# The images carry a full runner's toolchain (node, pnpm via corepack, rustup,
+# git), which is what the steps assume. act-24.04 is Ubuntu 24.04, the label
+# ci.yml asks for.
+-P ubuntu-24.04=catthehacker/ubuntu:act-24.04
+-P ubuntu-latest=catthehacker/ubuntu:act-latest
+-P ubuntu-22.04=catthehacker/ubuntu:act-22.04
+#
+# Do not re-check the image tag against the registry on every run; `act --pull`
+# refreshes it deliberately.
+--pull=false

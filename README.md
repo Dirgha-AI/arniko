@@ -1,343 +1,417 @@
-<div align="center">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Dirgha-AI/.github/main/assets/dirgha_banner.png" alt="Arniko — Pre-Release Code and Supply-Chain Security Verification" width="100%">
+</p>
 
 # Arniko
 
-**AI security scanner. Every tool, one unified report.**
+**Pre-release code, infrastructure, and supply-chain security verification for AI-generated and production software.**
 
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](./LICENSE)
-[![Tests: 56/56](https://img.shields.io/badge/tests-56%2F56%20passing-success?style=flat-square)](./tests)
-[![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A1-ec4899?style=flat-square)](https://dirgha.ai/contribute)
+Arniko runs security scanners over a codebase and records what each one actually checked. Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`LOKAHI`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
 
-</div>
----
+A scanner returns a list of findings and nothing else. It does not say whether a
+request can reach the code it flagged. It does not say whether it ran at all. An
+empty list from a scanner that was never installed and an empty list from a
+scanner that examined everything and found nothing look identical.
 
-Arniko is a security scanner for AI-era stacks. Run one command and it fans out across **36 best-in-class tools** — gitleaks, semgrep, trivy, bandit, checkov, snyk, grype, falco, deepteam, garak, llm-guard, purple llama, rebuff, promptfoo, and 22 others — covering LLMs, code, containers, infrastructure, and supply chain. Findings come back as one normalized stream; agents triage, rank, and propose fixes.
+Arniko separates those cases. Every finding carries a state and the evidence
+behind it. Every scanner that was requested appears in the output with what
+happened to it. When no scanner completed, the run says so and exits non-zero
+rather than reporting a clean codebase.
 
-One dashboard. One SARIF export. Open-source. Part of the [Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS).
+```
+STATE       | SEVERITY      | CONFIDENCE        | FILE:LINE      | FIRST HOP    | SCANNER
+------------+---------------+-------------------+----------------+--------------+---------
+Reachable   | high severity | medium confidence | src/app.ts:8   | GET /convert | opengrep
+Unreachable | high severity | high confidence   | src/app.ts:13  | -            | opengrep
+```
 
-## What it scans
+Two findings from one rule. The first sits in a route handler that a request
+reaches. The second sits in a function nothing calls. The scanner saw both as the
+same line of text.
 
-| Domain | Scanners | Looks for |
-|---|---|---|
-| **LLM** | DeepTeam, Garak, Promptfoo, LlmGuard, NeMo Guardrails, Rebuff, Purple Llama, OWASP-LLM-Top-10, indirect-injection, prompt-injection, agentic-security | Jailbreaks, prompt injection, data exfiltration, PII leakage, indirect-prompt attacks, tool-call abuse |
-| **Code** | Semgrep, Bandit, CodeQL, Snyk-Code | SAST — dangerous patterns, CWE coverage |
-| **Secrets** | Gitleaks, Trufflehog | API keys, tokens, credentials committed to git |
-| **Containers** | Trivy, Grype, Falco | CVEs in images, runtime misconfigurations |
-| **Infrastructure** | Checkov | IaC misconfigurations (Terraform, K8s, CloudFormation) |
-| **Supply chain** | OWASP Dependency-Check, Socket, Snyk-OSS, SLSA-provenance, Tool-Attestation, Model-Provenance | Vulnerable deps, malicious packages, build-chain attacks, SBOM validation |
+## What it does
+
+- **Runs 26 registered adapters.** Source code, secrets, container images,
+  infrastructure, model and prompt surfaces, supply chain. Three transports: a
+  scanner CLI on `PATH`, an HTTP service, and four detectors that run in process.
+- **Emits one document.** Every scan writes `arniko.findings/2`, a JSON Schema
+  2020-12 document. The CLI table, the JSON, SARIF and the MCP tools are
+  projections of it, so they cannot disagree.
+- **Gives every finding a state.** `exploitable`, `reachable`, `present`,
+  `unreachable`, `not_applicable` or `unknown`. Each state requires specific
+  evidence, and the schema rejects a document that claims a state without it.
+- **Answers reachability from code.** A tree-sitter graph over TypeScript,
+  JavaScript, Python and Java traces a finding back to a route, a command or a
+  request handler, and records the path hop by hop.
+- **Proves before it claims.** A generated check runs in a container. A finding
+  becomes `exploitable` only when that check produced the effect, and
+  `arniko scan --prove` runs those checks on the findings a path was proved for.
+- **Checks both sides of a pull request.** `arniko ci` scans the diff and
+  reports what changed. A new finding is a regression, and a retired one is a fix
+  or a deleted file.
+- **Reports coverage.** Every requested scanner appears in the output, including
+  the ones that did not run, with a finite reason.
+- **Checks infrastructure as code.** Terraform, Terraform state, Kubernetes manifests, Dockerfiles, CloudFormation,
+  ARM templates and exported Azure resources, Cloud Asset Inventory exports, and
+  the IAM policy documents of all three clouds. A pack of 449 declarative checks
+  judges them. Each one carries a
+  violation, a compliant twin and an absence case as a fixture. Most name the
+  Checkov check they reimplement, and `docs/iac-coverage.md` says which. A value this reader cannot evaluate reports `unknown` with the expression
+  quoted. A file it cannot parse is named. A file it sets aside, such as an
+  unrendered template, is named too. A tree with no resource to judge is `skipped`, never `completed`.
+- **Writes a real SBOM.** CycloneDX 1.5 or SPDX 2.3 from the manifests and
+  lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer
+  and NuGet. Hashes come from the lockfile and licences from what the tree states.
+  A licence it could not read is omitted and counted, and a dependency the tree
+  does not pin is listed as unresolved rather than written at a guessed version.
+- **Orders the queue.** Severity, reachability, exposure, exploitability and
+  asset value multiply into a triage order, with an SLA class per finding.
+
+## What it does not do
+
+- **No single sign-on.** Access is bearer API keys resolved to a user, an
+  organisation and a role. No SAML, OIDC or SCIM.
+- **No high availability.** One API process serves scans. No leader election, no
+  shared queue, no replicas.
+- **No hosted tier.** Nothing is published at a public address, and the licence
+  gate that would govern a hosted service has no service to govern.
+- **Reachability covers thirteen languages.** TypeScript, JavaScript, Python,
+  Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C# and Swift, with JSX partial. A
+  finding in Rust is reported without an answer.
+- **No comparison against another engine.** Arniko wraps engines that already
+  exist. `arniko benchmark` scores a corpus of 52 cases against labels this
+  project wrote, never against a rival tool: 97.6% of vulnerable cases caught,
+  44.0% precision, one published miss. The labels are ours, so the figure
+  measures how well Arniko finds what Arniko decided a vulnerability looks like,
+  and it is not comparable with an external suite.
+
+[`website/docs/project/limits.md`](website/docs/project/limits.md) states each of
+these with the file that decided it.
+
+## What it detects
+
+Two numbers decide what a scan is worth, and both depend on which rules ran.
+File-level recall and false-positive rate on the OWASP Benchmark suites, same
+tree, same scorer; only the rule pack differs:
+
+| suite | shipped pack — what a default install runs | pinned `semgrep-rules`, opt-in | `p/security-audit`, opt-in |
+| --- | --- | --- | --- |
+| OWASP Python 0.1 | 59.3% / 15.8% | 42.9% / 30.2% | 32.3% / 23.4% |
+| OWASP Java 1.2 | 68.3% / 18.4% | 93.9% / 23.5% | 93.4% / 17.7% |
+
+Each cell is TPR / FPR. The shipped pack is more precise on both suites, and on Python it now finds more than either opt-in pack. Java recall is close behind `p/security-audit` and still behind the pinned registry pack, at a quarter of its false positives. The per-class table in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) says which classes that costs you.
+
+Every figure here is a row in [`docs/benchmarks.md`](docs/benchmarks.md) naming its corpus, rule configuration and digest, the command that reproduces it, its date and the engine version that stamped it.
 
 ## Install
 
-```bash
-pnpm install @dirgha/arniko      # or: npm install -g @dirgha/arniko
-```
-
-Requires Node 20+. External scanner CLIs (gitleaks, trivy, semgrep, bandit,
-etc.) are **optional** — Arniko auto-detects what's installed and skips
-the rest. Each adapter fails gracefully.
-
-## Quick start
+Node 20 or newer and pnpm.
 
 ```bash
-# Start the API server
-arniko start
-
-# Or programmatically
-import { ArnikoOrchestrator } from '@dirgha/arniko';
-
-const orchestrator = new ArnikoOrchestrator({ db: { connectionString: '…' } });
-const result = await orchestrator.scan({
-  targetType: 'repo',
-  targetId: '/path/to/repo',
-  tools: ['gitleaks', 'semgrep', 'trivy'],
-});
-
-console.log(result.findings);
+git clone https://github.com/Dirgha-AI/arniko.git
+cd arniko
+pnpm install --frozen-lockfile
+pnpm build
+node dist/cli.js --version
 ```
 
-## Architecture
+Requires Node 22.13 or newer: the code graph stores its index in `node:sqlite`,
+which is built in from 22.13. The CLI needs no database and no configuration file.
+The package is `@dirgha/arniko` and it is not on npm yet, so there is no
+`npm install -g`. Run `node dist/cli.js`, or link the checkout with
+`pnpm link --global`.
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                       HTTP API (Hono)                        │
-│   /api/scans  ·  /api/dashboard  ·  /api/health  · /api/sif  │
-└───────────────────────────┬──────────────────────────────────┘
-                            │
-┌───────────────────────────▼──────────────────────────────────┐
-│                      ArnikoOrchestrator                      │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐  │
-│  │  queue   │→ │ scanners │→ │detectors │→ │  agents      │  │
-│  │ parallel │  │ 36 tools │  │ ML + rule│  │ triage / fix │  │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────────┘  │
-│                       │           │            │             │
-│                       └───────────▼────────────┘             │
-│                                findings                      │
-│                                   │                          │
-│                  ┌────────────────┴──────────────┐           │
-│                  ▼                               ▼           │
-│           ┌──────────────┐                ┌────────────┐     │
-│           │  postgres    │                │ exporters  │     │
-│           │  (drizzle)   │                │ SARIF ·    │     │
-│           │  scans +     │                │ JUnit ·    │     │
-│           │  findings +  │                │ JSON ·     │     │
-│           │  trends      │                │ SIEM       │     │
-│           └──────────────┘                └────────────┘     │
-└──────────────────────────────────────────────────────────────┘
+Packaged installs are built and checked, and none of them is published yet. The
+formula, the `.deb`, the `.rpm`, the container image and the GitHub Action come
+from `scripts/package.sh`. `scripts/verify-install.sh` installs each one into a
+clean container and runs a scan there. [docs/distribution.md](docs/distribution.md)
+lists the paths, the checksums and what each one installs.
+
+`pnpm build` compiles TypeScript and then tries to build the native VEX addon. It
+skips that step when no Rust toolchain is present, and `/health` reports which
+engine the process loaded. Set `ARNIKO_SKIP_NATIVE_BUILD=1` to skip it
+deliberately.
+
+Scanner binaries are separate. Arniko runs the ones on `PATH` and reports the
+rest as skipped, so a scan without them is honest but short:
+
+```bash
+mkdir -p ~/bin && cd ~/bin
+curl -fsSL -o opengrep \
+  https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86
+chmod +x opengrep
 ```
 
-## Source tree
+## Run a scan
 
-```
-src/
-├── orchestrator.ts        # Scan queue, parallel execution, dedup
-├── server.ts              # Hono HTTP server
-├── cli.ts                 # CLI entry point
-├── index.ts               # Public API
-│
-├── scanners/              # 36 scanner adapters (one file per tool)
-│   ├── baseScanner.ts     # Abstract base + CLI-detection helper
-│   ├── llm/               # LLM-oriented scanners
-│   ├── code/              # SAST scanners
-│   ├── secrets/           # Secret detection
-│   ├── containers/        # Image + runtime
-│   ├── infra/             # IaC
-│   └── supply-chain/      # SBOM + provenance
-│
-├── detectors/             # Higher-level heuristics
-│   ├── mlDetector.ts      # ML model that scores findings
-│   ├── riskCalculator.ts  # CVSS-aware scoring
-│   ├── ruleEngine.ts      # Rule DSL for custom detections
-│   └── supplyChainGuard.ts
-│
-├── agents/                # AI-assisted triage
-│   ├── fixAgent.ts        # Proposes fixes
-│   └── triageAgent.ts     # Ranks and groups findings
-│
-├── api/                   # HTTP routes
-│   ├── routes.ts          # /api/scans, /api/findings
-│   ├── dashboard.ts       # /api/dashboard/*
-│   └── dashboard-real.ts  # Live metrics
-│
-├── db/                    # Drizzle ORM, Postgres
-├── compliance/            # SOC 2, ISO 27001, PCI-DSS mappings
-├── dashboard/             # Dashboard data layer
-├── exporters/             # SARIF, JUnit, JSON, SIEM formats
-├── monitors/              # Real-time scan monitors
-├── performance/           # Parallel executor, rate limiting
-├── security/              # Arniko's own hardening (auth, CSRF, SAST)
-├── middleware/            # Auth, rate-limit, logging
-├── ci/                    # GitHub Actions + GitLab CI integrations
-├── integrations/          # Alerts (email, Slack), SIEM push
-├── services/              # LLM scan service, Lightning billing
-└── types/                 # Shared types
+```bash
+arniko scan --target .                                  # default tool set
+arniko scan --target . --tools opengrep,betterleaks      # two engines
+arniko scan --target . --all                            # everything runnable here
+arniko scan --target . --format sarif --output out.sarif
+arniko scan --target . --no-graph                        # scanner output only
+arniko scan --image alpine:3.19                          # a container image
 ```
 
-**Totals:** 72 TypeScript files, ~18,000 lines, 56 passing tests.
+With `--format json` or `--format sarif`, stdout carries the document and nothing
+else. Progress and the scanner summary go to stderr, so the output pipes.
 
-## API
+Opengrep fetches rules from a registry unless it is pointed at a local set.
+Air-gapped installs set `OPENGREP_RULES` to a rule file or directory. A rule
+source that does not exist is reported `skipped` with the path named.
 
-### Start a scan
+`arniko scan --image <ref>` scans a container image instead, through trivy. The run reports the digest the reference resolved to, and the OS with whether it is end-of-support. It reports how many packages were matched and the advisory database's version, build time, directory and freshness. It also prints one line for each thing it could not inspect.
 
-```http
-POST /api/scans
-Authorization: Bearer <ARNIKO_API_KEY>
-Content-Type: application/json
+An image reference that does not exist is a failure, not an empty result. An image
+can carry no package axis: no operating system, no installed-package database, or a
+distribution version no advisory feed covers. It still gets the rest of its
+analysis, and the report says `Packages: not applicable` with the reason.
 
-{
-  "targetType": "repo",
-  "targetId": "/path/to/repo",
-  "tools": ["gitleaks", "semgrep", "trivy"],
-  "config": { "severity": ["high", "critical"] }
-}
+Findings an expired database did produce are still reported, with `stale` beside
+them. A stale answer labelled stale is worth more than no answer. Only an *empty*
+result against one is refused.
+
+Trivy's database is the operator's. `trivy image --download-db-only` writes it into
+`TRIVY_CACHE_DIR`, and then `TRIVY_SKIP_DB_UPDATE=true` keeps a scan offline.
+Arniko passes `--cache-dir` itself, from `TRIVY_CACHE_DIR` and then
+`~/.cache/trivy`. A cache configured only in a `trivy.yaml` is not the one a scan
+will use, so an air-gapped install sets `TRIVY_CACHE_DIR`.
+
+## Read the output
+
+| State | Claims | Required evidence |
+|---|---|---|
+| `exploitable` | A check ran and produced the effect | An executed proof |
+| `reachable` | Input from an entry point reaches the sink | A recorded path |
+| `present` | A scanner reported it; reachability not determined | Scanner output |
+| `unreachable` | An analysis completed and found no route | A graph analysis |
+| `not_applicable` | A policy rule excluded it | The rule id |
+| `unknown` | It could not be analysed | The reason |
+
+Nothing is ever called clean. A run reports findings in an analysed subset and
+names the subset. `unknown` is never folded into `unreachable`, because "we could
+not tell" and "we looked and found nothing" are different facts.
+
+## Coverage: a scanner that did not run is not a clean result
+
+One module decides what "nothing found" means for every adapter, so no adapter
+gets to decide it alone.
+
+1. A non-zero exit that carries a report is not a failure. TruffleHog exits 183
+   when it finds secrets.
+2. Exit 0 with an empty report is a failure, not a clean scan.
+3. A report that does not parse is a parse error, including valid JSON of the
+   wrong shape.
+4. A tool that writes only diagnostics to stderr has failed, and its last line
+   becomes the reason.
+5. Only the tool's own declaration may call a report clean.
+
+Run the same scan with the binary removed and the run says so:
+
+```text
+SCANNER  | STATUS    | DURATION | FINDINGS
+---------+-----------+----------+---------
+opengrep | skipped   | -        | 0
+  opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation
+1 scanner(s) skipped and did not check anything: opengrep
+
+Scan did not run: no scanner completed a scan: opengrep skipped (...)
 ```
 
-Returns `{ scanId, status: "queued" }`. Scan runs async.
+The exit code is 1. No findings table is printed.
 
-### Get scan status
+## Reachability is measured, not asserted
 
-```http
-GET /api/scans/:id
+The graph parses the repository with tree-sitter, builds a call graph and a
+value-flow graph, and traces a finding to an entry point. No model is called.
+
+The repository records a validation against four known vulnerabilities, each
+from a published advisory naming the pre-fix file and line. One was answered with
+a full path. One was answered with the right function and no proven value path.
+Two were missed, and each miss is explained in `src/graph/README.md`.
+
+Treat `unreachable` as "the graph found no route". It is not a claim that no route
+exists. An unresolved call counts as no route, and only 41% of internal calls in the
+measured repository resolved to a function that repository defines.
+
+## The proof layer
+
+`exploitable` is the one state Arniko refuses to infer. A check is generated from
+the finding's CWE, run in a container with no network, and read from the report
+the framework wrote. Three verdicts exist, and `inconclusive` is not a soft
+`proven`.
+
+```bash
+arniko verify --finding src/users.ts:12 --cwe CWE-89
 ```
 
-Returns scan state, findings, metrics.
+Templates exist for CWE-89, CWE-78, CWE-22 and CWE-95, with vitest, jest and
+pytest. Every other CWE returns `inconclusive` with the reason. Docker is
+required, because a result produced without isolation has to mean something.
 
-### Dashboard
+## Commands
 
-```http
-GET /api/dashboard/summary     # Current counts by severity
-GET /api/dashboard/trends      # Historical trend data
-GET /api/dashboard/top-risks   # Highest-scoring open findings
+| Command | Purpose |
+|---|---|
+| `scan` | Run scanners against a target |
+| `ci` | Scan both sides of a pull request, diff, gate, and print the comment |
+| `cost` | Preview CPU seconds and model tokens before a scan |
+| `verify` | Run one executable check and print the proof record |
+| `sbom` | Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem in the tree |
+| `compliance` | Map a scan's findings to the controls six frameworks name |
+| `iac` | Check Terraform, Kubernetes, Dockerfiles, CloudFormation, ARM and GCP asset exports |
+| `context` | Measure how exposed each deployed service is |
+| `benchmark` | Score the labelled corpus: recall, precision, false negatives |
+| `loop` | Compare two scan documents: state transitions and tasks |
+| `graph` | Build the code graph, trace or classify findings |
+| `mcp` | Serve four read-only tools over MCP on stdin and stdout |
+| `shield` | Check one input string, or print shield metrics |
+| `dashboard` | Start the HTTP API |
+
+Exit codes for `scan`: 0 when the run completed and nothing crossed the gate, 1
+when the gate failed or no scanner completed. A usage error returns 2: an
+unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a
+baseline. The gate is `--fail-on <severity>`, `critical` by default, and it does
+not count a finding a baseline or a VEX document excluded. A machine format
+(`json`, `sarif`, `junit`, `gitlab`, `github`, `checkstyle`, `csv`) writes the
+document to stdout and everything else to stderr.
+
+The nine formats, baselines, `arniko:ignore` comments and VEX in and out are in
+[docs/formats.md](docs/formats.md).
+
+`arniko compliance` reads one scan document and writes the report an auditor
+asks for: the controls each framework reaches, the findings under each, and every
+finding the table cannot place.
+
+```bash
+arniko scan --tools opengrep,trivy --format json -o scan.json
+arniko compliance --findings scan.json -o compliance.md
+arniko compliance --findings scan.json --frameworks nis2,iec62443 --format json
 ```
 
-### Health
+Six frameworks are carried: SOC 2, ISO 27001:2022, PCI DSS 4.0.1, NIS2 Article
+21, IEC 62443-4-2, and NIST SP 800-53 Rev. 5. The report lists the scanners that
+failed or never ran before it lists any control, because a quiet control is only
+quiet when the scanner ran. `docs/compliance.md` describes the model.
 
-```http
-GET /api/health
+## API and Docker
+
+The API needs a bearer token for every `/api/*` request, carries organisations,
+projects and roles, and answers 404 for another tenant's scan. `/health`, `/ready`
+and `/metrics` are unauthenticated by design.
+
+```bash
+docker build -t arniko .
+docker run --rm -p 3010:3010 \
+  -e ARNIKO_DATABASE_URL=postgres://user:pass@host:5432/arniko \
+  -e ARNIKO_API_KEYS=replace-with-a-long-random-string \
+  arniko
 ```
 
-Returns scanner availability, DB health, queue depth.
+The image installs no scanner binaries, so a scan inside it reports every CLI
+adapter skipped. Extend it with the ones you intend to use. With
+`ARNIKO_DATABASE_URL` set, the container applies the migrations in `drizzle/` and
+verifies every column the code reads. A database it cannot use aborts startup,
+instead of serving a deployment that cannot persist a scan.
 
 ## Configuration
 
-```bash
-# Required
-DATABASE_URL=postgres://user:pass@host:5432/arniko
-
-# Auth
-ARNIKO_API_KEYS=key1,key2,key3     # Comma-separated allowlist
-
-# Optional integrations
-RESEND_API_KEY=…                   # Email alerts via Resend
-GITHUB_TOKEN=…                     # GitHub Actions integration
-
-# Lightning (experimental billing)
-LND_TLS_CERT=…
-LND_MACAROON=…
-LND_HOST=…
-
-# Runtime
-PORT=3010                          # Default 3010
-ARNIKO_DEBUG=1                     # Verbose logging
-ARNIKO_MAX_CONCURRENT_SCANS=4      # Parallel scan cap
-```
-
-## Running scanners
-
-Each adapter auto-detects whether the external CLI is installed:
+The CLI reads no configuration file. The server reads its settings from the
+environment, and every one of them has a default except a credential in
+production.
 
 ```bash
-# Pre-install the CLIs you want Arniko to use
-brew install gitleaks semgrep trivy bandit checkov grype
-# or
-apt-get install gitleaks …
-
-# Arniko picks them up automatically
-arniko scan --target /path/to/repo
+ARNIKO_DATABASE_URL=postgres://user:pass@host:5432/arniko
+ARNIKO_API_KEYS=key1,key2           # at least 16 characters each; hashed at boot
+ARNIKO_DEPLOYMENT=self-hosted       # or hosted, which applies the licence gate
+ARNIKO_GRAPH=0                      # turn reachability off for every scan
+ARNIKO_GRAPH_INDEX=./.arniko        # where the graph index lives
+OPENGREP_RULES=./rules              # opengrep rule files, for offline scans
+ARNIKO_POLICY_RULES=./rules.json    # suppress or escalate after the scan
 ```
 
-If a CLI isn't present, Arniko skips it and logs a warning — no hard failure.
+[`website/docs/reference/configuration.md`](website/docs/reference/configuration.md)
+lists the rest, including the log level, the shutdown budget and the alert
+integrations.
+
+## Documentation
+
+The site in `website/` builds from this repository.
+
+```bash
+pnpm docs:build     # install into website/, then build
+pnpm docs:serve     # serve the built site
+pnpm docs:check     # sentence register and external links
+```
+
+`pnpm docs:check` enforces two measurements. Median sentence length and its 90th
+percentile, because documentation is written to a register rather than a taste.
+And every external URL, because a dead link in this file is a dead link a reader
+finds before we do.
+
+Nothing is published at the site's target address today. The build is what
+`pnpm docs:build` produces.
+
+### Your own checks
+
+Policy rules reclassify what a scanner reported. A check finds something new, and you can write one without forking Arniko. A declarative document names files and a text pattern. An infrastructure pack judges Terraform, Kubernetes, CloudFormation, Dockerfile and IAM resources in the format the shipped pack already uses.
+
+A plugin module covers the rest. Each is proven by fixtures that must fire on a vulnerable file and stay quiet on a clean one.
+
+```bash
+arniko check test .arniko/checks     # fail if a check does not fire on its fixture
+arniko scan --target . --tools custom
+```
+
+The format, the plugin entry point, the compatibility contract and the harness are
+in [docs/extensions.md](docs/extensions.md).
 
 ## Development
 
 ```bash
-git clone https://github.com/dirghaai/arniko.git
-cd arniko
-pnpm install
-
-pnpm typecheck     # 0 errors
-pnpm test          # 56 tests passing
-pnpm dev           # Server with hot-reload (tsx)
-pnpm build         # tsc → dist/
+pnpm install --frozen-lockfile
+pnpm typecheck       # tsc --noEmit
+pnpm lint            # biome
+pnpm test            # vitest
+pnpm test:coverage   # vitest with the coverage floor
+cargo test --workspace   # the Rust crates
 ```
 
-## Contributing
+Three gates come before a pull request is merged.
 
-Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) and sign the [CLA](./CLA.md).
+1. **Tests.** Every new behaviour has a test, and that test fails against the
+   code before the change.
+2. **An adversarial audit, by the author, against the author's own work.** Look
+   for the failure classes this repository has already shipped. A failed analysis
+   can read as clean. A state can outrun its evidence. A cache can go stale. A
+   claim can rest on no command.
+3. **A review by somebody who did not write the change.** Findings are fixed or
+   rebutted with a reason, never dropped.
 
-New scanner adapters are especially welcome — the pattern is easy:
+`tests/scanners/false-clean-contract.test.ts` drives every CLI adapter
+through the adversarial shapes. `tests/contract/schema-types.test.ts` validates one
+fixture set against both the schema and the TypeScript types.
 
-```typescript
-// src/scanners/myTool.ts
-import { BaseScanner, ScanResult } from './baseScanner.js';
+## Credits
 
-export class MyToolScanner extends BaseScanner {
-  name = 'my-tool';
-  async run(target: ScanTarget): Promise<ScanResult> {
-    // 1. Check CLI is installed (this.requireCLI('my-tool'))
-    // 2. Exec with child_process, capture stdout
-    // 3. Parse into Finding[]
-    // 4. Return { scanner: this.name, findings, metrics }
-  }
-}
-```
+Written and maintained by Salik Shah.
 
-Tests: `tests/scanners.test.ts` has the pattern for test-with-CLI-missing.
+Sabin Ranjit builds and reviews the verification harness, the proof layer that
+decides when a finding may be called exploitable.
 
-## Attribution
+The LLM vulnerability taxonomy and several attack primitives derive from
+[DeepTeam](https://github.com/confident-ai/deepteam) by Confident AI
+(Apache-2.0). Full attribution is in [`NOTICE`](NOTICE).
 
-Arniko's LLM vulnerability taxonomy and several attack primitives trace to
-**DeepTeam** by Confident AI Inc.
-(Apache-2.0, https://github.com/confident-ai/deepteam). Full attribution
-lives in [`NOTICE`](./NOTICE). Thank you to the DeepTeam maintainers.
+## Licence
 
-## Sister projects in the Dirgha OS
+Apache-2.0 OR MPL-2.0. Full text in [`LICENSE`](LICENSE) and
+[`LICENSE-MPL-2.0`](LICENSE-MPL-2.0).
 
-This repo is one of several products under the [Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) umbrella. Each repo stands on its own; together they compose a full stack for builders.
+Copyright Salik Shah | Dirgha AI. The "Dirgha" name, logo and product family are trademarks of Dirgha AI. The code is open; the brand is not. A fork must rename the product and remove the branding before distribution.
 
-| Repo | What it does | License |
-|---|---|---|
-| [`Rama-I-Dirgha-AI-OS`](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) | Vision & roadmap for our agentic, sovereign AI operating system. | Apache-2.0 |
-| [`dirgha-code`](https://github.com/Dirgha-AI/dirgha-code) | AI coding agent for your terminal. Your keys, your machine, any model. | FSL-1.1-MIT |
-| [`writer-studio`](https://github.com/Dirgha-AI/writer-studio) | Long-form writing studio — science, fiction, screenplays, research. | Apache-2.0 |
-| [`creator-studio`](https://github.com/Dirgha-AI/creator-studio) | Creator workspace — agents for production, posting, monetization. | Apache-2.0 |
-| [`abundance-protocol`](https://github.com/Dirgha-AI/abundance-protocol) | Decentralized compute and labor network. Rent GPUs, run agents, settle on Bitcoin. | Apache-2.0 |
+Nominal use, as in "a fork of Arniko", is fine.
 
-Visit the umbrella org at [github.com/Dirgha-AI](https://github.com/Dirgha-AI) or the product site at [dirgha.ai](https://dirgha.ai).
-
-## License
-
-**Apache License 2.0** — free for any use: personal, commercial, research, hosted, redistributed. No hidden restrictions. Full text in [`LICENSE`](./LICENSE).
-
-**Dirgha LLC owns the “Dirgha” name, logo, and product family** as registered trademarks. The code is open — the brand isn't. Forks of this repository must rename the product and remove Dirgha branding before distribution. Reasonable nominative use (“a fork of Arniko”) is fine.
-
-See [`LICENSE`](./LICENSE) for the full legal text. Related documents:
-
-- [`SECURITY.md`](./SECURITY.md) — vulnerability disclosure policy.
-- [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) — Contributor Covenant 2.1.
-- [`SUPPORT.md`](./SUPPORT.md) — where to ask for help.
-- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — how to send a PR.
-
-
-## Contribute
-
-- **Code** — fork, branch, PR against `main`. Recipes in [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- **Bugs** — file an issue using the [bug template](https://github.com/dirghaai/arniko/issues/new?template=bug.md).
-- **Features** — file an issue using the [feature template](https://github.com/dirghaai/arniko/issues/new?template=feature.md).
-- **Questions** — open a [Discussion](https://github.com/dirghaai/arniko/discussions) rather than an issue.
-- **Security** — email `security@dirgha.ai`. Do NOT file a public issue for vulnerabilities.
-- **Sponsor** — [dirgha.ai/contribute](https://dirgha.ai/contribute) · Lightning, GitHub Sponsors, OpenCollective.
-
-
-## Links
-
-| | |
-|---|---|
-| Website | [https://dirgha.ai/arniko](https://dirgha.ai/arniko) |
-| Repository | [github.com/dirghaai/arniko](https://github.com/dirghaai/arniko) |
-| Issues | [github.com/dirghaai/arniko/issues](https://github.com/dirghaai/arniko/issues) |
-| Discussions | [github.com/dirghaai/arniko/discussions](https://github.com/dirghaai/arniko/discussions) |
-| Security | `security@dirgha.ai` |
-| Enterprise | `enterprise@dirgha.ai` |
-| Press / general | `hello@dirgha.ai` |
-
----
-
-**Arniko** is part of the Dirgha OS — open-source infrastructure for builders, shipped by a small bootstrapped team.
-
-Named after Arniko of Nepal — the 13th-century master craftsman who brought the pagoda to Tibet and China. A scanner of ages, inspecting what others overlooked.
-
-Built by [Dirgha LLC](https://dirgha.ai) in India. Open to the world.
-
-Released under **Apache-2.0** · Copyright © 2026 Dirgha LLC · All third-party trademarks are property of their owners.
-
----
-
-## 🌐 The Dirgha Ecosystem
-
-**[Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS)** — the agentic operating system. *Accelerate Abundance.*
-
-| Repo | What it does |
-|---|---|
-| [Rama-I-Dirgha-AI-OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) | Vision & roadmap for our agentic, sovereign AI operating system |
-| [dirgha-code](https://github.com/Dirgha-AI/dirgha-code) | AI coding agent for your terminal |
-| [writer-studio](https://github.com/Dirgha-AI/writer-studio) | Long-form writing studio — science, fiction, screenplays, research |
-| [creator-studio](https://github.com/Dirgha-AI/creator-studio) | Creator workspace — agents for production, posting, monetization |
-| [abundance-protocol](https://github.com/Dirgha-AI/abundance-protocol) | Decentralized compute and labor network |
-| [arniko](https://github.com/Dirgha-AI/arniko) | AI security scanner — every tool, one unified report |
-| [.github](https://github.com/Dirgha-AI/.github) | Org profile and community configuration |
-
-- **Live platform:** [dirgha.ai](https://dirgha.ai) — chat, IDE, writer, research, library, marketplace, creator, education, manufacturing
-- **Organization:** [github.com/Dirgha-AI](https://github.com/Dirgha-AI)
-- **Partnerships:** [partner@dirgha.ai](mailto:partner@dirgha.ai)
-
-*Dirgha — Accelerate Abundance. Built in India, for the world.*
+- Security issues: `security@dirgha.ai`, never a public issue. See [`SECURITY.md`](SECURITY.md).
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [`CLA`](CLA.md).
+- Repository: https://github.com/Dirgha-AI/arniko

@@ -1,0 +1,298 @@
+# pack: arniko-core-python
+# version: 1.2.0
+#
+# The templates of the shared pack, for Python alone, so a suite can pin exactly
+# the rules a default install applies to Python code and cite the version it
+# measured. The file is the same one `arniko-core` ships; the header is what
+# makes it citable.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data reaches a shell command. Run a program with an argument list
+      (`subprocess.run([...], shell=False)`) and never build the command string
+      from the request.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args[$K]
+          - pattern: request.form.get(...)
+          - pattern: request.form[$K]
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.json[...]
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: os.system($CMD)
+          - pattern: os.popen($CMD)
+          - pattern: subprocess.call($CMD, shell=True, ...)
+          - pattern: subprocess.run($CMD, shell=True, ...)
+          - pattern: subprocess.Popen($CMD, shell=True, ...)
+          - pattern: subprocess.check_output($CMD, shell=True, ...)
+          - pattern: $SP.call($CMD, shell=True, ...)
+          - pattern: $SP.run($CMD, shell=True, ...)
+          - pattern: $SP.Popen($CMD, shell=True, ...)
+          - pattern: eval($CMD)
+          - pattern: exec($CMD)
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        Covers the request object as the source and `os`/`subprocess`/`eval` as
+        the sinks, and follows a value handed to a helper in the same file.
+        A value that crosses a module boundary, or arrives through a wrapper
+        the rule does not name, is not followed. Same sink family as
+        `p/security-audit`; the registry also models `commands.getoutput` and
+        Django's request object, which this does not.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is formatted or concatenated into a SQL statement. Pass it
+      as a driver parameter (`cursor.execute("… = %s", (name,))`), which keeps
+      the value out of the statement.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.form.get(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.args[$K]
+          - pattern: request.form[$K]
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+    # The statement is the sink, not the call: a parameter tuple passed
+    # alongside it is the safe form and must not count as reaching SQL.
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CUR.execute($SQL, ...)
+              - pattern: $CUR.executemany($SQL, ...)
+              - pattern: $CONN.execute($SQL, ...)
+              - pattern: $CONN.executemany($SQL, ...)
+              - pattern: $SESSION.execute($SQL, ...)
+              - pattern: $SESSION.exec_driver_sql($SQL, ...)
+              - pattern: $SESSION.query($SQL, ...)
+              - pattern: $SESSION.raw($SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        Sinks are the DB-API and SQLAlchemy execute entry points. A value read
+        in a route and used by a helper in the same file is followed, and a
+        statement chosen from a table of literal statements is not reported.
+        A statement built in one module and executed in another is still
+        missed, because the taint does not cross a file. `p/security-audit`
+        has the same sink set and a narrower limit for this language.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is used as a filesystem path. Join it to a fixed root and
+      confirm the result stays inside that root (`os.path.realpath` plus a
+      `commonpath` check), or reduce it to a name with `os.path.basename`. A
+      leading `/` or `..` in the value reads a file the caller chose.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.args[...]
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.form[...]
+          - pattern: request.values.get(...)
+          - pattern: request.values[...]
+          - pattern: request.cookies.get(...)
+          - pattern: request.cookies[...]
+          - pattern: request.headers.get(...)
+          - pattern: request.headers.getlist(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.GET[...]
+          - pattern: request.POST.get(...)
+          - pattern: request.POST[...]
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($PATH, ...)
+              - pattern: open($PATH)
+              - pattern: io.open($PATH, ...)
+              - pattern: codecs.open($PATH, ...)
+              - pattern: $CODECS.open($PATH, ...)
+              - pattern: pathlib.Path($PATH, ...)
+              - pattern: Path($PATH, ...)
+              - pattern: $PATH.open(...)
+              - pattern: os.remove($PATH, ...)
+              - pattern: os.unlink($PATH, ...)
+              - pattern: shutil.copy($PATH, ...)
+              - pattern: shutil.move($PATH, ...)
+              - pattern: flask.send_file($PATH, ...)
+              - pattern: send_file($PATH, ...)
+              - pattern: send_from_directory($DIRECTORY, $PATH, ...)
+          - focus-metavariable: $PATH
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: os.path.basename(...)
+          - pattern: $OS.path.basename(...)
+          - pattern: werkzeug.utils.secure_filename(...)
+          - pattern: secure_filename(...)
+          - pattern: os.path.realpath(...)
+          - pattern: pathlib.Path(...).resolve()
+    metadata:
+      cwe: ['CWE-22: Improper Limitation of a Pathname to a Restricted Directory', 'CWE-73: External Control of File Name or Path']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        Sources are the request's `.get`, `getlist`, subscript and attribute
+        forms plus `request.headers` and `get_json`, because a list-valued or
+        header parameter is how several real cases arrive. Sinks are `open`,
+        `codecs.open`, `pathlib`, and `os`/`shutil`/`flask` file calls.
+        `basename`, `secure_filename` and an explicit `realpath` are treated as
+        sanitisers; a hand-written prefix check on a joined path is not
+        recognised and will report. A path assembled in one function and
+        opened in another is missed, because the taint does not cross a call.
+
+  # ── XPath injection (CWE-643) ─────────────────────────────────────────────
+  - id: arniko.deserialization.python
+    languages: [python]
+    message: >-
+      `pickle`, `marshal` and `yaml.load` rebuild objects from bytes and can
+      run code. Use `json`, or `yaml.safe_load` for untrusted input.
+    severity: ERROR
+    pattern-either:
+      - pattern: pickle.load($F)
+      - pattern: pickle.loads($B)
+      - pattern: cPickle.load($F)
+      - pattern: cPickle.loads($B)
+      - pattern: marshal.load($F)
+      - pattern: marshal.loads($B)
+      - pattern: yaml.load($S)
+      - pattern: $YAML.load($S)
+      - pattern: dill.load($F)
+      - pattern: dill.loads($B)
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        Fires on the deserialiser whatever its input is, so it reports a call
+        whose data never came from outside the process. That is the same
+        trade-off the registry's `avoid-pickle` rule makes, and it is why the
+        severity is honest at a high level rather than a proof.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.python
+    languages: [python]
+    message: >-
+      A credential-shaped name is assigned a literal secret. Read it from the
+      environment or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $NAME = $VALUE
+          - pattern: self.$NAME = $VALUE
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^[a-z0-9_]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?key)[a-z0-9_]*$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^["'][^"'\s]{6,}["']$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret)).*["']$
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [python]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only, no entropy estimate: it will miss a secret under
+        an innocuous name and can fire on a constant that is not a secret. The
+        registry's secrets pack models providers and is better at both; this is
+        the offline floor.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.python
+    languages: [python]
+    message: >-
+      A broken hash function (MD5, SHA-1) or a legacy cipher is used. Use
+      SHA-256 for integrity and a password hash (scrypt, argon2, bcrypt) for
+      passwords.
+    severity: WARNING
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+      - pattern: hashlib.new("md5", ...)
+      - pattern: hashlib.new("sha1", ...)
+      - pattern: $H.md5(...)
+      - pattern: $H.sha1(...)
+      - pattern: Crypto.Hash.MD5.new(...)
+      - pattern: Crypto.Hash.SHA.new(...)
+      - pattern: Crypto.Cipher.DES.new(...)
+      - pattern: Crypto.Cipher.ARC4.new(...)
+      - pattern: cryptography.hazmat.primitives.hashes.MD5(...)
+      - pattern: $HASHES.MD5(...)
+      - pattern: ssl.wrap_socket(..., ssl_version=ssl.PROTOCOL_SSLv3, ...)
+      - pattern: ssl.wrap_socket(..., ssl_version=ssl.PROTOCOL_TLSv1, ...)
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Covers the hash and cipher constructors a Python service writes by
+        hand. A weak primitive reached through a wrapper module is not
+        followed. The registry's bandit-derived rules cover the same calls plus
+        `pycrypto` imports and weak key sizes, which this pack does not.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']

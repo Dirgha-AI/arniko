@@ -1,0 +1,514 @@
+# pack: arniko-core-java
+# version: 2.0.0
+#
+# The shared pack's templates for this language alone, so a scan can cite the
+# exact pack and version it applied and a suite can pin them.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data reaches a process invocation. Pass arguments as separate
+      `ProcessBuilder` entries (never one shell string), and validate the value
+      against a list of allowed commands.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getQueryString()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: Runtime.getRuntime().exec($CMD)
+          - pattern: $RT.exec($CMD)
+          - pattern: new ProcessBuilder($CMD, ...)
+          - pattern: $PB.command($CMD)
+    # `ProcessBuilder` is usually built from a `List` one argument at a time, so
+    # the list is what carries the taint to `command(...)`.
+    pattern-propagators:
+      - pattern: $LIST.add($X)
+        from: $X
+        to: $LIST
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        Sources are the servlet request accessors and sinks are `Runtime.exec`
+        and `ProcessBuilder`. A guard that validates the value and then passes
+        the same value on is not modelled as a sanitiser, so an allow-listed
+        command still reports; resolving the value through a table of known
+        entries does not, because nothing request-derived reaches the sink.
+        Weaker than `p/security-audit`, which models more sinks but reports the
+        same guard cases.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is concatenated into a SQL statement. Use a
+      `PreparedStatement` with bound parameters instead of building the
+      statement from the value.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getQueryString()
+    pattern-sinks:
+      # The statement is the sink, not the call: a bound value passed to
+      # `setString` is the safe form and is not part of these patterns.
+      - patterns:
+          - pattern-either:
+              - pattern: $STMT.executeQuery($SQL)
+              - pattern: $STMT.executeUpdate($SQL)
+              - pattern: $STMT.execute($SQL)
+              - pattern: $STMT.addBatch($SQL)
+              # A statement built by concatenation and then prepared is still
+              # injection: the value is already inside the SQL by then.
+              - pattern: $CONN.prepareStatement($SQL, ...)
+              - pattern: $CONN.prepareCall($SQL)
+              # Framework clients keep the same one-string API under different
+              # names. A statement handed to one of these is already built.
+              - pattern: $TPL.query($SQL, ...)
+              - pattern: $TPL.queryForList($SQL, ...)
+              - pattern: $TPL.queryForObject($SQL, ...)
+              - pattern: $TPL.queryForRowSet($SQL, ...)
+              - pattern: $TPL.queryForLong($SQL, ...)
+              - pattern: $TPL.queryForInt($SQL, ...)
+              - pattern: $TPL.queryForMap($SQL, ...)
+              - pattern: $TPL.update($SQL, ...)
+              - pattern: $DS.executeQuery($SQL, ...)
+              - pattern: $DS.executeUpdate($SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        Sinks are the JDBC statement methods, so a query built by a framework
+        (`JPA`, `Hibernate`, `MyBatis`) is not covered. Weaker than
+        `p/security-audit` there; equal on plain JDBC.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is used as a filesystem path. Resolve the path against a
+      fixed root and reject anything that escapes it, rather than passing the
+      value to `File` or `Paths` directly.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getQueryString()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: new File($PATH, ...)
+          - pattern: new java.io.File($PATH, ...)
+          - pattern: new FileInputStream($PATH)
+          - pattern: new FileReader($PATH)
+          - pattern: java.nio.file.Paths.get($PATH, ...)
+          - pattern: Files.readAllBytes($PATH, ...)
+          - pattern: Files.readString($PATH, ...)
+          - pattern: Files.write($PATH, ...)
+    pattern-sanitizers:
+      # `File#getName` drops every directory component, which is the Java form of
+      # the `basename` this pack accepts for the other two languages.
+      - pattern: $FILE.getName()
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        Names the JDK file APIs, and `getName()` is the only sanitiser. A path
+        canonicalised and then compared against a root in a guard is not
+        recognised, so a handler written that way still reports; the registry's
+        Java rules have the same gap and a higher false-positive rate on the
+        OWASP corpus because of it.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is deserialised with `ObjectInputStream`, which can construct
+      arbitrary classes. Do not deserialise untrusted input; use a data format
+      with an explicit schema.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getInputStream()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getCookies()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $OIS.readObject()
+          - pattern: new ObjectInputStream($IN)
+          - pattern: new java.io.ObjectInputStream($IN)
+          - pattern: new XMLDecoder($IN)
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        Follows request data into `ObjectInputStream` and `XMLDecoder`. A
+        deserialisation of a value read from a file or a cache is not covered,
+        and that is the other half of what the registry's Java rules reach.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.java
+    languages: [java]
+    message: >-
+      A credential-shaped field is assigned a literal secret. Read it from the
+      environment or a secret manager, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $TYPE $NAME = $VALUE;
+          - pattern: private static final String $NAME = $VALUE;
+          - pattern: $NAME = $VALUE;
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?:[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|API_KEY|ACCESS_KEY|PRIVATE_KEY|CLIENT_SECRET|AUTH_KEY)[A-Z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"[^"\s]{6,}"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^"(?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [java]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the constant name must be uppercase and contain a
+        credential word. A secret in a lower-case field, or in a properties
+        file, is missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.java
+    languages: [java]
+    message: >-
+      A broken hash function (MD5, SHA-1), a legacy cipher (DES, RC4) or a weak
+      TLS protocol is requested by name. Use SHA-256 for integrity, AES-GCM for
+      confidentiality and TLS 1.2 or later.
+    severity: WARNING
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5", ...)
+      - pattern: MessageDigest.getInstance("SHA-1", ...)
+      - pattern: MessageDigest.getInstance("SHA1", ...)
+      - pattern: $MD.getInstance("MD5", ...)
+      - pattern: $MD.getInstance("SHA-1", ...)
+      - pattern: Cipher.getInstance("DES", ...)
+      - pattern: Cipher.getInstance("DES/ECB/PKCS5Padding", ...)
+      - pattern: Cipher.getInstance("RC4", ...)
+      - pattern: $CIPHER.getInstance("DES", ...)
+      - pattern: $CIPHER.getInstance("RC4", ...)
+      - pattern: SSLContext.getInstance("SSLv3", ...)
+      - pattern: SSLContext.getInstance("TLSv1", ...)
+      - pattern: SSLContext.getInstance("TLSv1.1", ...)
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [java]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Fires on the algorithm named at the call site. An algorithm chosen from
+        configuration is not followed, and weak key sizes (`SecureRandom` with a
+        short seed, a 1024-bit RSA key) are outside this rule.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── Cross-site scripting (CWE-79) ─────────────────────────────────────────
+  - id: arniko.xss.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is written into the response body. Encode it for HTML with an
+      escaper (or set it as a header value, never as markup) before it reaches
+      the writer.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getQueryString()
+          - pattern: $REQ.getCookies()
+          - pattern: $REQ.getParameterNames()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $RESP.getWriter().print($X)
+          - pattern: $RESP.getWriter().println($X)
+          - pattern: $RESP.getWriter().write($X)
+          - pattern: $RESP.getWriter().write($X, ...)
+          - pattern: $RESP.getWriter().format(...)
+          - pattern: $RESP.getWriter().printf(...)
+          - pattern: $RESP.getWriter().append($X)
+          - pattern: $OUT.print($X)
+          - pattern: $OUT.println($X)
+          - pattern: $OUT.write($X)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: $E.encodeForHTML($X)
+          - pattern: $E.encodeForHTMLAttribute($X)
+          - pattern: $E.encodeForJavaScript($X)
+          - pattern: $E.encodeForURL($X)
+          - pattern: $E.forHtml($X)
+          - pattern: StringEscapeUtils.escapeHtml4($X)
+          - pattern: $H.htmlEscape($X)
+          - pattern: $H.escapeHtml($X)
+    # An enumeration and a decoded value carry what they were built from. Without
+    # these two lines `param = headers.nextElement()` and `URLDecoder.decode(…)`
+    # both drop the taint, which is most of a servlet's flow.
+    pattern-propagators:
+      - pattern: $ENUM.nextElement()
+        from: $ENUM
+        to: $ENUM.nextElement()
+      - pattern: $DEC.decode($X, ...)
+        from: $X
+        to: $DEC.decode($X, ...)
+    metadata:
+      cwe: ['CWE-79']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: xss
+      arniko.limitation: >-
+        Sinks are the writer (or `PrintWriter`) calls a servlet actually uses.
+        A value written through a template engine is reached only where that
+        engine calls the writer in the same file.
+      references: ['https://cwe.mitre.org/data/definitions/79.html']
+
+  # ── Weak randomness (CWE-330) ─────────────────────────────────────────────
+  - id: arniko.weak-random.java
+    languages: [java]
+    message: >-
+      A security value is drawn from `java.util.Random`, which is a
+      deterministic generator. Use `SecureRandom` for a token, a reset code or
+      any value an attacker must not predict.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: new java.util.Random()
+          - pattern: new Random()
+          - pattern: java.util.Random $R = new Random(...);
+          - pattern: $CLS.random()
+    metadata:
+      cwe: ['CWE-330', 'CWE-338']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: weak-randomness
+      arniko.limitation: >-
+        Fires wherever the generator is constructed, not only where its output
+        reaches a security decision. A `Random` used to pick a shuffling order
+        for a game is reported, which is why the confidence is medium.
+      references: ['https://cwe.mitre.org/data/definitions/330.html']
+
+  # ── Trust boundary violation (CWE-501) ────────────────────────────────────
+  - id: arniko.trust-boundary.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is stored in the session or the servlet context under a key
+      the request chose. Keep request data out of the trust boundary, and use a
+      fixed key rather than one the caller supplies.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getHeaderNames()
+          - pattern: $REQ.getCookies()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $REQ.getSession().setAttribute($K, $V)
+          - pattern: $REQ.getSession().putValue($K, $V)
+          - pattern: $SESSION.setAttribute($K, $V)
+          - pattern: $CTX.setAttribute($K, $V)
+    metadata:
+      cwe: ['CWE-501']
+      owasp: ['A04:2021 - Insecure Design']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: trust-boundary
+      arniko.limitation: >-
+        Reports request data reaching either argument. The rule declares no
+        sanitiser, so a value checked by an `if` and then stored still reports;
+        only a value replaced by a constant or a literal stops the flow. That is
+        the same trade the registry's trust-boundary rules make.
+      references: ['https://cwe.mitre.org/data/definitions/501.html']
+
+  # ── Insecure cookie (CWE-614) ─────────────────────────────────────────────
+  - id: arniko.insecure-cookie.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is written into a cookie value without validation. Sign the
+      value or map it to a server-side record, so the client cannot choose what
+      it carries.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getCookies()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: new Cookie($NAME, $VALUE)
+          - pattern: new javax.servlet.http.Cookie($NAME, $VALUE)
+    metadata:
+      # CWE-614 is "sensitive cookie without the Secure attribute", which is a
+      # flag this rule never reads. What it detects is unvalidated request data
+      # in a cookie, so that is what it says.
+      cwe: ['CWE-565']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: insecure-cookie
+      arniko.limitation: >-
+        Reports request data reaching a cookie's value. It does not read the
+        cookie's flags, so a constant cookie sent without `Secure` is not
+        reported, and that half of CWE-614 is outside this rule.
+      references: ['https://cwe.mitre.org/data/definitions/614.html']
+
+  # ── LDAP injection (CWE-90) ───────────────────────────────────────────────
+  - id: arniko.ldap-injection.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is concatenated into an LDAP filter. Escape the value with
+      `SearchFilter` or a filter escaper, and never build the filter from the
+      request string.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getCookies()
+    pattern-sinks:
+      # The *filter argument* is the sink, at any arity. A four-argument call
+      # passes a filter template plus its arguments, which is safe when the
+      # template is constant and the values ride in the array — so the finding
+      # has to point at the filter, not at the call.
+      - patterns:
+          - pattern-either:
+              - pattern: $CTX.search($BASE, $FILTER, ...)
+              - pattern: $CTX.search($FILTER)
+          - focus-metavariable: $FILTER
+    metadata:
+      cwe: ['CWE-90']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: ldap-injection
+      arniko.limitation: >-
+        Covers `DirContext.search`. A filter assembled by a framework helper
+        (Spring's `LdapQueryBuilder`) is not followed.
+      references: ['https://cwe.mitre.org/data/definitions/90.html']
+
+  # ── XPath injection (CWE-643) ─────────────────────────────────────────────
+  - id: arniko.xpath-injection.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is used to build an XPath expression. Use a variable
+      resolver (`XPathVariableResolver`) with a compiled expression instead.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getCookies()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $XP.evaluate($EXPR, ...)
+          - pattern: $XP.compile($EXPR)
+          - pattern: $XPF.newXPath().evaluate($EXPR, ...)
+    metadata:
+      cwe: ['CWE-643']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: xpath-injection
+      arniko.limitation: >-
+        Covers `javax.xml.xpath`. A DOM query written directly with a document
+        API is not modelled.
+      references: ['https://cwe.mitre.org/data/definitions/643.html']

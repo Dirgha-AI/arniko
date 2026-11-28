@@ -3,8 +3,8 @@
  * Tests against the actual ArnikoOrchestrator API with database persistence
  */
 
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
 import { drizzle as drizzlePgLite } from 'drizzle-orm/pglite';
 import { PGlite } from '@electric-sql/pglite';
 import { ArnikoOrchestrator, ScanOrchestrator } from '../src/orchestrator.js';
@@ -14,48 +14,21 @@ import * as schema from '../src/db/schema.js';
 const TEST_CONFIG: ArnikoConfig = {
   scanners: {
     garak: { enabled: true, config: { endpoint: 'http://localhost:9999', probes: ['jailbreak'] } },
-    semgrep: { enabled: true },
-    trufflehog: { enabled: true, config: { simulation: true } },
+    opengrep: { enabled: true },
+    trufflehog: { enabled: true },
     trivy: { enabled: false },
   },
 };
 
-// Helper to create an in-memory database for testing
+// The shipped DDL is the source of truth: the orchestrator's drizzle
+// definitions and `src/db/schema.sql` must agree, and this harness fails loudly
+// if they drift.
+const SCHEMA_SQL = readFileSync(new URL('../src/db/schema.sql', import.meta.url), 'utf8');
+
 async function createTestDb() {
   const client = new PGlite();
-  const db = drizzlePgLite(client, { schema });
-  
-  // Create tables
-  await client.exec(`
-    CREATE TABLE IF NOT EXISTS arniko_scans (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id TEXT NOT NULL,
-      target_type TEXT NOT NULL,
-      target_id TEXT NOT NULL,
-      tools JSONB NOT NULL DEFAULT '[]',
-      status TEXT NOT NULL DEFAULT 'pending',
-      duration_ms INTEGER,
-      error TEXT,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW(),
-      completed_at TIMESTAMPTZ
-    );
-    
-    CREATE TABLE IF NOT EXISTS arniko_findings (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      scan_id UUID NOT NULL REFERENCES arniko_scans(id) ON DELETE CASCADE,
-      tool TEXT NOT NULL,
-      severity TEXT NOT NULL,
-      message TEXT NOT NULL,
-      file TEXT,
-      line INTEGER,
-      rule TEXT,
-      metadata JSONB,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `);
-  
-  return db;
+  await client.exec(SCHEMA_SQL);
+  return drizzlePgLite(client, { schema });
 }
 
 describe('ArnikoOrchestrator', () => {
@@ -219,14 +192,26 @@ describe('ArnikoOrchestrator', () => {
     const prevDbUrl = process.env.ARNIKO_DATABASE_URL;
     delete process.env.ARNIKO_DATABASE_URL;
     try {
-      const cliOrch = new ScanOrchestrator({ tools: ['trufflehog'], target: '.' });
+      // Small target: when trufflehog is installed this test actually runs the
+      // binary, and the repository root would take far longer than a unit test
+      // should wait.
+      const { mkdtempSync, writeFileSync } = await import('fs');
+      const { tmpdir } = await import('os');
+      const { join } = await import('path');
+      const dir = mkdtempSync(join(tmpdir(), 'arniko-cli-'));
+      writeFileSync(join(dir, 'notes.txt'), 'no credentials in this file\n');
+
+      const cliOrch = new ScanOrchestrator({ tools: ['trufflehog'], target: dir });
       cliOrch.start();
       let state = cliOrch.getState();
-      for (let i = 0; i < 20 && state.status === 'running'; i++) {
+      for (let i = 0; i < 100 && state.status === 'running'; i++) {
         await new Promise((r) => setTimeout(r, 100));
         state = cliOrch.getState();
       }
       expect(['completed', 'failed']).toContain(state.status);
+      // The per-scanner outcome is visible in zero-Postgres mode too.
+      expect(state.scanners).toHaveLength(1);
+      expect(state.scanners[0]?.tool).toBe('trufflehog');
     } finally {
       if (prevDbUrl) process.env.ARNIKO_DATABASE_URL = prevDbUrl;
     }
@@ -261,5 +246,37 @@ describe('ArnikoOrchestrator', () => {
     const findings = await orch2.getFindings(scanId);
     expect(findings).not.toBeNull();
     expect(findings?.scanId).toBe(scanId);
+  });
+});
+
+describe('ScanOrchestrator.getState', () => {
+  it('reports no scan before one starts, then the scan it is running', async () => {
+    const { mkdtempSync } = await import('fs');
+    const { tmpdir } = await import('os');
+    const { join } = await import('path');
+    const dir = mkdtempSync(join(tmpdir(), 'arniko-state-'));
+
+    const orchestrator = new ScanOrchestrator({ tools: [], target: dir });
+
+    // Before startScan there is no scan to describe, and the fields the CLI
+    // builds its contract document from are null rather than invented.
+    const idle = orchestrator.getState();
+    expect(idle.scanId).toBeNull();
+    expect(idle.startedAt).toBeNull();
+    expect(idle.completedAt).toBeNull();
+    expect(idle.durationMs).toBeNull();
+
+    orchestrator.start();
+    let state = orchestrator.getState();
+    for (let i = 0; i < 50 && state.status === 'running'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      state = orchestrator.getState();
+    }
+
+    expect(state.scanId).toBeTypeOf('string');
+    expect(state.startedAt).toBeInstanceOf(Date);
+    expect(state.completedAt).toBeInstanceOf(Date);
+    expect(state.durationMs).toBeTypeOf('number');
+    expect(['completed', 'failed']).toContain(state.status);
   });
 });

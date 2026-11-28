@@ -1,0 +1,8 @@
+{
+  "name": "proxy-client",
+  "version": "1.0.0",
+  "license": "ISC",
+  "dependencies": {
+    "follow-redirects": "^1.15.6"
+  }
+}

@@ -1,0 +1,67 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 6,
+  "file": "go.sum",
+  "sample": [
+   "github.com/antithesishq",
+   "github.com/google",
+   "github.com/klauspost",
+   "github.com/minio",
+   "github.com/nats-io",
+   "golang.org/x"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "financial-messaging"
+ ],
+ "head_sha": "44f6fc4d1f5aa6d11854fbfe12927dbf3878e363",
+ "id": "nats-io/nats-server",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 44f6fc4d1f5a: 258 of 258 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/nats-io/nats-server/blob/44f6fc4d1f5aa6d11854fbfe12927dbf3878e363/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "nats-server",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/nats-io/nats-server"
+}

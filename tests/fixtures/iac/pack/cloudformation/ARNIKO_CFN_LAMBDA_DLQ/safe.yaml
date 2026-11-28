@@ -1,0 +1,13 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Handler:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: handler
+      Runtime: nodejs20.x
+      Handler: index.handler
+      Role: arn:aws:iam::111122223333:role/handler
+      DeadLetterConfig:
+        TargetArn: arn:aws:sqs:eu-west-1:111122223333:handler-dlq
+      Code:
+        ZipFile: exports.handler = async () => 'ok';

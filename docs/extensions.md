@@ -1,0 +1,383 @@
+# Writing your own checks
+
+A check is a rule about your code that Arniko did not ship. You write it without
+forking Arniko. This page is the contract for doing that: the format, the
+programmatic entry point, the compatibility promise, and the harness that proves a
+check actually fires.
+
+Three forms exist, and they report through one outcome vocabulary:
+
+- **Declarative.** A YAML or JSON document in `arniko.check/1`. It names files and
+  a text pattern. This covers a check over source code.
+- **Infrastructure pack.** A YAML file in the format the shipped IaC checks use.
+  It judges resources in Terraform, Kubernetes, CloudFormation, Dockerfile and IAM
+  policy documents. Arniko reads it with the same schema and runs it on the same
+  engine, so there is one set of rules about what a missing attribute means.
+- **Plugin.** A module that exports `defineCheck({...})`. Use it when a check needs
+  logic neither document format can express.
+
+A bundle is a directory holding all three:
+
+```
+.arniko/checks/
+  no-wildcard.check.yaml     # text check
+  tenant-log.check.mjs       # plugin
+  buckets.iac.yaml           # infrastructure pack
+```
+
+## Quick start
+
+Put a document in `.arniko/checks/` at the root of the repository you scan.
+
+```yaml
+version: arniko.check/1
+id: acme/no-wildcard-action
+name: IAM policy grants a wildcard action
+severity: high
+confidence: high
+description: A statement that allows '*' lets the principal do anything the account can do.
+remediation: Name the actions the workload needs.
+targets:
+  include: ["**/*.tf"]
+match:
+  all:
+    - kind: text
+      pattern: 'Action\s*=\s*"\*"'
+examples:
+  - name: wildcard-policy
+    files:
+      main.tf: |
+        resource "aws_iam_policy" "admin" {
+          policy = <<POLICY
+          { Action = "*" }
+          POLICY
+        }
+    expect:
+      - file: main.tf
+        line: 3
+  - name: named-actions
+    files:
+      main.tf: |
+        resource "aws_iam_policy" "read" {
+          policy = <<POLICY
+          { Action = "s3:GetObject" }
+          POLICY
+        }
+    expect: []
+```
+
+Then prove it, and run it:
+
+```
+arniko check test .arniko/checks
+arniko check run .arniko/checks --target .
+arniko scan --target . --tools custom
+```
+
+`arniko scan` reads `.arniko/checks` by default. Set `ARNIKO_CHECKS` or the
+`dir` option to move the bundle.
+
+## The document format
+
+`version` must be `arniko.check/1`. A version this build does not implement is
+refused with the version named. An unrecognised version is never ignored, because
+an ignored check looks exactly like a check that ran and found nothing.
+
+Every key is strict. A misspelt key is an error, not a field that is quietly
+dropped.
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Stable identifier. Lowercase letters, digits and `. _ / -`. Appears as `ruleId` on every finding. |
+| `name` | The finding's title. |
+| `severity` | `critical`, `high`, `medium`, `low` or `info`. |
+| `confidence` | Optional. `low`, `medium` or `high`. |
+| `description` | What the finding means. Shown in reports. |
+| `remediation` | Optional. What to do about it. |
+| `cwe`, `owasp` | Optional labels. A CWE is written `CWE-89`. |
+| `references` | Optional list of URLs. |
+| `metadata` | Optional free-form labels. Experimental. |
+| `targets.include` | Glob patterns naming the files the check reads. Required. |
+| `targets.exclude` | Optional glob patterns removed from the set. |
+| `match.all` | Conditions that must all hold. |
+| `match.any` | Conditions of which at least one must hold. |
+| `examples` | Fixtures the harness runs. See [Proving a check](#proving-a-check). |
+
+A check needs at least one condition. Conditions combine per file: every condition
+in `match.all` and at least one in `match.any` must hit the same file before that
+file is reported. Every condition in a text check is a text condition; a
+document-shaped check is an infrastructure pack, below.
+
+### Globs
+
+`**` crosses directories. `*` and `?` stay inside one path segment. `{a,b}` is one
+alternation and `[abc]` is a character class. A pattern with no `/` matches a file
+name at any depth, so `*.tf` means `**/*.tf`.
+
+### Text conditions
+
+```yaml
+match:
+  all:
+    - kind: text
+      pattern: 'eval\s*\('
+      flags: i
+      multiline: false
+```
+
+`pattern` is a JavaScript regular expression. `flags` accepts `i`, `m`, `s` and
+`u`. `multiline: true` matches against the whole file instead of one line at a
+time, and the finding lands on the line where the match starts. A pattern that
+does not compile fails when the bundle loads.
+
+The file set comes from `targets.include`.
+
+### Infrastructure checks
+
+A text pattern cannot see that an S3 bucket's ACL is public, and it cannot tell a
+Terraform variable from a string. Infrastructure checks are a separate document
+kind: `*.iac.yaml`, in the format the shipped pack uses at `rules/iac/`.
+
+```yaml
+checks:
+  - id: ACME_PUBLIC_BUCKET_ACL
+    name: S3 bucket grants public read through its ACL
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_s3_bucket]
+    definition:
+      cond_type: attribute
+      attribute: acl
+      operator: not_equals
+      value: public-read
+examples:
+  - check: ACME_PUBLIC_BUCKET_ACL
+    name: public-acl
+    files:
+      main.tf: |
+        resource "aws_s3_bucket" "logs" {
+          bucket = "logs"
+          acl    = "public-read"
+        }
+    expect:
+      - file: main.tf
+        line: 1
+  - check: ACME_PUBLIC_BUCKET_ACL
+    name: private-acl
+    files:
+      main.tf: |
+        resource "aws_s3_bucket" "logs" {
+          bucket = "logs"
+          acl    = "private"
+        }
+    expect: []
+```
+
+Two rules to know, because they differ from Checkov:
+
+- **The definition states what compliance looks like.** A resource fails when the
+  definition does not hold. To catch a violation, write the secure condition, or
+  wrap the violating one in `not`. The example above says "the ACL is not
+  `public-read`", so a public bucket fails.
+- **An unresolved value is `unknown`, never a pass.** `acl = var.acl` cannot be
+  judged from the file. That resource is counted as undecided and named in the
+  result. A check whose every decision is unresolved is reported `skipped` with
+  the reason, not `completed`.
+
+The condition vocabulary — `cond_type`, `attribute`, `connection`, `filter`, and
+the operators — belongs to `src/iac`. Read `rules/iac/` for real checks and
+`docs/iac-coverage.md` for what the shipped pack covers. This SDK adds the
+`examples` block and the mapping into the scan result; it does not add a second
+parser for the same language.
+
+## Plugins
+
+A plugin is a module whose default export is a check. Register it with
+`defineCheck`, which validates the shape when the module loads.
+
+```ts
+import { defineCheck } from '@dirgha/arniko/extensions';
+
+export default defineCheck({
+  id: 'acme/tenant-id-in-log',
+  name: 'Tenant id written to the log',
+  severity: 'medium',
+  sdk: '^1.0.0',
+  description: 'A log line carrying a tenant id leaks one customer into another tenant\'s logs.',
+  async run(ctx) {
+    for (const file of await ctx.files.glob('src/**/*.ts')) {
+      const lines = (await ctx.files.read(file)).split('\n');
+      lines.forEach((line, index) => {
+        if (/log\./.test(line) && /tenantId/.test(line)) {
+          ctx.report({ file, line: index + 1, evidence: line.trim() });
+        }
+      });
+    }
+  },
+  examples: [
+    {
+      name: 'leaks-the-tenant',
+      files: { 'src/log.ts': 'const a = 1;\nlog.info({ tenantId });\n' },
+      expect: [{ file: 'src/log.ts', line: 2 }],
+    },
+    {
+      name: 'logs-nothing-sensitive',
+      files: { 'src/log.ts': 'const a = 1;\n' },
+      expect: [],
+    },
+  ],
+});
+```
+
+`defineCheck` returns the definition it validated. It throws
+`PluginLoadError` for a malformed object, and `IncompatibleSdkError` when `sdk`
+excludes this SDK. A plugin file is named `*.check.mjs` or `*.check.js`.
+
+### The context
+
+| Member | What it does |
+| --- | --- |
+| `ctx.files.read(path)` | Reads a file and records the read. Throws when the file is missing, past 4 MiB, or binary. |
+| `ctx.files.exists(path)` | Answers whether a file exists. Does not count as a read. |
+| `ctx.files.glob(pattern)` | Lists the files matching one glob, relative to the target. |
+| `ctx.report(finding)` | Adds a finding: `file`, `line`, and optionally `message`, `evidence`, `severity`. |
+| `ctx.log(message)` | Writes to stderr when `ARNIKO_LOG_LEVEL=debug`, and is silent otherwise. Not part of the report. |
+
+### What the runtime enforces
+
+Four rules, and each one closes the defect this project keeps finding: a check
+answering from a value it never read.
+
+1. **A clean answer needs a read.** A plugin that reports nothing without reading
+   a file is `failed`, with the reason "the check reported nothing without reading
+   a file, so it did not look".
+2. **A finding points at a line inside a file the check read.** A finding for a
+   path the run did not open, or for a line past the end of that file, is
+   `failed`. Evidence means you opened it and the line is there.
+3. **A failure is visible.** A plugin that throws is `failed` with its message. A
+   plugin that runs past 30 seconds is `failed` with `timeout`. Neither is a clean
+   result.
+4. **Nothing to look at is a skip.** A plugin whose own `glob` calls matched no
+   file is `skipped`, with the patterns named. That is different from the failure
+   above, and the scan result keeps the distinction.
+
+A check's finding enters the contract as `present`, with `scanner_output` as its
+support. That is the state a scanner can support, and a check cannot set a
+stronger one: a check has no path and no executed proof to offer.
+
+The scan may still move the finding afterwards, exactly as it does for every other
+scanner. If the code graph finds an entry point reaching the flagged line, the
+finding becomes `reachable` with that path recorded. If there is no graph, or the
+line is not in a function the graph indexed, it becomes `unknown` with
+`unanalysed` and the reason. Both are the graph's evidence, not the check's, and
+the contract names which.
+
+## Compatibility contract
+
+The SDK version is `1.0.0`. It ships as `@dirgha/arniko/extensions`. Print the
+machine-readable statement with `arniko check sdk --json`.
+
+A minor release keeps working: every field in the table above, the plugin entry
+point, the context methods, and the outcome vocabulary. A minor release may add
+optional fields, operators and context methods. Removing a field or changing what
+one means is a major release.
+
+A plugin states the range it was written against:
+
+```ts
+sdk: '^1.0.0'          // 1.x, not 2.x
+sdk: '>=1.0.0 <2.0.0'  // the same promise, spelled out
+```
+
+A range that excludes the running SDK is refused at load. A range that cannot be
+read is refused too, because a typo must not turn into a check that silently never
+runs.
+
+A bare or partial version names a line, as npm reads it. `1` means 1.x and `1.2`
+means 1.2.x. Only a full `1.2.3` names one build. Deprecated fields stay readable for two minor releases before removal, and
+`compatibilityStatement()` lists them.
+
+## Proving a check
+
+A check is proven by fixtures, not by hope. `arniko check test` runs every example
+and fails on any of these:
+
+- The check did not fire on an example that expects a finding.
+- The check fired on a clean example.
+- The finding landed on a different line from the one expected.
+- The check failed, skipped or crashed on an example. A broken check is never
+  scored as a passing one.
+- A clean example was answered without reading a file.
+- The check has no vulnerable example, no clean example, or no examples at all.
+
+That last rule is the important one. A check with one example cannot tell
+detection from an always-firing rule, and a check with none proves nothing.
+
+```
+$ arniko check test .arniko/checks
+ok    acme/no-wildcard-action :: wildcard-policy (fires on vulnerable)
+ok    acme/no-wildcard-action :: named-actions (quiet on clean)
+2 example(s) passed.
+```
+
+Exit codes: `0` when every example passes, `1` when anything fails, `2` for a
+usage error. Run it in CI in one step:
+
+```
+arniko check lint .arniko/checks && arniko check test .arniko/checks
+```
+
+`lint` reports every document that does not validate and does not run a check.
+It does import a plugin module, because importing is the only way to validate one,
+so a module's top-level code runs. Keep a plugin's work inside `run`.
+
+`test` fails when a bundle holds no check, so a mistyped path cannot pass as a
+green run. A pack file fails `lint` on an operator the engine does not implement,
+which is how a misspelt operator stops being a check that silently passes.
+
+### What a scan reports
+
+`arniko scan --tools custom` runs the bundle as one scanner named `custom`.
+`--all` includes it, so a repository with a bundle runs its own checks in every
+full scan. With no bundle, the scanner is `skipped` and the row names the path it
+looked in.
+
+The result keeps three states apart:
+
+- `completed` with findings: the checks that ran found these.
+- `completed` with none: the checks read the tree and found nothing. The count of
+  files read is in the result, and the row names any file that was skipped or any
+  decision that was unresolved.
+- `skipped`: no file matched the checks' patterns, or no bundle exists. The reason
+  names the pattern or the path.
+
+A bundle with a document that does not validate is `failed`, and the issues are
+named. Arniko does not run half a policy and present it as the whole of it.
+
+## Where the ideas came from
+
+The infrastructure pack format is Arniko's own engine, already at `src/iac`, and
+this SDK reuses it rather than copying it. Its condition vocabulary follows
+Checkov's YAML custom policies: `cond_type`, `resource_types` and the operator
+names. Checkov is Apache-2.0 (`bridgecrewio/checkov`), so the vocabulary is
+adopted with attribution in `NOTICE`. One deliberate difference: Checkov's
+definition states the failing condition, and this one states the compliant one.
+
+The text-condition shape follows Semgrep's rule documents: `id`, `message`,
+`severity`, `languages` and `patterns`. Semgrep's community rules are under the
+Semgrep Rules License v1.0, which is source-available rather than permissive, and
+the engine is LGPL-2.1. Arniko therefore adopts the shape as behaviour and
+reimplements it; no Semgrep rule text or code is copied. Arniko already invokes
+opengrep as a separate process, which is how that licence is honoured.
+
+## Limits, stated plainly
+
+- A text check has no AST matcher, so it cannot ask about data flow. Semgrep or
+  bearer remains the tool for that.
+- An infrastructure check reaches the resources the readers in `src/iac` parse.
+  Anything outside them is matched as text.
+- A file past 4 MiB, or a target past 50,000 files, stops the check with an error.
+  Arniko does not report a truncated read as a complete one.
+- The harness writes fixtures to a temporary directory. It runs each example in
+  isolation, so one example cannot see another's files.

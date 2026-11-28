@@ -1,0 +1,25 @@
+{
+  "category": "path-traversal",
+  "cwe": "CWE-22",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is appended to a directory prefix and opened, so ../ reaches any file the process can read.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "config.go"
+    ],
+    "lines": {
+      "config.go": [
+        11
+      ]
+    }
+  },
+  "id": "go-config-file"
+}

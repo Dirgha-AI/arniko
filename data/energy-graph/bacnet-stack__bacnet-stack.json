@@ -1,0 +1,73 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "bacnet-stack/bacnet-stack",
+ "name": "bacnet-stack",
+ "url": "https://github.com/bacnet-stack/bacnet-stack",
+ "layer": "building-facilities",
+ "role": "BACnet protocol stack for building automation",
+ "functions": [
+  "bacnet-stack"
+ ],
+ "licence": {
+  "spdx": "GPL-2.0",
+  "file": "license/GPL-2.0",
+  "sha256": "29345f4614f77201f257eff805edfa9a41a581c7e23742f5b3f89cf681eab937",
+  "fetched_from": "https://github.com/bacnet-stack/bacnet-stack/blob/5922a38bee436923dec159bdea9bd21445ec2f38/license/GPL-2.0",
+  "state": "verified",
+  "note": "licence/ holds Apache-2.0, BSD-3-CLAUSE, GPL-2.0 (with a GCC exception) and MIT by component; no single identifier covers the tree"
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 5922a38bee43: 758 of 1295 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "devices and controllers on a building automation network",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: help defray costs of developing and maintaining the standard (similar to IEEE or ANSI or ISO",
+  "rationale": "the README names an ISO or RTO audience"
+ },
+ "standards": [
+  {
+   "key": "bacnet",
+   "occurrences": 10595,
+   "example": "src/bacnet/bacdcode.c",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 102,
+   "example": "apps/modbus-gateway/modbus_rtu.c",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-61850",
+   "occurrences": 4,
+   "example": "ports/stm32f10x/external/CMSIS/stm32f10x.h",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "src/bacnet/bacdcode.c implements bacnet",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a forged BACnet write changes a setpoint in an occupied building",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5922a38bee436923dec159bdea9bd21445ec2f38",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "gridlab-d/gridlab-d",
+ "name": "gridlab-d",
+ "url": "https://github.com/gridlab-d/gridlab-d",
+ "layer": "grid-analysis",
+ "role": "Agent-based distribution system simulation",
+ "functions": [
+  "grid-simulation",
+  "distribution-model"
+ ],
+ "licence": {
+  "spdx": null,
+  "file": "LICENSE",
+  "sha256": "1cbd92434a422dc184289f987276a9649d3dc082f360a87f40dfcfe4fa5d5c67",
+  "fetched_from": "https://github.com/gridlab-d/gridlab-d/blob/e1841e1eebced819e45209f4a899763ce337b177/LICENSE",
+  "state": "verified",
+  "note": "bespoke licence with no SPDX identifier: Battelle Memorial Institute, Version 5.3, October 2024"
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at e1841e1eebce: 334 of 806 source files end in .cpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "distribution planning and demand-response research",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "study output feeds planning and programme design decisions",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "e1841e1eebced819e45209f4a899763ce337b177",
+ "read_at": "2026-11-24"
+}

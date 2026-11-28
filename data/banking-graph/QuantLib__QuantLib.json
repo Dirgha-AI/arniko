@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "fdx",
+  "isda-cdm"
+ ],
+ "head_sha": "ab4cb476d35f7275834bc05b47d1324403d1823b",
+ "id": "QuantLib/QuantLib",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at ab4cb476d35f: 1464 of 2679 counted source files end in .hpp",
+  "value": "C++"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/QuantLib/QuantLib/blob/ab4cb476d35f7275834bc05b47d1324403d1823b/LICENSE.TXT",
+  "file": "LICENSE.TXT",
+  "note": null,
+  "sha256": "a0f9ffa00d1f9d1388fd2e3390729667f78b41f1a4d4b13df441c9d16103eba9",
+  "spdx": "BSD-3-Clause",
+  "state": "verified"
+ },
+ "name": "QuantLib",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "ql/methods/finitedifferences/operators/fdmhestonfwdop.cpp",
+   "key": "fdx",
+   "occurrences": 13
+  },
+  {
+   "basis": "direct",
+   "example": "Examples/CDS/CDS.cpp",
+   "key": "isda-cdm",
+   "occurrences": 170
+  }
+ ],
+ "trust_boundary": {
+  "basis": "documented",
+  "rationale": "the protocol the code implements establishes the boundary",
+  "source": "Examples/CDS/CDS.cpp carries isda-cdm (6 matches in that file)",
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/QuantLib/QuantLib"
+}

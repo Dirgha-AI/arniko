@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is interpolated into a statement the connection executes.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Invoices.scala"
+    ],
+    "lines": {
+      "Invoices.scala": [
+        9
+      ]
+    }
+  },
+  "id": "scala-tenant-query"
+}

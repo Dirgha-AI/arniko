@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "dss-extensions/dss_python",
+ "name": "dss_python",
+ "url": "https://github.com/dss-extensions/dss_python",
+ "layer": "grid-analysis",
+ "role": "Python interface to the OpenDSS distribution simulator",
+ "functions": [
+  "distribution-power-flow"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "a6457704ca16744c91be3571fb309de80e8a82ace0d56dd9956f78857da16741",
+  "fetched_from": "https://github.com/dss-extensions/dss_python/blob/85783cf811568dae931d06d3f434a34424599817/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 85783cf81156: 76 of 76 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "scripted distribution studies and automation on OpenDSS models",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "scripted studies drive planning and interconnection answers",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "85783cf811568dae931d06d3f434a34424599817",
+ "read_at": "2026-11-24"
+}

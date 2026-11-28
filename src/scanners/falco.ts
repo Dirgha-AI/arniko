@@ -1,3 +1,4 @@
+import { skippedResult } from './contract.js';
 import type { ScanTarget, ScanResult, ScanFinding, ScanSeverity } from '../types/index.js';
 
 export type FalcoPriority = 'Emergency' | 'Alert' | 'Critical' | 'Error' | 'Warning' | 'Notice' | 'Info' | 'Debug';
@@ -91,7 +92,20 @@ export class FalcoScanner {
   async run(target: ScanTarget): Promise<ScanResult> {
     // Default to last 5 minutes if no start time provided
     const since = (target as any).startTime || new Date(Date.now() - 5 * 60 * 1000);
-    const alerts = await this.getAlerts(since, 1000);
+
+    // Falco is a daemon, not a CLI: an unreachable endpoint means no alerts were
+    // read. That is a scanner that did not look, not a scan that found nothing.
+    let alerts: FalcoAlert[];
+    try {
+      alerts = await this.getAlerts(since, 1000);
+    } catch (error) {
+      return skippedResult(
+        'falco',
+        target,
+        Date.now(),
+        `Falco events API unreachable at ${this.endpoint}: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
 
     const findings = alerts.map(alert => ({
       id: `falco-${alert.rule}-${alert.time.getTime()}`,
@@ -161,57 +175,6 @@ export class FalcoScanner {
         // Connection closed
       };
     });
-  }
-
-  /**
-   * Generate mock alerts for testing without a live Falco instance
-   * Includes: unexpected process, write to /etc, outbound connection
-   */
-  simulateScan(): FalcoAlert[] {
-    const now = new Date();
-    const containerId = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
-    
-    return [
-      {
-        time: new Date(now.getTime() - 2000),
-        rule: 'Unexpected process spawned',
-        priority: 'Warning',
-        output: `${now.toISOString()}: Warning Unexpected process spawned (user=root command=nc -lvp 4444)`,
-        outputFields: {
-          user: 'root',
-          command: 'nc -lvp 4444',
-          pid: '12345',
-          container_id: containerId,
-          proc_name: 'nc',
-        },
-      },
-      {
-        time: new Date(now.getTime() - 8000),
-        rule: 'Write to /etc',
-        priority: 'Critical',
-        output: `${now.toISOString()}: Critical Sensitive file opened for writing (user=root file=/etc/shadow)`,
-        outputFields: {
-          user: 'root',
-          file: '/etc/shadow',
-          proc_name: 'vi',
-          container_id: containerId,
-          fd_name: '/etc/shadow',
-        },
-      },
-      {
-        time: new Date(now.getTime() - 15000),
-        rule: 'Outbound connection',
-        priority: 'Notice',
-        output: `${now.toISOString()}: Notice Outbound connection from container (user=www-data dest=192.168.1.100:4444)`,
-        outputFields: {
-          user: 'www-data',
-          dest: '192.168.1.100:4444',
-          proc_name: 'curl',
-          container_id: containerId,
-          fd_name: '192.168.1.100:4444',
-        },
-      },
-    ];
   }
 
   private transformToAlert(item: FalcoEventResponse): FalcoAlert {

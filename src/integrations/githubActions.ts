@@ -19,7 +19,7 @@ export class GithubActionsIntegration {
 
   static generateWorkflow(config: GithubActionsConfig): string {
     const triggers = this.buildTriggers(config.scanOn);
-    const tools = config.tools?.join(',') || 'semgrep,trufflehog,gitleaks';
+    const tools = config.tools?.join(',') || 'opengrep,trufflehog,betterleaks';
     const failOnSeverity = config.failOnSeverity || 'high';
     const uploadSarif = config.uploadSarif !== false;
     const arnikoUrl = config.arnikoUrl.replace(/\/$/, '');
@@ -182,7 +182,7 @@ jobs:
   }
 
   static generateReusableWorkflow(config: GithubActionsConfig): string {
-    const tools = config.tools?.join(',') || 'semgrep,trufflehog,gitleaks';
+    const tools = config.tools?.join(',') || 'opengrep,trufflehog,betterleaks';
     const failOnSeverity = config.failOnSeverity || 'high';
     const uploadSarif = config.uploadSarif !== false;
     const arnikoUrl = config.arnikoUrl.replace(/\/$/, '');
@@ -357,7 +357,7 @@ jobs:
   }
 
   static generateActionYml(config: GithubActionsConfig): string {
-    const tools = config.tools?.join(',') || 'semgrep,trufflehog,gitleaks';
+    const tools = config.tools?.join(',') || 'opengrep,trufflehog,betterleaks';
     const failOnSeverity = config.failOnSeverity || 'high';
     const uploadSarif = config.uploadSarif !== false;
     const arnikoUrl = config.arnikoUrl.replace(/\/$/, '');
@@ -503,7 +503,7 @@ runs:
 `;
   }
 
-  static generateReadme(config?: Partial<GithubActionsConfig>): string {
+  static generateReadme(_config?: Partial<GithubActionsConfig>): string {
     return `# Arniko Security Scan Action
 
 AI-powered security scanning with OWASP Agentic AI Top 10 coverage.
@@ -515,7 +515,7 @@ AI-powered security scanning with OWASP Agentic AI Top 10 coverage.
   with:
     arniko_url: https://api.dirgha.ai/api/arniko
     api_key: \${{ secrets.ARNIKO_API_KEY }}
-    tools: semgrep,trufflehog,gitleaks
+    tools: opengrep,trufflehog,betterleaks
     fail_on_severity: high
 \`\`\`
 
@@ -525,7 +525,7 @@ AI-powered security scanning with OWASP Agentic AI Top 10 coverage.
 |-------|-------------|----------|---------|
 | arniko_url | Arniko API URL | Yes | — |
 | api_key | API key (GitHub secret) | Yes | — |
-| tools | Comma-separated scanner list | No | semgrep,trufflehog,gitleaks |
+| tools | Comma-separated scanner list | No | opengrep,trufflehog,betterleaks |
 | fail_on_severity | Fail on this severity+ | No | high |
 `;
   }

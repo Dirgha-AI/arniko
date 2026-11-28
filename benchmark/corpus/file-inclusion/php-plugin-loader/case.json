@@ -1,0 +1,25 @@
+{
+  "category": "file-inclusion",
+  "cwe": "CWE-98",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter chooses the file include loads, which reaches any readable PHP file.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "load.php"
+    ],
+    "lines": {
+      "load.php": [
+        4
+      ]
+    }
+  },
+  "id": "php-plugin-loader"
+}

@@ -1,0 +1,4 @@
+github.com/gin-gonic/gin v1.9.1 h1:03A3J0J+f2qfdA+g3L1CwKT2awei2IHEohAgtg38XlA=
+github.com/gin-gonic/gin v1.9.1/go.mod h1:a03ow3KlTti9m46HjtUdCpvIGmyUMmFApUemavJJv7g=
+golang.org/x/text v0.14.0 h1:4/AgOltO+BM20GLyN6UqF7ylUgD/3ZSnnf4RVqJ6bBI=
+github.com/stretchr/testify v1.9.0 h1:+YZQFL8wXLxWL4ECk/NZxYMx5Hm2I4ZwFtC/FbzGsWk=

@@ -1,0 +1,25 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A posted path is concatenated into the command string shell_exec runs.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "thumbnail.php"
+    ],
+    "lines": {
+      "thumbnail.php": [
+        4
+      ]
+    }
+  },
+  "id": "php-imagemagick-path"
+}

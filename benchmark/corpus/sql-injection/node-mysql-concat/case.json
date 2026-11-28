@@ -1,0 +1,27 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A login handler concatenates the posted email into the query, so an email holding a quote changes the statement.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/users/lookup.ts"
+    ],
+    "lines": {
+      "src/users/lookup.ts": [
+        9
+      ]
+    }
+  },
+  "id": "node-mysql-concat"
+}

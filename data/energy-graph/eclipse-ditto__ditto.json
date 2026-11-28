@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse-ditto/ditto",
+ "name": "ditto",
+ "url": "https://github.com/eclipse-ditto/ditto",
+ "layer": "telemetry-integration",
+ "role": "Digital twin framework for IoT devices",
+ "functions": [
+  "digital-twin"
+ ],
+ "licence": {
+  "spdx": "GPL-2.0",
+  "file": "LICENSE",
+  "sha256": "d4e695b188ea0f09fcf636fe9883b65ea70b8623cce030bf417aa1887a3a07a2",
+  "fetched_from": "https://github.com/eclipse-ditto/ditto/blob/5df40c6f4aca437cf32b0fc90277622305bafea4/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 5df40c6f4aca: 5752 of 5860 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "maintaining the digital state of field assets",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: d * for a \"single instance\" setup on a local machine: * at least 2 CPU cores which can be used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 1246,
+   "example": "connectivity/service/src/main/java/org/eclipse/ditto/connectivity/service/messaging/mqtt/hivemq/MqttClientActor.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "connectivity/service/src/main/java/org/eclipse/ditto/connectivity/service/messaging/mqtt/hivemq/MqttClientActor.java implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "if the twin is wrong the operator acts on a device state that does not exist",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5df40c6f4aca437cf32b0fc90277622305bafea4",
+ "read_at": "2026-11-24"
+}

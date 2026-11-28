@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/PySAM",
+ "name": "PySAM",
+ "url": "https://github.com/NREL/PySAM",
+ "layer": "renewables-storage",
+ "role": "Python wrapper around the SAM performance and finance model",
+ "functions": [
+  "performance-model",
+  "project-finance"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "d4b76bf2651a78c5073b1b20d87d79061412fdaeba9631cf40cebd3e2da95101",
+  "fetched_from": "https://github.com/NREL/PySAM/blob/fa7ec34c4d0f9398db8f04a26ca0fd739be2d2ab/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at fa7ec34c4d0f: 96 of 145 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "automating project performance and finance modelling",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: PySSC is the original wrapper used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "financial projections and production estimates come from models run through it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "fa7ec34c4d0f9398db8f04a26ca0fd739be2d2ab",
+ "read_at": "2026-11-24"
+}

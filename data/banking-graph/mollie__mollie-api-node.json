@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 646,
+  "file": "yarn.lock",
+  "sample": [
+   "@babel/code-frame",
+   "@babel/compat-data",
+   "@babel/core",
+   "@babel/generator",
+   "@babel/helper-annotate-as-pure",
+   "@babel/helper-compilation-targets",
+   "@babel/helper-create-class-features-plugin",
+   "@babel/helper-create-regexp-features-plugin",
+   "@babel/helper-define-polyfill-provider",
+   "@babel/helper-globals",
+   "@babel/helper-member-expression-to-functions",
+   "@babel/helper-module-imports",
+   "@babel/helper-module-transforms",
+   "@babel/helper-optimise-call-expression",
+   "@babel/helper-plugin-utils",
+   "@babel/helper-remap-async-to-generator",
+   "@babel/helper-replace-supers",
+   "@babel/helper-skip-transparent-expression-wrappers",
+   "@babel/helper-string-parser",
+   "@babel/helper-validator-identifier",
+   "@babel/helper-validator-option",
+   "@babel/helper-wrap-function",
+   "@babel/helpers",
+   "@babel/highlight",
+   "@babel/parser",
+   "@babel/plugin-bugfix-firefox-class-in-computed-class-key",
+   "@babel/plugin-bugfix-safari-class-field-initializer-scope",
+   "@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression",
+   "@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining",
+   "@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly",
+   "@babel/plugin-proposal-private-property-in-object",
+   "@babel/plugin-syntax-async-generators",
+   "@babel/plugin-syntax-bigint",
+   "@babel/plugin-syntax-class-properties",
+   "@babel/plugin-syntax-import-assertions",
+   "@babel/plugin-syntax-import-attributes",
+   "@babel/plugin-syntax-import-meta",
+   "@babel/plugin-syntax-json-strings",
+   "@babel/plugin-syntax-jsx",
+   "@babel/plugin-syntax-logical-assignment-operators",
+   "@babel/plugin-syntax-nullish-coalescing-operator",
+   "@babel/plugin-syntax-numeric-separator",
+   "@babel/plugin-syntax-object-rest-spread",
+   "@babel/plugin-syntax-optional-catch-binding",
+   "@babel/plugin-syntax-optional-chaining",
+   "@babel/plugin-syntax-top-level-await",
+   "@babel/plugin-syntax-typescript",
+   "@babel/plugin-syntax-unicode-sets-regex",
+   "@babel/plugin-transform-arrow-functions",
+   "@babel/plugin-transform-async-generator-functions",
+   "@babel/plugin-transform-async-to-generator",
+   "@babel/plugin-transform-block-scoped-functions",
+   "@babel/plugin-transform-block-scoping",
+   "@babel/plugin-transform-class-properties",
+   "@babel/plugin-transform-class-static-block",
+   "@babel/plugin-transform-classes",
+   "@babel/plugin-transform-computed-properties",
+   "@babel/plugin-transform-destructuring",
+   "@babel/plugin-transform-dotall-regex",
+   "@babel/plugin-transform-duplicate-keys"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "sepa"
+ ],
+ "head_sha": "b210b067c0847ad27d975f52974e81921b8bfcf8",
+ "id": "mollie/mollie-api-node",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at b210b067c084: 305 of 358 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/mollie/mollie-api-node/blob/b210b067c0847ad27d975f52974e81921b8bfcf8/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "a7cb3ab1f9241d082f51e87114919b4988dbcdd9a13fc66d741d36235eedab6a",
+  "spdx": "BSD-3-Clause",
+  "state": "verified"
+ },
+ "name": "mollie-api-node",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "sepa",
+   "occurrences": 31
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/binders/customers/mandates/CustomerMandatesBinder.ts) carries sepa 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/mollie/mollie-api-node"
+}

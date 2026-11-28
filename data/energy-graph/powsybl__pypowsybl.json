@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "powsybl/pypowsybl",
+ "name": "pypowsybl",
+ "url": "https://github.com/powsybl/pypowsybl",
+ "layer": "grid-analysis",
+ "role": "Python bindings for the PowSyBl grid framework",
+ "functions": [
+  "grid-model",
+  "power-flow"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE",
+  "sha256": "32ee9dbf6196874fc9d406c54a888a6c4cbb9aa4a7f35b46befeaff43a78fe85",
+  "fetched_from": "https://github.com/powsybl/pypowsybl/blob/1ae364cc269975f159ccb188ed14d96b47451a5a/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 1ae364cc2699: 347 of 549 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "scripted network studies and automation around PowSyBl",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "the bindings are how automation touches operator network models, so a flaw there alters study inputs",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "1ae364cc269975f159ccb188ed14d96b47451a5a",
+ "read_at": "2026-11-24"
+}

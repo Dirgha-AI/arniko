@@ -1,0 +1,398 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: node ${{ matrix.node }} — lint, typecheck, build, test
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    # The native addon has its own job below, which is the one that proves it builds and runs.
+    # Skipping it here keeps three matrix legs from compiling Rust and exercises the other half
+    # of the contract: the product tests pass with the engine absent.
+    env:
+      ARNIKO_SKIP_NATIVE_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      # The writing rule in the captain's skills/writing/SKILL.md, enforced on
+      # README.md, docs/ and website/. Exits 1 on an error, 0 with warnings.
+      - name: Docs style
+        run: pnpm lint:docs
+
+      - name: Typecheck src
+        run: pnpm typecheck
+
+      - name: Typecheck tests
+        run: pnpm typecheck:tests
+
+      - name: Build
+        run: pnpm build
+
+      # The cost model's calibration test times opengrep and betterleaks against
+      # the range `arniko cost` predicted for two real trees. It can only do that
+      # where the binaries exist, so one leg installs pinned versions. A
+      # release-asset failure leaves the test skipped and warns, rather than
+      # failing a build over a network problem; a timing outside the predicted
+      # range does fail, which is the point of running it every merge.
+      #
+      # This step installs the binaries two suites need: the cost calibration,
+      # and the rule-pack fixtures, which run every shipped rule against its
+      # vulnerable, safe and negative file. A skip is not neutral here — a run
+      # where opengrep is missing is a green run in which no Java rule was
+      # executed — so the download fails the job instead of warning.
+      - name: Install calibration scanners
+        if: matrix.node == 22
+        run: |
+          # Both are pinned release binaries with no interpreter of their own.
+          dest="$RUNNER_TEMP/scan-bin"
+          mkdir -p "$dest"
+          curl -fsSL --retry 2 --max-time 180 -o "$dest/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86" \
+            && chmod +x "$dest/opengrep" \
+            || { echo "::error::opengrep 2.0.0 did not install, so the rule-pack fixtures cannot run"; exit 1; }
+          curl -fsSL --retry 2 --max-time 180 -o "$RUNNER_TEMP/betterleaks.tgz" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz" \
+            && tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$dest" betterleaks \
+            || { echo "::error::betterleaks 1.10.1 did not install"; exit 1; }
+          echo "$dest" >> "$GITHUB_PATH"
+
+      # The output format tests validate JUnit XML against the vendored XSD with a
+      # real schema engine, which is a JDK tool. REQUIRE_SCHEMA_TOOLS turns the
+      # "no Java here, so skip" path into a failure: a runner that lost the JDK
+      # must not silently stop checking the schema.
+      - name: Prove the schema validation tools are present
+        if: matrix.node == 22
+        run: java -version
+
+      - name: Test
+        env:
+          ARNIKO_REQUIRE_SCHEMA_TOOLS: ${{ matrix.node == 22 && '1' || '0' }}
+        run: pnpm test
+
+      # The built binary and the scan endpoints driven the way a caller uses
+      # them: the CLI as a child process, the API over HTTP. `pnpm test` runs
+      # these on every leg already; this named step is here so a wiring
+      # regression — a crash on `--all`, a failed scan that exits 0 — is visible
+      # in the workflow log instead of folded into the unit-test summary.
+      - name: Integration — built CLI and HTTP scan surface
+        if: matrix.node == 22
+        run: pnpm exec vitest run tests/cli.test.ts tests/api-scan-integration.test.ts tests/cli-outcome.test.ts
+
+      # Enforces the coverage floor configured in vitest.config.ts: src/scanners,
+      # src/orchestrator.ts, src/contract, src/judge and src/context. One leg is
+      # enough: the numbers do not depend on the Node version.
+      - name: Coverage floor
+        if: matrix.node == 22
+        run: pnpm test:coverage
+
+      - name: Pack and install the tarball outside the checkout
+        if: matrix.node == 22
+        run: |
+          npm pack --pack-destination /tmp
+          mkdir -p /tmp/consumer && cd /tmp/consumer
+          npm init -y >/dev/null
+          npm install /tmp/dirgha-arniko-*.tgz >/dev/null
+          echo "--- version from a foreign cwd:"
+          npx arniko --version
+          echo "--- scan runs:"
+          npx arniko scan --target "$GITHUB_WORKSPACE/src" --format json >/dev/null
+
+  # The site is built from this repository, so a page that links a dead URL or a
+  # paragraph that drifts out of the documentation register fails here rather than
+  # in front of a reader. Same one command a developer runs: `pnpm docs:build`.
+  docs:
+    name: docs — build the site, check the register and the links
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Build the site
+        run: pnpm docs:build
+
+      # Two measurements, both of which have failed before: a sentence register
+      # that matches published documentation rather than marketing copy, and an
+      # external link that answers 404.
+      - name: Register and external links
+        run: pnpm docs:check
+
+      - name: The sitemap lists every page
+        run: |
+          set -euo pipefail
+          pages=$(find website/docs -name '*.md' | wc -l)
+          urls=$(grep -o '<loc>' website/build/sitemap.xml | wc -l)
+          echo "pages: $pages, sitemap urls: $urls"
+          test "$pages" -eq "$urls"
+
+  rust:
+    name: rust — test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --workspace --locked
+
+
+  native:
+    name: native binding — build the napi addon, run the VEX round trip
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The same command a developer runs: `pnpm build` compiles the workspace and the addon.
+      - name: Build (TypeScript + native addon)
+        run: pnpm build
+
+      - name: The addon landed where the loader looks for it
+        run: |
+          test -f native/arniko-vex.linux-x64-gnu.node
+          ls -l native/
+
+      - name: Rust engine tests
+        run: cargo test --workspace --locked
+
+      # ARNIKO_REQUIRE_VEX_NATIVE turns a skipped VEX test into a failure, so a build that never
+      # loads the binding cannot pass as green. The JSON report is then checked for skips.
+      - name: TypeScript suite with the native engine required
+        run: |
+          ARNIKO_REQUIRE_VEX_NATIVE=1 pnpm exec vitest run \
+            --reporter=json --outputFile=/tmp/vitest-report.json
+
+      # The absence tests must pass here too: they point the loader at a missing path, so they
+      # prove the typed-error path independently of whether this runner could build the addon.
+      - name: Prove the VEX tests ran and none were skipped
+        run: |
+          node -e '
+          const report = require("/tmp/vitest-report.json");
+          if (report.numFailedTests !== 0) throw new Error("a test failed with the native engine loaded");
+          const vexFiles = report.testResults.filter((file) => /\/tests\/vex-(native|absence|health)\.test\.ts$/.test(file.name));
+          if (vexFiles.length !== 3) throw new Error(`expected the 3 VEX test files, found ${vexFiles.length}`);
+          const vexTests = vexFiles.flatMap((file) => file.assertionResults);
+          const notPassed = vexTests.filter((test) => test.status !== "passed");
+          if (notPassed.length > 0) {
+            throw new Error(`VEX tests did not pass: ${notPassed.map((t) => `${t.title} (${t.status})`).join("; ")}`);
+          }
+          if (vexTests.length < 16) throw new Error(`only ${vexTests.length} VEX tests ran, expected 16`);
+          const roundTrip = vexTests.find((test) => test.title.includes("turns findings into a signed document that verifies"));
+          if (!roundTrip) throw new Error("the signed-document round trip did not run");
+          console.log(`VEX tests: ${vexTests.length} passed, 0 skipped; signed round trip passed`);
+          '
+
+  # The split between the full testbed and the slim one is trigger logic: one
+  # script, one job, and this decides which way it runs. A scanner regression can
+  # only hide behind the paths listed here, and those are the pull requests where
+  # a database-backed case has to actually run; a documentation or scoring change
+  # does not need 5.4 GB of vulnerability data to prove itself.
+  testbed-scope:
+    name: testbed — which image this change needs
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Full image for a change that can affect scanners, slim otherwise
+        id: scope
+        run: |
+          set -euo pipefail
+          if [ -n "${{ github.base_ref }}" ]; then
+            git fetch --quiet origin "${{ github.base_ref }}"
+            range="origin/${{ github.base_ref }}...HEAD"
+          else
+            range="${{ github.event.before }}..HEAD"
+          fi
+
+          if ! changed=$(git diff --name-only "$range" 2>/dev/null); then
+            echo "no usable diff for $range; running the full image rather than guessing"
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed files:"; echo "$changed" | sed 's/^/  /'
+
+          # Everything a scanner regression can hide behind: the adapters, the
+          # tool wiring, the image and its pins, the suite, and the lockfile.
+          if echo "$changed" | grep -Eq '^(src/scanners/|src/orchestrator\.ts$|Dockerfile\.testbed|docker/testbed/|tests/e2e/|docker-compose\.testbed\.yml$|scripts/(e2e\.sh|testbed-))|^pnpm-lock\.yaml$'; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=slim" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The testbed: the same image a person builds with ./scripts/e2e.sh. The full
+  # one carries Arniko with its native VEX addon and every redistributable
+  # scanner at a pinned version, with the vulnerability databases baked; the
+  # suite in tests/e2e asserts on findings the real binaries produced.
+  testbed:
+    name: testbed — real scanners, end-to-end
+    needs: testbed-scope
+    runs-on: ubuntu-24.04
+    # The full path is a cold build plus a suite that drives real binaries: it
+    # measured 12m50s on a warm runner and 19m51s under load, which a 20-minute
+    # default cap kills. This is headroom for the slow case, not a target.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The verify proof runs `arniko verify` against this checkout, so the host
+      # needs the dependencies and a build. The image builds its own copy.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          ARNIKO_SKIP_NATIVE_BUILD: '1'
+
+      # The full testbed is 11-15 GB, and building it needs room for the layers
+      # and the 5 GB database download on top. A hosted runner starts with a
+      # large preinstalled toolchain, so the space is reclaimed here rather than
+      # failing the build on ENOSPC halfway through a database download.
+      # The layers below the build are the same on every run: the pinned
+      # toolchain and the baked databases. Rebuilding them is the cost that
+      # pushed this job past its cap, so the image is built through
+      # docker/build-push-action, which also supplies the builder and the
+      # Actions runtime token the `gha` cache backend needs — a plain `docker
+      # build` in a shell step has neither. The scope is per mode so the full
+      # and slim caches cannot evict each other.
+      - name: Make room for the image
+        if: needs.testbed-scope.outputs.mode == 'full'
+        run: |
+          docker system prune -af --volumes || true
+          docker builder prune -af || true
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/chromium || true
+          df -h /
+
+      # The image is built above, so the script runs the suite, proves a finding
+      # and tears the stack down. Its own size line replaces the build timing
+      # this path does not do; the build's duration is its step's, in the log.
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the testbed image (slim)
+        if: needs.testbed-scope.outputs.mode == 'slim'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.testbed
+          tags: arniko-testbed:local
+          load: true
+          build-args: |
+            WITH_LLM_SCANNERS=0
+            WITH_DATABASES=0
+          cache-from: type=gha,scope=testbed-slim
+          cache-to: type=gha,mode=max,scope=testbed-slim
+
+      - name: Build the testbed image (full)
+        if: needs.testbed-scope.outputs.mode != 'slim'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.testbed
+          tags: arniko-testbed:local
+          load: true
+          cache-from: type=gha,scope=testbed-full
+          cache-to: type=gha,mode=max,scope=testbed-full
+
+      - name: Run the suite, prove a finding, tear down
+        run: ./scripts/e2e.sh --no-build
+
+      - name: Testbed logs
+        if: failure()
+        run: docker compose -f docker-compose.testbed.yml logs --no-color || true
+
+  docker:
+    name: docker — build and health check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t arniko:ci .
+      - name: Health check
+        run: |
+          # The image runs with NODE_ENV=production, where an unconfigured
+          # credential is a startup failure by design. Hand it a key.
+          docker run -d --name arniko-ci -e ARNIKO_API_KEYS=ci-smoke-test-key -p 3010:3010 arniko:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3010/health; then
+              echo "--- the API refuses an unauthenticated request:"
+              code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3010/api/arniko/scans/coverage)
+              test "$code" = "401" || { docker logs arniko-ci; echo "expected 401, got $code"; exit 1; }
+              echo "--- and answers an authenticated one:"
+              curl -fsS -H "Authorization: Bearer ci-smoke-test-key" http://localhost:3010/api/arniko/scans/coverage >/dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs arniko-ci
+          exit 1
+      - name: Clean up
+        if: always()
+        run: docker rm -f arniko-ci || true

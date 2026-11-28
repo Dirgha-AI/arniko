@@ -1,0 +1,12 @@
+node_modules
+dist
+target
+.git
+.github
+.vscode
+.idea
+coverage
+*.log
+*.tsbuildinfo
+tests
+RELEASE_READINESS_v0.2.0.md

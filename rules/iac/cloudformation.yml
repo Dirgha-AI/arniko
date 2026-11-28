@@ -1,0 +1,858 @@
+# pack: arniko-iac-cloudformation
+# version: 1.1.0
+#
+# Checks over CloudFormation templates. `Resources` becomes resources with their
+# `Properties`, and the shorthand tags (`!Ref`, `!GetAtt`) are expanded by the
+# reader into `Ref`/`Fn::GetAtt` so a reference can be followed.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). The conditions are ours.
+checks:
+  - id: ARNIKO_CFN_SG_OPEN_TO_WORLD
+    name: Security group ingress is not open to every address
+    framework: cloudformation
+    severity: critical
+    category: NETWORKING
+    resource_types: [AWS::EC2::SecurityGroup, AWS::EC2::SecurityGroupIngress]
+    definition:
+      # The derived fact is computed from whole entries and from both address
+      # families. Reading `SecurityGroupIngress.*.CidrIp` alone missed a rule
+      # written as `CidrIpv6: ::/0`, and missed the standalone
+      # `AWS::EC2::SecurityGroupIngress` resource entirely.
+      not:
+        cond_type: attribute
+        attribute: _derived.unrestricted_ingress
+        operator: is_true
+
+  - id: ARNIKO_CFN_SG_OPEN_SSH
+    checkov: CKV_AWS_24
+    name: Security group does not allow SSH from every address
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::EC2::SecurityGroup, AWS::EC2::SecurityGroupIngress]
+    definition:
+      # Reads the derived port set rather than correlating two wildcards. A
+      # condition on `SecurityGroupIngress.*.FromPort` and one on
+      # `SecurityGroupIngress.*.CidrIp` are answered against different entries,
+      # so a group with SSH from a VPC range and HTTP from anywhere failed this
+      # check. The parser derives the ports that are actually open to every
+      # address, from whole entries.
+      # The parser writes `-1` into that set for a rule that opened every
+      # protocol, and such a rule is open on SSH too.
+      cond_type: attribute
+      attribute: _derived.ingress_open_ports
+      operator: not_intersects
+      value: [22, -1]
+      when_missing: pass
+
+  - id: ARNIKO_CFN_S3_PUBLIC_ACL
+    checkov: CKV_AWS_20
+    name: S3 bucket does not use a public canned ACL
+    framework: cloudformation
+    severity: critical
+    category: NETWORKING
+    resource_types: [AWS::S3::Bucket]
+    definition:
+      cond_type: attribute
+      attribute: AccessControl
+      operator: not_within
+      value: [PublicRead, PublicReadWrite, AuthenticatedRead]
+      when_missing: pass
+
+  - id: ARNIKO_CFN_S3_VERSIONING
+    checkov: CKV_AWS_21
+    name: S3 bucket has versioning enabled
+    framework: cloudformation
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [AWS::S3::Bucket]
+    definition:
+      cond_type: attribute
+      attribute: VersioningConfiguration.Status
+      operator: equals
+      value: Enabled
+
+  - id: ARNIKO_CFN_S3_ENCRYPTION
+    checkov: CKV_AWS_19
+    name: S3 bucket declares default encryption
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::S3::Bucket]
+    definition:
+      cond_type: attribute
+      attribute: BucketEncryption.ServerSideEncryptionConfiguration.*.ServerSideEncryptionByDefault.SSEAlgorithm
+      operator: is_not_empty
+
+  - id: ARNIKO_CFN_S3_BLOCK_PUBLIC
+    checkov: CKV_AWS_53
+    name: S3 bucket blocks public access
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::S3::Bucket]
+    definition:
+      cond_type: attribute
+      attribute: PublicAccessBlockConfiguration.BlockPublicAcls
+      operator: is_true
+
+  - id: ARNIKO_CFN_RDS_PUBLIC
+    checkov: CKV_AWS_17
+    name: RDS instance is not publicly accessible
+    framework: cloudformation
+    severity: critical
+    category: NETWORKING
+    resource_types: [AWS::RDS::DBInstance]
+    definition:
+      cond_type: attribute
+      attribute: PubliclyAccessible
+      operator: is_false
+
+  - id: ARNIKO_CFN_RDS_ENCRYPTED
+    checkov: CKV_AWS_16
+    name: RDS instance storage is encrypted
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::RDS::DBInstance, AWS::RDS::DBCluster]
+    definition:
+      cond_type: attribute
+      attribute: StorageEncrypted
+      operator: is_true
+
+  - id: ARNIKO_CFN_EBS_ENCRYPTED
+    checkov: CKV_AWS_3
+    name: EBS volume is encrypted
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::EC2::Volume]
+    definition:
+      cond_type: attribute
+      attribute: Encrypted
+      operator: is_true
+
+  - id: ARNIKO_CFN_IAM_WILDCARD_ACTION
+    checkov: CKV_AWS_63
+    name: IAM policy does not grant every action
+    framework: cloudformation
+    severity: critical
+    category: IAM
+    resource_types: [AWS::IAM::Policy, AWS::IAM::RolePolicy, AWS::IAM::ManagedPolicy]
+    definition:
+      cond_type: attribute
+      attribute: PolicyDocument.Statement.*.Action
+      operator: not_within
+      value: ['*']
+      when_missing: pass
+
+  - id: ARNIKO_CFN_KMS_ROTATION
+    checkov: CKV_AWS_7
+    name: KMS key enables automatic rotation
+    framework: cloudformation
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [AWS::KMS::Key]
+    definition:
+      cond_type: attribute
+      attribute: EnableKeyRotation
+      operator: is_true
+
+  - id: ARNIKO_CFN_CLOUDTRAIL_MULTI_REGION
+    checkov: CKV_AWS_67
+    name: CloudTrail trails every region
+    framework: cloudformation
+    severity: high
+    category: LOGGING
+    resource_types: [AWS::CloudTrail::Trail]
+    definition:
+      cond_type: attribute
+      attribute: IsMultiRegionTrail
+      operator: is_true
+
+  - id: ARNIKO_CFN_SQS_ENCRYPTED
+    checkov: CKV_AWS_27
+    name: SQS queue declares server-side encryption
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::SQS::Queue]
+    definition:
+      cond_type: attribute
+      attribute: KmsMasterKeyId
+      operator: is_not_empty
+
+  # The checks below are grouped in the order a buyer meets them: network first,
+  # then compute, then the data and identity services.
+
+  - id: ARNIKO_CFN_SG_OPEN_RDP
+    checkov: CKV_AWS_25
+    name: Security group does not allow RDP from every address
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::EC2::SecurityGroup, AWS::EC2::SecurityGroupIngress]
+    definition:
+      # Same reasoning as CKV_AWS_24 above: the derived set is computed from
+      # whole entries, so a group with RDP from a VPC range and HTTPS from
+      # anywhere is not reported. The parser writes `-1` into that set for a
+      # rule that opened every protocol, and that rule is open on RDP too.
+      cond_type: attribute
+      attribute: _derived.ingress_open_ports
+      operator: not_intersects
+      value: [3389, -1]
+      when_missing: pass
+
+  - id: ARNIKO_CFN_SG_OPEN_HTTP
+    checkov: CKV_AWS_260
+    name: Security group does not allow plaintext HTTP from every address
+    framework: cloudformation
+    severity: medium
+    category: NETWORKING
+    resource_types: [AWS::EC2::SecurityGroup, AWS::EC2::SecurityGroupIngress]
+    definition:
+      cond_type: attribute
+      attribute: _derived.ingress_open_ports
+      operator: not_intersects
+      value: [80, -1]
+      when_missing: pass
+
+  - id: ARNIKO_CFN_EC2_INSTANCE_IMDSV2
+    name: EC2 instance requires IMDSv2 for instance metadata
+    framework: cloudformation
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [AWS::EC2::Instance]
+    definition:
+      # `HttpTokens` defaults to `optional`, which keeps the IMDSv1 endpoint
+      # answering, so an instance that omits MetadataOptions is the case this
+      # check was written to catch.
+      cond_type: attribute
+      attribute: MetadataOptions.HttpTokens
+      operator: equals
+      value: required
+
+  - id: ARNIKO_CFN_EC2_INSTANCE_NO_PUBLIC_IP
+    checkov: CKV_AWS_88
+    name: EC2 instance is not associated with a public IP address
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::EC2::Instance]
+    definition:
+      # An instance states this on a network interface, or at the top level when
+      # it takes its own SubnetId. Both are read, and neither being set is the
+      # compliant state: no address is assigned.
+      and:
+        - not:
+            cond_type: attribute
+            attribute: NetworkInterfaces.*.AssociatePublicIpAddress
+            operator: is_true
+        - not:
+            cond_type: attribute
+            attribute: AssociatePublicIpAddress
+            operator: is_true
+
+  - id: ARNIKO_CFN_EC2_INSTANCE_EBS_ENCRYPTED
+    name: EC2 instance block devices are encrypted
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::EC2::Instance]
+    definition:
+      # `Ebs.Encrypted` defaults to false for a volume built from an unencrypted
+      # snapshot. `exists` plus `not_within [false]` judge every mapping: one
+      # encrypted device does not excuse the next one, and a mapping that omits
+      # the flag is a finding.
+      and:
+        - cond_type: attribute
+          attribute: BlockDeviceMappings.*.Ebs.Encrypted
+          operator: exists
+        - cond_type: attribute
+          attribute: BlockDeviceMappings.*.Ebs.Encrypted
+          operator: not_within
+          value: [false]
+          when_missing: fail
+
+  - id: ARNIKO_CFN_LAUNCH_TEMPLATE_IMDSV2
+    checkov: CKV_AWS_79
+    name: EC2 launch template requires IMDSv2 for instance metadata
+    framework: cloudformation
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [AWS::EC2::LaunchTemplate]
+    definition:
+      cond_type: attribute
+      attribute: LaunchTemplateData.MetadataOptions.HttpTokens
+      operator: equals
+      value: required
+      when_missing: fail
+
+  - id: ARNIKO_CFN_LAUNCH_CONFIG_EBS_ENCRYPTED
+    checkov: CKV_AWS_8
+    name: Launch configuration block devices are encrypted
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::AutoScaling::LaunchConfiguration]
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: BlockDeviceMappings.*.Ebs.Encrypted
+          operator: exists
+        - cond_type: attribute
+          attribute: BlockDeviceMappings.*.Ebs.Encrypted
+          operator: not_within
+          value: [false]
+          when_missing: fail
+
+  - id: ARNIKO_CFN_NACL_INGRESS_ALL_TRAFFIC
+    name: Network ACL does not allow all traffic from every address
+    framework: cloudformation
+    severity: critical
+    category: NETWORKING
+    resource_types: [AWS::EC2::NetworkAclEntry]
+    definition:
+      # An entry is a violation when one rule allows every protocol from every
+      # address into the subnet. `Egress` defaults to false, so an entry that
+      # omits it is an ingress rule, and that is what the inner `not` reads.
+      not:
+        and:
+          - or:
+              - cond_type: attribute
+                attribute: CidrBlock
+                operator: equals
+                value: 0.0.0.0/0
+              - cond_type: attribute
+                attribute: Ipv6CidrBlock
+                operator: equals
+                value: '::/0'
+          - cond_type: attribute
+            attribute: RuleAction
+            operator: equals
+            value: allow
+          - cond_type: attribute
+            attribute: Protocol
+            operator: equals
+            value: '-1'
+          - not:
+              cond_type: attribute
+              attribute: Egress
+              operator: is_true
+
+  - id: ARNIKO_CFN_NACL_EGRESS_ALL_TRAFFIC
+    name: Network ACL does not allow all traffic to every address
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::EC2::NetworkAclEntry]
+    definition:
+      not:
+        and:
+          - or:
+              - cond_type: attribute
+                attribute: CidrBlock
+                operator: equals
+                value: 0.0.0.0/0
+              - cond_type: attribute
+                attribute: Ipv6CidrBlock
+                operator: equals
+                value: '::/0'
+          - cond_type: attribute
+            attribute: RuleAction
+            operator: equals
+            value: allow
+          - cond_type: attribute
+            attribute: Protocol
+            operator: equals
+            value: '-1'
+          - cond_type: attribute
+            attribute: Egress
+            operator: is_true
+
+  - id: ARNIKO_CFN_ALB_NOT_INTERNET_FACING
+    name: Load balancer is not internet-facing
+    framework: cloudformation
+    severity: medium
+    category: NETWORKING
+    resource_types: [AWS::ElasticLoadBalancingV2::LoadBalancer]
+    definition:
+      cond_type: attribute
+      attribute: Scheme
+      operator: not_equals
+      value: internet-facing
+      when_missing: fail
+
+  - id: ARNIKO_CFN_ALB_LISTENER_HTTPS
+    checkov: CKV_AWS_2
+    name: Load balancer listener does not speak plaintext HTTP
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::ElasticLoadBalancingV2::Listener]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: Protocol
+        operator: equals
+        value: HTTP
+
+  - id: ARNIKO_CFN_ALB_LISTENER_TLS12
+    checkov: CKV_AWS_103
+    name: TLS listener uses a security policy that requires TLS 1.2
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::ElasticLoadBalancingV2::Listener]
+    definition:
+      # An HTTPS listener that names no `SslPolicy` is served by the load
+      # balancer's default policy, which still negotiates TLS 1.0, so the second
+      # leaf fails on the missing attribute and the tree fails with it.
+      not:
+        and:
+          - cond_type: attribute
+            attribute: Protocol
+            operator: within
+            value: [HTTPS, TLS]
+          - cond_type: attribute
+            attribute: SslPolicy
+            operator: not_within
+            value:
+              - ELBSecurityPolicy-TLS-1-2-2017-01
+              - ELBSecurityPolicy-TLS-1-2-Ext-2018-06
+              - ELBSecurityPolicy-FS-1-2-2019-08
+              - ELBSecurityPolicy-FS-1-2-Res-2019-08
+              - ELBSecurityPolicy-FS-1-2-Res-2020-10
+              - ELBSecurityPolicy-TLS13-1-2-2021-06
+              - ELBSecurityPolicy-TLS13-1-2-Res-2021-06
+              - ELBSecurityPolicy-TLS13-1-3-2021-06
+              - ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04
+
+  - id: ARNIKO_CFN_CLOUDFRONT_VIEWER_HTTPS
+    checkov: CKV_AWS_34
+    name: CloudFront distribution does not let viewers use plaintext HTTP
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::CloudFront::Distribution]
+    definition:
+      # `not_within` holds only when every entry is outside the list, so one
+      # behaviour set to `allow-all` fails the check.
+      and:
+        - cond_type: attribute
+          attribute: DistributionConfig.DefaultCacheBehavior.ViewerProtocolPolicy
+          operator: not_within
+          value: [allow-all]
+          when_missing: pass
+        - cond_type: attribute
+          attribute: DistributionConfig.CacheBehaviors.*.ViewerProtocolPolicy
+          operator: not_within
+          value: [allow-all]
+          when_missing: pass
+
+  - id: ARNIKO_CFN_CLOUDFRONT_ORIGIN_HTTPS
+    checkov: CKV2_AWS_72
+    name: CloudFront distribution reaches only HTTPS origins
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::CloudFront::Distribution]
+    definition:
+      # `match-viewer` serves the origin over whatever protocol the viewer used,
+      # so it is a plaintext path. An origin with no `CustomOriginConfig` is an
+      # S3 origin and has no protocol to weaken, which is why the inner tree
+      # requires the attribute to exist before it can fail.
+      not:
+        and:
+          - cond_type: attribute
+            attribute: DistributionConfig.Origins.*.CustomOriginConfig.OriginProtocolPolicy
+            operator: exists
+          - cond_type: attribute
+            attribute: DistributionConfig.Origins.*.CustomOriginConfig.OriginProtocolPolicy
+            operator: within
+            value: [http-only, match-viewer]
+
+  - id: ARNIKO_CFN_CLOUDFRONT_TLS12
+    checkov: CKV_AWS_174
+    name: CloudFront distribution requires TLS 1.2 from viewers
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::CloudFront::Distribution]
+    definition:
+      # CloudFront's own default security policy is `TLSv1`, so a certificate
+      # that names no minimum version is the case this check reports.
+      cond_type: attribute
+      attribute: DistributionConfig.ViewerCertificate.MinimumProtocolVersion
+      operator: within
+      value: [TLSv1.2_2018, TLSv1.2_2019, TLSv1.2_2021, TLSv1.2_2025, TLSv1.3_2025]
+      when_missing: fail
+
+  - id: ARNIKO_CFN_CLOUDFRONT_WAF
+    checkov: CKV_AWS_68
+    name: CloudFront distribution is fronted by a web ACL
+    framework: cloudformation
+    severity: high
+    category: NETWORKING
+    resource_types: [AWS::CloudFront::Distribution]
+    definition:
+      cond_type: attribute
+      attribute: DistributionConfig.WebACLId
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_LAMBDA_VPC
+    checkov: CKV_AWS_117
+    name: Lambda function runs inside a VPC
+    framework: cloudformation
+    severity: medium
+    category: NETWORKING
+    resource_types: [AWS::Lambda::Function]
+    definition:
+      cond_type: attribute
+      attribute: VpcConfig.SubnetIds
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_LAMBDA_DLQ
+    checkov: CKV_AWS_116
+    name: Lambda function names a dead letter queue
+    framework: cloudformation
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [AWS::Lambda::Function]
+    definition:
+      cond_type: attribute
+      attribute: DeadLetterConfig.TargetArn
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_LAMBDA_ENV_KMS
+    checkov: CKV_AWS_173
+    name: Lambda environment variables are encrypted with a customer key
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::Lambda::Function]
+    definition:
+      # Without `KmsKeyArn` the environment is encrypted with an AWS-managed
+      # key the account cannot audit or retire.
+      cond_type: attribute
+      attribute: KmsKeyArn
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_APIGW_ACCESS_LOG
+    checkov: CKV_AWS_76
+    name: API Gateway stage writes access logs
+    framework: cloudformation
+    severity: medium
+    category: LOGGING
+    resource_types: [AWS::ApiGateway::Stage]
+    definition:
+      cond_type: attribute
+      attribute: AccessLogSetting.DestinationArn
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_APIGW_XRAY
+    checkov: CKV_AWS_73
+    name: API Gateway stage traces requests with X-Ray
+    framework: cloudformation
+    severity: low
+    category: LOGGING
+    resource_types: [AWS::ApiGateway::Stage]
+    definition:
+      cond_type: attribute
+      attribute: TracingEnabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_APIGW_CACHING
+    checkov: CKV_AWS_120
+    name: API Gateway method settings enable caching
+    framework: cloudformation
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [AWS::ApiGateway::Stage]
+    definition:
+      # `is_true` would pass as soon as one method setting had caching on.
+      and:
+        - cond_type: attribute
+          attribute: MethodSettings.*.CachingEnabled
+          operator: exists
+        - cond_type: attribute
+          attribute: MethodSettings.*.CachingEnabled
+          operator: not_within
+          value: [false]
+          when_missing: fail
+
+  - id: ARNIKO_CFN_EKS_SECRETS_ENCRYPTION
+    checkov: CKV_AWS_58
+    name: EKS cluster encrypts its secrets with a customer key
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::EKS::Cluster]
+    definition:
+      # A cluster with no `EncryptionConfig` keeps secrets under an AWS-owned
+      # key: encrypted at rest, but outside the account's key policy.
+      and:
+        - cond_type: attribute
+          attribute: EncryptionConfig.*.Resources
+          operator: contains
+          value: secrets
+        - cond_type: attribute
+          attribute: EncryptionConfig.*.Provider.KeyArn
+          operator: is_not_empty
+
+  - id: ARNIKO_CFN_ECS_EFS_TRANSIT_ENCRYPTION
+    checkov: CKV_AWS_97
+    name: ECS task definition encrypts EFS traffic in transit
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::ECS::TaskDefinition]
+    definition:
+      # `TransitEncryption` defaults to `DISABLED` for an EFS volume, and the
+      # ECS API spells both states as strings rather than booleans.
+      cond_type: attribute
+      attribute: Volumes.*.EFSVolumeConfiguration.TransitEncryption
+      operator: equals
+      value: ENABLED
+      when_missing: fail
+
+  - id: ARNIKO_CFN_IAM_ROLE_TRUST_PRINCIPAL
+    checkov: CKV_AWS_60
+    name: IAM role trust policy does not grant every principal
+    framework: cloudformation
+    severity: critical
+    category: IAM
+    resource_types: [AWS::IAM::Role]
+    definition:
+      cond_type: attribute
+      attribute: AssumeRolePolicyDocument.Statement.*.Principal
+      operator: not_equals
+      value: '*'
+      when_missing: pass
+
+  - id: ARNIKO_CFN_IAM_POLICY_NOT_ON_USER
+    checkov: CKV_AWS_40
+    name: IAM policy is attached to a group or role rather than a user
+    framework: cloudformation
+    severity: medium
+    category: IAM
+    resource_types: [AWS::IAM::Policy]
+    definition:
+      cond_type: attribute
+      attribute: Users
+      operator: is_empty
+      when_missing: pass
+
+  - id: ARNIKO_CFN_LOG_GROUP_RETENTION
+    checkov: CKV_AWS_66
+    name: CloudWatch log group sets a retention period
+    framework: cloudformation
+    severity: medium
+    category: LOGGING
+    resource_types: [AWS::Logs::LogGroup]
+    definition:
+      # A log group with no `RetentionInDays` keeps its events forever.
+      cond_type: attribute
+      attribute: RetentionInDays
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_LOG_GROUP_KMS
+    checkov: CKV_AWS_158
+    name: CloudWatch log group is encrypted with a customer key
+    framework: cloudformation
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [AWS::Logs::LogGroup]
+    definition:
+      cond_type: attribute
+      attribute: KmsKeyId
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_CLOUDTRAIL_KMS
+    checkov: CKV_AWS_35
+    name: CloudTrail trail encrypts its log files with a KMS key
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::CloudTrail::Trail]
+    definition:
+      cond_type: attribute
+      attribute: KMSKeyId
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_CLOUDTRAIL_LOG_VALIDATION
+    checkov: CKV_AWS_36
+    name: CloudTrail trail validates log file integrity
+    framework: cloudformation
+    severity: medium
+    category: LOGGING
+    resource_types: [AWS::CloudTrail::Trail]
+    definition:
+      cond_type: attribute
+      attribute: EnableLogFileValidation
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_DYNAMODB_PITR
+    checkov: CKV_AWS_28
+    name: DynamoDB table keeps point in time recovery enabled
+    framework: cloudformation
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [AWS::DynamoDB::Table]
+    definition:
+      cond_type: attribute
+      attribute: PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_DYNAMODB_KMS
+    checkov: CKV_AWS_119
+    name: DynamoDB table is encrypted with a customer managed key
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::DynamoDB::Table]
+    definition:
+      # Every table is encrypted at rest with an AWS-owned key. The customer key
+      # is what the account controls, and it is only there when both the SSE
+      # flag and the key id are.
+      and:
+        - cond_type: attribute
+          attribute: SSESpecification.SSEEnabled
+          operator: is_true
+        - cond_type: attribute
+          attribute: SSESpecification.KMSMasterKeyId
+          operator: is_not_empty
+
+  - id: ARNIKO_CFN_SNS_ENCRYPTED
+    checkov: CKV_AWS_26
+    name: SNS topic declares server-side encryption
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::SNS::Topic]
+    definition:
+      cond_type: attribute
+      attribute: KmsMasterKeyId
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_SECRET_KMS
+    checkov: CKV_AWS_149
+    name: Secrets Manager secret is encrypted with a customer key
+    framework: cloudformation
+    severity: high
+    category: SECRETS
+    resource_types: [AWS::SecretsManager::Secret]
+    definition:
+      # Without `KmsKeyId` the secret uses the AWS-managed `aws/secretsmanager`
+      # key, which the account cannot rotate or restrict.
+      cond_type: attribute
+      attribute: KmsKeyId
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_CFN_ELASTICACHE_AT_REST
+    checkov: CKV_AWS_29
+    name: ElastiCache replication group encrypts data at rest
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::ElastiCache::ReplicationGroup]
+    definition:
+      cond_type: attribute
+      attribute: AtRestEncryptionEnabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_ELASTICACHE_TRANSIT
+    checkov: CKV_AWS_30
+    name: ElastiCache replication group encrypts data in transit
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::ElastiCache::ReplicationGroup]
+    definition:
+      cond_type: attribute
+      attribute: TransitEncryptionEnabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_REDSHIFT_ENCRYPTED
+    checkov: CKV_AWS_64
+    name: Redshift cluster storage is encrypted
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::Redshift::Cluster]
+    definition:
+      cond_type: attribute
+      attribute: Encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_REDSHIFT_NOT_PUBLIC
+    checkov: CKV_AWS_87
+    name: Redshift cluster is not publicly accessible
+    framework: cloudformation
+    severity: critical
+    category: NETWORKING
+    resource_types: [AWS::Redshift::Cluster]
+    definition:
+      # `PubliclyAccessible` defaults to false, so a cluster that omits it is
+      # private; negating the true case keeps that from failing.
+      not:
+        cond_type: attribute
+        attribute: PubliclyAccessible
+        operator: is_true
+
+  - id: ARNIKO_CFN_OPENSEARCH_AUDIT_LOG
+    checkov: CKV_AWS_317
+    name: OpenSearch domain publishes audit logs
+    framework: cloudformation
+    severity: high
+    category: LOGGING
+    resource_types: [AWS::OpenSearchService::Domain]
+    definition:
+      cond_type: attribute
+      attribute: LogPublishingOptions.AUDIT_LOGS.Enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_EFS_ENCRYPTED
+    checkov: CKV_AWS_42
+    name: EFS file system encrypts data at rest
+    framework: cloudformation
+    severity: high
+    category: ENCRYPTION
+    resource_types: [AWS::EFS::FileSystem]
+    definition:
+      cond_type: attribute
+      attribute: Encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_CFN_WAF_KNOWN_BAD_INPUTS
+    checkov: CKV_AWS_192
+    name: WAFv2 web ACL inspects requests with the known-bad-inputs rule group
+    framework: cloudformation
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [AWS::WAFv2::WebACL]
+    definition:
+      cond_type: attribute
+      attribute: Rules.*.Statement.ManagedRuleGroupStatement.Name
+      operator: within
+      value: [AWSManagedRulesKnownBadInputsRuleSet]
+      when_missing: fail

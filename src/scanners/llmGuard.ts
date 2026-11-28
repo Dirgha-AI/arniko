@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { skippedResult } from './contract.js';
 import type { ScanResult, ScanTarget, ScanFinding, ScanStatus, ScanSeverity, ScanTool } from '../types/index.js';
 
 /**
@@ -12,11 +13,12 @@ export interface LLMGuardConfig {
    */
   endpoint?: string;
   
-  /** 
-   * List of scanner names to use by default 
+  /**
+   * List of scanner names to use by default. Absent means every scanner the
+   * API advertises, which is what the constructor falls back to.
    * @example ['prompt_injection', 'pii', 'toxicity']
    */
-  scanners: string[];
+  scanners?: string[];
 }
 
 /**
@@ -103,7 +105,13 @@ export class LLMGuardScanner {
    */
   constructor(config: LLMGuardConfig) {
     this.endpoint = config.endpoint?.replace(/\/$/, '') || 'http://localhost:8000';
-    this.defaultScanners = config.scanners;
+    // A caller that names no scanners wants all of them. Reading an absent list
+    // as `undefined` threw inside the constructor, which the scan recorded as an
+    // `internal` failure of the scanner rather than as a configuration default.
+    this.defaultScanners =
+      config.scanners && config.scanners.length > 0
+        ? config.scanners
+        : [...LLMGuardScanner.AVAILABLE_SCANNERS];
 
     // Validate scanner names
     const invalidScanners = this.defaultScanners.filter(
@@ -250,7 +258,13 @@ export class LLMGuardScanner {
 
       return { scanId, status: 'completed' as ScanStatus, tool: 'custom' as ScanTool, target, findings, startedAt, completedAt, durationMs: completedAt.getTime() - startedAt.getTime() };
     } catch (error) {
-      return { scanId, status: 'failed' as ScanStatus, tool: 'custom' as ScanTool, target, findings: [], startedAt, completedAt: new Date(), durationMs: Date.now() - startedAt.getTime(), error: error instanceof Error ? error.message : String(error) };
+      const message = error instanceof Error ? error.message : String(error);
+      // The endpoint not answering means nothing was scanned. Every service-backed
+      // adapter reports that as a skip with the endpoint named, not as a failure.
+      if (/network error|fetch failed|ECONNREFUSED|ENOTFOUND|ECONNRESET|socket hang up/i.test(message)) {
+        return skippedResult('llm-guard', target, startedAt.getTime(), `LLM Guard API unreachable at ${this.endpoint}: ${message}`);
+      }
+      return { scanId, status: 'failed' as ScanStatus, tool: 'custom' as ScanTool, target, findings: [], startedAt, completedAt: new Date(), durationMs: Date.now() - startedAt.getTime(), error: message };
     }
   }
 
@@ -275,29 +289,6 @@ export class LLMGuardScanner {
     } catch (error) {
       return false;
     }
-  }
-
-  /**
-   * Simulates a scan without calling the API (mock fallback).
-   * Useful for testing or when LLM Guard is unavailable.
-   * 
-   * @param {string} text - The text to "scan"
-   * @returns {LLMGuardScanResponse} Mock scan result indicating safe/pass
-   * @example
-   * // Fallback when API is down
-   * const result = scanner.simulateScan("Test prompt");
-   */
-  simulateScan(text: string): LLMGuardScanResponse {
-    return {
-      safe: true,
-      score: 0.0,
-      sanitized: text,
-      results: this.defaultScanners.map(scanner => ({
-        scanner,
-        valid: true,
-        score: 0.0
-      }))
-    };
   }
 
   /**

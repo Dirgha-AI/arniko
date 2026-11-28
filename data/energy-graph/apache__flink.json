@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "apache/flink",
+ "name": "flink",
+ "url": "https://github.com/apache/flink",
+ "layer": "telemetry-integration",
+ "role": "Stream processing engine",
+ "functions": [
+  "stream-processing"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "fetched_from": "https://github.com/apache/flink/blob/560e439983bfb1c3928f165619c5cb10bcb330ca/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 560e439983bf: 15268 of 15872 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "computing over live operational telemetry",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: lding Flink: * Unix-like environment (we use Linux, Mac OS X, Cygwin, WSL) * Git * unzip (used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a wrong computation in the stream is a wrong number in the decision",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "560e439983bfb1c3928f165619c5cb10bcb330ca",
+ "read_at": "2026-11-24"
+}

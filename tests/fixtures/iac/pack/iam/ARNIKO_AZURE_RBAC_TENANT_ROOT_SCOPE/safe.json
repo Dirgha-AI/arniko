@@ -1,0 +1,17 @@
+[
+  {
+    "roleName": "Group Reader",
+    "roleType": "CustomRole",
+    "assignableScopes": [
+      "/subscriptions/1/resourceGroups/rg"
+    ],
+    "permissions": [
+      {
+        "actions": [
+          "Microsoft.Web/sites/read"
+        ],
+        "notActions": []
+      }
+    ]
+  }
+]

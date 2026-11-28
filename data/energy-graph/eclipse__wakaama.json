@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse/wakaama",
+ "name": "wakaama",
+ "url": "https://github.com/eclipse/wakaama",
+ "layer": "telemetry-integration",
+ "role": "LwM2M client implementation",
+ "functions": [
+  "lwm2m-client"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.BSD-3-Clause",
+  "sha256": "c82618f4f87121f5601ae0cfed623e68e580506ec159f2eec4fc6877b191d2ea",
+  "fetched_from": "https://github.com/eclipse/wakaama/blob/94ff56f77a2d24a5890e0e703809a47633aa7d4b/LICENSE.BSD-3-Clause",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 94ff56f77a2d: 65 of 94 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "lightweight device management for constrained field devices",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: - WAKAAMA_COAP_DEFAULT_BLOCK_SIZE CoAP block size used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 4,
+   "example": "doc/wakaama_features.rst",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "doc/wakaama_features.rst implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "device management is the channel through which a device is configured",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "94ff56f77a2d24a5890e0e703809a47633aa7d4b",
+ "read_at": "2026-11-24"
+}

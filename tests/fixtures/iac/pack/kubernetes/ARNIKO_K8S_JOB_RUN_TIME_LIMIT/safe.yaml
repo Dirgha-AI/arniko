@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: report-build
+  namespace: reporting
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: report-build
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: build
+          image: arniko/report-build:1.2.3

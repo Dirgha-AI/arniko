@@ -1,0 +1,336 @@
+# syntax=docker/dockerfile:1
+#
+# The Arniko testbed image.
+#
+# Two images, two jobs:
+#
+#   ./Dockerfile        the shipped image. Arniko, no scanners, small, runs
+#                       air-gapped against whatever tools the operator provides.
+#   Dockerfile.testbed  this file. Arniko with its native VEX addon plus every
+#                       redistributable scanner the adapters drive, at the
+#                       versions pinned in docker/testbed/versions.env, with the
+#                       vulnerability databases baked at a recorded date. CI and
+#                       an engineer run the same image, so a green test means the
+#                       real tools found the real finding.
+#
+#   docker build -f Dockerfile.testbed -t arniko-testbed .
+#   docker compose -f docker-compose.testbed.yml --profile e2e run --rm e2e
+#   ./scripts/e2e.sh            # build, compose up, suite, teardown, exit code
+#
+# Included, all pinned: betterleaks, opengrep, bearer, trivy, grype, bandit,
+# checkov, owasp-dependency-check, garak, deepteam, llm-guard, promptfoo.
+#
+# Excluded on purpose — docs/docker.md has the reasoning in full:
+#   codeql   the CLI is proprietary and not redistributable.
+#   snyk     commercial service; needs an account and an API token.
+#   socket   commercial service; the adapter talks to their API.
+#   falco    a daemon that needs kernel instrumentation a container cannot
+#            honestly provide.
+# The adapters report each of those as `skipped` with the reason, which
+# tests/e2e/scanners-real.test.ts demonstrates.
+
+ARG NODE_VERSION=22.23.5
+ARG PYTHON_VERSION=3.12
+ARG RUST_VERSION=1.99
+# The full testbed is what CI runs. The two switches build a smaller one for a
+# laptop: --build-arg WITH_LLM_SCANNERS=0 drops the three model-backed scanners
+# (-3.6 GB), --build-arg WITH_DATABASES=0 drops the baked vulnerability data
+# (-5.1 GB) and leaves the image to read a volume instead.
+ARG WITH_LLM_SCANNERS=1
+ARG WITH_DATABASES=1
+
+# ---------------------------------------------------------------------------
+# 1. The native CSAF 2.0 / ed25519 VEX addon. The shipped image skips it (no
+#    Rust toolchain); the testbed builds it so the hybrid claim is exercised.
+# ---------------------------------------------------------------------------
+FROM rust:${RUST_VERSION}-bookworm AS native
+ARG TARGETARCH
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/src/target,sharing=locked \
+    set -eux; \
+    cargo build --release --locked -p arniko-vex-node; \
+    case "$TARGETARCH" in \
+        amd64) platform=linux-x64-gnu ;; \
+        arm64) platform=linux-arm64-gnu ;; \
+        *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /out; \
+    cp target/release/libarniko_vex_node.so "/out/arniko-vex.${platform}.node"; \
+    ls -l /out
+
+# ---------------------------------------------------------------------------
+# 2. promptfoo is a Node CLI the adapter runs through npx.
+# ---------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-bookworm-slim AS node-tools
+COPY docker/testbed/versions.env /tmp/versions.env
+RUN set -eux; \
+    . /tmp/versions.env; \
+    npm install -g "promptfoo@${PROMPTFOO_VERSION}"; \
+    npm cache clean --force; \
+    command -v promptfoo; promptfoo --version
+
+# ---------------------------------------------------------------------------
+# 3. Base toolchain: Python for the pip scanners, a JDK for OWASP Dependency
+#    Check and for the schema validator's compiled helper, the release binaries,
+#    promptfoo, node.
+# ---------------------------------------------------------------------------
+# Debian trixie, not bookworm: the tree-sitter prebuild that parses code for the
+# reachability graph needs GLIBCXX_3.4.31, which bookworm's libstdc++6 (14.2 has
+# it, bookworm's 12.x does not) cannot provide. On bookworm every source file
+# fails to parse and the graph answers `no_functions_indexed`.
+FROM python:${PYTHON_VERSION}-slim-trixie AS testbed-base
+ENV DEBIAN_FRONTEND=noninteractive
+ARG WITH_LLM_SCANNERS=1
+
+COPY docker/testbed/versions.env /tmp/versions.env
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        ca-certificates curl git jq openjdk-21-jdk-headless unzip xz-utils; \
+    rm -rf /var/lib/apt/lists/*
+
+# bandit and checkov share one virtualenv.
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    set -eux; \
+    . /tmp/versions.env; \
+    python3 -m venv /opt/arniko/venv; \
+    /opt/arniko/venv/bin/pip install --disable-pip-version-check \
+        "bandit==${BANDIT_VERSION}" \
+        "checkov==${CHECKOV_VERSION}"
+
+# The LLM scanners need their own virtualenvs: their dependency trees conflict
+# with each other, so one resolver for all three gives up. Torch comes from the
+# CPU-only index first, which is a couple of hundred megabytes instead of the
+# CUDA build's gigabyte.
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    set -eux; \
+    . /tmp/versions.env; \
+    mkdir -p /opt/arniko/llm /opt/arniko/llm-guard; \
+    if [ "$WITH_LLM_SCANNERS" = "1" ]; then \
+        python3 -m venv /opt/arniko/llm; \
+        /opt/arniko/llm/bin/pip install --disable-pip-version-check \
+            --index-url https://download.pytorch.org/whl/cpu torch; \
+        # sentry-sdk is a deepteam import it does not declare.
+        /opt/arniko/llm/bin/pip install --disable-pip-version-check \
+            "sentry-sdk==${SENTRY_SDK_VERSION}" \
+            "garak==${GARAK_VERSION}" \
+            "deepteam==${DEEPTEAM_VERSION}"; \
+        python3 -m venv /opt/arniko/llm-guard; \
+        /opt/arniko/llm-guard/bin/pip install --disable-pip-version-check \
+            --index-url https://download.pytorch.org/whl/cpu torch; \
+        /opt/arniko/llm-guard/bin/pip install --disable-pip-version-check \
+            "llm-guard==${LLM_GUARD_VERSION}"; \
+    fi
+
+# Release binaries, each verified against the checksum pinned in versions.env.
+RUN set -eux; \
+    . /tmp/versions.env; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in \
+        amd64) \
+            trivy_asset="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"; trivy_sum="$TRIVY_SHA256_AMD64"; \
+            grype_asset="grype_${GRYPE_VERSION}_linux_amd64.tar.gz"; grype_sum="$GRYPE_SHA256_AMD64"; \
+            trufflehog_asset="trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz"; trufflehog_sum="$TRUFFLEHOG_SHA256_AMD64"; \
+            betterleaks_asset="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"; betterleaks_sum="$BETTERLEAKS_SHA256_AMD64"; \
+            bearer_asset="bearer_${BEARER_VERSION}_linux_amd64.tar.gz"; bearer_sum="$BEARER_SHA256_AMD64"; \
+            opengrep_asset="opengrep_linux_x86"; opengrep_sum="$OPENGREP_SHA256_AMD64" \
+            ;; \
+        arm64) \
+            trivy_asset="trivy_${TRIVY_VERSION}_Linux-ARM64.tar.gz"; trivy_sum="$TRIVY_SHA256_ARM64"; \
+            grype_asset="grype_${GRYPE_VERSION}_linux_arm64.tar.gz"; grype_sum="$GRYPE_SHA256_ARM64"; \
+            trufflehog_asset="trufflehog_${TRUFFLEHOG_VERSION}_linux_arm64.tar.gz"; trufflehog_sum="$TRUFFLEHOG_SHA256_ARM64"; \
+            betterleaks_asset="betterleaks_${BETTERLEAKS_VERSION}_linux_arm64.tar.gz"; betterleaks_sum="$BETTERLEAKS_SHA256_ARM64"; \
+            bearer_asset="bearer_${BEARER_VERSION}_linux_arm64.tar.gz"; bearer_sum="$BEARER_SHA256_ARM64"; \
+            opengrep_asset="opengrep_linux_aarch64"; opengrep_sum="$OPENGREP_SHA256_ARM64" \
+            ;; \
+        *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    fetch() { \
+        curl -fsSL --retry 3 -o "$tmp/$1" "$2"; \
+        echo "$3  $tmp/$1" | sha256sum -c -; \
+    }; \
+    fetch "$trivy_asset" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${trivy_asset}" "$trivy_sum"; \
+    tar -xzf "$tmp/$trivy_asset" -C /usr/local/bin trivy; \
+    fetch "$grype_asset" "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/${grype_asset}" "$grype_sum"; \
+    tar -xzf "$tmp/$grype_asset" -C /usr/local/bin grype; \
+    fetch "$trufflehog_asset" "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/${trufflehog_asset}" "$trufflehog_sum"; \
+    tar -xzf "$tmp/$trufflehog_asset" -C /usr/local/bin trufflehog; \
+    fetch "$betterleaks_asset" "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/${betterleaks_asset}" "$betterleaks_sum"; \
+    tar -xzf "$tmp/$betterleaks_asset" -C /usr/local/bin betterleaks; \
+    fetch "$bearer_asset" "https://github.com/Bearer/bearer/releases/download/v${BEARER_VERSION}/${bearer_asset}" "$bearer_sum"; \
+    tar -xzf "$tmp/$bearer_asset" -C /usr/local/bin bearer; \
+    fetch "$opengrep_asset" "https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_VERSION}/${opengrep_asset}" "$opengrep_sum"; \
+    install -m 0755 "$tmp/$opengrep_asset" /usr/local/bin/opengrep; \
+    rm -rf "$tmp"
+
+# The docker CLI, for `arniko verify`: its sandbox runs the generated check in a
+# container, and when the testbed itself is in a container that client reaches
+# the host daemon through the mounted socket. Client only, from the pinned
+# static tarball.
+RUN set -eux; \
+    . /tmp/versions.env; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in \
+        amd64) docker_sum="$DOCKER_CLI_SHA256_AMD64" ;; \
+        arm64) docker_sum="$DOCKER_CLI_SHA256_ARM64" ;; \
+        *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL --retry 3 -o "$tmp/docker.tgz" \
+        "https://download.docker.com/linux/static/stable/$( [ "$arch" = "amd64" ] && echo x86_64 || echo aarch64 )/docker-${DOCKER_CLI_VERSION}.tgz"; \
+    echo "${docker_sum}  $tmp/docker.tgz" | sha256sum -c -; \
+    tar -xzf "$tmp/docker.tgz" -C "$tmp" docker/docker; \
+    install -m 0755 "$tmp/docker/docker" /usr/local/bin/docker; \
+    rm -rf "$tmp"; \
+    docker --version
+
+# OWASP Dependency Check ships a Java CLI zip. The wrapper is what the adapter
+# spawns through `config.path`, so it behaves like any other binary on PATH.
+RUN set -eux; \
+    . /tmp/versions.env; \
+    curl -fsSL --retry 3 -o /tmp/dc.zip \
+        "https://github.com/dependency-check/DependencyCheck/releases/download/v${DEPENDENCY_CHECK_VERSION}/dependency-check-${DEPENDENCY_CHECK_VERSION}-release.zip"; \
+    echo "${DEPENDENCY_CHECK_SHA256}  /tmp/dc.zip" | sha256sum -c -; \
+    mkdir -p /opt/dependency-check; \
+    unzip -q /tmp/dc.zip -d /tmp/dc; \
+    cp -a /tmp/dc/dependency-check/. /opt/dependency-check/; \
+    rm -rf /tmp/dc /tmp/dc.zip; \
+    chmod 0755 /opt/dependency-check/bin/dependency-check.sh; \
+    ln -sf /opt/dependency-check/bin/dependency-check.sh /usr/local/bin/dependency-check; \
+    dependency-check --version
+
+# Node, npm and promptfoo, copied from the node image so the final base can be
+# the Python image (the pip scanners need a real interpreter, not a copy).
+COPY --from=node-tools /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-tools /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN set -eux; \
+    ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm; \
+    ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx; \
+    ln -sf /usr/local/lib/node_modules/promptfoo/dist/src/entrypoint.js /usr/local/bin/promptfoo; \
+    . /tmp/versions.env; \
+    npm install -g "pnpm@${PNPM_VERSION}"; \
+    npm cache clean --force; \
+    node --version; pnpm --version; promptfoo --version
+
+ENV PATH=/opt/arniko/venv/bin:/opt/arniko/llm/bin:/opt/arniko/llm-guard/bin:$PATH
+
+# ---------------------------------------------------------------------------
+# 4. Vulnerability databases, baked at build time with the date recorded. The
+#    same layout lives in the arniko-testbed-db volume; scripts/testbed-refresh-dbs.sh
+#    updates it in place and rewrites the manifest.
+# ---------------------------------------------------------------------------
+FROM testbed-base AS databases
+ARG WITH_DATABASES=1
+ENV TRIVY_CACHE_DIR=/var/lib/arniko/db/trivy \
+    GRYPE_DB_CACHE_DIR=/var/lib/arniko/db/grype
+RUN set -eux; \
+    mkdir -p "$TRIVY_CACHE_DIR" "$GRYPE_DB_CACHE_DIR"; \
+    if [ "$WITH_DATABASES" = "1" ]; then \
+        trivy filesystem --download-db-only --cache-dir "$TRIVY_CACHE_DIR"; \
+        GRYPE_DB_AUTO_UPDATE=false grype db update; \
+        test -f "$TRIVY_CACHE_DIR/db/metadata.json"; \
+        du -sh "$TRIVY_CACHE_DIR" "$GRYPE_DB_CACHE_DIR"; \
+    fi
+
+# ---------------------------------------------------------------------------
+# 5. The testbed.
+# ---------------------------------------------------------------------------
+FROM testbed-base AS testbed
+ARG WITH_LLM_SCANNERS=1
+ARG WITH_DATABASES=1
+
+RUN set -eux; \
+    useradd --uid 10001 --create-home --shell /bin/bash arniko; \
+    mkdir -p /app /var/lib/arniko/db /var/lib/arniko/graph /etc/arniko; \
+    chown -R arniko:arniko /app /var/lib/arniko /etc/arniko
+
+COPY --from=databases --chown=arniko:arniko /var/lib/arniko/db /var/lib/arniko/db
+
+WORKDIR /app
+ENV HOME=/home/arniko \
+    ARNIKO_PORT=3010 \
+    ARNIKO_SKIP_NATIVE_BUILD=1 \
+    TRIVY_CACHE_DIR=/var/lib/arniko/db/trivy \
+    GRYPE_DB_CACHE_DIR=/var/lib/arniko/db/grype \
+    TRIVY_SKIP_DB_UPDATE=true \
+    TRIVY_SKIP_JAVA_DB_UPDATE=true \
+    GRYPE_DB_AUTO_UPDATE=false \
+    ARNIKO_TESTBED_WITH_LLM_SCANNERS=${WITH_LLM_SCANNERS} \
+    ARNIKO_TESTBED_WITH_DATABASES=${WITH_DATABASES} \
+    ARNIKO_TESTBED_MANIFEST=/etc/arniko/testbed.json \
+    ARNIKO_GRAPH_INDEX=/var/lib/arniko/graph
+
+COPY --from=native /out/arniko-vex.linux-*.node /app/native/
+
+# Install before the source copy so a source-only change reuses this layer.
+USER arniko
+# scripts/ comes with the manifests because `pnpm install` runs the package's
+# `prepare` hook, and a missing hook script is a failed install.
+COPY --chown=arniko:arniko package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --chown=arniko:arniko scripts ./scripts
+RUN pnpm install --frozen-lockfile
+
+# Every config in the root, by pattern rather than by name: a list that names
+# files is a list that silently omits the next one, and the suite is what this
+# image is for.
+COPY --chown=arniko:arniko tsconfig.json tsconfig.tests.json biome.json *.config.ts vitest.exclude.ts ./
+
+# And a check, because the pattern above still has to be right about the shape:
+# a config that imports a module the image does not hold fails when something runs
+# the suite inside the container, hours after the build called the image good. This
+# fails the build instead, naming the import.
+RUN node scripts/check-testbed-configs.mjs
+
+COPY --chown=arniko:arniko src ./src
+COPY --chown=arniko:arniko schema ./schema
+COPY --chown=arniko:arniko drizzle ./drizzle
+COPY --chown=arniko:arniko wasm ./wasm
+# The rule packs the product scans with. Without them the in-image scanner
+# reports `skipped: rules not found` and the IaC checks fail with 'the IaC check
+# pack is missing at /app/rules/iac', which reads as a product defect rather than
+# an image that left the packs behind.
+COPY --chown=arniko:arniko rules ./rules
+COPY --chown=arniko:arniko tests ./tests
+COPY --chown=arniko:arniko docs ./docs
+COPY --chown=arniko:arniko docker ./docker
+RUN pnpm build
+
+# The manifest records the pinned versions, the database build dates and the
+# refresh path. tests/e2e/toolchain.test.ts checks each claim against the
+# binary that is actually installed.
+RUN set -eux; \
+    node scripts/testbed-manifest.mjs --out "$ARNIKO_TESTBED_MANIFEST"; \
+    jq -r '.tools[] | "  \(.name) pinned \(.pin) reports \(.reported)"' "$ARNIKO_TESTBED_MANIFEST"
+
+# What the image carries, in the build log: sizes are the honest way to show
+# where the gigabytes went, and to notice when a layer starts growing.
+RUN set -eux; \
+    du -sh /opt/arniko/venv /opt/arniko/llm /opt/arniko/llm-guard \
+           /usr/local/lib/node_modules /app/node_modules /var/lib/arniko/db /opt/dependency-check; \
+    node dist/cli.js --version; \
+    for tool in trivy grype betterleaks trufflehog opengrep bearer bandit checkov garak deepteam promptfoo dependency-check; do \
+        printf '%-14s %s\n' "$tool" "$(command -v "$tool" || echo MISSING)"; \
+    done
+
+USER root
+COPY --chown=root:root scripts/testbed-entrypoint.sh /usr/local/bin/testbed-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/testbed-entrypoint.sh
+
+# NODE_ENV last: production changes how the API resolves credentials, and setting
+# it earlier would make `pnpm install` skip the dev dependencies the suite needs.
+ENV NODE_ENV=production
+
+USER arniko
+EXPOSE 3010
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+    CMD curl -fsS "http://127.0.0.1:${ARNIKO_PORT:-3010}/health" || exit 1
+
+# The container serves Arniko. `docker compose -f docker-compose.testbed.yml
+# --profile e2e run --rm e2e` overrides the entrypoint to run the suite.
+ENTRYPOINT ["/usr/local/bin/testbed-entrypoint.sh"]

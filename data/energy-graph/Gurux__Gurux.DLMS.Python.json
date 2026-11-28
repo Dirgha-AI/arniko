@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "Gurux/Gurux.DLMS.Python",
+ "name": "Gurux.DLMS.Python",
+ "url": "https://github.com/Gurux/Gurux.DLMS.Python",
+ "layer": "metering-customer",
+ "role": "DLMS/COSEM client for smart meters in Python",
+ "functions": [
+  "dlms-client",
+  "meter-reading"
+ ],
+ "licence": {
+  "spdx": "LGPL-2.1",
+  "file": "LICENSE",
+  "sha256": "db296f2f7f35bca3a174efb0eb392b3b17bd94b341851429a3dff411b1c2fc73",
+  "fetched_from": "https://github.com/Gurux/Gurux.DLMS.Python/blob/90f9a96198f564b04686ad4d7835ab41abdb206d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 90f9a96198f5: 417 of 417 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "reading and configuring meters from head-end and field tooling",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements dlms-cosem, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "dlms-cosem",
+   "occurrences": 374,
+   "example": "Gurux.DLMS.python/gurux_dlms/internal/_GXCommon.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "Gurux.DLMS.python/gurux_dlms/internal/_GXCommon.py implements dlms-cosem",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised client can reconfigure a meter's security policy or billing registers",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "90f9a96198f564b04686ad4d7835ab41abdb206d",
+ "read_at": "2026-11-24"
+}

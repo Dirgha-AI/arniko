@@ -1,0 +1,12 @@
+{
+  "bindings": [
+    {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+        "user:ana@example.com"
+      ]
+    }
+  ],
+  "etag": "BwX",
+  "version": 1
+}

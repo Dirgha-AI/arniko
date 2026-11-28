@@ -12,6 +12,9 @@ use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+/// Crate version, so a loaded addon can report which engine build it carries.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 /// Supported SBOM wire standards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SbomDocumentFormat {

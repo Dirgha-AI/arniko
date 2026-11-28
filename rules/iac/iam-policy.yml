@@ -1,0 +1,157 @@
+# IAM policy documents: one statement, one permission question.
+#
+# The reader (`src/iac/iamPolicy.ts`) turns each statement of an exported policy
+# document into one resource of type `PolicyStatement`, and derives the facts a
+# single attribute path cannot state — whether an action list holds `*`, whether
+# the statement names every principal, whether it allows anything at all.
+# Every check here reads `_derived.*`; the reader's docblock explains each key.
+#
+# Each `name` states the acceptable condition, the way every other check in the
+# pack does: a row that reads `passed` has to read as a property the document
+# holds. The definition states the same condition, and the check fails when it
+# does not hold.
+#
+# Only an Allow statement is judged. A Deny statement that names `*` is the
+# strongest thing a policy can say, and reporting it would teach an operator to
+# ignore this file.
+#
+# Two checks fire on the same `*:*` statement, and that is deliberate: one says
+# "this action list is a wildcard", the other says "this statement grants every
+# action on every resource". Checkov's CKV_AWS_49 and CKV_AWS_62 overlap the same
+# way, and an operator who fixes one is told the other is still true.
+checks:
+  - id: ARNIKO_IAM_FULL_ACTION_WILDCARD
+    name: "Policy statement names the actions it grants"
+    framework: iam
+    severity: critical
+    category: IAM
+    resource_types: [PolicyStatement]
+    checkov: CKV_AWS_49
+    guideline: "Name the actions the statement needs. `Action: \"*\"` grants every API call the provider has, including ones released after the policy was written."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.full_action_wildcard
+            operator: is_true
+  - id: ARNIKO_IAM_ADMIN_ALLOW_ALL
+    name: "Policy statement does not grant every action on every resource"
+    framework: iam
+    severity: critical
+    category: IAM
+    resource_types: [PolicyStatement]
+    checkov: CKV_AWS_62
+    guideline: "This is administrative access in one statement. Split it into the actions the holder needs, against the resources it needs them on."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.full_action_wildcard
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.wildcard_resource
+            operator: is_true
+  - id: ARNIKO_IAM_SERVICE_WILDCARD_ALL_RESOURCES
+    name: "Policy statement scopes a service wildcard to named resources"
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [PolicyStatement]
+    guideline: "A service wildcard such as `s3:*` against `Resource: \"*\"` grants every action in that service, including the ones that delete data."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.service_action_wildcard
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.wildcard_resource
+            operator: is_true
+  - id: ARNIKO_IAM_PUBLIC_PRINCIPAL
+    name: "Policy statement names the principals it admits"
+    framework: iam
+    severity: critical
+    category: IAM
+    resource_types: [PolicyStatement]
+    guideline: "A trust or resource policy that names `Principal: \"*\"` admits every account in the world. Name the account, role or service that needs access."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.public_principal
+            operator: is_true
+  - id: ARNIKO_IAM_NOT_ACTION
+    name: "Policy statement lists the actions it grants rather than excluding some"
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [PolicyStatement]
+    guideline: "`NotAction` grants everything except what it names, so it grows with every API the provider releases. Name the actions the statement allows."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.uses_not_action
+            operator: is_true
+  - id: ARNIKO_IAM_NOT_PRINCIPAL
+    name: "Policy statement lists the principals it admits rather than excluding some"
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [PolicyStatement]
+    guideline: "`NotPrincipal` in an Allow statement admits every principal except the one it names, which includes every account outside yours."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.uses_not_principal
+            operator: is_true
+  - id: ARNIKO_IAM_TRUST_WITHOUT_CONDITION
+    name: "Assume-role statement applies a condition"
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [PolicyStatement]
+    guideline: "A trust policy with no condition assumes the role for anyone it lists, with no MFA and no source-account check. Add `sts:ExternalId` or `aws:MultiFactorAuthPresent`."
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.allows
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.assumes_role
+            operator: is_true
+          - not:
+              cond_type: attribute
+              attribute: _derived.has_condition
+              operator: is_true
+  - id: ARNIKO_IAM_STATEMENT_EFFECT_DECLARED
+    name: "Policy statement declares its effect"
+    framework: iam
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [PolicyStatement]
+    guideline: "Every statement states `Effect` as `Allow` or `Deny`. A statement without it grants nothing, and a reader that assumed one or the other would be judging a policy that is not the one deployed."
+    definition:
+      cond_type: attribute
+      attribute: _derived.effect_declared
+      operator: is_true

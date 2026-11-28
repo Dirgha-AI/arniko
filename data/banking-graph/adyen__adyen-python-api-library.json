@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "sepa"
+ ],
+ "head_sha": "4344e9e1210e8e4481d189151ea59d4500938649",
+ "id": "adyen/adyen-python-api-library",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 4344e9e1210e: 142 of 142 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/adyen/adyen-python-api-library/blob/4344e9e1210e8e4481d189151ea59d4500938649/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": null,
+  "sha256": "59331713d8ad3ebf0e8fe66c74433c495068bfe9a668147d251453c947bc294d",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "adyen-python-api-library",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "test/ThirdPartyPayoutTest.py",
+   "key": "sepa",
+   "occurrences": 6
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (test/ThirdPartyPayoutTest.py) carries sepa 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/adyen/adyen-python-api-library"
+}

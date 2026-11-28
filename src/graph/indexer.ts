@@ -1,0 +1,521 @@
+/**
+ * Indexer: walk a repository, parse what changed, resolve, persist.
+ *
+ * The expensive step is tree-sitter. Everything else — SHA comparison,
+ * resolution, derivation, SQLite writes — runs on every build, which is why the
+ * incremental number in the report is parse time saved plus a full re-derive
+ * rather than a pure delta. The measurements are returned, not estimated.
+ */
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { AnalysisCoverage, UnanalysedReason } from '../contract/types.js';
+import { isSourceFile, langOf, shouldSkipDir, shouldSkipFile } from './languages.js';
+import { parseTsFile } from './parse/typescript.js';
+import { parsePyFile } from './parse/python.js';
+import { parseJavaFile } from './parse/java.js';
+import { parseGoFile } from './parse/go.js';
+import { parseRubyFile } from './parse/ruby.js';
+import { parsePhpFile } from './parse/php.js';
+import { parseCFile, parseCHeaderFile, parseCppFile } from './parse/c.js';
+import { parseCSharpFile } from './parse/csharp.js';
+import { parseSwiftFile } from './parse/swift.js';
+import { assembleGraph, resolveBindings } from './build.js';
+import { GraphStore } from './store.js';
+import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
+
+export interface IndexTimings {
+  walkMs: number;
+  parseMs: number;
+  resolveMs: number;
+  storeMs: number;
+  totalMs: number;
+}
+
+export interface IndexResult {
+  incremental: boolean;
+  reparsed: number;
+  reused: number;
+  changed: string[];
+  removed: string[];
+  dependents: string[];
+  timings: IndexTimings;
+  stats: GraphStats;
+  dbPath: string;
+  /** Every source file the walk saw, and what happened to the ones it did not index. */
+  census: AnalysisCoverage;
+}
+
+export interface IndexOptions {
+  root: string;
+  dbPath: string;
+  /** Ignore the existing index and parse everything. */
+  full?: boolean;
+  maxFileBytes?: number;
+  /**
+   * Bind unbound calls when exactly one function in the repo has that name.
+   * On unless explicitly disabled: this is the default resolution every caller
+   * gets, so `arniko scan` and `arniko graph build` cannot disagree.
+   */
+  uniqueNames?: boolean;
+  /**
+   * Bindings to apply before falling back to resolution, keyed by call id and
+   * valued by function id. This is the seam a model writes into: its choices
+   * are data, and the graph still has to find a path through them.
+   */
+  bindings?: Map<string, string>;
+}
+
+const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Bump when resolution or derivation changes which edges or entries it produces.
+ * The signature it takes part in decides whether existing derived rows are
+ * rewritten, so an entry whose shape changed (a start that seeds its parameters
+ * or no longer does) needs this bumped or every unchanged file keeps the old row.
+ *
+ * 4 merges two histories that each bumped it from a different base — this
+ * branch's Python starts and unresolved-edge handling, and the Java parser —
+ * so every index written before either is rewritten rather than half-reused.
+ * 5 records the call sites that name no function at all (a callee read from a
+ * table or held in a local). An index built before it has no such rows, so its
+ * tracer would keep answering `unreachable` from an open reachable set.
+ * 6 records a parenthesised callee — `(table[k] ?? fallback)(x)` — as a call
+ * through a value rather than an immediately-invoked function.
+ * 7 merges two histories that each bumped this to 6: one binds Go's
+ * package-scoped calls, a name defined in a sibling file of the same directory
+ * and a receiver method named by the receiver variable; the other is the
+ * parenthesised callee above.
+ * 8 binds Ruby's and PHP's cross-file calls: a constant-named class reached
+ * through `require_relative`, a namespace-qualified class reached through
+ * `use`, and a method on a value whose class the file declared. An index built
+ * before it has those calls unresolved, so every finding behind one would keep
+ * the answer of a graph that never saw the edge.
+ * 9 binds C and C++: a name in the one global namespace, a function pointer the
+ * file assigned, a method through its receiver's declared type, and a
+ * repository-wide library entry for a tree with no `main`. An index built
+ * before it has none of those edges or entries, so every C finding would keep
+ * the answer of a graph that could not read the file at all.
+ * 10 merges two histories that each reached 9: one binds C and C++ above, the
+ * other binds Kotlin's and Scala's package-level functions — `import demo.run`
+ * and a same-package `run`, declared by a file whose name says nothing about
+ * them, which need a package index of their own. An index built before either is
+ * rewritten rather than half-reused.
+ *
+ * 11 binds C#'s calls: a method on a field whose declared type the file writes
+ * down, the class that serves an interface through a dependency-injection
+ * registration, a constructor, and a receiver written `this._svc` or
+ * `new Service()`. It also stops a registration from being lent across
+ * namespaces, and marks a delegate field called through `this.` as the runaway
+ * invocation it is, which turns an `unreachable` sink into `unknown`. None of it
+ * is derivable from the records an index built before it holds, because the field
+ * types and the registrations are new records.
+ *
+ * 12 binds Swift, on top of C#'s 11: a method on a type the repository
+ * declares, a route handler named by the label in the class that registered the
+ * route, and the entries an app delegate, `@main` and a library's public
+ * functions give. An index built before it has no Swift records at all, so
+ * every Swift file the walk now counts would keep the answer of a graph that
+ * could not read it.
+ */
+const RESOLVER_VERSION = 12;
+
+/**
+ * Bump when a parse produces different records for the same bytes — a new field,
+ * a fixed grammar bug. Reuse is keyed on the file's SHA, so without this an
+ * upgraded install keeps the old parser's output for every unchanged file: the
+ * relative-import fix and the Python starts would silently not apply to any
+ * repository that had already been indexed once. 4 adds the Go, Ruby and PHP
+ * extractors. 5 adds the C and C++ extractors, which produce records for a
+ * file no earlier parser read: without the bump every `.c` file the walk now
+ * counts stays absent from the index it was reused from.
+ * 6 adds the Kotlin and Scala extractors and reads Jakarta REST annotations as
+ * routes in all three JVM languages. 7 adds the C# extractor, and keeps a
+ * field's type and a registration's service name as they were written, dots
+ * included, because a reduced name is a different record for the same bytes. It
+ * also records a delegate field invoked through `this.` as `dynamic`.
+ * 8 records the two entry shapes the Kotlin and Scala extractors first dropped: a
+ * no-argument Kotlin `fun main` and Scala 3's `@main def`, whose parameters come
+ * from the command line. A parser that reused 7's records keeps reporting the
+ * program's own entry point as unreached. 9 adds the Swift extractor, for the
+ * same reason as the C and C++ one, on top of the same number taken twice.
+ */
+const PARSER_VERSION = 9;
+
+/**
+ * Bump when a persisted record's *shape* changes.
+ *
+ * Rows are reused by SHA, so a field added to `ParsedFile` is absent from every
+ * record written before it and never backfilled: the edge that depends on it
+ * would be missing for exactly the files nobody touched. A mismatch here makes
+ * the build reparse everything, which is the only way a new field reaches old
+ * rows. 5 adds `ParsedFile.fields` and `ParsedFile.diRegistrations`, and
+ * `ClassRec.isInterface`, which no record written before it carries. 6 adds
+ * `RouteRec.handlerClass`, the type whose body registered a route: without it
+ * every Swift route re-resolves against whichever method of that name the file
+ * happens to declare first.
+ */
+const RECORD_VERSION = 6;
+
+interface Scanned {
+  path: string;
+  abs: string;
+  lang: Lang;
+  size: number;
+}
+
+/** A source file the walk saw and the indexer will not analyse, and why. */
+export interface UnanalysedSource {
+  path: string;
+  reason: Exclude<UnanalysedReason, 'parse_failure' | 'analysis_not_run'>;
+}
+
+export interface Walk {
+  /** Source files in a modelled language, with their size. */
+  modelled: Scanned[];
+  /** Source files the indexer deliberately does not read. */
+  unanalysed: UnanalysedSource[];
+  /** Excluded directories, collapsed to one entry each with the file count inside. */
+  excludedDirs: Array<{ path: string; count: number }>;
+}
+
+/** Source files inside an excluded directory, so an asset cannot inflate the denominator. */
+function countSourceFiles(dir: string): number {
+  let total = 0;
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) total += countSourceFiles(path.join(dir, entry.name));
+    else if (entry.isFile() && isSourceFile(entry.name)) total += 1;
+  }
+  return total;
+}
+
+/**
+ * Every source file under `root`, sorted into what will be parsed and what will
+ * not, with the reason for each file that will not. The census is the point:
+ * a walk that returns only the files it can read cannot say how many it left
+ * behind, and a silent skip is what a coverage claim must never be.
+ */
+export function walkRepository(root: string, maxFileBytes = DEFAULT_MAX_BYTES): Walk {
+  const modelled: Scanned[] = [];
+  const unanalysed: UnanalysedSource[] = [];
+  const excludedDirs: Array<{ path: string; count: number }> = [];
+
+  // A scan can name one file. Walking it as a directory would swallow ENOTDIR
+  // and report that no source file was seen about the file it just analysed.
+  try {
+    if (fs.statSync(root).isFile()) {
+      const name = path.basename(root);
+      const lang = langOf(name);
+      if (!lang) {
+        if (isSourceFile(name)) unanalysed.push({ path: name, reason: 'language_not_modelled' });
+      } else if (shouldSkipFile(name)) {
+        unanalysed.push({ path: name, reason: 'excluded' });
+      } else if (fs.statSync(root).size > maxFileBytes) {
+        unanalysed.push({ path: name, reason: 'excluded' });
+      } else {
+        modelled.push({ path: name, abs: root, lang, size: fs.statSync(root).size });
+      }
+      return { modelled, unanalysed, excludedDirs };
+    }
+  } catch {
+    // A path that does not exist yields the empty walk the caller already reports.
+  }
+  const walk = (dir: string, rel: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const abs = path.join(dir, entry.name);
+      const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        // Hidden directories are metadata (.git, .venv, .arniko), not source a
+        // coverage claim is about, so they are outside the denominator.
+        if (entry.name.startsWith('.')) continue;
+        if (shouldSkipDir(entry.name)) {
+          const count = countSourceFiles(abs);
+          if (count > 0) excludedDirs.push({ path: `${relPath}/`, count });
+          continue;
+        }
+        walk(abs, relPath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const lang = langOf(entry.name);
+      if (!lang) {
+        // Not code at all — a README, a lockfile, an image — is outside the
+        // denominator. Code in a language the graph has no grammar for is not.
+        if (isSourceFile(entry.name)) unanalysed.push({ path: relPath, reason: 'language_not_modelled' });
+        continue;
+      }
+      if (shouldSkipFile(relPath)) {
+        unanalysed.push({ path: relPath, reason: 'excluded' });
+        continue;
+      }
+      let size = 0;
+      try {
+        size = fs.statSync(abs).size;
+      } catch {
+        continue;
+      }
+      if (size > maxFileBytes) {
+        unanalysed.push({ path: relPath, reason: 'excluded' });
+        continue;
+      }
+      modelled.push({ path: relPath, abs, lang, size });
+    }
+  };
+  walk(root, '');
+  return { modelled, unanalysed, excludedDirs };
+}
+
+/** The files a modelled-language walk would parse. */
+export function scanRepository(root: string, maxFileBytes = DEFAULT_MAX_BYTES): Scanned[] {
+  return walkRepository(root, maxFileBytes).modelled;
+}
+
+/**
+ * The walk's census in contract form.
+ *
+ * `indexed` is the count of files the analysis actually read; every other file
+ * the walk saw lands in a group with the reason it was not. A file whose parse
+ * reported an error is counted as a parse failure rather than an indexed file:
+ * the part the parser rejected is the part nothing analysed.
+ */
+export function censusOf(walk: Walk, parseFailures: readonly string[]): AnalysisCoverage {
+  const failures = [...new Set(parseFailures)];
+  const groups = new Map<UnanalysedReason, string[]>([['parse_failure', [...failures]]]);
+  for (const item of walk.unanalysed) push(groups, item.reason, item.path);
+  for (const dir of walk.excludedDirs) push(groups, 'excluded', dir.path);
+  return assemble(walk, groups, walk.modelled.length - failures.length);
+}
+
+/** The census for a walk whose files nothing analysed, because no analysis ran. */
+export function notRunCensus(walk: Walk): AnalysisCoverage {
+  const groups = new Map<UnanalysedReason, string[]>();
+  groups.set('analysis_not_run', walk.modelled.map((file) => file.path));
+  for (const item of walk.unanalysed) push(groups, item.reason, item.path);
+  for (const dir of walk.excludedDirs) push(groups, 'excluded', dir.path);
+  return assemble(walk, groups, 0);
+}
+
+function push(groups: Map<UnanalysedReason, string[]>, reason: UnanalysedReason, file: string): void {
+  const list = groups.get(reason) ?? [];
+  list.push(file);
+  groups.set(reason, list);
+}
+
+function assemble(walk: Walk, groups: Map<UnanalysedReason, string[]>, indexed: number): AnalysisCoverage {
+  const dirCounts = new Map(walk.excludedDirs.map((dir) => [dir.path, dir.count]));
+  const notAnalysed = [...groups.entries()]
+    .map(([reason, files]) => {
+      const sorted = [...new Set(files)].sort();
+      const count = sorted.reduce((total, file) => total + (dirCounts.get(file) ?? 1), 0);
+      return { reason, files: sorted, count };
+    })
+    .filter((group) => group.count > 0)
+    .sort((a, b) => (a.reason < b.reason ? -1 : a.reason > b.reason ? 1 : 0));
+
+  return {
+    seen: walk.modelled.length + walk.unanalysed.length + walk.excludedDirs.reduce((total, dir) => total + dir.count, 0),
+    indexed,
+    notAnalysed,
+    // The walk never fails: a graph that could not open is recorded by the caller
+    // that knows, which is `src/graph/coverage.ts`.
+    graph: { status: 'ready', reason: null },
+  };
+}
+
+function sha1(buffer: Buffer): string {
+  return crypto.createHash('sha1').update(buffer).digest('hex');
+}
+
+export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
+  const started = Date.now();
+  const root = path.resolve(options.root);
+  const store = new GraphStore(options.dbPath);
+  try {
+    const walkStart = Date.now();
+    const walk = walkRepository(root, options.maxFileBytes);
+    const files = walk.modelled;
+    const walkMs = Date.now() - walkStart;
+
+    const known = store.files();
+    const priorParser = store.getMeta('parser_version');
+    const recordVersion = store.getMeta('record_version');
+    // An index with no version row was written before the row existed, so its
+    // parsed records came from an older parser: a populated index with no row is
+    // stale, not current. The same reading applies to `record_version`, whose
+    // absent case is the one that matters — a database written before the field
+    // existed has rows that predate it.
+    const parserChanged = known.size > 0 && priorParser !== String(PARSER_VERSION);
+    const shapeChanged = recordVersion !== String(RECORD_VERSION);
+    store.setMeta('parser_version', String(PARSER_VERSION));
+    const incremental = !options.full && !parserChanged && !shapeChanged && known.size > 0;
+    const changed: Scanned[] = [];
+    const reused: string[] = [];
+    const seen = new Set<string>();
+
+    for (const file of files) {
+      seen.add(file.path);
+      const sha = sha1(fs.readFileSync(file.abs));
+      const prior = known.get(file.path);
+      if (incremental && prior && prior.sha === sha) {
+        reused.push(file.path);
+        continue;
+      }
+      changed.push(file);
+      (file as Scanned & { sha: string }).sha = sha;
+    }
+    const removed = [...known.keys()].filter((p) => !seen.has(p));
+
+    const parseStart = Date.now();
+    const parsedNow: ParsedFile[] = [];
+    const parseErrors: string[] = [];
+    for (const file of changed) {
+      const sha = (file as Scanned & { sha: string }).sha;
+      let source = '';
+      try {
+        source = fs.readFileSync(file.abs, 'utf8');
+      } catch {
+        continue;
+      }
+      try {
+        const parsed =
+          file.lang === 'py'
+            ? await parsePyFile(file.path, source)
+            : file.lang === 'java'
+              ? await parseJavaFile(file.path, source)
+              : file.lang === 'kt'
+                // Loaded on first use. A Kotlin extractor is 36 KB of code that a
+                // TypeScript-only tree never runs, and the CLI's startup budget is
+                // measured on that tree.
+                ? await (await import('./parse/kotlin.js')).parseKotlinFile(file.path, source)
+                : file.lang === 'scala'
+                  ? await (await import('./parse/scala.js')).parseScalaFile(file.path, source)
+                  : file.lang === 'go'
+                    ? await parseGoFile(file.path, source)
+                    : file.lang === 'rb'
+                      ? await parseRubyFile(file.path, source)
+                      : file.lang === 'php'
+                        ? await parsePhpFile(file.path, source)
+                        : file.lang === 'c'
+                          ? await parseCFile(file.path, source)
+                          : file.lang === 'cpp'
+                            ? file.path.toLowerCase().endsWith('.h')
+                              ? await parseCHeaderFile(file.path, source)
+                              : await parseCppFile(file.path, source)
+                            : file.lang === 'cs'
+                              ? await parseCSharpFile(file.path, source)
+                              : file.lang === 'swift'
+                                ? await parseSwiftFile(file.path, source)
+                                : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+        parsed.sha = sha;
+        if (parsed.parseError) parseErrors.push(file.path);
+        parsedNow.push(parsed);
+      } catch (error) {
+        parseErrors.push(file.path);
+        void error;
+      }
+    }
+    const parseMs = Date.now() - parseStart;
+
+    const storeStart0 = Date.now();
+    if (removed.length > 0) store.deleteFiles(removed);
+    const sizes = new Map(changed.map((f) => [f.path, f.size]));
+    for (const parsed of parsedNow) {
+      store.writeFile(parsed, parsed.sha, sizes.get(parsed.path) ?? 0);
+    }
+    // Stamped only now, after the rows it vouches for are written: an
+    // interrupted rebuild must leave the old stamp behind, so the next run
+    // reparses instead of trusting rows that never got the new shape.
+    store.setMeta('record_version', String(RECORD_VERSION));
+
+    const allParsed = store.loadParsed();
+    const resolveStart = Date.now();
+    const { resolver, callBinding } = resolveBindings(root, allParsed, {
+      uniqueNames: options.uniqueNames,
+      bindings: options.bindings,
+    });
+    const graph: Graph = assembleGraph(root, allParsed, parseErrors.length, resolver, callBinding);
+    const resolveMs = Date.now() - resolveStart;
+
+    const changedSet = new Set(changed.map((c) => c.path));
+    const dependents: string[] = [];
+    for (const file of allParsed.values()) {
+      if (changedSet.has(file.path)) continue;
+      if (resolver.resolvedImportTargets(file.path).some((target) => changedSet.has(target))) {
+        dependents.push(file.path);
+      }
+    }
+
+    // Resolution inputs decide every derived edge, so a change to them (a new
+    // flag, a new bindings file, a new tool version) invalidates everything.
+    // Everything that can change a derived edge goes in the signature: the
+    // mode, every binding key *and* its target, and the resolver version, which
+    // is bumped whenever resolution logic changes shape.
+    const bindingSignature = options.bindings
+      ? [...options.bindings.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join(',')
+      : '';
+    const signature = [`resolver-v${RESOLVER_VERSION}`, options.uniqueNames === false ? 'plain' : 'unique', bindingSignature].join('|');
+    const priorSignature = store.getMeta('resolver_signature');
+    // A populated index with no signature row was written before the row
+    // existed, so its derived edges came from an older resolver: that is staleness,
+    // not currency. The parser version above is read the same way, and for the
+    // same reason — an absent row is the case that matters.
+    const resolverChanged = priorSignature !== signature;
+    store.setMeta('resolver_signature', signature);
+
+    const affected =
+      options.full || !incremental || resolverChanged || parserChanged
+        ? new Set([...allParsed.keys(), ...removed])
+        : new Set([...changedSet, ...dependents, ...removed]);
+    store.writeDerived(graph, affected);
+    store.writeStats(graph.stats, root);
+    const storeMs = Date.now() - storeStart0;
+
+    // Parse failures come from the index, not from this run's parse pass: an
+    // incremental build reparses nothing and still has to report the files that
+    // failed before.
+    const parseFailures = [
+      ...new Set([
+        ...[...store.files().values()].filter((record) => record.parseError).map((record) => record.path),
+        // A parse that threw wrote no record at all, so the stored rows cannot
+        // name it — and counting it as indexed would claim coverage of a file
+        // nothing read.
+        ...parseErrors,
+      ]),
+    ];
+
+    return {
+      incremental,
+      reparsed: parsedNow.length,
+      reused: reused.length,
+      changed: changed.map((c) => c.path),
+      removed,
+      dependents,
+      timings: {
+        walkMs,
+        parseMs,
+        resolveMs,
+        storeMs,
+        totalMs: Date.now() - started,
+      },
+      stats: graph.stats,
+      dbPath: options.dbPath,
+      census: censusOf(walk, parseFailures),
+    };
+  } finally {
+    store.close();
+  }
+}

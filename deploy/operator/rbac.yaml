@@ -1,0 +1,36 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: arniko-operator
+  namespace: security
+---
+# A namespaced Role, not a ClusterRole. The operator watches one namespace and
+# has no reason to be able to read another; a cluster-wide grant would be an
+# ability nobody asked for, and the first thing a reviewer would ask about.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: arniko-operator
+  namespace: security
+rules:
+  - apiGroups: ["arniko.dirgha.ai"]
+    resources: ["arnikoscans"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["arniko.dirgha.ai"]
+    resources: ["arnikoscans/status"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: arniko-operator
+  namespace: security
+subjects:
+  - kind: ServiceAccount
+    name: arniko-operator
+    namespace: security
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: arniko-operator

@@ -1,0 +1,80 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arniko-operator
+  namespace: security
+  labels:
+    app.kubernetes.io/name: arniko-operator
+spec:
+  replicas: 1
+  # One replica. Two operators would both see the same resource as due and both
+  # scan it: the leader election this would need is not written, and a replica
+  # count nobody enforces is not a claim to make.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arniko-operator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arniko-operator
+    spec:
+      serviceAccountName: arniko-operator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+      containers:
+        - name: operator
+          image: dirgha/arniko:0.3.0
+          args:
+            - operator
+            - --namespace
+            - security
+            - --interval
+            - "30"
+          env:
+            - name: ARNIKO_SCAN_CONCURRENCY
+              value: "1"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # The tree to scan. `spec.target` in a resource must be a path that
+            # exists inside this mount, or the scan fails with the path it could
+            # not read rather than reporting a clean target.
+            - name: sources
+              mountPath: /srv/sources
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: sources
+          persistentVolumeClaim:
+            claimName: arniko-sources
+        - name: tmp
+          emptyDir: {}
+---
+# A placeholder claim so this manifest applies as it stands. Point it at the
+# storage class and source that hold the tree you want scanned.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: arniko-sources
+  namespace: security
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 1Gi

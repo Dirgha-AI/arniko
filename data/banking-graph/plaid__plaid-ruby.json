@@ -1,0 +1,83 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read account data beyond the consent the customer gave, or move money without it"
+ },
+ "functions": [
+  "fdx",
+  "nacha-ach",
+  "ofac-sanctions",
+  "sepa"
+ ],
+ "head_sha": "73c57db225f42dd45d368f0fe5b45af1e7190a65",
+ "id": "plaid/plaid-ruby",
+ "language": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "layer": "open-banking",
+ "licence": {
+  "fetched_from": "https://github.com/plaid/plaid-ruby/blob/73c57db225f42dd45d368f0fe5b45af1e7190a65/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "ae8fdffc85381671671c94576a6eafa98f2787eae08179a65cd937407e157424",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "plaid-ruby",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (open-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "serving or consuming consented account access for third parties"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "lib/plaid.rb",
+   "key": "fdx",
+   "occurrences": 367
+  },
+  {
+   "basis": "direct",
+   "example": "lib/plaid/legacy/models/processor_signal_evaluate_request.rb",
+   "key": "nacha-ach",
+   "occurrences": 13
+  },
+  {
+   "basis": "direct",
+   "example": "lib/plaid/legacy/models/entity_watchlist_screening_hit.rb",
+   "key": "ofac-sanctions",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "lib/plaid/legacy/api/plaid_api.rb",
+   "key": "sepa",
+   "occurrences": 331
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "an open banking project serves third-party providers at the edge of the bank, so it sits on that link; the file the build first named (lib/plaid.rb) carries fdx 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "open-banking-edge"
+ },
+ "url": "https://github.com/plaid/plaid-ruby"
+}

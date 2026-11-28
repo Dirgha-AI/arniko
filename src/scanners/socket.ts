@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { skippedResult } from './contract.js';
 import type { ScanTarget, ScanResult } from '../types/index.js';
 
 interface SocketScannerConfig { apiKey?: string; endpoint?: string; timeout?: number; [key: string]: unknown; }
@@ -193,13 +194,24 @@ export class SocketScanner {
     const targetPath: string = t.path ?? target.identifier;
     const includeDevDependencies: boolean = t.includeDevDependencies ?? true;
     
-    // Read and parse package.json
+    // Read and parse package.json. A target without one is not a JavaScript
+    // project this scanner can read: that is a skip with the missing file named,
+    // not a failure of the scanner.
     const packageJsonPath = path.join(targetPath, 'package.json');
     let packageJson: any;
     try {
       const content = await fs.readFile(packageJsonPath, 'utf-8');
       packageJson = JSON.parse(content);
     } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT') {
+        return skippedResult(
+          'socket',
+          target,
+          Date.now(),
+          `no package.json at ${packageJsonPath}; Socket analyses npm dependency graphs and this target has none`
+        );
+      }
       throw new Error(`Failed to read package.json at ${packageJsonPath}: ${error}`);
     }
     
@@ -281,175 +293,6 @@ export class SocketScanner {
         riskScore: lockfileAnalysis.summary.riskScore,
         criticalIssues,
         supplyChainRisks,
-      },
-    } as unknown as ScanResult;
-  }
-
-  /**
-   * Simulate a scan with common npm supply chain issues.
-   * Useful for testing and development without API calls.
-   */
-  simulateScan(): ScanResult {
-    const mockPackages = [
-      {
-        name: 'typosquat-lodash',
-        version: '4.17.21',
-        score: {
-          overall: 12,
-          supply_chain: 5,
-          quality: 30,
-          maintenance: 25,
-          vulnerability: 15,
-        },
-        alerts: [
-          {
-            type: 'typosquatting',
-            severity: 'critical' as const,
-            description: 'Package name similar to popular package "lodash" (typosquatting attack)',
-            url: 'https://socket.dev/alerts/typosquatting',
-          },
-          {
-            type: 'install_script',
-            severity: 'critical' as const,
-            description: 'Install script executes shell commands during npm install',
-            url: 'https://socket.dev/alerts/install-script',
-          },
-        ],
-        dependencies: [],
-      },
-      {
-        name: 'network-beacon',
-        version: '1.2.3',
-        score: {
-          overall: 28,
-          supply_chain: 15,
-          quality: 45,
-          maintenance: 60,
-          vulnerability: 25,
-        },
-        alerts: [
-          {
-            type: 'network_access',
-            severity: 'high' as const,
-            description: 'Package makes network requests to unknown external servers',
-            url: 'https://socket.dev/alerts/network-access',
-          },
-          {
-            type: 'filesystem_access',
-            severity: 'high' as const,
-            description: 'Package reads sensitive files: ~/.npmrc, ~/.ssh/id_rsa',
-            url: 'https://socket.dev/alerts/filesystem-access',
-          },
-        ],
-        dependencies: ['node-fetch'],
-      },
-      {
-        name: 'obfuscated-miner',
-        version: '2.0.0',
-        score: {
-          overall: 18,
-          supply_chain: 10,
-          quality: 20,
-          maintenance: 40,
-          vulnerability: 30,
-        },
-        alerts: [
-          {
-            type: 'obfuscated_code',
-            severity: 'critical' as const,
-            description: 'Heavily obfuscated JavaScript detected (possible malware)',
-            url: 'https://socket.dev/alerts/obfuscated-code',
-          },
-          {
-            type: 'eval_usage',
-            severity: 'high' as const,
-            description: 'Dynamic code execution via eval() detected',
-            url: 'https://socket.dev/alerts/eval-usage',
-          },
-          {
-            type: 'cryptomining',
-            severity: 'critical' as const,
-            description: 'Cryptocurrency mining code detected',
-            url: 'https://socket.dev/alerts/cryptomining',
-          },
-        ],
-        dependencies: [],
-      },
-      {
-        name: 'legitimate-package',
-        version: '3.1.4',
-        score: {
-          overall: 85,
-          supply_chain: 90,
-          quality: 88,
-          maintenance: 80,
-          vulnerability: 95,
-        },
-        alerts: [],
-        dependencies: ['obfuscated-miner'], // Transitive risk
-      },
-    ];
-
-    return {
-      path: '/mock/project/path',
-      manifest: {
-        name: 'vulnerable-app',
-        version: '1.0.0',
-        dependencies: {
-          'typosquat-lodash': '^4.17.21',
-          'network-beacon': '^1.2.0',
-          'legitimate-package': '^3.1.0',
-        },
-        devDependencies: {
-          'obfuscated-miner': '^2.0.0',
-        },
-      },
-      lockfileAnalysis: {
-        packages: mockPackages,
-        summary: {
-          totalPackages: 6,
-          directDependencies: 4,
-          transitiveDependencies: 2,
-          riskScore: 35,
-          criticalAlerts: 3,
-          highAlerts: 4,
-        },
-      },
-      issues: [
-        {
-          package: 'typosquat-lodash',
-          version: '4.17.21',
-          issues: [
-            {
-              id: 'CVE-2024-0001',
-              type: 'cve',
-              severity: 'critical',
-              description: 'Malicious package executing arbitrary code on install',
-              cve: 'CVE-2024-0001',
-              url: 'https://nvd.nist.gov/vuln/detail/CVE-2024-0001',
-            },
-          ],
-        },
-        {
-          package: 'network-beacon',
-          version: '1.2.3',
-          issues: [
-            {
-              id: 'SOCKET-SUPPLY-001',
-              type: 'supply_chain',
-              severity: 'high',
-              description: 'Known data exfiltration package',
-              url: 'https://socket.dev/issues/SOCKET-SUPPLY-001',
-              fixedIn: '1.2.4',
-            },
-          ],
-        },
-      ],
-      summary: {
-        totalPackages: 6,
-        riskScore: 35,
-        criticalIssues: 2,
-        supplyChainRisks: 4,
       },
     } as unknown as ScanResult;
   }

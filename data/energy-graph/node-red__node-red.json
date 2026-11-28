@@ -1,0 +1,135 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "node-red/node-red",
+ "name": "node-red",
+ "url": "https://github.com/node-red/node-red",
+ "layer": "telemetry-integration",
+ "role": "Flow-based integration tool",
+ "functions": [
+  "flow-integration",
+  "protocol-adapter"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "876efc5b0ea06ac893b0d5f88bba8abfc050d82d157d65a95453abcb4dd6b0e0",
+  "fetched_from": "https://github.com/node-red/node-red/blob/f324616ae3e38cd1d21b8ff7637adaac1e314b4c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "JavaScript",
+  "basis": "direct",
+  "source": "file census at f324616ae3e3: 549 of 615 source files end in .js",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "wiring protocol and telemetry flows together without code",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 215,
+   "example": "packages/node_modules/@node-red/editor-client/src/js/ui/common/typedInput.js",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 201,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "packages/node_modules/@node-red/editor-client/src/js/ui/common/typedInput.js implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "flows commonly bridge the plant network to cloud services, so a flaw there is a crossing",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "package-lock.json",
+  "kind": "lockfile",
+  "count": 815,
+  "sample": [
+   "@antfu/install-pkg",
+   "@babel/code-frame",
+   "@babel/compat-data",
+   "@babel/core",
+   "@babel/generator",
+   "@babel/helper-compilation-targets",
+   "@babel/helper-globals",
+   "@babel/helper-module-imports",
+   "@babel/helper-module-transforms",
+   "@babel/helper-string-parser",
+   "@babel/helper-validator-identifier",
+   "@babel/helper-validator-option",
+   "@babel/helpers",
+   "@babel/parser",
+   "@babel/runtime",
+   "@babel/template",
+   "@babel/traverse",
+   "@babel/types",
+   "@braintree/sanitize-url",
+   "@chevrotain/types",
+   "@emnapi/core",
+   "@emnapi/runtime",
+   "@emnapi/wasi-threads",
+   "@esbuild/aix-ppc64",
+   "@esbuild/android-arm",
+   "@esbuild/android-arm64",
+   "@esbuild/android-x64",
+   "@esbuild/darwin-arm64",
+   "@esbuild/darwin-x64",
+   "@esbuild/freebsd-arm64",
+   "@esbuild/freebsd-x64",
+   "@esbuild/linux-arm",
+   "@esbuild/linux-arm64",
+   "@esbuild/linux-ia32",
+   "@esbuild/linux-loong64",
+   "@esbuild/linux-mips64el",
+   "@esbuild/linux-ppc64",
+   "@esbuild/linux-riscv64",
+   "@esbuild/linux-s390x",
+   "@esbuild/linux-x64",
+   "@esbuild/netbsd-arm64",
+   "@esbuild/netbsd-x64",
+   "@esbuild/openbsd-arm64",
+   "@esbuild/openbsd-x64",
+   "@esbuild/openharmony-arm64",
+   "@esbuild/sunos-x64",
+   "@esbuild/win32-arm64",
+   "@esbuild/win32-ia32",
+   "@esbuild/win32-x64",
+   "@eslint-community/eslint-utils",
+   "@eslint-community/regexpp",
+   "@eslint/config-array",
+   "@eslint/config-helpers",
+   "@eslint/core",
+   "@eslint/eslintrc",
+   "@eslint/js",
+   "@eslint/object-schema",
+   "@eslint/plugin-kit",
+   "@gar/promise-retry",
+   "@humanfs/core"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "f324616ae3e38cd1d21b8ff7637adaac1e314b4c",
+ "read_at": "2026-11-24"
+}

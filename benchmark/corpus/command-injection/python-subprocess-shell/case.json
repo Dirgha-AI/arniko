@@ -1,0 +1,27 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is formatted into a command run with shell=True, so the shell interprets whatever the caller sends.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep",
+    "bandit"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/backup.py"
+    ],
+    "lines": {
+      "app/backup.py": [
+        10
+      ]
+    }
+  },
+  "id": "python-subprocess-shell"
+}

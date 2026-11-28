@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "fedwire",
+  "fix-protocol"
+ ],
+ "head_sha": "f1f076a209e037f25e661e564d97d4b6ee57743e",
+ "id": "connamara/quickfixn",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at f1f076a209e0: 824 of 824 counted source files end in .cs",
+  "value": "C#"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/connamara/quickfixn/blob/f1f076a209e037f25e661e564d97d4b6ee57743e/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "dcc5ff99d3d63cc29cfc6e9d885641bf814acfb485d1f4893623b1a24819de30",
+  "spdx": "BSD-2-Clause",
+  "state": "verified"
+ },
+ "name": "quickfixn",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "QuickFIXn/Fields/Fields.cs",
+   "key": "fedwire",
+   "occurrences": 4
+  },
+  {
+   "basis": "direct",
+   "example": "AcceptanceTest/Runner.cs",
+   "key": "fix-protocol",
+   "occurrences": 38
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (AcceptanceTest/Runner.cs) carries fix-protocol 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/connamara/quickfixn"
+}

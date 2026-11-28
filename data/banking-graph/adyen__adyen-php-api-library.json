@@ -1,0 +1,90 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv-3ds",
+  "iso-8583",
+  "pci-dss",
+  "psd2",
+  "sepa"
+ ],
+ "head_sha": "0eee0ca5a6af8b7142d527f1b4cc08dde606caed",
+ "id": "adyen/adyen-php-api-library",
+ "language": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/adyen/adyen-php-api-library/blob/0eee0ca5a6af8b7142d527f1b4cc08dde606caed/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "59331713d8ad3ebf0e8fe66c74433c495068bfe9a668147d251453c947bc294d",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "adyen-php-api-library",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/Adyen/Model/AcsWebhooks/ChallengeInfo.php",
+   "key": "emv-3ds",
+   "occurrences": 133
+  },
+  {
+   "basis": "direct",
+   "example": "src/Adyen/Model/TransferWebhooks/NetworkReason.php",
+   "key": "iso-8583",
+   "occurrences": 8
+  },
+  {
+   "basis": "direct",
+   "example": "src/Adyen/Model/Checkout/CardDetails.php",
+   "key": "pci-dss",
+   "occurrences": 26
+  },
+  {
+   "basis": "direct",
+   "example": "src/Adyen/Model/AcsWebhooks/AuthenticationInfo.php",
+   "key": "psd2",
+   "occurrences": 9
+  },
+  {
+   "basis": "direct",
+   "example": "src/Adyen/Model/BalancePlatform/BankAccountAccountIdentification.php",
+   "key": "sepa",
+   "occurrences": 593
+  }
+ ],
+ "trust_boundary": {
+  "basis": "documented",
+  "rationale": "the protocol the code implements establishes the boundary",
+  "source": "src/Adyen/Model/TransferWebhooks/NetworkReason.php carries iso-8583 (2 matches in that file)",
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/adyen/adyen-php-api-library"
+}

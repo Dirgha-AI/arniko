@@ -1,0 +1,129 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "VictoriaMetrics/VictoriaMetrics",
+ "name": "VictoriaMetrics",
+ "url": "https://github.com/VictoriaMetrics/VictoriaMetrics",
+ "layer": "telemetry-integration",
+ "role": "Time-series database and monitoring stack",
+ "functions": [
+  "time-series-store",
+  "monitoring"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "778f2412aa6e874bf0e2482e17a119ea53ba508ae6ddd924859a1f32f6e2740f",
+  "fetched_from": "https://github.com/VictoriaMetrics/VictoriaMetrics/blob/bd26d57fb093224f497413addbffb588e8c4e9a9/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at bd26d57fb093: 6637 of 6811 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "monitoring operational and IT infrastructure",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements iec-61850, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "iec-61850",
+   "occurrences": 151,
+   "example": "app/vminsert/common/insert_ctx.go",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "monitoring data informs operational response",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 138,
+  "sample": [
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/Code-Hex",
+   "github.com/GoogleCloudPlatform",
+   "github.com/Microsoft",
+   "github.com/VictoriaMetrics",
+   "github.com/VividCortex",
+   "github.com/alecthomas",
+   "github.com/allegro",
+   "github.com/andybalholm",
+   "github.com/apache",
+   "github.com/armon",
+   "github.com/aws",
+   "github.com/bboreham",
+   "github.com/beorn7",
+   "github.com/bmatcuk",
+   "github.com/cenkalti",
+   "github.com/cespare",
+   "github.com/cheggaaa",
+   "github.com/clipperhouse",
+   "github.com/cncf",
+   "github.com/containerd",
+   "github.com/cpuguy83",
+   "github.com/davecgh",
+   "github.com/dennwc",
+   "github.com/digitalocean",
+   "github.com/distribution",
+   "github.com/docker",
+   "github.com/edsrzf",
+   "github.com/envoyproxy",
+   "github.com/facette",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/fsnotify",
+   "github.com/fxamacker",
+   "github.com/go-jose",
+   "github.com/go-logr",
+   "github.com/go-openapi",
+   "github.com/go-resty",
+   "github.com/go-viper",
+   "github.com/go-zookeeper",
+   "github.com/gobwas",
+   "github.com/goccy",
+   "github.com/gofrs",
+   "github.com/gogo",
+   "github.com/golang",
+   "github.com/golang-jwt",
+   "github.com/google",
+   "github.com/googleapis",
+   "github.com/gophercloud",
+   "github.com/gorilla",
+   "github.com/grafana",
+   "github.com/hashicorp",
+   "github.com/hetznercloud",
+   "github.com/influxdata",
+   "github.com/ionos-cloud",
+   "github.com/jmespath",
+   "github.com/jpillora"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "bd26d57fb093224f497413addbffb588e8c4e9a9",
+ "read_at": "2026-11-24"
+}

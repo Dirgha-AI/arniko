@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "PyPSA/linopy",
+ "name": "linopy",
+ "url": "https://github.com/PyPSA/linopy",
+ "layer": "grid-analysis",
+ "role": "Linear optimisation with labelled arrays",
+ "functions": [
+  "optimisation"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE.txt",
+  "sha256": "77c12892ed04cfe22b7024184084a1060a4dae74efb6f70f463689db1e3cc629",
+  "fetched_from": "https://github.com/PyPSA/linopy/blob/4c391e43b4ff0c087fdbf4828207efb96ab5ebca/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 4c391e43b4ff: 187 of 189 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the optimisation layer under PyPSA and similar models",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "an altered optimum is an altered recommendation",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "4c391e43b4ff0c087fdbf4828207efb96ab5ebca",
+ "read_at": "2026-11-24"
+}

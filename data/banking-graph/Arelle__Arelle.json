@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "rtgs",
+  "xbrl"
+ ],
+ "head_sha": "824851905b2877f7c082fe8830335e2590a29188",
+ "id": "Arelle/Arelle",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 824851905b28: 674 of 677 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/Arelle/Arelle/blob/824851905b2877f7c082fe8830335e2590a29188/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": null,
+  "sha256": "0ab43a73de0e0501e081917a98bee744a2973f933514eb276da7900b304ced0f",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "Arelle",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "arelle/ValidateXbrlDimensions.py",
+   "key": "rtgs",
+   "occurrences": 4
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "xbrl",
+   "occurrences": 3028
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/Arelle/Arelle"
+}

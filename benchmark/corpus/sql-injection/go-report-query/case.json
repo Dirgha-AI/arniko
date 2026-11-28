@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is formatted into the statement instead of being bound to a placeholder.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "report.go"
+    ],
+    "lines": {
+      "report.go": [
+        12
+      ]
+    }
+  },
+  "id": "go-report-query"
+}

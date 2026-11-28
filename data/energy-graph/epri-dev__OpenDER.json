@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "epri-dev/OpenDER",
+ "name": "OpenDER",
+ "url": "https://github.com/epri-dev/OpenDER",
+ "layer": "renewables-storage",
+ "role": "DER model and interconnection analysis",
+ "functions": [
+  "der-model",
+  "interconnection-study"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.txt",
+  "sha256": "499f732a97564900bde0f856c4e99b78bac70b7440e1729b19efcec446f17310",
+  "fetched_from": "https://github.com/epri-dev/OpenDER/blob/fe7877c664bc6c5eb3832499bf05e0f1dd1825c8/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at fe7877c664bc: 97 of 97 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "interconnection studies for distributed generation",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "interconnection approvals are engineering decisions drawn from the model",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "fe7877c664bc6c5eb3832499bf05e0f1dd1825c8",
+ "read_at": "2026-11-24"
+}

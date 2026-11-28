@@ -1,0 +1,141 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openremote/openremote",
+ "name": "openremote",
+ "url": "https://github.com/openremote/openremote",
+ "layer": "telemetry-integration",
+ "role": "Open source IoT and asset management platform for energy and buildings",
+ "functions": [
+  "iot-platform",
+  "asset-management"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE.txt",
+  "sha256": "c6b373c3f20f549fae7a6be8ef82d8e4a380c54d4a010a6b4fc2fcaebaa6d48e",
+  "fetched_from": "https://github.com/openremote/openremote/blob/d6094b9a07bd902fed2f39320ae19682a35226af/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at d6094b9a07bd: 1055 of 1506 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "managing and automating distributed energy assets",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 158,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 86,
+   "example": "SECURITY.md",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 8,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "README.md implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "asset commands issued from here reach real equipment",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "yarn.lock",
+  "kind": "lockfile",
+  "count": 956,
+  "sample": [
+   "@aashutoshrathi/word-wrap",
+   "@adobe/css-tools",
+   "@babel/code-frame",
+   "@babel/helper-validator-identifier",
+   "@babel/runtime",
+   "@custom-elements-manifest/analyzer",
+   "@custom-elements-manifest/find-dependencies",
+   "@emnapi/core",
+   "@emnapi/runtime",
+   "@emnapi/wasi-threads",
+   "@epic-web/invariant",
+   "@esbuild/aix-ppc64",
+   "@esbuild/android-arm",
+   "@esbuild/android-arm64",
+   "@esbuild/android-x64",
+   "@esbuild/darwin-arm64",
+   "@esbuild/darwin-x64",
+   "@esbuild/freebsd-arm64",
+   "@esbuild/freebsd-x64",
+   "@esbuild/linux-arm",
+   "@esbuild/linux-arm64",
+   "@esbuild/linux-ia32",
+   "@esbuild/linux-loong64",
+   "@esbuild/linux-mips64el",
+   "@esbuild/linux-ppc64",
+   "@esbuild/linux-riscv64",
+   "@esbuild/linux-s390x",
+   "@esbuild/linux-x64",
+   "@esbuild/netbsd-arm64",
+   "@esbuild/netbsd-x64",
+   "@esbuild/openbsd-arm64",
+   "@esbuild/openbsd-x64",
+   "@esbuild/openharmony-arm64",
+   "@esbuild/sunos-x64",
+   "@esbuild/win32-arm64",
+   "@esbuild/win32-ia32",
+   "@esbuild/win32-x64",
+   "@eslint-community/eslint-utils",
+   "@eslint-community/regexpp",
+   "@eslint/eslintrc",
+   "@eslint/js",
+   "@github/catalyst",
+   "@humanwhocodes/config-array",
+   "@humanwhocodes/module-importer",
+   "@humanwhocodes/object-schema",
+   "@isaacs/fs-minipass",
+   "@jridgewell/gen-mapping",
+   "@jridgewell/remapping",
+   "@jridgewell/resolve-uri",
+   "@jridgewell/source-map",
+   "@jridgewell/sourcemap-codec",
+   "@jridgewell/trace-mapping",
+   "@jsep-plugin/assignment",
+   "@jsep-plugin/regex",
+   "@jsonforms/core",
+   "@jsonjoy.com/base64",
+   "@jsonjoy.com/buffers",
+   "@jsonjoy.com/codegen",
+   "@jsonjoy.com/fs-core",
+   "@jsonjoy.com/fs-fsa"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "d6094b9a07bd902fed2f39320ae19682a35226af",
+ "read_at": "2026-11-24"
+}

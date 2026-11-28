@@ -1,0 +1,25 @@
+{
+  "category": "xxe",
+  "cwe": "CWE-611",
+  "cve": null,
+  "reachable": true,
+  "justification": "A request body is parsed by scala.xml, which resolves external entities by default.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Manifest.scala"
+    ],
+    "lines": {
+      "Manifest.scala": [
+        8
+      ]
+    }
+  },
+  "id": "scala-manifest-parse"
+}

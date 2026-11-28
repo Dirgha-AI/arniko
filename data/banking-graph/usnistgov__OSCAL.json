@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "risk-and-compliance"
+ ],
+ "head_sha": "e061961c7702afeabffdf5e59894d35e748dade1",
+ "id": "usnistgov/OSCAL",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at e061961c7702: 2 of 2 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/usnistgov/OSCAL/blob/e061961c7702afeabffdf5e59894d35e748dade1/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": "a licence file is present, but its text matched no identifier this build knows",
+  "sha256": "63407ac41abc46911bc9759fc0c19fd0ba7f66c59bb6746e51d85e2f2f3244b1",
+  "spdx": null,
+  "state": "verified"
+ },
+ "name": "OSCAL",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/usnistgov/OSCAL"
+}

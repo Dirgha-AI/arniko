@@ -1,0 +1,259 @@
+/**
+ * From a dependency scan to the two shapes a caller consumes: the internal
+ * `ScanFinding` list the orchestrator collects, and the contract's
+ * `ContractFindingInput` list, where an unchecked package must arrive as
+ * `unknown` rather than as an absence.
+ *
+ * The mapping is where a dependency result could quietly lose its honesty, so it
+ * is explicit: a matched advisory becomes a `present` finding citing its own
+ * advisory id, and every package that was not checked becomes an `unknown`
+ * finding carrying the reason it was not. A package that *was* checked and came
+ * back clean produces no finding — that is the only case where silence is
+ * correct, and `coverage.complete` on the result is what says so.
+ */
+
+import type { ScanFinding } from '../types/index.js';
+import type { ContractFindingInput } from '../contract/normalise.js';
+import type { DependencyFinding, DependencyScanResult, PackageUncheckedReason } from './types.js';
+
+export const DEPENDENCY_SCANNER_ID = 'dependencies';
+
+/** Which contract citation a reason maps onto. */
+function unanalysedRef(reason: PackageUncheckedReason, ecosystem: string): string {
+  return `${reason}:${ecosystem}`;
+}
+
+const REASON_TITLES: Record<PackageUncheckedReason, string> = {
+  missing_version: 'dependency version unresolved',
+  no_advisory_database: 'no advisory database for this ecosystem',
+  advisory_database_stale: 'advisory database is stale',
+  advisory_database_schema_mismatch: 'advisory database was built by another version',
+  advisory_database_unreadable: 'advisory database could not be read',
+  advisory_range_unsupported: 'advisory range could not be evaluated',
+  version_unparseable: 'installed version could not be ordered',
+};
+
+function fixSentence(finding: DependencyFinding): string {
+  if (finding.fixedIn.length === 0) return 'the advisory records no fixed version';
+  return `fixed in ${finding.fixedIn.join(', ')}`;
+}
+
+/** The findings for advisories a package version falls inside. */
+export function matchedFindings(result: DependencyScanResult): DependencyFinding[] {
+  return result.findings;
+}
+
+export function dependencyScanFindings(result: DependencyScanResult): ScanFinding[] {
+  const findings: ScanFinding[] = [];
+
+  for (const finding of result.findings) {
+    findings.push({
+      id: `osv:${finding.id}:${finding.package.purl}`,
+      tool: 'dependencies',
+      severity: finding.severity,
+      title: `${finding.package.name}@${finding.package.version}: ${finding.summary || finding.id}`,
+      description:
+        `${finding.package.ecosystem} package ${finding.package.name}@${finding.package.version} falls inside the affected range of ${finding.id}` +
+        `${finding.aliases.length > 0 ? ` (${finding.aliases.join(', ')})` : ''}; ${fixSentence(finding)}.`,
+      remediation:
+        finding.fixedIn.length > 0
+          ? `Upgrade ${finding.package.name} to ${finding.fixedIn[0]} or later.`
+          : `No fixed version is recorded; check the advisory for a workaround.`,
+      evidence: JSON.stringify({
+        advisory: finding.advisoryIds,
+        ranges: finding.matchedRanges,
+        severitySource: finding.severitySource,
+        severityBasis: finding.severityBasis,
+      }),
+      ruleId: finding.id,
+      category: 'dependency_vulnerability',
+      metadata: {
+        state: 'present',
+        ecosystem: finding.package.ecosystem,
+        package: finding.package.name,
+        installedVersion: finding.package.version,
+        purl: finding.package.purl,
+        fixedIn: finding.fixedIn,
+        aliases: finding.aliases,
+        references: finding.references,
+      },
+    });
+  }
+
+  // A package that matched one advisory and could not be evaluated against
+  // another is not a clean package: name the advisory it could not be asked about.
+  for (const resolution of result.resolutions) {
+    if (resolution.outcome.kind !== 'matched') continue;
+    const undetermined = resolution.outcome.undetermined ?? [];
+    if (undetermined.length === 0) continue;
+    const pkg = resolution.package;
+    findings.push({
+      id: `undetermined:${pkg.purl}`,
+      tool: 'dependencies',
+      severity: 'info',
+      title: `${pkg.name}@${pkg.version ?? '?'}: ${undetermined.length} advisory could not be evaluated`,
+      description:
+        `${undetermined.join(', ')} could not be placed on either side for ${pkg.name}. ` +
+        'They are reported as unknown rather than assumed not to apply.',
+      ruleId: 'advisory_range_unsupported',
+      category: 'dependency_undetermined',
+      unanalysed: { kind: 'unanalysed', ref: `advisory_range_unsupported:${pkg.ecosystem}` },
+      metadata: {
+        state: 'unknown',
+        reason: 'advisory_range_unsupported',
+        ecosystem: pkg.ecosystem,
+        package: pkg.name,
+        installedVersion: pkg.version,
+        purl: pkg.purl,
+        advisories: undetermined,
+      },
+    });
+  }
+
+  return findings;
+}
+
+/**
+ * One `unknown` per package that could not be checked.
+ *
+ * Not one per ecosystem, deliberately: an operator needs to know which package
+ * went unchecked, and the reason is per package because a stale database and a
+ * missing one can occur in the same run.
+ */
+export function uncheckedFindings(result: DependencyScanResult): ScanFinding[] {
+  const findings: ScanFinding[] = [];
+  for (const resolution of result.resolutions) {
+    if (resolution.outcome.kind !== 'unchecked') continue;
+    const { reason, detail } = resolution.outcome;
+    const pkg = resolution.package;
+    findings.push({
+      id: `unchecked:${pkg.purl}`,
+      tool: 'dependencies',
+      severity: 'info',
+      title: `${pkg.name}${pkg.version ? `@${pkg.version}` : ''}: ${REASON_TITLES[reason]}`,
+      description: `${detail} This package was not checked, so its absence from the findings is not evidence that it is clean.`,
+      ruleId: reason,
+      category: 'dependency_unchecked',
+      // The citation that makes this `unknown` in the contract. It travels on the
+      // finding itself because the shipped path (`contractForScan`) copies a
+      // fixed field list and would otherwise drop it, leaving an unchecked
+      // package reading as `present`.
+      unanalysed: { kind: 'unanalysed', ref: unanalysedRef(reason, pkg.ecosystem) },
+      metadata: {
+        state: 'unknown',
+        reason,
+        ecosystem: pkg.ecosystem,
+        package: pkg.name,
+        installedVersion: pkg.version,
+        purl: pkg.purl,
+        origin: pkg.origin,
+      },
+    });
+  }
+  return findings;
+}
+
+/**
+ * Declarations the adapters could not resolve, as `unknown` findings.
+ *
+ * A floating specifier or a path dependency is a direct dependency that was not
+ * checked, and the accounting rule is that it must be named: an operator who
+ * reads "9 findings" needs to know that nine other declarations were never asked
+ * about. They are not packages — there is no version to match — so they carry the
+ * reason they could not be resolved rather than a purl with a version.
+ */
+export function unresolvedFindings(result: DependencyScanResult): ScanFinding[] {
+  return result.unresolved.map((entry) => ({
+    id: `unresolved:${entry.ecosystem}:${entry.name ?? entry.declaration}`,
+    tool: 'dependencies',
+    severity: 'info',
+    title: `${entry.name ?? entry.declaration} could not be resolved (${entry.reason})`,
+    description: `${entry.detail} This declaration was not checked against any advisory database.`,
+    ruleId: entry.reason,
+    category: 'dependency_unresolved',
+    unanalysed: { kind: 'unanalysed', ref: `dependency_unresolved:${entry.reason}` },
+    metadata: {
+      state: 'unknown',
+      reason: entry.reason,
+      ecosystem: entry.ecosystem,
+      declaration: entry.declaration,
+      origin: entry.origin,
+    },
+  }));
+}
+
+/** The dependency scan as contract inputs, with `unknown` carrying its reason. */
+export function toContractFindings(result: DependencyScanResult): ContractFindingInput[] {
+  const inputs: ContractFindingInput[] = [];
+
+  for (const finding of result.findings) {
+    inputs.push({
+      tool: DEPENDENCY_SCANNER_ID,
+      severity: finding.severity,
+      title: `${finding.package.name}@${finding.package.version}: ${finding.id}`,
+      description:
+        `${finding.package.ecosystem} package ${finding.package.name}@${finding.package.version} falls inside the affected range of ${finding.id}` +
+        `${finding.summary ? `: ${finding.summary}` : ''}; ${fixSentence(finding)}.`,
+      message: `${finding.package.name}@${finding.package.version} is affected by ${finding.id}`,
+      ruleId: finding.id,
+      category: 'dependency_vulnerability',
+      remediation:
+        finding.fixedIn.length > 0
+          ? `Upgrade ${finding.package.name} to ${finding.fixedIn[0]} or later.`
+          : undefined,
+      metadata: {
+        ecosystem: finding.package.ecosystem,
+        purl: finding.package.purl,
+        aliases: finding.aliases,
+        advisoryIds: finding.advisoryIds,
+        fixedIn: finding.fixedIn,
+        matchedRanges: finding.matchedRanges,
+        severitySource: finding.severitySource,
+        severityBasis: finding.severityBasis,
+        references: finding.references,
+      },
+    });
+  }
+
+  for (const resolution of result.resolutions) {
+    if (resolution.outcome.kind !== 'unchecked') continue;
+    const { reason, detail } = resolution.outcome;
+    const pkg = resolution.package;
+    inputs.push({
+      tool: DEPENDENCY_SCANNER_ID,
+      severity: 'info',
+      title: `${pkg.name}${pkg.version ? `@${pkg.version}` : ''}: ${REASON_TITLES[reason]}`,
+      description: detail,
+      message: `${pkg.name} was not checked: ${reason}`,
+      ruleId: reason,
+      category: 'dependency_unchecked',
+      metadata: {
+        ecosystem: pkg.ecosystem,
+        purl: pkg.purl,
+        installedVersion: pkg.version,
+        origin: pkg.origin,
+      },
+      unanalysed: { kind: 'unanalysed', ref: unanalysedRef(reason, pkg.ecosystem) },
+    });
+  }
+
+  for (const entry of result.unresolved) {
+    inputs.push({
+      tool: DEPENDENCY_SCANNER_ID,
+      severity: 'info',
+      title: `${entry.name ?? entry.declaration} could not be resolved (${entry.reason})`,
+      description: entry.detail,
+      message: `${entry.declaration} was not checked: ${entry.reason}`,
+      ruleId: entry.reason,
+      category: 'dependency_unresolved',
+      metadata: {
+        ecosystem: entry.ecosystem,
+        declaration: entry.declaration,
+        origin: entry.origin,
+      },
+      unanalysed: { kind: 'unanalysed', ref: `dependency_unresolved:${entry.reason}` },
+    });
+  }
+
+  return inputs;
+}

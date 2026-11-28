@@ -1,0 +1,122 @@
+name: Arniko
+description: Scan a pull request with Arniko, diff it against the base commit, and fail on a new finding the policy names.
+author: Dirgha AI
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  version:
+    description: The Arniko version to install.
+    required: false
+    default: "0.3.0"
+  tarball-url:
+    description: >
+      The URL directory that serves dirgha-arniko-<version>.tgz. The release
+      assets URL once the tag is published, or your own mirror for an air-gapped
+      estate. There is no default: a default that points at nothing is how an
+      install step reports success without installing Arniko.
+    required: true
+  sha256:
+    description: >
+      The sha256 of that tarball. The step checks it before npm sees the file, so
+      a mirror that serves something else stops the job instead of running an
+      unknown scanner.
+    required: true
+  base:
+    description: >
+      The commit the change starts from. Empty means the pull request's base
+      branch when the event is a pull request, and the parent commit otherwise.
+      The parent needs two commits of history: check out with fetch-depth: 0, or
+      the step deepens a shallow clone by one and fails loudly if it cannot.
+    required: false
+    default: ""
+  head:
+    description: The commit under test.
+    required: false
+    default: "HEAD"
+  fail-on:
+    description: >
+      The findings that fail the job, in the same syntax as `arniko ci --fail-on`.
+      The severity is a floor. `none` reports without failing the job.
+    required: false
+    default: "reachable:critical"
+  tools:
+    description: Comma-separated scanners to run. Empty means the default set.
+    required: false
+    default: ""
+  all:
+    description: Run every registered scanner that this deployment may run.
+    required: false
+    default: "false"
+  target:
+    description: The git repository to scan.
+    required: false
+    default: "."
+  sarif-file:
+    description: Where to write SARIF for the head scan.
+    required: false
+    default: "arniko.sarif"
+  summary-file:
+    description: Where to write the machine-readable CI summary (`arniko.ci/1`).
+    required: false
+    default: "arniko-ci.json"
+  comment-file:
+    description: Where to write the pull request comment in markdown.
+    required: false
+    default: "arniko-comment.md"
+  upload-sarif:
+    description: "Upload the SARIF to GitHub code scanning. Needs the security-events write permission."
+    required: false
+    default: "false"
+
+outputs:
+  exit-code:
+    description: The `arniko ci` exit code. 0 passed, 1 the policy matched, 2 could not run, 3 the answer is not trustworthy.
+    value: ${{ steps.gate.outputs.exit-code }}
+  sarif-file:
+    description: The SARIF file this run wrote.
+    value: ${{ steps.gate.outputs.sarif-file }}
+  summary-file:
+    description: The CI summary this run wrote.
+    value: ${{ steps.gate.outputs.summary-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Arniko
+      shell: bash
+      env:
+        ARNIKO_VERSION: ${{ inputs.version }}
+        ARNIKO_TARBALL_URL: ${{ inputs.tarball-url }}
+        ARNIKO_SHA256: ${{ inputs.sha256 }}
+      run: |
+        set -euo pipefail
+        tarball="dirgha-arniko-${ARNIKO_VERSION}.tgz"
+        : "${ARNIKO_TARBALL_URL:?set tarball-url to the directory that serves ${tarball}}"
+        curl -fsSL --retry 3 --max-time 300 -o "$tarball" "${ARNIKO_TARBALL_URL%/}/${tarball}"
+        echo "${ARNIKO_SHA256}  ${tarball}" | sha256sum -c -
+        npm install -g --no-audit --no-fund "./${tarball}"
+        arniko --version
+
+    - name: Gate the change
+      id: gate
+      shell: bash
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_TOOLS: ${{ inputs.tools }}
+        INPUT_ALL: ${{ inputs.all }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_SARIF: ${{ inputs.sarif-file }}
+        INPUT_SUMMARY: ${{ inputs.summary-file }}
+        INPUT_COMMENT: ${{ inputs.comment-file }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action-run.sh"
+
+    - name: Upload SARIF
+      if: ${{ inputs.upload-sarif == 'true' && always() }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: arniko

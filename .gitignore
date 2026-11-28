@@ -1,6 +1,7 @@
 node_modules/
 dist/
 target/
+native/*.node
 *.log
 *.tsbuildinfo
 .DS_Store
@@ -9,10 +10,25 @@ target/
 .env.*.local
 .env.production
 
-coverage/
+# Coverage output from vitest, at the repository root only. Anchored, because
+# `src/coverage/` and `tests/coverage/` are source: the first version of this
+# rule ignored the whole `coverage` directory name and the per-scan census would
+# have been left out of a commit while the import that needs it shipped — the
+# same shape of failure that kept the web UI out of v0.3.0.
+/coverage/
+coverage-audit/
 .vitest/
 .turbo/
 .arniko/
+# The benchmark's own output: baseline.json is the committed record, this is
+# what the last run wrote, and .arniko-benchmark/ is where a containerized run
+# of it writes. A suite's per-configuration documents under benchmark/results/
+# are committed instead: they record which configuration produced each published
+# number, tests/benchmark/provenance.test.ts checks every page, the README and
+# rules.md against them, and they carry no per-finding array, so a regeneration
+# stays a diff a reviewer can read.
+benchmark/results.json
+.arniko-benchmark/
 
 # Local dev
 .idea/
@@ -22,3 +38,13 @@ coverage/
 *.bak
 *.tmp
 .claude/
+
+# Documentation site build output. The site is built from the sources on every
+# publish and every check, so the output never needs to be in the tree.
+website/build/
+website/.docusaurus/
+
+# Packaging output: the release tarball, the .deb and the .rpm are built from the
+# tree by scripts/package.sh and never committed. The formula's sha256 pin is
+# committed, and that is the only value from this directory that is.
+dist-pkg/

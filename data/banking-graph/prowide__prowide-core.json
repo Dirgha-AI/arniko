@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "swift-mt"
+ ],
+ "head_sha": "34514beab84c9f9fa134c9f9b0e05e340e38de87",
+ "id": "prowide/prowide-core",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 34514beab84c: 1376 of 1376 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/prowide/prowide-core/blob/34514beab84c9f9fa134c9f9b0e05e340e38de87/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "prowide-core",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/generated/java/com/prowidesoftware/swift/model/field/Field101.java",
+   "key": "swift-mt",
+   "occurrences": 398
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (src/generated/java/com/prowidesoftware/swift/model/field/Field101.java) carries swift-mt 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/prowide/prowide-core"
+}

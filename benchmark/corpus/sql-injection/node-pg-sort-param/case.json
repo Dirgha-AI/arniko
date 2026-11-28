@@ -1,0 +1,27 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "The sort column in the query string is concatenated into the ORDER BY clause, which is where a UNION would go.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/invoices/list.ts"
+    ],
+    "lines": {
+      "src/invoices/list.ts": [
+        11
+      ]
+    }
+  },
+  "id": "node-pg-sort-param"
+}

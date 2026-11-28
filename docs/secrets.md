@@ -1,0 +1,138 @@
+# Secrets
+
+The credential pack is Arniko's own detector. It runs in-process, with no binary
+and no network, beside TruffleHog and Betterleaks rather than instead of them.
+A finding names the pack and the version that produced it.
+
+## What the pack holds
+
+Pack `arniko-secrets` version `2.1.0` holds 200 rules over 172 providers, and 26
+denylist entries. It started at 50 rules. Version 2.1.0 adds no rule; it adds the
+decode policy below, so 109 of the 200 rules now also run inside an encoded
+value.
+
+| Family | Examples |
+| --- | --- |
+| Cloud and infrastructure | AWS key ids, GCP OAuth secrets, Azure SAS, Tencent, Akamai, Exoscale, Backblaze, Linode, Fly.io |
+| Source control and CI | GitHub, GitLab (four token kinds), Jenkins, CircleCI, Buildkite, Tailscale |
+| Package registries | npm, PyPI, crates.io, NuGet, JFrog, SonarQube |
+| Payments | Stripe, Square, Braintree, Adyen, Plaid, Mollie, Flutterwave |
+| Model providers | OpenAI, Anthropic, Hugging Face, Cohere, Groq, OpenRouter, xAI, ElevenLabs |
+| Messaging | Slack, Discord, Telegram, Twilio, Resend, Postmark, Teams and Google Chat webhooks |
+| Observability | Datadog, New Relic, Sentry, Honeycomb, Splunk, Rollbar, Bugsnag, Axiom |
+| Data platforms | Databricks, PlanetScale, Neon, InfluxDB, MongoDB Atlas, Upstash |
+| Developer tools | Notion, Figma, Linear, Airtable, Asana, Atlassian, ClickUp, Postman, Snyk |
+
+Betterleaks v1.10.1 ships 480 rules. Arniko is at 42% of that count and does not claim parity. The difference is deliberate. A rule here carries fixtures that hold it to firing on a leak and staying quiet on a safe twin.
+
+The pack refuses to load with a rule that has neither.
+
+## Validation and its gaps
+
+The count is 170 rules marked `needs_validation` and 30 that a credentialed scan
+can ask about.
+
+Validation is off by default. `arniko scan --validate-secrets` turns it on, and
+thirty rules can then ask their provider whether the credential is live.
+
+Every other rule declares `needsValidation:` with one sentence saying why it
+cannot. The loader refuses a rule that declares neither or both, so a
+credentialed scan never reads a missing verdict as a clean one. A finding from
+such a rule carries `validationStatus: needs_validation` and the pack's reason.
+
+The rules that are probed meet four conditions. The endpoint is a fixed https host from a table, never built from the finding. The credential travels in a header, never in a URL. A redirect is not followed.
+
+Nothing is logged.
+
+Four formats are deliberately left unprobed, and the pack says so per rule:
+
+- **Telegram bot tokens** authenticate in the URL path, and a path is what proxy
+  logs keep.
+- **Twilio keys** need the account sid and the key secret beside them.
+- **Vault tokens** need a server address the finding cannot know.
+- **Mailchimp keys** name their own data centre in the suffix, so the host would
+  come from the credential.
+
+## Pairs and suppression
+
+A rule may declare a partner rule and a line window. An AWS access key id is
+reported with its secret key when both sit within twelve lines, and once rather
+than twice. Half a pair is not reported: an id with no secret is a shape.
+
+The denylist holds values that are safe to publish, each with the reason. It
+covers Stripe publishable keys, Supabase anon keys, captcha site keys, Sentry
+DSNs, environment-variable references, and AWS's own documented example key.
+
+One entry covers placeholder phrasing rather than a format. A value made only of
+letters and digits that contains `YOUR`, `REPLACE` or `CHANGE` is an instruction
+to the reader. An entropy floor does not catch those: a sentence written at a
+real key's length measures about 4 bits per character, which is a plausible key.
+
+Two behaviours are tested for every pairing rule. Two adjacent credential pairs
+must keep their own secret, so a falling window cannot cross the wires. A
+denylisted example key never absorbs the live secret beside it: the pack reports
+the secret instead of dropping the pair.
+
+## History, remotes and encoding
+
+A credential that was committed and then deleted is still in every clone taken
+before the deletion. A scan of the files as they stand reports that repository as
+clean. `arniko scan --history` adds a pass over the history beside the file pass,
+and a target that is a git URL is cloned bare and read at its whole history.
+
+The two passes answer different questions and both run. The file pass reads what
+is on disk now, which includes what nobody committed: an ignored `.env`, a file
+staged for the next commit. The history pass reads every commit any ref reaches.
+When both find the same value at the same path, one finding is reported from the
+file pass, because that is where the credential can be deleted now.
+
+The walk follows gitleaks' shape: every ref, de-duplicated by blob rather than by commit, so a file edited fifty times is read once. Two things differ. Gitleaks parses a `git log -p` patch stream. Here the listing is git's own object format and the reader is `cat-file --batch`, whose framing is a byte count rather than a heuristic.
+
+Every git call that fails becomes a failed result, because an empty findings array cannot tell a history with no credential in it from a history that was never read.
+
+Each finding from the history pass carries the commit that introduced the blob, its author and date, and the blob's id. A commit subject is copied with any credential in it redacted, because people paste keys into commit messages and the finding is stored. A repository cloned shallow says so in `metadata.history.shallow`. A scan that stopped at its blob limit says so in `metadata.history.truncated`, with the count it did not read.
+
+A repository with a missing object fails the scan and names the object.
+
+What the history pass reads is what refs reach. An object that only a
+rewritten-away commit held is not walked, and this scan makes no claim about it.
+
+The pack also declares a decode policy. A credential inside a Kubernetes `Secret` data field is a credential. So is one inside a base64 pipeline variable or a percent-encoded query. A scan that reads only the literal text misses all three, and they are the same leak as a key written in plain sight.
+
+The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 109 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
+
+Three limits hold the false-positive rate down. A candidate is decoded only when
+re-encoding the bytes reproduces it exactly, so a base64-shaped run is not
+assumed to be base64. A decoded payload must be text, so a compressed file is not
+matched against. And a decode that matches no rule reports nothing: this pack
+does not report a well-formed blob as a maybe.
+
+A finding from a decode names the chain in order, outermost first. `decodeSteps: ['base64', 'url']` means the file held a base64 value whose payload was url-encoded, and decoding it means base64 first, then url. The chain is on the finding in `metadata.decodeSteps`, and the finding's message says it in words. The JSON document carries that message.
+
+The terminal table lists place, rule and severity, and does not carry it. The finding's line and column are the encoded form's own, because that is the line a reader has to open.
+
+## Fixtures
+
+Each rule carries three files under `benchmark/rules/fixtures/arniko-secrets/`.
+`vulnerable/` holds a credential it must find. `safe/` holds the same label with a
+value that must not match. `negative/` holds a look-alike or a documented
+placeholder.
+
+`tests/benchmark/shipped-packs.test.ts` runs every rule against its own three
+files and fails when one is missing. `tests/secrets/coverage.test.ts` checks the
+pair cases and the pack's shape. `tests/secrets/validation.test.ts` answers every
+probe offline through an injected transport, so each verdict is tested without a
+live credential.
+
+## Adding a rule
+
+Six steps, and the fifth is the one that gets skipped:
+
+1. Write the expression with one capture group and a keyword prefilter.
+2. Decide whether a probe is possible. If it is, add it to
+   `src/secrets/validate.ts` and to `PROBE_ENDPOINTS`.
+3. Otherwise write the `needsValidation:` reason, naming the mechanism.
+4. Add the three fixtures.
+5. Run `pnpm test tests/secrets tests/benchmark/shipped-packs.test.ts` and fix
+   every failure. A rule that fires on its safe twin is not finished.
+6. Bump the pack version in the header.

@@ -1,0 +1,1152 @@
+# pack: arniko-iac-terraform-aws-compute
+# version: 1.0.0
+#
+# AWS compute, network and identity checks over Terraform HCL: EC2 and its launch
+# types, autoscaling, load balancers, CloudFront, Lambda, API Gateway, ECR, ECS,
+# EKS, IAM, and the detection services (CloudTrail, CloudWatch Logs, GuardDuty,
+# AWS Config, WAF, SageMaker).
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov, Apache-2.0). The condition is written here against our
+# own attribute shape; no Checkov code or check file was copied.
+#
+# `when_missing` is stated on every leaf that can be omitted, so the answer to
+# "what does silence mean" travels with the check instead of living in the
+# operator's own default. The fixture directory beside each check names the same
+# answer: `absent.tf` where the provider default is the insecure value,
+# `absent-safe.tf` where it is the secure one.
+
+checks:
+  # ---------------------------------------------------------------- EC2 and launch
+  - id: ARNIKO_TF_EC2_ROOT_VOLUME_ENCRYPTED
+    checkov: CKV_AWS_8
+    name: EC2 instance and launch configuration root volumes are encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_instance, aws_launch_configuration]
+    guideline: https://cwe.mitre.org/data/definitions/311.html
+    definition:
+      cond_type: attribute
+      attribute: root_block_device.*.encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_EC2_IMDSV2_REQUIRED
+    checkov: CKV_AWS_79
+    name: EC2 instance and launch types require IMDSv2 token-backed metadata
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_instance, aws_launch_template, aws_launch_configuration]
+    definition:
+      cond_type: attribute
+      attribute: metadata_options.*.http_tokens
+      operator: equals
+      value: required
+      when_missing: fail
+
+  - id: ARNIKO_TF_EC2_DETAILED_MONITORING
+    checkov: CKV_AWS_126
+    name: EC2 instance publishes detailed monitoring metrics
+    framework: terraform
+    severity: low
+    category: LOGGING
+    resource_types: [aws_instance]
+    definition:
+      cond_type: attribute
+      attribute: monitoring
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_EC2_NO_PUBLIC_IP
+    checkov: CKV_AWS_88
+    name: EC2 instance and launch template do not assign a public IP address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_instance, aws_launch_template]
+    # Terraform leaves this unset unless the author writes it; the subnet's own
+    # map_public_ip_on_launch then decides. Absence is therefore a statement
+    # about the subnet, not a public address, and only an explicit true fails.
+    definition:
+      cond_type: attribute
+      attribute: associate_public_ip_address
+      operator: not_equals
+      value: true
+      when_missing: pass
+
+  - id: ARNIKO_TF_EC2_USER_DATA_SECRETS
+    checkov: CKV_AWS_46
+    name: EC2 user data carries no hard-coded credential
+    framework: terraform
+    severity: high
+    category: SECRETS
+    resource_types: [aws_instance, aws_launch_template, aws_launch_configuration]
+    definition:
+      cond_type: attribute
+      attribute: user_data
+      operator: not_regex_match
+      value: '(?i)(password|passwd|secret_key|secret_access|access_key|api_key|auth_token)\s*[:=]\s*\S'
+      when_missing: pass
+
+  - id: ARNIKO_TF_LAUNCH_CONFIG_NO_PUBLIC_IP
+    checkov: CKV_AWS_389
+    name: Launch configuration does not assign a public IP address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_launch_configuration]
+    definition:
+      cond_type: attribute
+      attribute: associate_public_ip_address
+      operator: not_equals
+      value: true
+      when_missing: pass
+
+  - id: ARNIKO_TF_EC2_IAM_INSTANCE_PROFILE
+    checkov: CKV2_AWS_41
+    name: EC2 instance carries an IAM instance profile
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_instance]
+    definition:
+      cond_type: attribute
+      attribute: iam_instance_profile
+      operator: exists
+
+  - id: ARNIKO_TF_LAUNCH_METADATA_HOP_LIMIT
+    checkov: CKV_AWS_341
+    name: Launch type caps the metadata response hop limit at one
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_launch_template, aws_launch_configuration]
+    # The provider defaults the hop limit to 1, so an omitted value is the
+    # hardened value and a value above 1 is the only way to widen it.
+    definition:
+      cond_type: attribute
+      attribute: metadata_options.*.http_put_response_hop_limit
+      operator: less_than_or_equal
+      value: 1
+      when_missing: pass
+
+  # ----------------------------------------------------------------- autoscaling
+  - id: ARNIKO_TF_ASG_LAUNCH_TEMPLATE
+    checkov: CKV_AWS_315
+    name: Autoscaling group launches from a launch template
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_autoscaling_group]
+    definition:
+      cond_type: attribute
+      attribute: launch_template
+      operator: exists
+
+  - id: ARNIKO_TF_ASG_ELB_HEALTH_CHECK
+    checkov: CKV2_AWS_15
+    name: Autoscaling group behind a load balancer uses ELB health checks
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [aws_autoscaling_group]
+    # Out of scope when no load balancer is attached, which is the default.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: health_check_type
+          operator: equals
+          value: ELB
+        - and:
+            - cond_type: attribute
+              attribute: target_group_arns
+              operator: not_exists
+              when_missing: pass
+            - cond_type: attribute
+              attribute: load_balancer_names
+              operator: not_exists
+              when_missing: pass
+
+  # ------------------------------------------------------------------- EBS defaults
+  - id: ARNIKO_TF_EBS_DEFAULT_ENCRYPTION
+    checkov: CKV_AWS_106
+    name: Account default EBS encryption is enabled
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_ebs_encryption_by_default]
+    # The provider defaults `enabled` to true, so the resource without the
+    # attribute turns encryption on.
+    definition:
+      cond_type: attribute
+      attribute: enabled
+      operator: not_equals
+      value: false
+      when_missing: pass
+
+  - id: ARNIKO_TF_EBS_VOLUME_CMK
+    checkov: CKV_AWS_189
+    name: EBS volume is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_ebs_volume]
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: kms_key_id
+          operator: is_not_empty
+          when_missing: fail
+        - cond_type: attribute
+          attribute: kms_key_id
+          operator: not_regex_match
+          value: '^alias/aws/'
+          when_missing: fail
+
+  # --------------------------------------------------------------- load balancers
+  - id: ARNIKO_TF_LB_LISTENER_HTTPS
+    checkov: CKV_AWS_2
+    name: Load balancer listener does not serve plain HTTP
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_lb_listener, aws_alb_listener]
+    definition:
+      cond_type: attribute
+      attribute: protocol
+      operator: not_within
+      value: [HTTP]
+      when_missing: fail
+
+  - id: ARNIKO_TF_LB_LISTENER_TLS12
+    checkov: CKV_AWS_103
+    name: Load balancer listener uses a TLS 1.2 or later security policy
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_lb_listener, aws_alb_listener]
+    # A listener that terminates no TLS is CKV_AWS_2's question, not this one.
+    # For the ones that do, the provider defaults ssl_policy to
+    # ELBSecurityPolicy-2016-08, which still offers TLS 1.0.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: protocol
+          operator: not_within
+          value: [HTTPS, TLS]
+          when_missing: fail
+        - and:
+            - cond_type: attribute
+              attribute: ssl_policy
+              operator: exists
+              when_missing: fail
+            - cond_type: attribute
+              attribute: ssl_policy
+              operator: not_regex_match
+              value: 'ELBSecurityPolicy-(2015-05|2016-08|TLS-1-[01])'
+              when_missing: fail
+
+  - id: ARNIKO_TF_LB_ACCESS_LOGGING
+    checkov: CKV_AWS_91
+    name: Application and network load balancer access logging is enabled
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_lb, aws_alb]
+    definition:
+      cond_type: attribute
+      attribute: access_logs.*.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_LB_DELETION_PROTECTION
+    checkov: CKV_AWS_150
+    name: Load balancer has deletion protection enabled
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_lb, aws_alb]
+    definition:
+      cond_type: attribute
+      attribute: enable_deletion_protection
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_ELB_CROSS_ZONE
+    checkov: CKV_AWS_138
+    name: Classic ELB routes across availability zones
+    framework: terraform
+    severity: low
+    category: NETWORKING
+    resource_types: [aws_elb]
+    # The provider defaults cross_zone_load_balancing to true.
+    definition:
+      cond_type: attribute
+      attribute: cross_zone_load_balancing
+      operator: not_equals
+      value: false
+      when_missing: pass
+
+  - id: ARNIKO_TF_ELB_ACCESS_LOGGING
+    checkov: CKV_AWS_92
+    name: Classic ELB access logging is enabled
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_elb]
+    definition:
+      cond_type: attribute
+      attribute: access_logs.*.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_ELB_LISTENER_TLS
+    checkov: CKV_AWS_376
+    name: Classic ELB listener uses a TLS protocol
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_elb]
+    definition:
+      cond_type: attribute
+      attribute: listener.*.lb_protocol
+      operator: within
+      value: [HTTPS, SSL]
+      when_missing: fail
+
+  - id: ARNIKO_TF_LB_HTTP_REDIRECT
+    checkov: CKV2_AWS_20
+    name: Plain HTTP listener redirects to HTTPS
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_lb_listener, aws_alb_listener]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: protocol
+          operator: not_within
+          value: [HTTP]
+          when_missing: fail
+        - cond_type: attribute
+          attribute: default_action.*.type
+          operator: equals
+          value: redirect
+          when_missing: fail
+
+  - id: ARNIKO_TF_LB_DROP_INVALID_HEADERS
+    checkov: CKV_AWS_131
+    name: Load balancer drops HTTP headers the protocol does not allow
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [aws_lb, aws_alb]
+    definition:
+      cond_type: attribute
+      attribute: drop_invalid_header_fields
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_TARGET_GROUP_HEALTH_CHECK
+    checkov: CKV_AWS_261
+    name: HTTP target group defines its own health check
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_lb_target_group, aws_alb_target_group]
+    definition:
+      cond_type: attribute
+      attribute: health_check
+      operator: exists
+
+  - id: ARNIKO_TF_TARGET_GROUP_HTTPS
+    checkov: CKV_AWS_378
+    name: Load balancer target group does not speak plain HTTP
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_lb_target_group, aws_alb_target_group]
+    definition:
+      cond_type: attribute
+      attribute: protocol
+      operator: not_within
+      value: [HTTP]
+      when_missing: fail
+
+  # -------------------------------------------------------------------- CloudFront
+  - id: ARNIKO_TF_CLOUDFRONT_VIEWER_PROTOCOL
+    checkov: CKV_AWS_34
+    name: CloudFront viewer protocol policy does not allow plain HTTP
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_cloudfront_distribution]
+    definition:
+      cond_type: attribute
+      attribute: default_cache_behavior.*.viewer_protocol_policy
+      operator: within
+      value: [https-only, redirect-to-https]
+      when_missing: fail
+
+  - id: ARNIKO_TF_CLOUDFRONT_TLS_VERSION
+    checkov: CKV_AWS_174
+    name: CloudFront viewer certificate requires TLS 1.2 or later
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_cloudfront_distribution]
+    # The CloudFront default certificate negotiates TLSv1, so a distribution
+    # that omits minimum_protocol_version is the insecure one.
+    definition:
+      cond_type: attribute
+      attribute: viewer_certificate.*.minimum_protocol_version
+      operator: not_within
+      value: [SSLv3, TLSv1, TLSv1_2016, TLSv1.1_2016]
+      when_missing: fail
+
+  - id: ARNIKO_TF_CLOUDFRONT_ROOT_OBJECT
+    checkov: CKV_AWS_305
+    name: CloudFront distribution declares a default root object
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_cloudfront_distribution]
+    definition:
+      cond_type: attribute
+      attribute: default_root_object
+      operator: exists
+
+  - id: ARNIKO_TF_CLOUDFRONT_WAF
+    checkov: CKV_AWS_68
+    name: CloudFront distribution is fronted by a WAF web ACL
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [aws_cloudfront_distribution]
+    definition:
+      cond_type: attribute
+      attribute: web_acl_id
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_CLOUDFRONT_ACCESS_LOGGING
+    name: CloudFront distribution writes access logs
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_cloudfront_distribution]
+    definition:
+      cond_type: attribute
+      attribute: logging_config.*.bucket
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_CLOUDFRONT_RESPONSE_HEADERS
+    checkov: CKV2_AWS_32
+    name: CloudFront default behaviour attaches a response headers policy
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_cloudfront_distribution]
+    definition:
+      cond_type: attribute
+      attribute: default_cache_behavior.*.response_headers_policy_id
+      operator: exists
+
+  # ----------------------------------------------------------------------- Lambda
+  - id: ARNIKO_TF_LAMBDA_XRAY
+    checkov: CKV_AWS_50
+    name: Lambda function has X-Ray tracing active
+    framework: terraform
+    severity: low
+    category: LOGGING
+    resource_types: [aws_lambda_function]
+    definition:
+      cond_type: attribute
+      attribute: tracing_config.*.mode
+      operator: equals
+      value: Active
+      when_missing: fail
+
+  - id: ARNIKO_TF_LAMBDA_CONCURRENCY_LIMIT
+    checkov: CKV_AWS_115
+    name: Lambda function reserves a concurrent execution limit
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_lambda_function]
+    # The provider defaults this to -1, which reserves nothing.
+    definition:
+      cond_type: attribute
+      attribute: reserved_concurrent_executions
+      operator: greater_than
+      value: 0
+      when_missing: fail
+
+  - id: ARNIKO_TF_LAMBDA_DLQ
+    checkov: CKV_AWS_116
+    name: Lambda function has a dead letter queue
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_lambda_function]
+    definition:
+      cond_type: attribute
+      attribute: dead_letter_config.*.target_arn
+      operator: exists
+
+  - id: ARNIKO_TF_LAMBDA_IN_VPC
+    checkov: CKV_AWS_117
+    name: Lambda function runs inside a VPC
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [aws_lambda_function]
+    definition:
+      cond_type: attribute
+      attribute: vpc_config
+      operator: exists
+
+  - id: ARNIKO_TF_LAMBDA_ENV_KMS
+    checkov: CKV_AWS_173
+    name: Lambda environment variables are encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_lambda_function]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_arn
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_LAMBDA_CODE_SIGNING
+    checkov: CKV_AWS_272
+    name: Lambda function validates its code signature
+    framework: terraform
+    severity: medium
+    category: SUPPLY_CHAIN
+    resource_types: [aws_lambda_function]
+    definition:
+      cond_type: attribute
+      attribute: code_signing_config_arn
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_LAMBDA_RUNTIME_SUPPORTED
+    checkov: CKV_AWS_363
+    name: Lambda function does not run on a deprecated runtime
+    framework: terraform
+    severity: high
+    category: SUPPLY_CHAIN
+    resource_types: [aws_lambda_function]
+    # `runtime` is required, so silence is not a statement about the runtime and
+    # cannot be read as a supported one.
+    definition:
+      cond_type: attribute
+      attribute: runtime
+      operator: not_within
+      value:
+        - nodejs4.3
+        - nodejs6.10
+        - nodejs8.10
+        - nodejs10.x
+        - nodejs12.x
+        - nodejs14.x
+        - nodejs16.x
+        - python2.7
+        - python3.6
+        - python3.7
+        - ruby2.5
+        - ruby2.7
+        - dotnetcore1.0
+        - dotnetcore2.0
+        - dotnetcore2.1
+        - dotnetcore3.1
+        - dotnet5.0
+        - go1.x
+        - java8
+        - provided
+      when_missing: fail
+
+  - id: ARNIKO_TF_LAMBDA_PERMISSION_NOT_PUBLIC
+    checkov: CKV_AWS_301
+    name: Lambda permission does not name every principal
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [aws_lambda_permission]
+    # `principal` is required, so an omitted value is not a restricted grant.
+    definition:
+      cond_type: attribute
+      attribute: principal
+      operator: not_equals
+      value: '*'
+      when_missing: fail
+
+  - id: ARNIKO_TF_LAMBDA_PERMISSION_SOURCE
+    checkov: CKV_AWS_364
+    name: Lambda permission granted to a service names its source
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [aws_lambda_permission]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: principal
+          operator: not_regex_match
+          value: 'amazonaws\.com$'
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_arn
+          operator: exists
+        - cond_type: attribute
+          attribute: source_account
+          operator: exists
+
+  # ------------------------------------------------------------------ API Gateway
+  - id: ARNIKO_TF_APIGW_ACCESS_LOGGING
+    checkov: CKV_AWS_76
+    name: API Gateway stage writes access logs
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_api_gateway_stage, aws_apigatewayv2_stage]
+    definition:
+      cond_type: attribute
+      attribute: access_log_settings.*.destination_arn
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_APIGW_XRAY
+    checkov: CKV_AWS_73
+    name: API Gateway stage enables X-Ray tracing
+    framework: terraform
+    severity: low
+    category: LOGGING
+    resource_types: [aws_api_gateway_stage]
+    definition:
+      cond_type: attribute
+      attribute: xray_tracing_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_APIGW_METHOD_AUTH
+    checkov: CKV_AWS_59
+    name: API Gateway method requires an authorizer
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [aws_api_gateway_method]
+    definition:
+      cond_type: attribute
+      attribute: authorization
+      operator: not_within
+      value: [NONE]
+      when_missing: fail
+
+  - id: ARNIKO_TF_APIGW_METHOD_SETTINGS_CACHE
+    checkov: CKV_AWS_225
+    name: API Gateway method settings enable caching
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_api_gateway_method_settings]
+    definition:
+      cond_type: attribute
+      attribute: settings.*.caching_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_APIGW_METHOD_SETTINGS_DATA_TRACE
+    checkov: CKV_AWS_276
+    name: API Gateway method settings do not log full request and response bodies
+    framework: terraform
+    severity: high
+    category: LOGGING
+    resource_types: [aws_api_gateway_method_settings]
+    # The provider defaults data_trace_enabled to false.
+    definition:
+      cond_type: attribute
+      attribute: settings.*.data_trace_enabled
+      operator: not_equals
+      value: true
+      when_missing: pass
+
+  - id: ARNIKO_TF_APIGW_V2_ROUTE_AUTH
+    checkov: CKV_AWS_309
+    name: API Gateway v2 route specifies an authorization type
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [aws_apigatewayv2_route]
+    definition:
+      cond_type: attribute
+      attribute: authorization_type
+      operator: not_within
+      value: [NONE]
+      when_missing: fail
+
+  - id: ARNIKO_TF_APIGW_DEPLOYMENT_CREATE_FIRST
+    checkov: CKV_AWS_217
+    name: API Gateway deployment is created before it is destroyed
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_api_gateway_deployment]
+    # A deployment without `create_before_destroy` deletes the live stage before
+    # the replacement exists. Terraform's default is to destroy first.
+    definition:
+      cond_type: attribute
+      attribute: lifecycle.*.create_before_destroy
+      operator: is_true
+      when_missing: fail
+
+  # ------------------------------------------------------- ECR, ECS, EKS
+  - id: ARNIKO_TF_ECR_IMMUTABLE_TAGS
+    checkov: CKV_AWS_51
+    name: ECR repository image tags are immutable
+    framework: terraform
+    severity: medium
+    category: SUPPLY_CHAIN
+    resource_types: [aws_ecr_repository]
+    definition:
+      cond_type: attribute
+      attribute: image_tag_mutability
+      operator: equals
+      value: IMMUTABLE
+      when_missing: fail
+
+  - id: ARNIKO_TF_ECS_CONTAINER_INSIGHTS
+    checkov: CKV_AWS_65
+    name: ECS cluster enables container insights
+    framework: terraform
+    severity: low
+    category: LOGGING
+    resource_types: [aws_ecs_cluster]
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: setting.*.name
+          operator: contains
+          value: containerInsights
+          when_missing: fail
+        - cond_type: attribute
+          attribute: setting.*.value
+          operator: equals
+          value: enabled
+          when_missing: fail
+
+  - id: ARNIKO_TF_ECS_EXEC_LOGGING
+    checkov: CKV_AWS_223
+    name: ECS Exec session logging is not disabled
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_ecs_cluster]
+    # A cluster with no execute command configuration has ECS Exec off, and a
+    # session that cannot start cannot go unlogged.
+    definition:
+      cond_type: attribute
+      attribute: configuration.*.execute_command_configuration.*.logging
+      operator: not_within
+      value: [NONE]
+      when_missing: pass
+
+  - id: ARNIKO_TF_ECS_SERVICE_NO_PUBLIC_IP
+    checkov: CKV_AWS_333
+    name: ECS service does not assign public IP addresses
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_ecs_service]
+    definition:
+      cond_type: attribute
+      attribute: network_configuration.*.assign_public_ip
+      operator: not_equals
+      value: true
+      when_missing: pass
+
+  - id: ARNIKO_TF_ECS_CONTAINER_NOT_PRIVILEGED
+    checkov: CKV_AWS_334
+    name: ECS task container definitions do not run privileged
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_ecs_task_definition]
+    definition:
+      cond_type: attribute
+      attribute: container_definitions.*.privileged
+      operator: not_equals
+      value: true
+      when_missing: pass
+
+  - id: ARNIKO_TF_ECS_NO_HOST_PID
+    checkov: CKV_AWS_335
+    name: ECS task definition does not share the host process namespace
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_ecs_task_definition]
+    definition:
+      cond_type: attribute
+      attribute: pid_mode
+      operator: not_equals
+      value: host
+      when_missing: pass
+
+  - id: ARNIKO_TF_ECS_READONLY_ROOT
+    checkov: CKV_AWS_336
+    name: ECS task container definitions mount a read-only root filesystem
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_ecs_task_definition]
+    definition:
+      cond_type: attribute
+      attribute: container_definitions.*.readonlyRootFilesystem
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_EKS_SECRETS_ENCRYPTION
+    checkov: CKV_AWS_58
+    name: EKS cluster encrypts Kubernetes secrets with a KMS key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_eks_cluster]
+    definition:
+      cond_type: attribute
+      attribute: encryption_config.*.provider.*.key_arn
+      operator: exists
+
+  - id: ARNIKO_TF_EKS_CONTROL_PLANE_LOGGING
+    checkov: CKV_AWS_37
+    name: EKS cluster logs every control plane log type
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_eks_cluster]
+    # The provider sends no log types unless they are named, which is the
+    # default this check exists to catch.
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: enabled_cluster_log_types
+          operator: contains
+          value: api
+          when_missing: fail
+        - cond_type: attribute
+          attribute: enabled_cluster_log_types
+          operator: contains
+          value: audit
+        - cond_type: attribute
+          attribute: enabled_cluster_log_types
+          operator: contains
+          value: authenticator
+        - cond_type: attribute
+          attribute: enabled_cluster_log_types
+          operator: contains
+          value: controllerManager
+        - cond_type: attribute
+          attribute: enabled_cluster_log_types
+          operator: contains
+          value: scheduler
+
+  - id: ARNIKO_TF_EKS_PUBLIC_ACCESS_CIDRS
+    checkov: CKV_AWS_38
+    name: EKS public endpoint is not open to every address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_eks_cluster]
+    # The provider defaults public_access_cidrs to 0.0.0.0/0.
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: vpc_config.*.public_access_cidrs
+          operator: exists
+          when_missing: fail
+        - cond_type: attribute
+          attribute: vpc_config.*.public_access_cidrs
+          operator: not_intersects
+          value: ['0.0.0.0/0', '::/0']
+          when_missing: fail
+
+  - id: ARNIKO_TF_EKS_NODE_GROUP_REMOTE_ACCESS
+    checkov: CKV_AWS_100
+    name: EKS node group remote access is limited to named security groups
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_eks_node_group]
+    # No remote_access block means no SSH endpoint on the nodes at all.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: remote_access
+          operator: not_exists
+          when_missing: pass
+        - cond_type: attribute
+          attribute: remote_access.*.source_security_group_ids
+          operator: is_not_empty
+          when_missing: fail
+
+  # --------------------------------------------------------------------------- IAM
+  - id: ARNIKO_TF_IAM_PASSWORD_MIN_LENGTH
+    checkov: CKV_AWS_10
+    name: IAM password policy requires at least fourteen characters
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    # The attribute has no provider default and IAM applies six when it is
+    # omitted.
+    definition:
+      cond_type: attribute
+      attribute: minimum_password_length
+      operator: greater_than_or_equal
+      value: 14
+      when_missing: fail
+
+  - id: ARNIKO_TF_IAM_PASSWORD_MAX_AGE
+    checkov: CKV_AWS_9
+    name: IAM password policy expires passwords within ninety days
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    definition:
+      cond_type: attribute
+      and:
+        - cond_type: attribute
+          attribute: max_password_age
+          operator: is_not_empty
+          when_missing: fail
+        - cond_type: attribute
+          attribute: max_password_age
+          operator: not_equals
+          value: 0
+          when_missing: fail
+        - cond_type: attribute
+          attribute: max_password_age
+          operator: less_than_or_equal
+          value: 90
+
+  - id: ARNIKO_TF_IAM_PASSWORD_REUSE
+    checkov: CKV_AWS_13
+    name: IAM password policy prevents password reuse
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    definition:
+      cond_type: attribute
+      attribute: password_reuse_prevention
+      operator: greater_than_or_equal
+      value: 24
+      when_missing: fail
+
+  - id: ARNIKO_TF_IAM_PASSWORD_LOWERCASE
+    checkov: CKV_AWS_11
+    name: IAM password policy requires a lowercase character
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    definition:
+      cond_type: attribute
+      attribute: require_lowercase_characters
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_IAM_PASSWORD_UPPERCASE
+    checkov: CKV_AWS_15
+    name: IAM password policy requires an uppercase character
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    definition:
+      cond_type: attribute
+      attribute: require_uppercase_characters
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_IAM_PASSWORD_NUMBERS
+    checkov: CKV_AWS_12
+    name: IAM password policy requires a number
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    definition:
+      cond_type: attribute
+      attribute: require_numbers
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_IAM_PASSWORD_SYMBOLS
+    checkov: CKV_AWS_14
+    name: IAM password policy requires a symbol
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_iam_account_password_policy]
+    definition:
+      cond_type: attribute
+      attribute: require_symbols
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_IAM_POLICY_DOCUMENT_NO_WILDCARD_PRINCIPAL
+    checkov: CKV_AWS_283
+    name: IAM policy document statement does not grant every principal
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [data.aws_iam_policy_document]
+    definition:
+      cond_type: attribute
+      attribute: statement.*.principals.*.identifiers
+      operator: not_intersects
+      value: ['*']
+      when_missing: pass
+
+  - id: ARNIKO_TF_IAM_ACCESS_KEY_NOT_ROOT
+    checkov: CKV_AWS_348
+    name: IAM access key belongs to a named user, not the account root
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [aws_iam_access_key]
+    # Without `user` the provider mints the key for the caller, which for a root
+    # or administrator session is the root user's key.
+    definition:
+      cond_type: attribute
+      attribute: user
+      operator: exists
+
+  # --------------------------------------------------- detection and account facts
+  - id: ARNIKO_TF_GUARDDUTY_ENABLED
+    checkov: CKV_AWS_238
+    name: GuardDuty detector is not suspended
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_guardduty_detector]
+    # The provider defaults `enable` to true.
+    definition:
+      cond_type: attribute
+      attribute: enable
+      operator: not_equals
+      value: false
+      when_missing: pass
+
+  - id: ARNIKO_TF_CLOUDTRAIL_LOG_VALIDATION
+    checkov: CKV_AWS_36
+    name: CloudTrail validates log file integrity
+    framework: terraform
+    severity: high
+    category: LOGGING
+    resource_types: [aws_cloudtrail]
+    definition:
+      cond_type: attribute
+      attribute: enable_log_file_validation
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_CLOUDTRAIL_KMS
+    checkov: CKV_AWS_35
+    name: CloudTrail encrypts its log files with a KMS key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_cloudtrail]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_LOG_GROUP_RETENTION
+    checkov: CKV_AWS_338
+    name: CloudWatch log group keeps its logs for at least a year
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_cloudwatch_log_group]
+    # The provider defaults retention_days to 0, "never expire", which is a
+    # retention value this check declines to read as a year.
+    definition:
+      cond_type: attribute
+      attribute: retention_days
+      operator: greater_than_or_equal
+      value: 365
+      when_missing: fail
+
+  - id: ARNIKO_TF_CONFIG_RECORDS_ALL_RESOURCES
+    checkov: CKV2_AWS_48
+    name: AWS Config recorder records every supported resource type
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_config_configuration_recorder]
+    # The provider defaults recording_group.all_supported to true.
+    definition:
+      cond_type: attribute
+      attribute: recording_group.*.all_supported
+      operator: not_equals
+      value: false
+      when_missing: pass
+
+  - id: ARNIKO_TF_WAF_WEB_ACL_HAS_RULES
+    checkov: CKV_AWS_175
+    name: WAF web ACL carries at least one rule
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [aws_wafv2_web_acl, aws_waf_web_acl]
+    # WAFv2 writes `rule` and the classic resource writes `rules`; a web ACL
+    # that attaches to a resource with neither inspects nothing.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: rule
+          operator: exists
+        - cond_type: attribute
+          attribute: rules
+          operator: exists
+
+  - id: ARNIKO_TF_SUBNET_NO_PUBLIC_IP
+    checkov: CKV_AWS_130
+    name: Subnet does not assign public IP addresses on launch
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_subnet]
+    # The provider defaults map_public_ip_on_launch to false.
+    definition:
+      cond_type: attribute
+      attribute: map_public_ip_on_launch
+      operator: not_equals
+      value: true
+      when_missing: pass
+
+  - id: ARNIKO_TF_SAGEMAKER_DIRECT_INTERNET
+    checkov: CKV_AWS_122
+    name: SageMaker notebook instance has no direct internet access
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_sagemaker_notebook_instance]
+    # The provider defaults direct_internet_access to Enabled.
+    definition:
+      cond_type: attribute
+      attribute: direct_internet_access
+      operator: not_equals
+      value: Enabled
+      when_missing: fail

@@ -1,0 +1,64 @@
+{
+  "format_version": "1.0",
+  "terraform_version": "1.9.5",
+  "values": {
+    "outputs": {},
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_s3_bucket.exports",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "exports",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "id": "acme-exports",
+            "bucket": "acme-exports",
+            "acl": "public-read"
+          },
+          "sensitive_values": {},
+          "depends_on": []
+        },
+        {
+          "address": "aws_kms_key.exports",
+          "mode": "managed",
+          "type": "aws_kms_key",
+          "name": "exports",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "id": "k2",
+            "enable_key_rotation": false,
+            "is_enabled": true
+          },
+          "sensitive_values": {}
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.network",
+          "resources": [
+            {
+              "address": "module.network.aws_s3_bucket.flow",
+              "mode": "managed",
+              "type": "aws_s3_bucket",
+              "name": "flow",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "id": "flow",
+                "bucket": "flow",
+                "acl": "private"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "aws_kms_key.exports"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

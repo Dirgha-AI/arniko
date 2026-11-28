@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "architecture-building-systems/CityEnergyAnalyst",
+ "name": "CityEnergyAnalyst",
+ "url": "https://github.com/architecture-building-systems/CityEnergyAnalyst",
+ "layer": "building-facilities",
+ "role": "District-scale building energy modelling and optimisation",
+ "functions": [
+  "district-energy-model",
+  "urban-energy-analysis"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "55c64b5f0da4687caa631597811fa29f8e8266af76643d704791876a58588041",
+  "fetched_from": "https://github.com/architecture-building-systems/CityEnergyAnalyst/blob/d74cab459d4b016c2fac305a5035ae2416297ed6/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at d74cab459d4b: 577 of 577 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "district heating and cooling planning studies",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "district energy investments are decided on the model's answer",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "d74cab459d4b016c2fac305a5035ae2416297ed6",
+ "read_at": "2026-11-24"
+}

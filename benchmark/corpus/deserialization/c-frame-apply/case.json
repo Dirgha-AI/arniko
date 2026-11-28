@@ -1,0 +1,25 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "A copy takes its destination offset and its length from a message decoded off the wire.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "frame.c"
+    ],
+    "lines": {
+      "frame.c": [
+        12
+      ]
+    }
+  },
+  "id": "c-frame-apply"
+}

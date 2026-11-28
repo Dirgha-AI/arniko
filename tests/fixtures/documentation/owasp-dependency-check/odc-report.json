@@ -1,0 +1,24 @@
+{
+  "reportSchema": "1.1",
+  "scanInfo": {"engineVersion": "12.0.0", "dataSource": [{"name": "NVD CVE Checked", "timestamp": "2026-11-23T00:00:00Z"}]},
+  "projectInfo": {"name": "fixture", "reportDate": "2026-11-23T00:00:00Z", "credits": {"NVD": "", "NPM": "", "RETIREJS": "", "OSSINDEX": ""}},
+  "dependencies": [
+    {
+      "fileName": "lodash-4.17.15.tgz",
+      "filePath": "/root/.m2/repository/lodash-4.17.15.tgz",
+      "packages": [{"id": "pkg:npm/lodash@4.17.15", "confidence": "HIGHEST"}],
+      "vulnerabilities": [
+        {"source": "NVD", "name": "CVE-2020-8203", "severity": "HIGH", "cvssv3": {"baseScore": 7.4, "baseSeverity": "HIGH"}, "description": "Prototype pollution in lodash."}
+      ]
+    },
+    {
+      "fileName": "minimist-1.2.0.tgz",
+      "filePath": "/root/.m2/repository/minimist-1.2.0.tgz",
+      "packages": [{"id": "pkg:npm/minimist@1.2.0", "confidence": "HIGHEST"}],
+      "vulnerabilities": [
+        {"source": "NVD", "name": "CVE-2021-44906", "severity": "CRITICAL", "cvssv2": {"score": 7.5, "severity": "HIGH"}, "description": "Prototype pollution in minimist."}
+      ]
+    },
+    {"fileName": "clean-1.0.0.jar", "filePath": "/root/.m2/repository/clean-1.0.0.jar"}
+  ]
+}

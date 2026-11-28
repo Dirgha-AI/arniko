@@ -1,0 +1,63 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "e2nIEE/pandapower",
+ "name": "pandapower",
+ "url": "https://github.com/e2nIEE/pandapower",
+ "layer": "grid-analysis",
+ "role": "Power flow and short-circuit analysis for distribution and transmission networks",
+ "functions": [
+  "power-flow",
+  "short-circuit",
+  "state-estimation"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "115ae3808a950626b17b5549a3512743b5c81d7d87a654f41258537364845afc",
+  "fetched_from": "https://github.com/e2nIEE/pandapower/blob/df12f35eaf685633ef0f2fc7e71b9b87ac50acea/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at df12f35eaf68: 602 of 602 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "planning and operational studies on a network model",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 738,
+   "example": "pandapower/converter/cim/cim_classes.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "documented",
+  "source": "pandapower/converter/cim/cim_classes.py implements cim-iec-61970",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a wrong study result leads to a wrong switching or planning decision, taken on paper and then on the network",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "df12f35eaf685633ef0f2fc7e71b9b87ac50acea",
+ "read_at": "2026-11-24"
+}

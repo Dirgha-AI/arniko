@@ -1,0 +1,491 @@
+/**
+ * Data model for the code graph spike (ARNI-16).
+ *
+ * Two shapes live here. `ParsedFile` is what one file yields on its own, with
+ * no knowledge of any other file — it is what gets cached in SQLite so an
+ * unchanged file is never reparsed. `Graph` is the resolved, repo-wide view
+ * built from every `ParsedFile`: calls bound to concrete functions, value-flow
+ * edges, entry points and sinks. Tracing runs on `Graph`.
+ */
+
+/**
+ * A language the graph has a grammar and an extractor for.
+ *
+ * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs` and `swift` are here for
+ * the same reason `java` is: a repository in one of them gets the six-state
+ * treatment rather than a `language_not_modelled` line.
+ *
+ * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
+ * Jakarta annotations, servlet and Play controller bases — through
+ * `parse/jvm.ts`, and keep their own AST walks.
+ */
+export type Lang =
+  | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
+  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift';
+
+export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
+
+export type SinkKind =
+  | 'command_exec'
+  | 'sql_injection'
+  | 'fs_write'
+  | 'fs_read'
+  | 'code_injection'
+  | 'deserialization'
+  | 'outbound_http'
+  | 'xpath_injection'
+  | 'ldap_injection'
+  | 'weak_crypto'
+  | 'weak_random'
+  /**
+   * C and C++ only. A copy or format call whose destination or size is the
+   * caller's value runs past the end of a buffer; CWE-787 is the out-of-bounds
+   * write and CWE-120 the unbounded copy into a fixed destination.
+   */
+  | 'buffer_overflow'
+  /** A printf-family format string built from a value rather than a literal — CWE-134. */
+  | 'format_string';
+
+export type EntryKind = 'http' | 'cli' | 'stdin' | 'env';
+
+export interface ParamRec {
+  name: string;
+  index: number;
+  line: number;
+}
+
+export interface FuncRec {
+  /** Stable id: `<file>:<qname>:<startLine>`. Never reused across builds. */
+  id: string;
+  file: string;
+  /** Qualified name within the file: `Handler.handle`, `outer.inner`, `__module`. */
+  qname: string;
+  name: string;
+  kind: FuncKind;
+  className?: string;
+  startLine: number;
+  endLine: number;
+  params: ParamRec[];
+  exported: boolean;
+  /** `export default` — how a pages-router API route exports its handler. */
+  defaultExport?: boolean;
+  async: boolean;
+  decorators: string[];
+  /** Human label for an anonymous handler: `POST /run` instead of `<anon@L7>`. */
+  routeLabel?: string;
+  /**
+   * Go's receiver variable, as declared: `s` in `func (s *Server) handle()`.
+   * Go has no `this`, so `s.other()` names a method on the receiver's type, and
+   * without the variable name the resolver cannot tell it from a call on a
+   * package.
+   */
+  receiver?: string;
+}
+
+export interface ClassRec {
+  name: string;
+  /**
+   * True when the declaration is an interface rather than a class.
+   *
+   * Only C# sets it today, and only C# needs it: its methods have no body, so a
+   * call bound to one would end every path at a declaration instead of at the
+   * code that runs.
+   */
+  isInterface?: boolean;
+  /** The enclosing type's name when this class is nested; absent for a top-level type. */
+  outer?: string;
+  file: string;
+  startLine: number;
+  endLine: number;
+  /** Base class names as written at each `extends` / `(Base)` position. */
+  bases: string[];
+}
+
+/**
+ * A field or auto-property with the type it declares.
+ *
+ * C# types a call through the field, never through the value: `_svc.Handle(x)`
+ * is a call on an `IOrderService` because that is what the field says it is,
+ * and the class is chosen by dependency injection rather than written down at
+ * the call site. Without the declared type the resolver has nothing to follow.
+ */
+export interface FieldRec {
+  className: string;
+  name: string;
+  /** The type as written: `IOrderService`, `List<Order>`, `Order?`. */
+  type: string;
+}
+
+/**
+ * One `services.AddScoped<IOrderService, OrderService>()` registration.
+ *
+ * This is the repository's own statement of which class serves an interface,
+ * and it is the only evidence a C# call through an injected interface has. A
+ * type with no registration and no single implementer stays unresolved.
+ */
+export interface DiRec {
+  /** The service type, as written: `IOrderService`. */
+  service: string;
+  /**
+   * The implementation type as the registration wrote it, when it names one.
+   *
+   * The dots are kept: `App.Service.OrderService` and `OrderService` are the
+   * same type only where the file's namespaces say so, and reducing the name
+   * here would let a same-named class elsewhere take the binding.
+   */
+  implementation: string | null;
+  file: string;
+  line: number;
+}
+
+export interface ImportName {
+  imported: string;
+  local: string;
+}
+
+export interface ImportRec {
+  source: string;
+  names: ImportName[];
+  /** `import * as ns from 'x'` in TS, `import x` in Python. */
+  namespace?: string;
+  line: number;
+}
+
+/**
+ * Symbol references and inner calls found inside one expression.
+ *
+ * `refs` are fully qualified value keys of the form `<functionId>::<path>`,
+ * where path is a member chain such as `req.query.cmd`. Fixing the owning
+ * function at parse time means the derivation pass never has to re-derive
+ * scoping: a closure that reads an outer local already points at the outer
+ * function's key.
+ */
+export interface RefSet {
+  refs: string[];
+  calls: string[];
+  /** True when the expression concatenates, formats or interpolates a string. */
+  built?: boolean;
+}
+
+export interface CallRec {
+  id: string;
+  caller: string;
+  /** Callee as written: `exec`, `db.query`, `os.system`. */
+  calleeText: string;
+  root: string;
+  /** Member or attribute name when the callee is `root.prop`, else null. */
+  prop: string | null;
+  file: string;
+  line: number;
+  args: RefSet[];
+  /**
+   * The call's keyword arguments, by name.
+   *
+   * A call's behaviour is often decided by a keyword rather than by its
+   * position: `yaml.load(doc, Loader=SafeLoader)` is safe and
+   * `yaml.load(doc, Loader=Loader)` is not, and `subprocess.run(cmd,
+   * shell=True)` is a different call from the same thing without it. Dropping
+   * the names left the graph judging the callee's name alone, which is how a
+   * safe-loader parse became a deserialisation sink.
+   */
+  kwargs?: KwargRec[];
+  /** The callee reads a request/argv/stdin source, so its result is tainted. */
+  source?: boolean;
+  /**
+   * Arguments that name a function rather than a value: `qsort(items, n, size,
+   * compare)` and `handlers_register(handle, argv[1])`.
+   *
+   * The name is not a value a taint path carries, but it is an edge: the
+   * callee's parameter holds the function, and whatever the callee does with
+   * that parameter runs it. Recording the position lets the resolver draw the
+   * edge from the callee to the callback, which is the difference between a
+   * sink in a callback being `reachable` and being read as unreachable.
+   */
+  fnArgs?: Array<{ index: number; name: string }>;
+  /**
+   * A callee the language chooses at run time: Ruby's `send(name, x)` and PHP's
+   * `call_user_func([$class, $method], x)`.
+   *
+   * The site names no function, so it is recorded as a call through a value
+   * rather than as an external call. Reading it as external would let every
+   * finding behind it answer `unreachable` on the strength of a missing edge.
+   */
+  dynamic?: boolean;
+}
+
+/** One keyword argument: its name, and the chain it was given when that is a name. */
+export interface KwargRec {
+  name: string;
+  /** The value as written when it is a name or attribute chain, else null. */
+  value: string | null;
+  /** True when the value is a literal, so it carries no reference. */
+  literal: boolean;
+}
+
+export interface AssignRec {
+  func: string;
+  /** Assignment target as written: `cmd`, `q`, `this.state`. */
+  target: string;
+  value: RefSet;
+  /** Constructor name when the right-hand side is `new X(...)`. */
+  ctor?: string;
+  line: number;
+  /**
+   * The function the right-hand side names, when it names one: `cb = handle`
+   * and `ops->read = my_read`.
+   *
+   * A C function pointer is a value the language calls through, so the call
+   * site `cb(x)` names no function by itself. Where the assignment is in the
+   * file, it does name one, and the resolver binds the call to it rather than
+   * treating the site as unknowable. The name is kept out of `value.refs`
+   * because a function is not a value a taint path can carry.
+   */
+  alias?: string;
+}
+
+export interface ReturnRec {
+  func: string;
+  value: RefSet;
+  line: number;
+}
+
+export interface SinkRec {
+  id: string;
+  file: string;
+  func: string;
+  line: number;
+  kind: SinkKind;
+  cwe: string;
+  text: string;
+  args: RefSet;
+  /** False when every argument is a literal, so the call cannot carry user input. */
+  dynamic: boolean;
+}
+
+export interface ControlRec {
+  func: string;
+  fromLine: number;
+  toLine: number;
+  kind: 'seq' | 'branch' | 'loop' | 'try';
+}
+
+/** A framework registration found in the file: `app.post('/run', handler)`. */
+export interface RouteRec {
+  framework: string;
+  verb: string;
+  path: string;
+  /** Resolved at parse time for inline handlers, else the identifier text. */
+  handlerId?: string;
+  handlerName?: string;
+  /**
+   * The type whose body registered the route, when the language declares routes
+   * inside one.
+   *
+   * `routes.get("items", use: show)` is inside a Swift controller, and two
+   * controllers in one file may each declare a `show`. Without the declaring
+   * type the resolver picks the first method of that name in the file, which is
+   * an invented edge and reads downstream as a path that does not exist.
+   */
+  handlerClass?: string;
+  router: string;
+  line: number;
+}
+
+/**
+ * A start a program only has when something runs it: a script body, an ASGI
+ * server, a CLI dispatcher, a worker registered by a decorator.
+ *
+ * A module that is imported and never run has no such start, which is why these
+ * live beside the framework registrations rather than being assumed: assuming
+ * one would make every module a place an attacker can enter.
+ */
+export interface ConsoleEntryRec {
+  line: number;
+  /** `script` (`__main__`), `server` (`uvicorn.run(app)`), `argv` (argparse `func=`), `worker` (decorator). */
+  kind: 'script' | 'server' | 'argv' | 'worker';
+  /** The function that runs, as written, when the start names one. */
+  handlerName?: string;
+  /** The function in this file, when the parser could place it. */
+  handlerId?: string;
+  /** `asyncio.run main`, `__main__ block`, `uvicorn app`, `@app.task`, `argparse func=feed`. */
+  detail: string;
+}
+
+/** A read of argv, stdin or the environment, which is a source for CLI entries. */
+export interface SourceRec {
+  func: string;
+  kind: EntryKind;
+  /** The root expression, e.g. `process.argv`, `sys.argv`, `input()`. */
+  root: string;
+  line: number;
+}
+
+export interface ParsedFile {
+  path: string;
+  lang: Lang;
+  /** Java's declared package. A type's identity is `package + name`, not a path. */
+  pkg?: string;
+  sha: string;
+  lines: number;
+  parseError?: string;
+  imports: ImportRec[];
+  functions: FuncRec[];
+  classes: ClassRec[];
+  calls: CallRec[];
+  assigns: AssignRec[];
+  returns: ReturnRec[];
+  sinks: SinkRec[];
+  control: ControlRec[];
+  routes: RouteRec[];
+  sources: SourceRec[];
+  /** Starts that only exist when the program is run rather than imported. */
+  console: ConsoleEntryRec[];
+  /**
+   * Functions passed as arguments — `exec(cmd, (e, out) => ...)`, `arr.map(x => ...)`.
+   * They run when the callee runs, so they are reachable wherever their
+   * enclosing function is, even though nothing in the repo "calls" them.
+   */
+  callbacks: { caller: string; callee: string; line: number }[];
+  /**
+   * C# fields and auto-properties with their declared types.
+   *
+   * A C# call goes through the field, and the field is what names the type:
+   * `_svc.Handle(x)` cannot be bound without knowing `_svc` is an
+   * `IOrderService`. Optional because every other language types a receiver
+   * through a constructor or an import.
+   */
+  fields?: FieldRec[];
+  /** C# dependency-injection registrations, which decide which class serves an interface. */
+  diRegistrations?: DiRec[];
+}
+
+export interface CallEdge {
+  caller: string;
+  callee: string;
+  file: string;
+  line: number;
+  /**
+   * True when the edge exists because one function in the repo has the callee's
+   * name, not because an import named it. The path it contributes is marked the
+   * same way, so a reader can tell a walked route from a matched name.
+   */
+  inferred?: boolean;
+}
+
+export interface ValueEdge {
+  src: string;
+  dst: string;
+  kind: 'assign' | 'return' | 'param' | 'sink' | 'global';
+  file: string;
+  line: number;
+  func: string;
+}
+
+export interface EntryPoint {
+  fnId: string;
+  file: string;
+  line: number;
+  kind: EntryKind;
+  detail: string;
+  /**
+   * True when the entry's parameters carry attacker input — a request handler,
+   * whose arguments come from the request. False for a start that receives its
+   * arguments from our own code: `asyncio.run(main("core"))` passes a literal,
+   * and calling it attacker input is how a service's own constants become a
+   * proven injection.
+   */
+  paramsTainted: boolean;
+}
+
+export interface Sink {
+  id: string;
+  file: string;
+  line: number;
+  fnId: string;
+  kind: SinkKind;
+  cwe: string;
+  text: string;
+  dynamic: boolean;
+}
+
+export interface GraphStats {
+  files: number;
+  lines: number;
+  functions: number;
+  classes: number;
+  calls: number;
+  resolvedCalls: number;
+  /** Calls whose target name the repo defines somewhere — the fair denominator. */
+  internalCalls: number;
+  resolvedInternal: number;
+  /** Bindings added by name-uniqueness inference, if that mode was on. */
+  inferredCalls?: number;
+  /** Bindings supplied from a file (a model's or a human's choices). */
+  forcedCalls?: number;
+  entries: number;
+  sinks: number;
+  valueEdges: number;
+  parseErrors: number;
+  byLang: Record<string, number>;
+}
+
+export interface Graph {
+  root: string;
+  files: Map<string, ParsedFile>;
+  fns: Map<string, FuncRec>;
+  fnByFile: Map<string, Map<string, FuncRec[]>>;
+  calls: CallRec[];
+  callEdges: CallEdge[];
+  callEdgeByCaller: Map<string, CallEdge[]>;
+  valueEdges: ValueEdge[];
+  edgesBySrc: Map<string, ValueEdge[]>;
+  entries: EntryPoint[];
+  sinks: Sink[];
+  stats: GraphStats;
+  /** Calls the resolver could not bind but whose target name exists in the repo. */
+  unresolved?: Array<{ call: CallRec; candidates: string[] }>;
+  /**
+   * Files the grammar could not read whole.
+   *
+   * A persisted graph keeps no `ParsedFile`, so this travels as its own field:
+   * a sink in one of these files cannot be called unreachable, because the call
+   * that reaches it may be in the part nobody parsed.
+   */
+  parseFailures?: Set<string>;
+}
+
+/**
+ * What the graph can say about one line.
+ *
+ * `not_modelled` is the state for a weakness class the graph has no sink kind
+ * for — a hard-coded credential, a missing authentication check. There is no
+ * path to prove and none to exclude, so the line is neither reachable nor
+ * unreachable, and saying either would be a claim about work that was never done.
+ */
+export type ReachState = 'exploitable' | 'reachable' | 'unreachable' | 'not_modelled' | 'not_analysed';
+
+export interface PathHop {
+  function: string;
+  file: string;
+  /** Line inside this hop's own file. */
+  line: number;
+  /** How the previous hop handed a value (or control) to this one. */
+  via: 'entry' | 'call' | 'param' | 'return' | 'assign' | 'sink' | 'global';
+  symbol?: string;
+  /** The edge into this hop was a name-uniqueness binding, not an import. */
+  inferred?: boolean;
+  /** For an interprocedural hop: where the call that crossed the boundary sits. */
+  callSite?: { file: string; line: number };
+}
+
+export interface TraceResult {
+  state: ReachState;
+  /** `taint` when a value path was proven, `callgraph` when only reachability was. */
+  evidence: 'taint' | 'callgraph' | 'none';
+  file: string;
+  line: number;
+  reason: string;
+  sink?: { kind: string; cwe: string; line: number; function: string; text: string };
+  entry?: { function: string; file: string; line: number; kind: string; detail: string };
+  path: PathHop[];
+}

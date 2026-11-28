@@ -5,8 +5,8 @@ Version 1.0 · Effective 2026-04-18
 Thank you for your interest in contributing to Arniko. This Contributor
 License Agreement ("**CLA**") governs the terms under which you contribute
 code, documentation, or other materials ("**Contributions**") to any project
-owned or maintained by Dirgha LLC, a U.S. limited liability company
-("**Dirgha**", "**we**", or "**us**").
+owned or maintained by Salik Shah | Dirgha AI ("**Dirgha**", "**we**", or
+"**us**").
 
 You ("**You**" or the "**Contributor**") agree to the following terms for any
 present or future Contribution submitted to a Dirgha project.

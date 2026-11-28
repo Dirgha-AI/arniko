@@ -1,0 +1,169 @@
+{
+  "critical": [
+    {
+      "cwe_ids": [
+        "502"
+      ],
+      "id": "python_lang_avoid_pickle",
+      "title": "Usage of unsafe Pickle libraries",
+      "description": "## Description\n\nUsing pickle, _pickle and cPickle can make your application vulnerable to unsafe code execution. This is because the deserialization logic of these libraries allows for arbitrary code execution. It is best practices to avoid these libraries and to use a safer serialization formats like JSON.\n\n## Remediations\n\n- **Do not** use pickle or its derivatives for deserialization wherever possible. These libraries are open to security vulnerabilities.\n- **Do** use recommended safer formats like JSON, Protocol Buffers (protobuf) and MessagePack.\n  ```python\n    import msgpack #MessagePack\n\n    data = {'key': 'value'}\n    packed_data = msgpack.packb(data)\n  ```\n\n## References\n\n- [OWASP Deserialization cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html)\n",
+      "documentation_url": "https://docs.bearer.com/reference/rules/python_lang_avoid_pickle",
+      "line_number": 8,
+      "full_filename": "tests/fixtures/scan/app/vulnerable.py",
+      "filename": "app/vulnerable.py",
+      "source": {
+        "start": 8,
+        "end": 8,
+        "column": {
+          "start": 12,
+          "end": 30
+        }
+      },
+      "sink": {
+        "start": 8,
+        "end": 8,
+        "column": {
+          "start": 12,
+          "end": 30
+        },
+        "content": ""
+      },
+      "parent_line_number": 8,
+      "fingerprint": "274aea68dff22458f67ecb50b28a531a_0",
+      "old_fingerprint": "1078e2cb3cb319e455291e40d20c2dfa_0",
+      "code_extract": "    return pickle.loads(blob)"
+    },
+    {
+      "cwe_ids": [
+        "95"
+      ],
+      "id": "python_lang_eval_using_user_input",
+      "title": "Unsanitized user input in 'eval' type function",
+      "description": "## Description\n\nExecuting code with 'eval' or similar functions using unsanitized user input is risky and can lead to code injection vulnerabilities. This happens when external input is used directly in functions that execute code, allowing attackers to run malicious code within your application.\n\n## Remediations\n\n- **Do not** use `eval` or similar code execution functions with unsanitized user input. This can create a significant security risk by allowing code injection.\n- **Do not** use `ast.literal_eval()` with unsanitized user input. While `literal_eval` is often considered to be less risky than `eval` because it evaluates strings as Python data structures only (integers, strings, dictionaries,etc), an attacker could exploit this function with deeply nested structures that could cause excessive memory allocation or stack consumption.\n- **Do** use dynamic hardcoded values instead of direct user input to mitigate the risk of code injection. This approach allows for controlled execution of code without exposing your application to injected malicious code. For example, use a dictionary to store functions, and call these based on user input.\n  ```python\n  def total_with_vat(a, b):\n    total = a + b\n    return total + total * 0.15\n\n  def total_without_vat(a, b):\n    return a + b\n\n  get_total = {\n    \"incl_vat\": total_with_vat,\n    \"excl_vat\": total_without_vat\n  }\n\n  if form.cleaned_data[\"include_vat\"]:\n    total_func = get_total[\"incl_vat\"]\n    total = total_func(a, b)\n\n  # ...\n  ```\n\n## References\n\n- [OWASP Code injection explained](https://owasp.org/www-community/attacks/Code_Injection)",
+      "documentation_url": "https://docs.bearer.com/reference/rules/python_lang_eval_using_user_input",
+      "line_number": 12,
+      "full_filename": "tests/fixtures/scan/app/vulnerable.py",
+      "filename": "app/vulnerable.py",
+      "source": {
+        "start": 12,
+        "end": 12,
+        "column": {
+          "start": 12,
+          "end": 31
+        }
+      },
+      "sink": {
+        "start": 12,
+        "end": 12,
+        "column": {
+          "start": 12,
+          "end": 31
+        },
+        "content": ""
+      },
+      "parent_line_number": 12,
+      "fingerprint": "83ea8e0c8cbff416fba86da704977565_0",
+      "old_fingerprint": "81ab41099f0ff1d5bb53e61e66e4e591_0",
+      "code_extract": "    return eval(user_supplied)"
+    },
+    {
+      "cwe_ids": [
+        "78"
+      ],
+      "id": "python_lang_os_command_injection",
+      "title": "Unsanitized user input in OS command",
+      "description": "## Description\n\nDirectly incorporating external or user-defined input into an OS command exposes the system to possible command injection attacks. This vulnerability allows attackers to execute unauthorized commands on the operating system, potentially leading to a compromise of system integrity.\n\n## Remediations\n\n- **Do not** use OS commands that include dynamic input directly. Instead, explore safer alternatives such as libraries or built-in functions that achieve the same goal without executing system commands. \n- **Do** use hardcoded values for any input that is incorporated into OS commands. This approach minimizes the risk by ensuring only predefined inputs are used, thus preventing attackers from injecting malicious commands. Use safe lists or dictionaries if you need to be dynamic. \n\n## References\n\n- [OWASP command injection explained](https://owasp.org/www-community/attacks/Command_Injection)",
+      "documentation_url": "https://docs.bearer.com/reference/rules/python_lang_os_command_injection",
+      "line_number": 16,
+      "full_filename": "tests/fixtures/scan/app/vulnerable.py",
+      "filename": "app/vulnerable.py",
+      "source": {
+        "start": 16,
+        "end": 16,
+        "column": {
+          "start": 5,
+          "end": 49
+        }
+      },
+      "sink": {
+        "start": 16,
+        "end": 16,
+        "column": {
+          "start": 5,
+          "end": 49
+        },
+        "content": ""
+      },
+      "parent_line_number": 16,
+      "fingerprint": "983debe6145614403e3e55a1cd19a998_0",
+      "old_fingerprint": "48ba5e4bf888954dd268321c5528f341_0",
+      "code_extract": "    os.system(\"tar czf /tmp/backup.tgz \" + path)"
+    },
+    {
+      "cwe_ids": [
+        "78"
+      ],
+      "id": "python_lang_os_command_injection",
+      "title": "Unsanitized user input in OS command",
+      "description": "## Description\n\nDirectly incorporating external or user-defined input into an OS command exposes the system to possible command injection attacks. This vulnerability allows attackers to execute unauthorized commands on the operating system, potentially leading to a compromise of system integrity.\n\n## Remediations\n\n- **Do not** use OS commands that include dynamic input directly. Instead, explore safer alternatives such as libraries or built-in functions that achieve the same goal without executing system commands. \n- **Do** use hardcoded values for any input that is incorporated into OS commands. This approach minimizes the risk by ensuring only predefined inputs are used, thus preventing attackers from injecting malicious commands. Use safe lists or dictionaries if you need to be dynamic. \n\n## References\n\n- [OWASP command injection explained](https://owasp.org/www-community/attacks/Command_Injection)",
+      "documentation_url": "https://docs.bearer.com/reference/rules/python_lang_os_command_injection",
+      "line_number": 20,
+      "full_filename": "tests/fixtures/scan/app/vulnerable.py",
+      "filename": "app/vulnerable.py",
+      "source": {
+        "start": 20,
+        "end": 20,
+        "column": {
+          "start": 5,
+          "end": 53
+        }
+      },
+      "sink": {
+        "start": 20,
+        "end": 20,
+        "column": {
+          "start": 5,
+          "end": 53
+        },
+        "content": ""
+      },
+      "parent_line_number": 20,
+      "fingerprint": "983debe6145614403e3e55a1cd19a998_1",
+      "old_fingerprint": "48ba5e4bf888954dd268321c5528f341_1",
+      "code_extract": "    subprocess.call(\"ping -c 1 \" + host, shell=True)"
+    },
+    {
+      "cwe_ids": [
+        "89"
+      ],
+      "id": "python_lang_sql_injection",
+      "title": "Unsanitized external input in SQL query",
+      "description": "## Description\n\nUsing unsanitized data, such as user input or request data, or externally influenced data passed to a function, in SQL query exposes your application to SQL injection attacks. This vulnerability arises when externally controlled data is directly included in SQL statements without proper sanitation, allowing attackers to manipulate queries and access or modify data.\n\n## Remediations\n\n- **Do not** include raw external input in SQL queries. This practice can lead to SQL injection vulnerabilities.\n  ```python\n  sorting_order = request.GET[\"untrusted\"]\n  query = f\"SELECT id, name FROM products ORDER BY name LIMIT 20 {sorting_order};\"; # unsafe\n  ```\n- **Do** validate all external input to ensure it meets the expected format before including it in SQL queries.\n  ```python\n  sorting_order = \"DESC\" if request.GET[\"sortingOrder\"] == \"DESC\" else \"ASC\"\n  ```\n- **Do** use parameters for database queries to separate SQL logic from external input, significantly reducing the risk of SQL injection.\n  ```python\n  cursor.execute(\"SELECT * FROM products WHERE id LIKE ?\", [f\"%{product_id}%\"])\n  ```\n- **Do** escape all external input using appropriate database-specific escaping functions before including it in SQL queries.\n  ```python\n  from mysql.connector.conversion import MySQLConverter\n\n  converter = MySQLConverter(connection)\n  ok = converter.escape(request.GET[\"value\"])\n  ```\n\n## References\n\n- [OWASP SQL injection explained](https://owasp.org/www-community/attacks/SQL_Injection)\n- [OWASP SQL injection prevention cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)",
+      "documentation_url": "https://docs.bearer.com/reference/rules/python_lang_sql_injection",
+      "line_number": 25,
+      "full_filename": "tests/fixtures/scan/app/vulnerable.py",
+      "filename": "app/vulnerable.py",
+      "source": {
+        "start": 25,
+        "end": 25,
+        "column": {
+          "start": 5,
+          "end": 64
+        }
+      },
+      "sink": {
+        "start": 25,
+        "end": 25,
+        "column": {
+          "start": 5,
+          "end": 64
+        },
+        "content": ""
+      },
+      "parent_line_number": 25,
+      "fingerprint": "6683aa111808cc5c87beca23e03a3b04_0",
+      "old_fingerprint": "6d88468519e7de11455b5d5f06e24384_0",
+      "code_extract": "    cur.execute(\"SELECT * FROM users WHERE name = '%s'\" % name)"
+    }
+  ]
+}

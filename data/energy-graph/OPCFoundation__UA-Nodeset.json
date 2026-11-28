@@ -1,0 +1,67 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "OPCFoundation/UA-Nodeset",
+ "name": "UA-Nodeset",
+ "url": "https://github.com/OPCFoundation/UA-Nodeset",
+ "layer": "ot-control",
+ "role": "OPC UA information models published by the Foundation",
+ "functions": [
+  "information-model"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE.md",
+  "sha256": "436f82c19b915291db6f34554b94712e7cbb862b33c3e1af921d6f6531e78f64",
+  "fetched_from": "https://github.com/OPCFoundation/UA-Nodeset/blob/ed0b821f6a6f1f0c440c442ed95a9146ae8b7f8d/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C#",
+  "basis": "direct",
+  "source": "file census at ed0b821f6a6f: 49 of 78 source files end in .cs",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the companion specifications products implement to interoperate",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 53729,
+   "example": "AnsiC/opcua_types.c",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 3,
+   "example": "BACnet/README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": "AnsiC/opcua_types.c implements opc-ua",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a tampered information model changes how a product presents plant data to every client",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "ed0b821f6a6f1f0c440c442ed95a9146ae8b7f8d",
+ "read_at": "2026-11-24"
+}

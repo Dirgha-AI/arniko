@@ -1,0 +1,19 @@
+[
+  {
+    "roleName": "Deploy Web",
+    "roleType": "CustomRole",
+    "assignableScopes": [
+      "/subscriptions/1"
+    ],
+    "permissions": [
+      {
+        "actions": [
+          "Microsoft.Web/sites/read"
+        ],
+        "notActions": [],
+        "dataActions": [],
+        "notDataActions": []
+      }
+    ]
+  }
+]

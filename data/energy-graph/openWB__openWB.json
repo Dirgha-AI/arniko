@@ -1,0 +1,73 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openWB/openWB",
+ "name": "openWB",
+ "url": "https://github.com/openWB/openWB",
+ "layer": "metering-customer",
+ "role": "Wallbox control software for PV surplus charging",
+ "functions": [
+  "ev-charging-control"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE",
+  "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "fetched_from": "https://github.com/openWB/openWB/blob/f3d9ee147decb09ec6f5404064cb472674482680/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at f3d9ee147dec: 167 of 239 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "controlling charging against generation and tariff signals",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 66,
+   "example": "modules/soc_volvo/volvooncall/dashboard.py",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 16,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 10,
+   "example": "modules/bezug_rct/rct.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromise changes when and how much a fleet of vehicles draws",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "f3d9ee147decb09ec6f5404064cb472674482680",
+ "read_at": "2026-11-24"
+}

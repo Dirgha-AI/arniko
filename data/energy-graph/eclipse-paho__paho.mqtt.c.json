@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse-paho/paho.mqtt.c",
+ "name": "paho.mqtt.c",
+ "url": "https://github.com/eclipse-paho/paho.mqtt.c",
+ "layer": "telemetry-integration",
+ "role": "MQTT client library in C",
+ "functions": [
+  "mqtt-client"
+ ],
+ "licence": {
+  "spdx": "EPL-2.0",
+  "file": "LICENSE",
+  "sha256": "bc0f3f447097eb82a29ad6c2f4929572bb548b6bd4c9e38fde1bf131a771b7a0",
+  "fetched_from": "https://github.com/eclipse-paho/paho.mqtt.c/blob/4a939ddb01eea581a32fd6f0adcfee51b91d2601/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "JavaScript",
+  "basis": "direct",
+  "source": "file census at 4a939ddb01ee: 142 of 253 source files end in .js",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "embedded and gateway telemetry over MQTT",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: c:* command line utilities to publish and subscribe, -h will give help - *paho_cs_pub",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 887,
+   "example": "src/MQTTClient.h",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "src/MQTTClient.h implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the same contract, inside devices that have no other channel",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "4a939ddb01eea581a32fd6f0adcfee51b91d2601",
+ "read_at": "2026-11-24"
+}

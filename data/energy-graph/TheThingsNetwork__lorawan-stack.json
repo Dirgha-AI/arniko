@@ -1,0 +1,128 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "TheThingsNetwork/lorawan-stack",
+ "name": "lorawan-stack",
+ "url": "https://github.com/TheThingsNetwork/lorawan-stack",
+ "layer": "telemetry-integration",
+ "role": "LoRaWAN network server",
+ "functions": [
+  "lorawan-server"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "cc4d4de0920b0d3912203b5d9aa76728ac4a11087f55da9ea00576db7d1e34e2",
+  "fetched_from": "https://github.com/TheThingsNetwork/lorawan-stack/blob/39182b1619f86c2866953e008194b63f209b12c2/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at 39182b1619f8: 2020 of 3132 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "carrying sensor and meter telemetry over long-range radio",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 448,
+   "example": "pkg/applicationserver/io/pubsub/provider/mqtt/provider.go",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "pkg/applicationserver/io/pubsub/provider/mqtt/provider.go implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "low-power field telemetry arrives through this server",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 230,
+  "sample": [
+   "buf.build/gen",
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "dario.cat/mergo",
+   "dmitri.shuralyov.com/gpu",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/BurntSushi",
+   "github.com/GoogleCloudPlatform",
+   "github.com/JohnCGriffin",
+   "github.com/KimMachineGun",
+   "github.com/Masterminds",
+   "github.com/RoaringBitmap",
+   "github.com/TheThingsIndustries",
+   "github.com/TheThingsNetwork",
+   "github.com/ajstarks",
+   "github.com/andybalholm",
+   "github.com/antihax",
+   "github.com/antithesishq",
+   "github.com/apache",
+   "github.com/armon",
+   "github.com/aws",
+   "github.com/benbjohnson",
+   "github.com/beorn7",
+   "github.com/bits-and-blooms",
+   "github.com/blang",
+   "github.com/blevesearch",
+   "github.com/bluele",
+   "github.com/boombuler",
+   "github.com/bradfitz",
+   "github.com/bsm",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/chzyer",
+   "github.com/cncf",
+   "github.com/coder",
+   "github.com/coreos",
+   "github.com/couchbase",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/cznic",
+   "github.com/davecgh",
+   "github.com/dgrijalva",
+   "github.com/dgryski",
+   "github.com/disintegration",
+   "github.com/dlclark",
+   "github.com/docopt",
+   "github.com/dop251",
+   "github.com/dustin",
+   "github.com/eclipse",
+   "github.com/emersion",
+   "github.com/envoyproxy",
+   "github.com/facebookgo",
+   "github.com/felixge",
+   "github.com/fogleman",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/garyburd",
+   "github.com/getsentry"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "39182b1619f86c2866953e008194b63f209b12c2",
+ "read_at": "2026-11-24"
+}

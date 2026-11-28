@@ -1,0 +1,142 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 441,
+  "file": "package-lock.json",
+  "sample": [
+   "@babel/cli",
+   "@babel/code-frame",
+   "@babel/compat-data",
+   "@babel/core",
+   "@babel/generator",
+   "@babel/helper-annotate-as-pure",
+   "@babel/helper-compilation-targets",
+   "@babel/helper-create-class-features-plugin",
+   "@babel/helper-create-regexp-features-plugin",
+   "@babel/helper-define-polyfill-provider",
+   "@babel/helper-globals",
+   "@babel/helper-member-expression-to-functions",
+   "@babel/helper-module-imports",
+   "@babel/helper-module-transforms",
+   "@babel/helper-optimise-call-expression",
+   "@babel/helper-plugin-utils",
+   "@babel/helper-remap-async-to-generator",
+   "@babel/helper-replace-supers",
+   "@babel/helper-skip-transparent-expression-wrappers",
+   "@babel/helper-string-parser",
+   "@babel/helper-validator-identifier",
+   "@babel/helper-validator-option",
+   "@babel/helper-wrap-function",
+   "@babel/helpers",
+   "@babel/node",
+   "@babel/parser",
+   "@babel/plugin-bugfix-firefox-class-in-computed-class-key",
+   "@babel/plugin-bugfix-safari-class-field-initializer-scope",
+   "@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression",
+   "@babel/plugin-bugfix-safari-rest-destructuring-rhs-array",
+   "@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining",
+   "@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly",
+   "@babel/plugin-proposal-private-property-in-object",
+   "@babel/plugin-syntax-import-assertions",
+   "@babel/plugin-syntax-import-attributes",
+   "@babel/plugin-syntax-unicode-sets-regex",
+   "@babel/plugin-transform-arrow-functions",
+   "@babel/plugin-transform-async-generator-functions",
+   "@babel/plugin-transform-async-to-generator",
+   "@babel/plugin-transform-block-scoped-functions",
+   "@babel/plugin-transform-block-scoping",
+   "@babel/plugin-transform-class-properties",
+   "@babel/plugin-transform-class-static-block",
+   "@babel/plugin-transform-classes",
+   "@babel/plugin-transform-computed-properties",
+   "@babel/plugin-transform-destructuring",
+   "@babel/plugin-transform-dotall-regex",
+   "@babel/plugin-transform-duplicate-keys",
+   "@babel/plugin-transform-duplicate-named-capturing-groups-regex",
+   "@babel/plugin-transform-dynamic-import",
+   "@babel/plugin-transform-explicit-resource-management",
+   "@babel/plugin-transform-exponentiation-operator",
+   "@babel/plugin-transform-export-namespace-from",
+   "@babel/plugin-transform-for-of",
+   "@babel/plugin-transform-function-name",
+   "@babel/plugin-transform-json-strings",
+   "@babel/plugin-transform-literals",
+   "@babel/plugin-transform-logical-assignment-operators",
+   "@babel/plugin-transform-member-expression-literals",
+   "@babel/plugin-transform-modules-amd"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv-3ds",
+  "fedwire",
+  "sepa"
+ ],
+ "head_sha": "69bac5063d462ce8e409cd7452d1b81d28961ca3",
+ "id": "checkout/checkout-sdk-node",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 69bac5063d46: 231 of 315 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/checkout/checkout-sdk-node/blob/69bac5063d462ce8e409cd7452d1b81d28961ca3/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "40cec7aa5dfe53b69bdbcb76ca86005cb2d4427a8ea4ee3035e536fe5cb2af3b",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "checkout-sdk-node",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: ' // fetch is used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "emv-3ds",
+   "occurrences": 89
+  },
+  {
+   "basis": "direct",
+   "example": "src/api/instruments/instruments.js",
+   "key": "fedwire",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "sepa",
+   "occurrences": 151
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/api/apm-specific/sepa.js) carries sepa 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/checkout/checkout-sdk-node"
+}

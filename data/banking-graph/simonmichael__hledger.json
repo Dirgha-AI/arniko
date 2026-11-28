@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "core-banking"
+ ],
+ "head_sha": "61d999db5004253fdb0db188338122e0b545a9c2",
+ "id": "simonmichael/hledger",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 61d999db5004: 17 of 32 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/simonmichael/hledger/blob/61d999db5004253fdb0db188338122e0b545a9c2/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "spdx": "GPL-3.0",
+  "state": "verified"
+ },
+ "name": "hledger",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the core-ledger link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/simonmichael/hledger"
+}

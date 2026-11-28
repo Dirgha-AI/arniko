@@ -1,0 +1,322 @@
+# pack: arniko-core-go
+# version: 2.0.0
+#
+# The shared pack for Go: the six classes every supported language carries, plus
+# two that Go code gets wrong often enough to be worth a rule of its own.
+#
+# Provenance. Four of these rules describe a shape gosec already covers, and the
+# pattern vocabulary came from the Go tree of GitLab's sast-rules
+# (https://gitlab.com/gitlab-org/security-products/sast-rules at
+# 83144bd2ec7d3200cda96347fa923f81c8ad8413). That repository is MIT Expat,
+# (c) GitLab Inc., and the Go files in it are derived from gosec, Apache-2.0,
+# (c) gosec. Both licences are redistributable under ours. They are rewritten for this pack rather than copied: the ids, the
+# sources, the CWE mapping and the limitation text are ours, because a finding
+# has to read as one claim in one vocabulary. The rest are written here.
+#
+# The sources are the three Go programs actually receive data through: an
+# `http.Request`, `os.Args`, and stdin. A Go service that reads a queue or a
+# protobuf field is not covered by the sources below, and each rule says so in
+# its own limitation rather than leaving the gap to be inferred.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.go
+    languages: [go]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A shell command is built from request data. Run the program with an
+      argument list and keep the value out of the command string.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.FormValue(...)
+          - pattern: $R.PostFormValue(...)
+          - pattern: $R.URL.Query().Get(...)
+          - pattern: $R.URL.Path
+          - pattern: $R.Header.Get(...)
+          - pattern: os.Args
+          - pattern: flag.Arg(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: exec.Command($SHELL, "-c", $CMD, ...)
+              - pattern: exec.CommandContext($CTX, $SHELL, "-c", $CMD, ...)
+          - focus-metavariable: $CMD
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [go]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        The sink is a shell that receives a command string. `exec.Command` with
+        an argument list is not reported, because Go passes the arguments to the
+        process directly. A value that crosses a package boundary is not
+        followed, and neither is a command assembled by a third-party helper.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.go
+    languages: [go]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is formatted into a SQL statement. Pass it as a query
+      placeholder (`db.Query("… = $1", id)`), which keeps the value out of the
+      statement.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.FormValue(...)
+          - pattern: $R.PostFormValue(...)
+          - pattern: $R.URL.Query().Get(...)
+          - pattern: $R.Header.Get(...)
+          - pattern: os.Args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.Query($SQL, ...)
+              - pattern: $DB.QueryRow($SQL, ...)
+              - pattern: $DB.Exec($SQL, ...)
+              - pattern: $DB.QueryContext($CTX, $SQL, ...)
+              - pattern: $DB.QueryRowContext($CTX, $SQL, ...)
+              - pattern: $DB.ExecContext($CTX, $SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [go]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        The statement argument is the sink, so a placeholder query with the value
+        in the argument list is not reported. `database/sql` and pgx entry points
+        are covered. A statement built by an ORM's escape hatch under another
+        name, or executed through a stored procedure, is missed.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.go
+    languages: [go]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A file path is built from request data. Reduce the value to a base name
+      and join it to a fixed directory, or resolve it and refuse anything
+      outside that directory.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.FormValue(...)
+          - pattern: $R.URL.Query().Get(...)
+          - pattern: $R.URL.Path
+          - pattern: $R.Header.Get(...)
+          - pattern: os.Args
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: filepath.Base(...)
+          - pattern: path.Base(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.Open($PATH)
+              - pattern: os.ReadFile($PATH)
+              - pattern: os.Create($PATH)
+              - pattern: ioutil.ReadFile($PATH)
+              - pattern: http.ServeFile($W, $R, $PATH)
+          - focus-metavariable: $PATH
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [go]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        `filepath.Base` and `path.Base` clear the taint, because the base name
+        of a path has no directory components. `filepath.Clean` does not clear
+        it, because cleaning a path with `..` leaves it outside the root, and a
+        program that cleans and then joins is reported. A path that arrives from
+        a queue or a database column is not a source here.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.go
+    languages: [go]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      A request body is decoded by a self-describing format. Decode JSON into a
+      type you declared, and check each field before you use it.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.Body
+          - pattern: $R.FormValue(...)
+          - pattern: $R.URL.Query().Get(...)
+          - pattern: os.Args
+    pattern-sinks:
+      # Each decoder focuses its own argument: one focus over two branches binds
+      # the metavariable in one of them and drops the other.
+      - patterns:
+          - pattern: gob.NewDecoder($SRC)
+          - focus-metavariable: $SRC
+      - patterns:
+          - pattern: yaml.Unmarshal($BODY, $OUT)
+          - focus-metavariable: $BODY
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [go]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        `gob` is the decoder this keys on, with a `yaml.Unmarshal` of a request
+        body beside it. A gob stream is read for the type it names, so the
+        decoder builds the value the sender chose; Go has no reflective gadget
+        chain, which is why this is a warning rather than an error. A decoder
+        reached through a wrapper function is not seen.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.go
+    languages: [go]
+    message: >-
+      A credential-shaped constant holds a literal secret. Read it from the
+      environment or a secret manager, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: const $NAME = $VALUE
+          - pattern: var $NAME = $VALUE
+          - pattern: $NAME := $VALUE
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?:[a-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[a-z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"[^"\s]{8,}"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^"(?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+      # `const apiKeyEnv = "SERVICE_API_KEY"` names the setting a program reads,
+      # and the literal is the setting's name rather than its value.
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '^(?!"[A-Z0-9_]+"$)(?!"[Xx]-[A-Za-z-]+"$).*$'
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [go]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the identifier must contain a credential word and
+        the value must be a quoted literal of eight characters or more. A secret
+        in a field named `cfg.Values[0]`, or read from a committed config file,
+        is missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.go
+    languages: [go]
+    message: >-
+      A withdrawn hash, cipher or TLS version is used. Use SHA-256 for
+      integrity, AES-GCM for confidentiality and `MinVersion: tls.VersionTLS12`.
+    severity: WARNING
+    pattern-either:
+      - pattern: md5.New()
+      - pattern: md5.Sum(...)
+      - pattern: sha1.New()
+      - pattern: sha1.Sum(...)
+      - pattern: des.NewCipher($KEY)
+      - pattern: des.NewTripleDESCipher($KEY)
+      - pattern: rc4.NewCipher($KEY)
+      - pattern: 'tls.Config{..., MinVersion: tls.VersionTLS10, ...}'
+      - pattern: 'tls.Config{..., MinVersion: tls.VersionTLS11, ...}'
+    metadata:
+      cwe: ['CWE-327', 'CWE-328', 'CWE-326']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [go]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        The rule keys on the constructor call and on a literal `MinVersion`, so
+        a cipher chosen by name from configuration, or a minimum version passed
+        as a variable, is not reported. MD5 and SHA-1 are covered and not
+        distinguished: `md5.Sum` over a signature and `md5.Sum` over a cache key
+        read alike, so the cache key is a finding that needs triage.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── Template injection (CWE-1336) ─────────────────────────────────────────
+  - id: arniko.template-injection.go
+    languages: [go]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      A template is parsed from request data. Parse a constant template and pass
+      the request value as data to `Execute`.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.FormValue(...)
+          - pattern: $R.URL.Query().Get(...)
+          - pattern: $R.Body
+          - pattern: os.Args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $T.Parse($SRC)
+              - pattern: template.Must(template.New($NAME).Parse($SRC))
+          - focus-metavariable: $SRC
+    metadata:
+      cwe: ['CWE-1336']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [go]
+      arniko.class: template-injection
+      arniko.limitation: >-
+        Parsing a template from request data is the weakness. Passing request
+        data to `Execute` is the correct use and is not reported. A template
+        built by a helper in the same file is followed, because the taint
+        crosses a call inside one file. A template source that arrives from a
+        queue or from another file is not followed at all.
+      references: ['https://cwe.mitre.org/data/definitions/1336.html']
+
+  # ── TLS verification disabled (CWE-295) ───────────────────────────────────
+  - id: arniko.insecure-tls.go
+    languages: [go]
+    message: >-
+      A TLS client config skips certificate verification. Load the peer's
+      certificate from a CA bundle you trust and leave verification on.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'
+          - pattern: $CFG.InsecureSkipVerify = true
+    metadata:
+      cwe: ['CWE-295']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: HIGH
+      technology: [go]
+      arniko.class: insecure-tls
+      arniko.limitation: >-
+        The field is read with a literal `true`. A config built from a variable
+        that happens to be true at run time is not reported, and neither is a
+        client that supplies its own `VerifyPeerCertificate` callback.
+      references: ['https://cwe.mitre.org/data/definitions/295.html']

@@ -1,0 +1,8 @@
+[
+  {
+    "roleDefinitionName": "Owner",
+    "principalName": "ana@example.com",
+    "scope": "/subscriptions/1/resourceGroups/rg",
+    "canDelegate": false
+  }
+]

@@ -1,0 +1,98 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 23,
+  "file": "go.sum",
+  "sample": [
+   "github.com/VividCortex",
+   "github.com/antihax",
+   "github.com/beorn7",
+   "github.com/cespare",
+   "github.com/davecgh",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/google",
+   "github.com/gorilla",
+   "github.com/klauspost",
+   "github.com/kylelemons",
+   "github.com/moov-io",
+   "github.com/munnerz",
+   "github.com/pmezard",
+   "github.com/prometheus",
+   "github.com/rickar",
+   "github.com/stretchr",
+   "go.uber.org/goleak",
+   "go.yaml.in/yaml",
+   "golang.org/x",
+   "google.golang.org/protobuf",
+   "gopkg.in/check.v1",
+   "gopkg.in/yaml.v3"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "fedwire",
+  "iso-20022"
+ ],
+ "head_sha": "e35f00214a2713d7c7964da763136fa038aebc9b",
+ "id": "moov-io/wire",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at e35f00214a27: 241 of 242 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/wire/blob/e35f00214a2713d7c7964da763136fa038aebc9b/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "wire",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "The Wire project implements an HTTP server and Go library for creating and modifying legacy FAIM Fedwire files.",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "CONTRIBUTING.md",
+   "key": "fedwire",
+   "occurrences": 145
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "iso-20022",
+   "occurrences": 21
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (const.go) carries iso-20022 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/moov-io/wire"
+}

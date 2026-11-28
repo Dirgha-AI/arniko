@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/arniko-audit",
     "crates/dtrack-rs",
+    "crates/arniko-vex-node",
 ]
 
 [workspace.package]

@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/floris",
+ "name": "floris",
+ "url": "https://github.com/NREL/floris",
+ "layer": "grid-analysis",
+ "role": "Wind farm wake and control modelling",
+ "functions": [
+  "wake-model",
+  "wind-plant-control"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.txt",
+  "sha256": "2beb15a5ece8f0a099b51f92c989759c00e4bf8bde1fa654ae3d37c83e2cdc81",
+  "fetched_from": "https://github.com/NREL/floris/blob/8bcbbb1fbb11d0ae82c2ab4dd36fe0324e90b5b0/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 8bcbbb1fbb11: 191 of 191 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "wind plant layout and control studies",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "layout and control decisions are taken on the model's answer",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "8bcbbb1fbb11d0ae82c2ab4dd36fe0324e90b5b0",
+ "read_at": "2026-11-24"
+}

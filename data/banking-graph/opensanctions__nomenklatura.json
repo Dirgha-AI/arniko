@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "ofac-sanctions"
+ ],
+ "head_sha": "1c3e629929b13f4786d3d88790123b6b5397b493",
+ "id": "opensanctions/nomenklatura",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 1c3e629929b1: 188 of 188 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/opensanctions/nomenklatura/blob/1c3e629929b13f4786d3d88790123b6b5397b493/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "6c053c96eadc7e1297bb414a941c7c82f5963e2c62a228450841d192e069090f",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "nomenklatura",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "docs/enrichment.md",
+   "key": "ofac-sanctions",
+   "occurrences": 41
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/opensanctions/nomenklatura"
+}

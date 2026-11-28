@@ -1,0 +1,152 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "evcc-io/evcc",
+ "name": "evcc",
+ "url": "https://github.com/evcc-io/evcc",
+ "layer": "metering-customer",
+ "role": "EV charging energy management and solar-aware charging",
+ "functions": [
+  "ev-charging-control"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "c2c931924d5eb62fc90d393e3567a5f41ae249b71ff491abd4b3999cee09f194",
+  "fetched_from": "https://github.com/evcc-io/evcc/blob/72206b11113bd0898809d25b3e902bf093dce72a/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at 72206b11113b: 1410 of 1686 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "deciding when a vehicle charges against local generation and price",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, ocpp, sunssf, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "modbus",
+   "occurrences": 647,
+   "example": "AGENTS.md",
+   "basis": "direct"
+  },
+  {
+   "key": "ocpp",
+   "occurrences": 392,
+   "example": "AGENTS.md",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 215,
+   "example": "AGENTS.md",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 211,
+   "example": "AGENTS.md",
+   "basis": "direct"
+  },
+  {
+   "key": "iso-15118",
+   "occurrences": 18,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "charge schedules change both household load and the local network draw",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 224,
+  "sample": [
+   "cloud.google.com/go",
+   "dario.cat/mergo",
+   "filippo.io/nistec",
+   "github.com/404GamerNotFound",
+   "github.com/AlecAivazis",
+   "github.com/BurntSushi",
+   "github.com/Masterminds",
+   "github.com/Netflix",
+   "github.com/OpenEVSE",
+   "github.com/PanterSoft",
+   "github.com/PuerkitoBio",
+   "github.com/RaveNoX",
+   "github.com/Shopify",
+   "github.com/WulfgarW",
+   "github.com/andig",
+   "github.com/andybalholm",
+   "github.com/antihax",
+   "github.com/apapsch",
+   "github.com/asaskevich",
+   "github.com/azihsoyn",
+   "github.com/basgys",
+   "github.com/benbjohnson",
+   "github.com/beorn7",
+   "github.com/bitly",
+   "github.com/bmatcuk",
+   "github.com/caarlos0",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/cli",
+   "github.com/client9",
+   "github.com/clipperhouse",
+   "github.com/cloudfoundry",
+   "github.com/cncf",
+   "github.com/coder",
+   "github.com/coreos",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/cronokirby",
+   "github.com/cstockton",
+   "github.com/d2r2",
+   "github.com/dave",
+   "github.com/davecgh",
+   "github.com/denisbrodbeck",
+   "github.com/dlclark",
+   "github.com/dmarkham",
+   "github.com/donovanhide",
+   "github.com/dunglas",
+   "github.com/dustin",
+   "github.com/dylanmei",
+   "github.com/eclipse",
+   "github.com/enbility",
+   "github.com/envoyproxy",
+   "github.com/evcc-io",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/gabriel-vasile",
+   "github.com/getkin"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "72206b11113bd0898809d25b3e902bf093dce72a",
+ "read_at": "2026-11-24"
+}

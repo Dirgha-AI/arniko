@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  template:
+    metadata:
+      labels:
+        app: report-api
+    spec:
+      containers:
+        - name: api

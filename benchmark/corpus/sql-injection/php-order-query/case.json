@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A parameter is interpolated into the statement handed to PDO::query.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "orders.php"
+    ],
+    "lines": {
+      "orders.php": [
+        5
+      ]
+    }
+  },
+  "id": "php-order-query"
+}

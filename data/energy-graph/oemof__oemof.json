@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "oemof/oemof",
+ "name": "oemof",
+ "url": "https://github.com/oemof/oemof",
+ "layer": "grid-analysis",
+ "role": "Open energy modelling framework",
+ "functions": [
+  "energy-system-model"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "560d83c20b93b5430f753f2a79b66d2118d3eaebfb132eb1066e65c7df54718b",
+  "fetched_from": "https://github.com/oemof/oemof/blob/d2d7502862c8eec6963de97d9710bc27e4a41a5c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at d2d7502862c8: 8 of 8 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the shared model layer for oemof-based studies",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "studies built on a corrupted framework carry the error into their conclusions",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "d2d7502862c8eec6963de97d9710bc27e4a41a5c",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/SAM",
+ "name": "SAM",
+ "url": "https://github.com/NREL/SAM",
+ "layer": "building-facilities",
+ "role": "System Advisor Model for renewable project performance and finance",
+ "functions": [
+  "performance-model",
+  "project-finance"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "22b6f0585f60c136d6d3d196acf1cea2e69b9d84ac860125f9401960a7ef5a14",
+  "fetched_from": "https://github.com/NREL/SAM/blob/55e2cfae41010738aecef14207e8824302573947/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 55e2cfae4101: 169 of 369 source files end in .h",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "project performance and finance modelling",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "financial and performance projections rest on the model",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "55e2cfae41010738aecef14207e8824302573947",
+ "read_at": "2026-11-24"
+}

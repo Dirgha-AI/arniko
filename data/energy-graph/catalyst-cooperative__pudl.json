@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "catalyst-cooperative/pudl",
+ "name": "pudl",
+ "url": "https://github.com/catalyst-cooperative/pudl",
+ "layer": "markets-operations",
+ "role": "US utility data pipeline and public database",
+ "functions": [
+  "data-pipeline",
+  "regulatory-data"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE.txt",
+  "sha256": "5b210309799aacb67787974abd953b5231c7b60ecb9a7b07502473eb65b3c61c",
+  "fetched_from": "https://github.com/catalyst-cooperative/pudl/blob/b9d231c8bf44e37b2a7ccc85ec08d86c2d9dbe1c/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at b9d231c8bf44: 347 of 347 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "assembling regulatory and utility filings into a queryable dataset",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: ============================================================================== The Public Utility Data Liberation Project (PUDL) ===============================",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 42,
+   "example": "src/pudl/transform/eia861.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a corrupted pipeline produces a public record that analysts then cite",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "b9d231c8bf44e37b2a7ccc85ec08d86c2d9dbe1c",
+ "read_at": "2026-11-24"
+}

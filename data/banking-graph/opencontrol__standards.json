@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "risk-and-compliance"
+ ],
+ "head_sha": "36f04c1ca32acf0bd9ba60601325a70c7d76336c",
+ "id": "opencontrol/standards",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 36f04c1ca32a: 1 of 1 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/opencontrol/standards/blob/36f04c1ca32acf0bd9ba60601325a70c7d76336c/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e",
+  "spdx": "Unlicense",
+  "state": "verified"
+ },
+ "name": "standards",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/opencontrol/standards"
+}

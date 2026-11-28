@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tiller-deploy
+  namespace: reporting
+spec:
+  selector:
+    app: tiller
+  ports:
+    - port: 44134
+      targetPort: 44134

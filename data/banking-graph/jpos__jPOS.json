@@ -1,0 +1,76 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "emv",
+  "hsm-pkcs11",
+  "iso-8583"
+ ],
+ "head_sha": "71a6ccbd006432010e3c61ec8e1583c2c0eebca5",
+ "id": "jpos/jPOS",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 71a6ccbd0064: 1172 of 1172 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/jpos/jPOS/blob/71a6ccbd006432010e3c61ec8e1583c2c0eebca5/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "51ec650d34a292141ac2b01f626a5ed3713c440939e9d3bab54f74530868766f",
+  "spdx": "AGPL-3.0",
+  "state": "verified"
+ },
+ "name": "jPOS",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "an ISO 8583 library and transaction switch for card and payment messages",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "jpos/src/main/java/module-info.java",
+   "key": "emv",
+   "occurrences": 399
+  },
+  {
+   "basis": "direct",
+   "example": "AGENTS.md",
+   "key": "hsm-pkcs11",
+   "occurrences": 28
+  },
+  {
+   "basis": "direct",
+   "example": "SECURITY-RESOURCES.md",
+   "key": "iso-8583",
+   "occurrences": 91
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (doc/src/asciidoc/master-docinfo.xml) carries iso-8583 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/jpos/jPOS"
+}

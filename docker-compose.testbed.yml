@@ -1,0 +1,174 @@
+# The testbed stack: Arniko from Dockerfile.testbed, the Postgres it persists
+# to, and a one-shot `e2e` service that runs tests/e2e inside the same image.
+#
+#   docker compose -f docker-compose.testbed.yml up -d --wait
+#   docker compose -f docker-compose.testbed.yml --profile e2e run --rm e2e
+#   docker compose -f docker-compose.testbed.yml down
+#
+# scripts/e2e.sh is the one command that does all of that, refreshes the
+# databases when asked, and reports the exit code. This file exists for the
+# debugging loop and for anything that would rather drive compose itself.
+#
+# Postgres stays on 15-alpine, the version docker-compose.yml uses, so a scan
+# stored through one stack opens in the other.
+
+services:
+  arniko:
+    build:
+      context: .
+      dockerfile: Dockerfile.testbed
+    image: ${ARNIKO_TESTBED_IMAGE:-arniko-testbed:local}
+    environment:
+      ARNIKO_PORT: 3010
+      # Self-hosted is the deployment the testbed describes: the customer runs
+      # the scanners, so the licence gate lets Elastic-2.0 tools like Bearer run.
+      ARNIKO_DEPLOYMENT: self-hosted
+      # The same shape as docker-compose.yml: only ARNIKO_DATABASE_URL is read,
+      # and the container applies the drizzle migrations before it serves.
+      ARNIKO_DATABASE_URL: ${ARNIKO_DATABASE_URL:-postgresql://arniko:${POSTGRES_PASSWORD:-arniko}@postgres:5432/arniko}
+      # A testbed credential, not a secret: it authenticates the suite against
+      # its own container and never leaves this network.
+      ARNIKO_API_KEYS: ${ARNIKO_E2E_API_KEY:-e2e-arniko-api-key}
+    ports:
+      - "3010:3010"
+    volumes:
+      # Named volume on purpose: Docker seeds it from the baked databases on
+      # first use, scripts/testbed-refresh-dbs.sh updates it in place, and an
+      # air-gapped run can carry a refreshed copy in without rebuilding.
+      - arniko-testbed-db:/var/lib/arniko/db
+      # The graph index, outside the scanned tree: the e2e suite mounts its
+      # fixtures read-only, and an index that cannot be opened must not read as
+      # a completed analysis.
+      - arniko-testbed-graph:/var/lib/arniko/graph
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - arniko-testbed-network
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=arniko
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arniko}
+      - POSTGRES_DB=arniko
+    volumes:
+      - arniko-testbed-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arniko -d arniko"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - arniko-testbed-network
+
+  e2e:
+    profiles: ["e2e"]
+    image: ${ARNIKO_TESTBED_IMAGE:-arniko-testbed:local}
+    # Root only to reach the docker socket, which `arniko verify` needs for its
+    # sandbox. The arniko service above runs as the unprivileged image user.
+    user: root
+    # Two workers, not the default: the suite's scanners are heavy, and on a
+    # four-core machine the full parallel run starves bearer until its own
+    # timeout ends the test with a failure that reads as a broken scanner.
+    entrypoint: ["pnpm", "exec", "vitest", "run", "tests/e2e", "--maxWorkers=2", "--minWorkers=1"]
+    working_dir: /app
+    environment:
+      ARNIKO_E2E_API_URL: http://arniko:3010
+      ARNIKO_E2E_API_KEY: ${ARNIKO_E2E_API_KEY:-e2e-arniko-api-key}
+      ARNIKO_E2E_VERIFY: ${ARNIKO_E2E_VERIFY:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - arniko-testbed-db:/var/lib/arniko/db
+      # The graph index, outside the scanned tree: the e2e suite mounts its
+      # fixtures read-only, and an index that cannot be opened must not read as
+      # a completed analysis.
+      - arniko-testbed-graph:/var/lib/arniko/graph
+    depends_on:
+      arniko:
+        condition: service_healthy
+    networks:
+      - arniko-testbed-network
+
+  # The benchmark profile: score the committed corpus with this image's scanners
+  # and write the numbers into the checkout. The image's own CLI runs, so the
+  # scanners are the pinned ones; the checkout is mounted so the corpus is the
+  # committed one and the report lands beside it.
+  benchmark:
+    profiles: ["benchmark"]
+    image: ${ARNIKO_TESTBED_IMAGE:-arniko-testbed:local}
+    # Root, like the e2e and verify profiles: trivy writes its analysis cache
+    # into the database volume, whose files a refresh leaves root-owned, and the
+    # corpus, results and report all live in the bind-mounted checkout.
+    user: "0:0"
+    entrypoint: ["node", "/app/dist/cli.js", "benchmark"]
+    working_dir: ${PWD}
+    environment:
+      ARNIKO_DEPLOYMENT: self-hosted
+    # A direct run writes into the same directory the mount points at, which is
+    # not the checkout's own results or report: those belong to whoever runs the
+    # script, and this process is root.
+    command:
+      - "--jobs"
+      - "3"
+      - "--output"
+      - ${ARNIKO_BENCHMARK_OUT:-${PWD}/.arniko-benchmark}/results.json
+      - "--report"
+      - ${ARNIKO_BENCHMARK_OUT:-${PWD}/.arniko-benchmark}/benchmark-report.md
+    volumes:
+      # The corpus is read from the checkout; the results and the report are
+      # written to the host directory named by ARNIKO_BENCHMARK_OUT, because
+      # this profile runs as root and a root-owned file in the checkout then
+      # stops the developer's own non-root run from overwriting it.
+      - ${PWD}:${PWD}
+      # The compose file is interpolated whole, so this cannot be a required
+      # variable: every other profile would break too. The default is a directory
+      # inside the checkout, which no other local user can pre-place something in
+      # — a fixed name under /tmp would let one put a symlink there and have this
+      # root process follow it into the tree. `scripts/e2e.sh --benchmark` points
+      # it at a directory it owns and copies the files in, so a scripted run
+      # leaves nothing root-owned behind either.
+      - ${ARNIKO_BENCHMARK_OUT:-${PWD}/.arniko-benchmark}:${ARNIKO_BENCHMARK_OUT:-${PWD}/.arniko-benchmark}
+      - arniko-testbed-db:/var/lib/arniko/db
+
+  # The proof profile. `arniko verify` runs its generated check in a container on
+  # the host daemon, and that daemon resolves bind sources against the host
+  # filesystem — so the checkout is mounted at the same absolute path it has on
+  # the host, and the test runs from there. Mounting it at /app instead produces
+  # "bind source path does not exist: /app".
+  verify:
+    profiles: ["verify"]
+    image: ${ARNIKO_TESTBED_IMAGE:-arniko-testbed:local}
+    user: root
+    entrypoint:
+      [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "tests/e2e/verify.test.ts",
+      ]
+    working_dir: ${PWD}
+    environment:
+      ARNIKO_E2E_VERIFY: "1"
+    volumes:
+      # The daemon resolves every bind source against the host, including the
+      # sandbox's own scratch directory under /tmp, so both are mounted at the
+      # path they have on the host.
+      - ${PWD}:${PWD}
+      - /tmp:/tmp
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  # Named explicitly so `scripts/e2e.sh --refresh-dbs` and the stack address the
+  # same volume: compose would otherwise prefix it with the project name.
+  arniko-testbed-db:
+    name: arniko-testbed-db
+  # The reachability index, outside every scanned tree.
+  arniko-testbed-graph:
+    name: arniko-testbed-graph
+  arniko-testbed-postgres:
+
+networks:
+  arniko-testbed-network:
+    driver: bridge

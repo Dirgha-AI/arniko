@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openego/ding0",
+ "name": "ding0",
+ "url": "https://github.com/openego/ding0",
+ "layer": "grid-analysis",
+ "role": "Synthetic distribution grid model for Germany",
+ "functions": [
+  "grid-model-generation",
+  "planning"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6",
+  "fetched_from": "https://github.com/openego/ding0/blob/593440243e4d38aa9cf9e5410131d941a9b1165d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 593440243e4d: 102 of 102 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "long-term distribution planning studies",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "planning decisions rest on the model this generates",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "593440243e4d38aa9cf9e5410131d941a9b1165d",
+ "read_at": "2026-11-24"
+}

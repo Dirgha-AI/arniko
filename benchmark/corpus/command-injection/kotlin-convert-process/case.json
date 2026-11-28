@@ -1,0 +1,25 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is substituted into a command string passed to Runtime.exec.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Convert.kt"
+    ],
+    "lines": {
+      "Convert.kt": [
+        7
+      ]
+    }
+  },
+  "id": "kotlin-convert-process"
+}

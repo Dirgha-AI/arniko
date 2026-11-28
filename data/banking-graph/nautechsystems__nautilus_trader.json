@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 835,
+  "file": "Cargo.lock",
+  "sample": [
+   "adler2",
+   "ahash",
+   "aho-corasick",
+   "alloc-no-stdlib",
+   "alloc-stdlib",
+   "allocator-api2",
+   "alloy",
+   "alloy-chains",
+   "alloy-consensus",
+   "alloy-consensus-any",
+   "alloy-contract",
+   "alloy-core",
+   "alloy-dyn-abi",
+   "alloy-eip2124",
+   "alloy-eip2930",
+   "alloy-eip7702",
+   "alloy-eip7928",
+   "alloy-eip8141",
+   "alloy-eips",
+   "alloy-ens",
+   "alloy-json-abi",
+   "alloy-json-rpc",
+   "alloy-network",
+   "alloy-network-primitives",
+   "alloy-primitives",
+   "alloy-provider",
+   "alloy-rlp",
+   "alloy-rlp-derive",
+   "alloy-rpc-client",
+   "alloy-rpc-types-any",
+   "alloy-rpc-types-eth",
+   "alloy-serde",
+   "alloy-signer",
+   "alloy-signer-local",
+   "alloy-sol-macro",
+   "alloy-sol-macro-expander",
+   "alloy-sol-macro-input",
+   "alloy-sol-type-parser",
+   "alloy-sol-types",
+   "alloy-transport",
+   "alloy-transport-http",
+   "alloy-trie",
+   "alloy-tx-macros",
+   "android_system_properties",
+   "anes",
+   "anstream",
+   "anstyle",
+   "anstyle-parse",
+   "anstyle-query",
+   "anstyle-wincon",
+   "anyhow",
+   "approx",
+   "ar_archive_writer",
+   "arbitrary",
+   "arc-swap",
+   "arcstr",
+   "ark-ff",
+   "ark-ff-asm",
+   "ark-ff-macros",
+   "ark-serialize"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "fapi"
+ ],
+ "head_sha": "6702552d2e0653ced9581b0d86701594b165cbc0",
+ "id": "nautechsystems/nautilus_trader",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 6702552d2e06: 3154 of 3601 counted source files end in .rs",
+  "value": "Rust"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/nautechsystems/nautilus_trader/blob/6702552d2e0653ced9581b0d86701594b165cbc0/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "ee907919ec88c9c017b1f8b608db20960b6598aefcc4fe58820bde955d65ed3c",
+  "spdx": "LGPL-3.0",
+  "state": "verified"
+ },
+ "name": "nautilus_trader",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: - `make cargo-ci-benches`: Builds the Rust benchmarks used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "crates/adapters/binance/src/common/consts.rs",
+   "key": "fapi",
+   "occurrences": 218
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/nautechsystems/nautilus_trader"
+}

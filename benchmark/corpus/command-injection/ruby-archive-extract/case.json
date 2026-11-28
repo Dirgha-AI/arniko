@@ -1,0 +1,25 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "An uploaded archive name is interpolated into a single shell string, so the shell parses it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "archive.rb"
+    ],
+    "lines": {
+      "archive.rb": [
+        6
+      ]
+    }
+  },
+  "id": "ruby-archive-extract"
+}

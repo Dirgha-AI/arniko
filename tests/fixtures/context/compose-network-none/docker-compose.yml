@@ -1,0 +1,4 @@
+services:
+  batch:
+    image: ghcr.io/acme/batch:1.0.0
+    network_mode: none

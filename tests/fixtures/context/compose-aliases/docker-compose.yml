@@ -1,0 +1,12 @@
+x-api: &api
+  image: ghcr.io/acme/api:1.0.0
+  ports:
+    - "0.0.0.0:8080:80"
+  environment:
+    - LOG_LEVEL=info
+
+services:
+  web: *api
+  worker:
+    <<: *api
+    command: ["node", "worker.js"]

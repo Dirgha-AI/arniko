@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "steve-community/steve",
+ "name": "steve",
+ "url": "https://github.com/steve-community/steve",
+ "layer": "metering-customer",
+ "role": "OCPP central system for charge point management",
+ "functions": [
+  "ocpp-csms"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE-HEADER.txt",
+  "sha256": "b54b94a88425562175518eec961311f6ff1efb5de8bb13c99724a00a1a25229c",
+  "fetched_from": "https://github.com/steve-community/steve/blob/d5a5d1e6d1d717279c369e88cbe1bb3c533efc93/LICENSE-HEADER.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at d5a5d1e6d1d7: 431 of 451 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the back end that controls charging sessions and authorises drivers",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements ocpp, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "ocpp",
+   "occurrences": 1548,
+   "example": "README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromised central system gives free energy and false session records",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "d5a5d1e6d1d717279c369e88cbe1bb3c533efc93",
+ "read_at": "2026-11-24"
+}

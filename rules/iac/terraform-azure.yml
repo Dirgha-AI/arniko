@@ -1,0 +1,639 @@
+# pack: arniko-iac-terraform-azure
+# version: 1.0.0
+#
+# Checks over Azure resources in Terraform HCL, one case per attribute condition.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). The condition is written here
+# against our own attribute shape; no Checkov code or check file was copied.
+#
+# `when_missing` follows the provider's documented default, not the operator's.
+# The comment on each absent case says which default it rests on.
+checks:
+  # --- azurerm_storage_account ------------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_STORAGE_TLS
+    checkov: CKV_AZURE_44
+    name: Azure storage account requires TLS 1.2 for data plane traffic
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_storage_account]
+    # azurerm: `min_tls_version` defaults to TLS1_2. Silence is the secure value.
+    definition:
+      cond_type: attribute
+      attribute: min_tls_version
+      operator: within
+      value: [TLS1_2]
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_STORAGE_NETWORK_DEFAULT_DENY
+    checkov: CKV_AZURE_35
+    name: Azure storage account denies network access that no rule allows
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_storage_account]
+    # No `network_rules` block leaves the account open to every network, which is
+    # what Azure does when the firewall is not configured.
+    definition:
+      cond_type: attribute
+      attribute: network_rules.*.default_action
+      operator: equals
+      value: Deny
+      when_missing: fail
+
+  - id: ARNIKO_TF_AZURE_STORAGE_INFRA_ENCRYPTION
+    name: Azure storage account encrypts data a second time at the infrastructure layer
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [azurerm_storage_account]
+    # `infrastructure_encryption_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: infrastructure_encryption_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_STORAGE_SHARED_KEY
+    checkov: CKV2_AZURE_40
+    name: Azure storage account refuses Shared Key authorization
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [azurerm_storage_account]
+    # `shared_access_key_enabled` defaults to true: silence leaves a key that
+    # bypasses Azure AD entirely.
+    definition:
+      cond_type: attribute
+      attribute: shared_access_key_enabled
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_TF_AZURE_STORAGE_CONTAINER_PRIVATE
+    checkov: CKV_AZURE_34
+    name: Azure storage container does not grant anonymous read access
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_storage_container]
+    # `container_access_type` defaults to private.
+    definition:
+      cond_type: attribute
+      attribute: container_access_type
+      operator: not_within
+      value: [blob, container]
+      when_missing: pass
+
+  # --- SQL servers and databases ----------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_MSSQL_PUBLIC_NETWORK
+    checkov: CKV_AZURE_113
+    name: Azure SQL server refuses public network access
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_mssql_server]
+    # `public_network_access_enabled` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: public_network_access_enabled
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_TF_AZURE_MSSQL_TLS
+    checkov: CKV_AZURE_52
+    name: Azure SQL server requires TLS 1.2 from every client
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_mssql_server]
+    # `minimum_tls_version` defaults to 1.2.
+    definition:
+      cond_type: attribute
+      attribute: minimum_tls_version
+      operator: within
+      value: ['1.2']
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_MSSQL_DATABASE_TDE
+    checkov: CKV2_AZURE_25
+    name: Azure SQL database keeps transparent data encryption on
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_mssql_database]
+    # `transparent_data_encryption_enabled` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: transparent_data_encryption_enabled
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_POSTGRES_PUBLIC_NETWORK
+    checkov: CKV_AZURE_68
+    name: Azure PostgreSQL server refuses public network access
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_postgresql_server]
+    # `public_network_access_enabled` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: public_network_access_enabled
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_TF_AZURE_POSTGRES_TLS
+    checkov: CKV_AZURE_147
+    name: Azure PostgreSQL server rejects clients below TLS 1.2
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_postgresql_server]
+    # `ssl_minimal_tls_version_enforced` defaults to TLS1_2.
+    definition:
+      cond_type: attribute
+      attribute: ssl_minimal_tls_version_enforced
+      operator: within
+      value: [TLS1_2]
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_MYSQL_SSL
+    checkov: CKV_AZURE_28
+    name: Azure MySQL server enforces SSL on every connection
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_mysql_server]
+    # `ssl_enforcement_enabled` is required by the provider, so a plan that omits
+    # it has not stated that connections are encrypted.
+    definition:
+      cond_type: attribute
+      attribute: ssl_enforcement_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_POSTGRES_THREAT_DETECTION
+    checkov: CKV_AZURE_128
+    name: Azure PostgreSQL server enables threat detection
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [azurerm_postgresql_server]
+    definition:
+      cond_type: attribute
+      attribute: threat_detection_policy.*.enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_SQL_THREAT_DETECTION
+    checkov: CKV2_AZURE_13
+    name: Azure SQL server enables threat detection
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [azurerm_sql_server]
+    # `threat_detection_policy.state` defaults to Disabled.
+    definition:
+      cond_type: attribute
+      attribute: threat_detection_policy.*.state
+      operator: within
+      value: [Enabled, New]
+
+  # --- azurerm_key_vault -------------------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_KEYVAULT_PURGE_PROTECTION
+    checkov: CKV_AZURE_110
+    name: Azure key vault enables purge protection
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [azurerm_key_vault]
+    # `purge_protection_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: purge_protection_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_KEYVAULT_SOFT_DELETE
+    checkov: CKV_AZURE_111
+    name: Azure key vault keeps deleted objects for the full 90 days
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [azurerm_key_vault]
+    # Azure allows 7 to 90 days and `soft_delete_retention_days` defaults to 90.
+    # The floor here is the default, so a shorter window is a deliberate choice.
+    definition:
+      cond_type: attribute
+      attribute: soft_delete_retention_days
+      operator: greater_than_or_equal
+      value: 90
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_KEYVAULT_NETWORK_ACL
+    checkov: CKV_AZURE_109
+    name: Azure key vault denies network access that no rule allows
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_key_vault]
+    # Without a `network_acls` block the vault answers on its public endpoint to
+    # every address.
+    definition:
+      cond_type: attribute
+      attribute: network_acls.*.default_action
+      operator: equals
+      value: Deny
+      when_missing: fail
+
+  # --- azurerm_kubernetes_cluster ---------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_AKS_RBAC
+    checkov: CKV_AZURE_5
+    name: AKS cluster enables Kubernetes role-based access control
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [azurerm_kubernetes_cluster]
+    # `role_based_access_control_enabled` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: role_based_access_control_enabled
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_AKS_NETWORK_POLICY
+    checkov: CKV_AZURE_7
+    name: AKS cluster enforces a network policy engine between pods
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_kubernetes_cluster]
+    # `network_profile.network_policy` has no default: an unset value means pods
+    # talk to each other without a policy.
+    definition:
+      cond_type: attribute
+      attribute: network_profile.*.network_policy
+      operator: within
+      value: [azure, calico, cilium]
+
+  - id: ARNIKO_TF_AZURE_AKS_PRIVATE_CLUSTER
+    checkov: CKV_AZURE_115
+    name: AKS cluster keeps its API server off the public internet
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_kubernetes_cluster]
+    # `private_cluster_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: private_cluster_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_AKS_AUTHORIZED_IP_RANGES
+    checkov: CKV_AZURE_6
+    name: AKS API server is limited to authorized IP ranges
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_kubernetes_cluster]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: api_server_access_profile.*.authorized_ip_ranges
+          operator: length_greater_than
+          value: 0
+        - cond_type: attribute
+          attribute: private_cluster_enabled
+          operator: is_true
+
+  # --- azurerm_container_registry ---------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_ACR_ADMIN_DISABLED
+    checkov: CKV_AZURE_137
+    name: Azure container registry disables the shared admin account
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [azurerm_container_registry]
+    # `admin_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: admin_enabled
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_ACR_CONTENT_TRUST
+    checkov: CKV_AZURE_164
+    name: Azure container registry only serves signed images
+    framework: terraform
+    severity: medium
+    category: SUPPLY_CHAIN
+    resource_types: [azurerm_container_registry]
+    # `trust_policy.enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: trust_policy.*.enabled
+      operator: is_true
+
+  # --- virtual machines and disks ---------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_VM_PASSWORD_AUTH
+    checkov: CKV_AZURE_149
+    name: Azure Linux virtual machine refuses password authentication
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [azurerm_linux_virtual_machine]
+    # `disable_password_authentication` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: disable_password_authentication
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_VM_ENCRYPTION_AT_HOST
+    name: Azure virtual machine encrypts its disks and temp storage at the host
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [azurerm_linux_virtual_machine]
+    # `encryption_at_host_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: encryption_at_host_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_MANAGED_DISK_PUBLIC_NETWORK
+    checkov: CKV_AZURE_251
+    name: Azure managed disk is not reachable over the public network
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [azurerm_managed_disk]
+    # `public_network_access_enabled` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: public_network_access_enabled
+      operator: is_false
+      when_missing: fail
+
+  # --- azurerm_network_security_rule ------------------------------------------
+  #
+  # A rule is the judged resource, not the group: correlating "port 3389" with
+  # "source any" inside a group's repeated `security_rule` block needs a derived
+  # fact the Terraform reader does not compute for Azure, and a condition on
+  # `security_rule.*.source_address_prefix` alone would fail a Deny rule.
+  # An omitted `source_address_prefix` is the open value: the ARM default is `*`.
+
+  - id: ARNIKO_TF_AZURE_NSG_RDP_FROM_INTERNET
+    checkov: CKV_AZURE_9
+    name: Network security rule does not allow RDP from any address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [azurerm_network_security_rule]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: source_address_prefix
+          operator: not_within
+          value: ['*', '0.0.0.0/0', '0.0.0.0', 'Internet', 'any']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_address_prefixes
+          operator: not_intersects
+          value: ['*', '0.0.0.0/0', '0.0.0.0', 'Internet', 'any']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: access
+          operator: within
+          value: [Deny]
+        - cond_type: attribute
+          attribute: direction
+          operator: not_within
+          value: [Inbound]
+          when_missing: fail
+        - and:
+            - cond_type: attribute
+              attribute: destination_port_range
+              operator: not_within
+              value: ['3389']
+              when_missing: fail
+            - cond_type: attribute
+              attribute: destination_port_ranges
+              operator: not_contains
+              value: '3389'
+              when_missing: fail
+
+  - id: ARNIKO_TF_AZURE_NSG_SSH_FROM_INTERNET
+    checkov: CKV_AZURE_10
+    name: Network security rule does not allow SSH from any address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [azurerm_network_security_rule]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: source_address_prefix
+          operator: not_within
+          value: ['*', '0.0.0.0/0', '0.0.0.0', 'Internet', 'any']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_address_prefixes
+          operator: not_intersects
+          value: ['*', '0.0.0.0/0', '0.0.0.0', 'Internet', 'any']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: access
+          operator: within
+          value: [Deny]
+        - cond_type: attribute
+          attribute: direction
+          operator: not_within
+          value: [Inbound]
+          when_missing: fail
+        - and:
+            - cond_type: attribute
+              attribute: destination_port_range
+              operator: not_within
+              value: ['22']
+              when_missing: fail
+            - cond_type: attribute
+              attribute: destination_port_ranges
+              operator: not_contains
+              value: '22'
+              when_missing: fail
+
+  # --- app services and function apps -----------------------------------------
+
+  - id: ARNIKO_TF_AZURE_APP_SERVICE_HTTPS_ONLY
+    checkov: CKV_AZURE_14
+    name: Azure app service accepts HTTPS traffic only
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_app_service]
+    # `https_only` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: https_only
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_APP_SERVICE_TLS
+    checkov: CKV_AZURE_15
+    name: Azure app service requires TLS 1.2
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_app_service]
+    # `min_tls_version` defaults to 1.2 for new app services.
+    definition:
+      cond_type: attribute
+      attribute: min_tls_version
+      operator: within
+      value: ['1.2']
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_APP_SERVICE_CLIENT_CERT
+    checkov: CKV_AZURE_17
+    name: Azure app service asks for a client certificate
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [azurerm_app_service]
+    # `client_cert_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: client_cert_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_FUNCTION_APP_HTTPS_ONLY
+    checkov: CKV_AZURE_70
+    name: Azure function app accepts HTTPS traffic only
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_function_app]
+    # `https_only` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: https_only
+      operator: is_true
+
+  # --- azurerm_redis_cache -----------------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_REDIS_NON_SSL_PORT
+    checkov: CKV_AZURE_91
+    name: Azure cache for Redis closes the non-SSL port
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_redis_cache]
+    # `non_ssl_port_enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: non_ssl_port_enabled
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_AZURE_REDIS_TLS
+    checkov: CKV_AZURE_148
+    name: Azure cache for Redis requires TLS 1.2
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_redis_cache]
+    # `minimum_tls_version` defaults to 1.2.
+    definition:
+      cond_type: attribute
+      attribute: minimum_tls_version
+      operator: within
+      value: ['1.2']
+      when_missing: pass
+
+  # --- IAM, logging and the gateway -------------------------------------------
+
+  - id: ARNIKO_TF_AZURE_ROLE_ASSIGNMENT_OWNER_SUBSCRIPTION
+    name: Role assignment does not grant Owner over a whole subscription
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [azurerm_role_assignment]
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: role_definition_name
+            operator: within
+            value: [Owner]
+          - cond_type: attribute
+            attribute: scope
+            operator: regex_match
+            value: '^/subscriptions/[^/]+/?$'
+
+  - id: ARNIKO_TF_AZURE_DIAGNOSTIC_SETTING_DESTINATION
+    name: Diagnostic setting sends its records somewhere that outlives the resource
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [azurerm_monitor_diagnostic_setting]
+    # One of these is required by the provider, so a setting that names none of
+    # them records nothing a later reader can find.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: log_analytics_workspace_id
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: storage_account_id
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: eventhub_authorization_rule_id
+          operator: is_not_empty
+
+  - id: ARNIKO_TF_AZURE_LOG_ANALYTICS_PUBLIC_QUERY
+    name: Log Analytics workspace refuses queries from the public internet
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [azurerm_log_analytics_workspace]
+    # `internet_query_access_type` (provider 4.x) and `internet_query_enabled`
+    # (3.x) both default to allowing public queries.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: internet_query_access_type
+          operator: within
+          value: [Disabled, SecuredByPerimeter]
+        - cond_type: attribute
+          attribute: internet_query_enabled
+          operator: is_false
+
+  - id: ARNIKO_TF_AZURE_APP_GATEWAY_WAF
+    checkov: CKV_AZURE_120
+    name: Application gateway runs the web application firewall
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [azurerm_application_gateway]
+    definition:
+      cond_type: attribute
+      attribute: waf_configuration.*.enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_AZURE_PUBLIC_IP_BASIC_SKU
+    name: Public IP does not use the Basic SKU
+    framework: terraform
+    severity: low
+    category: NETWORKING
+    resource_types: [azurerm_public_ip]
+    # The Basic SKU is open by default and is deprecated; `sku` defaults to
+    # Standard.
+    definition:
+      cond_type: attribute
+      attribute: sku
+      operator: not_within
+      value: [Basic]
+      when_missing: pass

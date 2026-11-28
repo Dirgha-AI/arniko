@@ -1,0 +1,27 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": "CVE-2016-3714",
+  "reachable": true,
+  "justification": "The uploaded filename is interpolated into a shell command, so a name holding ImageMagick's %pipe coder runs a program of the uploader's choosing.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/media/thumbnail.ts"
+    ],
+    "lines": {
+      "src/media/thumbnail.ts": [
+        9
+      ]
+    }
+  },
+  "id": "imagemagick-convert"
+}

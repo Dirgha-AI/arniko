@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "fix-protocol"
+ ],
+ "head_sha": "951a92b6a6312452ea2559a04dc14af3f43578c4",
+ "id": "real-logic/aeron",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 951a92b6a631: 1042 of 1564 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/real-logic/aeron/blob/951a92b6a6312452ea2559a04dc14af3f43578c4/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "ffe4c5b7578ad39930893f2eff59f575bca409058eae90a86295627d4b056e9d",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "aeron",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "aeron-archive/src/main/resources/archive/aeron-archive-codecs.xml",
+   "key": "fix-protocol",
+   "occurrences": 12
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the file the build first named (aeron-archive/src/main/resources/archive/aeron-archive-codecs.xml) carries fix-protocol 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/real-logic/aeron"
+}

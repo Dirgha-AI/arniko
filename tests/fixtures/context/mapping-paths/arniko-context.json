@@ -1,0 +1,6 @@
+{
+  "serviceMap": {
+    "db": ["services/db", "db"],
+    "edge": "."
+  }
+}

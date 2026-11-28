@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openclimatefix/satip",
+ "name": "satip",
+ "url": "https://github.com/openclimatefix/satip",
+ "layer": "renewables-storage",
+ "role": "Satellite image processing for cloud and solar nowcasting",
+ "functions": [
+  "satellite-ingest"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "6a9b90043bd7e6836db9a58125c81141a4ee4b8a538aabe33f6dc5180ecff09f",
+  "fetched_from": "https://github.com/openclimatefix/satip/blob/3dbd968673446372a0626a48c8730b179136190e/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 3dbd96867344: 22 of 22 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the data path behind solar nowcasting models",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "corrupted imagery corrupts the forecast that the operator acts on",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "3dbd968673446372a0626a48c8730b179136190e",
+ "read_at": "2026-11-24"
+}

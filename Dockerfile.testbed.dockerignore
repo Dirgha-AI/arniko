@@ -1,0 +1,17 @@
+# Build context for Dockerfile.testbed.
+#
+# The testbed image runs the real vitest suite, so tests/ and the fixtures they
+# read stay in the context. The root .dockerignore drops them for the shipped
+# image, which is why this file exists.
+.git
+.github
+node_modules
+dist
+native
+target
+coverage
+.arniko
+.vscode
+.idea
+*.log
+*.tsbuildinfo

@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "fix-protocol",
+  "rtgs"
+ ],
+ "head_sha": "8584e23132d77b757e3ced038b59c4702bf6d9a1",
+ "id": "real-logic/artio",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 8584e23132d7: 736 of 736 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/real-logic/artio/blob/8584e23132d77b757e3ced038b59c4702bf6d9a1/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "af3928565c008fe1dbb38ee9fc01f29c5e29908b8d30bdb259585a7b8ed540a1",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "artio",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "SECURITY.md",
+   "key": "fix-protocol",
+   "occurrences": 46
+  },
+  {
+   "basis": "direct",
+   "example": "artio-core/src/test/java/uk/co/real_logic/artio/engine/logger/GapFillerTest.java",
+   "key": "rtgs",
+   "occurrences": 4
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (artio-binary-entrypoint-codecs/src/main/resources/uk/co/real_logic/artio/entrypoint/binary_entrypoint.xml) carries fix-protocol 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/real-logic/artio"
+}

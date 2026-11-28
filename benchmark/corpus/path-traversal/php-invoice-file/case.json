@@ -1,0 +1,25 @@
+{
+  "category": "path-traversal",
+  "cwe": "CWE-22",
+  "cve": null,
+  "reachable": true,
+  "justification": "A parameter is concatenated onto a directory and read.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "invoice.php"
+    ],
+    "lines": {
+      "invoice.php": [
+        5
+      ]
+    }
+  },
+  "id": "php-invoice-file"
+}

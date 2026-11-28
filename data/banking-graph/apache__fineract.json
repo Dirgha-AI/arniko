@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "xbrl"
+ ],
+ "head_sha": "431eca60184257c97b3427446eed7d152a48cf53",
+ "id": "apache/fineract",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 431eca601842: 7597 of 7599 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/apache/fineract/blob/431eca60184257c97b3427446eed7d152a48cf53/LICENSE_RELEASE",
+  "file": "LICENSE_RELEASE",
+  "note": null,
+  "sha256": "c86b4df35bc41bae3635d652e53432bb37ae8b8906349c40e2228bec9c95f165",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "fineract",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: sh ``` How to enable External Message Broker",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "fineract-provider/src/main/resources/db/changelog/tenant/parts/0002_initial_data.xml",
+   "key": "xbrl",
+   "occurrences": 7
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/apache/fineract"
+}

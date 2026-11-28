@@ -1,0 +1,26 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "An f-string builds the SELECT from a request argument and hands it to the cursor, so the argument is parsed as SQL.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/orders.py"
+    ],
+    "lines": {
+      "app/orders.py": [
+        16
+      ]
+    }
+  },
+  "id": "flask-cursor-fstring"
+}

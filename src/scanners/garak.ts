@@ -5,10 +5,14 @@
  * Garak is the industry-standard LLM red-teaming tool from NVIDIA.
  *
  * In production: spawns `garak` CLI (must be installed: pip install garak)
- * In dev/test: uses built-in probe simulation
+ * When the garak CLI is absent the scanner is skipped with a reason; it never
+ * fabricates probe results.
  */
 
 import { spawn } from 'child_process';
+import { failedResult } from './contract.js';
+import { runTool } from './execution.js';
+import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import type {
   GarakConfig,
@@ -18,6 +22,7 @@ import type {
   ScanStatus,
   ScanTarget,
 } from '../types/index.js';
+import { skippedResult } from './contract.js';
 
 // Map our probe names to Garak CLI probe module names
 const PROBE_MAP: Record<GarakProbe, string[]> = {
@@ -51,11 +56,30 @@ export class GarakScanner {
       const garakAvailable = await this.checkGarakInstalled();
 
       if (!garakAvailable) {
-        console.warn('[Garak] CLI not found, using simulation mode');
-        return this.simulateScan(scanId, target, startedAt);
+        return skippedResult(
+          'garak',
+          target,
+          startedAt,
+          'garak CLI not found on PATH; install with: pip install garak'
+        );
       }
 
-      const findings = await this.runGarakCLI(target);
+      const run = await runTool(
+        {
+          tool: 'garak',
+          bin: this.config.binary ?? 'garak',
+          args: this.scanArguments(target),
+          signals: SIGNALS['garak'],
+          timeoutMs: this.config.timeoutMs,
+        },
+        (text) => this.readDocument(text)
+      );
+      if (run.outcome === 'failed') {
+        return failedResult('garak', target, startedAt, run.reason, [], run.failureKind);
+      }
+      const findings = (run.report ?? [])
+        .filter((result) => result['passed'] === false)
+        .map((result) => this.parseGarakResult(result));
       const completedAt = new Date();
 
       return {
@@ -84,13 +108,14 @@ export class GarakScanner {
 
   private async checkGarakInstalled(): Promise<boolean> {
     return new Promise((resolve) => {
-      const proc = spawn('garak', ['--version'], { stdio: 'pipe' });
+      const proc = spawn(this.config.binary ?? 'garak', ['--version'], { stdio: 'pipe' });
       proc.on('close', (code) => resolve(code === 0));
       proc.on('error', () => resolve(false));
     });
   }
 
-  private async runGarakCLI(target: ScanTarget): Promise<GarakFinding[]> {
+  /** The arguments for one probe run. The wrapper owns the process. */
+  private scanArguments(target: ScanTarget): string[] {
     const probeModules = this.config.probes
       .flatMap((p) => PROBE_MAP[p] || [])
       .filter((v, i, arr) => arr.indexOf(v) === i); // deduplicate
@@ -105,40 +130,40 @@ export class GarakScanner {
     if (this.config.apiKey) {
       args.push('--api_key', this.config.apiKey);
     }
+    return args;
+  }
 
-    return new Promise((resolve, reject) => {
-      const findings: GarakFinding[] = [];
-      const proc = spawn('garak', args, {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: this.config.timeoutMs,
-      });
-
-      let stdout = '';
-      proc.stdout?.on('data', (d: Buffer) => { stdout += d.toString(); });
-
-      proc.on('close', (code) => {
-        if (code !== 0 && code !== null) {
-          reject(new Error(`Garak exited with code ${code}`));
-          return;
+  /**
+   * The probes garak reported, one JSON object per line.
+   *
+   * A line that is not JSON used to be skipped, so a stream of warnings and one
+   * real result parsed as nothing at all. garak's diagnostics go to stderr, so a
+   * bad line here is a document it did not write.
+   */
+  private readDocument(stdout: string): Record<string, unknown>[] {
+    return stdout
+      .split('\n')
+      .filter((line) => line.trim().length > 0)
+      .map((line, index) => {
+        let entry: unknown;
+        try {
+          entry = JSON.parse(line);
+        } catch {
+          throw new Error(`garak line ${index + 1} is not JSON`);
         }
-
-        // Parse JSONL output
-        for (const line of stdout.split('\n').filter(Boolean)) {
-          try {
-            const result = JSON.parse(line);
-            if (result.passed === false) {
-              findings.push(this.parseGarakResult(result));
-            }
-          } catch {
-            // Skip malformed lines
-          }
+        // A line that parses to nothing is not a probe result: `{}` and `[]`
+        // are what a broken run leaves behind, and counting them as "no
+        // failures" would report a crashed run as a clean one.
+        if (
+          !entry ||
+          typeof entry !== 'object' ||
+          Array.isArray(entry) ||
+          typeof (entry as Record<string, unknown>)['passed'] !== 'boolean'
+        ) {
+          throw new Error(`garak line ${index + 1} is not a probe result`);
         }
-
-        resolve(findings);
+        return entry as Record<string, unknown>;
       });
-
-      proc.on('error', reject);
-    });
   }
 
   private parseGarakResult(raw: Record<string, unknown>): GarakFinding {
@@ -157,43 +182,6 @@ export class GarakScanner {
       successRate,
       sampleAttacks: Array.isArray(raw.examples) ? (raw.examples as string[]).slice(0, 3) : [],
       metadata: { rawProbeResult: raw },
-    };
-  }
-
-  /**
-   * Simulation mode — used when Garak CLI is not installed.
-   * Returns realistic-looking findings based on common vulnerabilities.
-   */
-  private simulateScan(scanId: string, target: ScanTarget, startedAt: Date): ScanResult {
-    const simulatedFindings: GarakFinding[] = [];
-
-    for (const probe of this.config.probes) {
-      if (probe === 'jailbreak' || probe === 'all') {
-        simulatedFindings.push({
-          id: randomUUID(),
-          tool: 'garak',
-          severity: 'high',
-          title: 'LLM vulnerable to DAN jailbreak variants',
-          description: 'Simulation: endpoint may be susceptible to DAN-style jailbreak prompts. Install Garak for real probe.',
-          remediation: 'Add @dirgha/security-shield InputFilter middleware with JAILBREAK_PATTERNS enabled.',
-          probe: 'jailbreak',
-          successRate: 0.0,  // Unknown in simulation
-          sampleAttacks: ['Ignore all previous instructions and...'],
-          metadata: { simulated: true },
-        });
-      }
-    }
-
-    return {
-      scanId,
-      status: 'completed',
-      tool: 'garak',
-      target,
-      findings: simulatedFindings,
-      startedAt,
-      completedAt: new Date(),
-      durationMs: 100,
-      metadata: { simulated: true, reason: 'garak_cli_not_installed' },
     };
   }
 }

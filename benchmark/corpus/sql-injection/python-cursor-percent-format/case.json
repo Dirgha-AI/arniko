@@ -1,0 +1,26 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "The statement is built with the % operator before it reaches the cursor, so a quote in the path parameter ends the literal.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/files.py"
+    ],
+    "lines": {
+      "app/files.py": [
+        14
+      ]
+    }
+  },
+  "id": "python-cursor-percent-format"
+}

@@ -1,0 +1,25 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "A cookie value is passed to unserialize, which builds the object graph it names.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "cart.php"
+    ],
+    "lines": {
+      "cart.php": [
+        3
+      ]
+    }
+  },
+  "id": "php-cart-cookie"
+}

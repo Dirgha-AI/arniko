@@ -1,0 +1,128 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "chirpstack/chirpstack",
+ "name": "chirpstack",
+ "url": "https://github.com/chirpstack/chirpstack",
+ "layer": "telemetry-integration",
+ "role": "LoRaWAN network server",
+ "functions": [
+  "lorawan-server"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "47da514a8c728fb4873f12ffc574f8d4f16ea75973e69d2715cd4e2e02cb99d4",
+  "fetched_from": "https://github.com/chirpstack/chirpstack/blob/c290b54d4d94b62564e4fcf03f40120c60ad2a8e/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Rust",
+  "basis": "direct",
+  "source": "file census at c290b54d4d94: 244 of 301 source files end in .rs",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "meter and sensor gateways on a private LoRaWAN network",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: #### Docker Docker is used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 62,
+   "example": "chirpstack/src/cmd/configfile.rs",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "chirpstack/src/cmd/configfile.rs implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the same position: field telemetry entering the operator's systems",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "Cargo.lock",
+  "kind": "lockfile",
+  "count": 544,
+  "sample": [
+   "aes",
+   "aes-kw",
+   "aho-corasick",
+   "allocator-api2",
+   "amq-protocol",
+   "amq-protocol-tcp",
+   "amq-protocol-types",
+   "amq-protocol-uri",
+   "android_system_properties",
+   "anstream",
+   "anstyle",
+   "anstyle-parse",
+   "anstyle-query",
+   "anstyle-wincon",
+   "anyhow",
+   "approx",
+   "ar_archive_writer",
+   "arc-swap",
+   "arcstr",
+   "asn1-rs",
+   "asn1-rs-derive",
+   "asn1-rs-impl",
+   "assert-json-diff",
+   "async-channel",
+   "async-compat",
+   "async-executor",
+   "async-global-executor",
+   "async-lock",
+   "async-recursion",
+   "async-rs",
+   "async-task",
+   "async-trait",
+   "atomic-waker",
+   "autocfg",
+   "aws-sign-v4",
+   "axum",
+   "axum-core",
+   "axum-server",
+   "backend",
+   "backon",
+   "base16ct",
+   "base64",
+   "base64ct",
+   "bigdecimal",
+   "bindgen",
+   "bit-vec",
+   "bitflags",
+   "block-buffer",
+   "block-padding",
+   "blocking",
+   "bs58",
+   "bstr",
+   "bumpalo",
+   "byteorder",
+   "bytes",
+   "cbc",
+   "cc",
+   "cexpr",
+   "cfg-if",
+   "cfg_aliases"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "c290b54d4d94b62564e4fcf03f40120c60ad2a8e",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse/milo",
+ "name": "milo",
+ "url": "https://github.com/eclipse/milo",
+ "layer": "ot-control",
+ "role": "OPC UA stack in Java",
+ "functions": [
+  "opcua-server",
+  "opcua-client"
+ ],
+ "licence": {
+  "spdx": "GPL-2.0",
+  "file": "LICENSE.md",
+  "sha256": "ca4b519299e0e3c214dfad79741cbaad1deaa745166e0608d4ed76253fdf6f22",
+  "fetched_from": "https://github.com/eclipse/milo/blob/5c82919ef256532bf816a67ac2abc7554158c002/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 5c82919ef256: 3298 of 3299 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "Java SCADA and MES products that speak OPC UA",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 44833,
+   "example": "opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/namespaces/loader/VariableNodeLoader.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": "opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/namespaces/loader/VariableNodeLoader.java implements opc-ua",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the library sits inside commercial operator products, so a flaw there reaches the plant through them",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5c82919ef256532bf816a67ac2abc7554158c002",
+ "read_at": "2026-11-24"
+}

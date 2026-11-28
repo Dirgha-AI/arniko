@@ -1,0 +1,130 @@
+[
+  {
+    "RuleID": "stripe-access-token",
+    "Description": "Found a Stripe Access Token, posing a risk to payment processing services and sensitive financial data.",
+    "StartLine": 1,
+    "EndLine": 1,
+    "StartColumn": 19,
+    "EndColumn": 63,
+    "Match": "REDACTED",
+    "Secret": "REDACTED",
+    "Attributes": {
+      "confidence": "high",
+      "path": "tests/fixtures/scan/app/billing.env",
+      "resource": "fs.content"
+    },
+    "Tags": [],
+    "Fingerprint": "tests/fixtures/scan/app/billing.env:stripe-access-token:1",
+    "File": "tests/fixtures/scan/app/billing.env",
+    "SymlinkFile": "",
+    "Commit": "",
+    "Entropy": 4.9417443,
+    "Author": "",
+    "Email": "",
+    "Date": "",
+    "Message": ""
+  },
+  {
+    "RuleID": "generic-api-key",
+    "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+    "StartLine": 3,
+    "EndLine": 3,
+    "StartColumn": 5,
+    "EndColumn": 61,
+    "Match": "SECRET_ACCESS_KEY=REDACTED",
+    "Secret": "REDACTED",
+    "Attributes": {
+      "confidence": "low",
+      "path": "tests/fixtures/scan/app/billing.env",
+      "resource": "fs.content"
+    },
+    "Tags": [],
+    "Fingerprint": "tests/fixtures/scan/app/billing.env:generic-api-key:3",
+    "File": "tests/fixtures/scan/app/billing.env",
+    "SymlinkFile": "",
+    "Commit": "",
+    "Entropy": 5.131556,
+    "Author": "",
+    "Email": "",
+    "Date": "",
+    "Message": ""
+  },
+  {
+    "RuleID": "generic-api-key",
+    "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+    "StartLine": 3,
+    "EndLine": 3,
+    "StartColumn": 18,
+    "EndColumn": 78,
+    "Match": "SECRET_ACCESS_KEY = \"REDACTED\"",
+    "Secret": "REDACTED",
+    "Attributes": {
+      "confidence": "low",
+      "path": "tests/fixtures/scan/app/config.ts",
+      "resource": "fs.content"
+    },
+    "Tags": [],
+    "Fingerprint": "tests/fixtures/scan/app/config.ts:generic-api-key:3",
+    "File": "tests/fixtures/scan/app/config.ts",
+    "SymlinkFile": "",
+    "Commit": "",
+    "Entropy": 5.131556,
+    "Author": "",
+    "Email": "",
+    "Date": "",
+    "Message": ""
+  },
+  {
+    "RuleID": "private-key",
+    "Description": "Identified a Private Key, which may compromise cryptographic security and sensitive data encryption.",
+    "StartLine": 1,
+    "EndLine": 5,
+    "StartColumn": 1,
+    "EndColumn": 25,
+    "Match": "REDACTED",
+    "Secret": "REDACTED",
+    "Attributes": {
+      "confidence": "high",
+      "path": "tests/fixtures/scan/deploy/example_key.pem",
+      "resource": "fs.content"
+    },
+    "Tags": [],
+    "Fingerprint": "tests/fixtures/scan/deploy/example_key.pem:private-key:1",
+    "File": "tests/fixtures/scan/deploy/example_key.pem",
+    "SymlinkFile": "",
+    "Commit": "",
+    "Entropy": 4.963308,
+    "Author": "",
+    "Email": "",
+    "Date": "",
+    "Message": ""
+  },
+  {
+    "RuleID": "private-key",
+    "Description": "Identified a Private Key, which may compromise cryptographic security and sensitive data encryption.",
+    "StartLine": 1,
+    "EndLine": 5,
+    "StartColumn": 1,
+    "EndColumn": 25,
+    "Match": "REDACTED",
+    "Secret": "REDACTED",
+    "Attributes": {
+      "confidence": "high",
+      "path": "tests/fixtures/scan/deploy/example_key.pem",
+      "resource": "fs.content"
+    },
+    "Tags": [
+      "decoded:base64",
+      "decode-depth:1"
+    ],
+    "Fingerprint": "tests/fixtures/scan/deploy/example_key.pem:private-key:1",
+    "File": "tests/fixtures/scan/deploy/example_key.pem",
+    "SymlinkFile": "",
+    "Commit": "",
+    "Entropy": 4.1552367,
+    "Author": "",
+    "Email": "",
+    "Date": "",
+    "Message": ""
+  }
+]

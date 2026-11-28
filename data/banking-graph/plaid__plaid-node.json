@@ -1,0 +1,149 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 139,
+  "file": "pnpm-lock.yaml",
+  "sample": [
+   "acorn",
+   "agent-base",
+   "ajv",
+   "ajv-formats",
+   "ajv-keywords",
+   "ansi-regex",
+   "ansi-styles",
+   "assertion-error",
+   "asynckit",
+   "axios",
+   "baseline-browser-mapping",
+   "browserslist",
+   "buffer-from",
+   "call-bind-apply-helpers",
+   "caniuse-lite",
+   "chai",
+   "chalk",
+   "chrome-trace-event",
+   "cli-width",
+   "cliui",
+   "color-convert",
+   "color-name",
+   "combined-stream",
+   "commander",
+   "convert-source-map",
+   "cookie",
+   "debug",
+   "delayed-stream",
+   "detect-libc",
+   "dunder-proto",
+   "electron-to-chromium",
+   "emoji-regex",
+   "enhanced-resolve",
+   "es-define-property",
+   "es-errors",
+   "es-module-lexer",
+   "es-object-atoms",
+   "es-set-tostringtag",
+   "escalade",
+   "estree-walker",
+   "events",
+   "expect-type",
+   "fast-deep-equal",
+   "fast-uri",
+   "fdir",
+   "follow-redirects",
+   "form-data",
+   "fsevents",
+   "function-bind",
+   "get-caller-file",
+   "get-intrinsic",
+   "get-proto",
+   "gopd",
+   "graceful-fs",
+   "graphql",
+   "has-flag",
+   "has-symbols",
+   "has-tostringtag",
+   "hasown",
+   "headers-polyfill"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read account data beyond the consent the customer gave, or move money without it"
+ },
+ "functions": [
+  "fdx",
+  "nacha-ach",
+  "ofac-sanctions",
+  "sepa"
+ ],
+ "head_sha": "54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58",
+ "id": "plaid/plaid-node",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 54c0b38e797d: 3193 of 3194 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "open-banking",
+ "licence": {
+  "fetched_from": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "ce426bfcc5896e303e3a1c3fd3dbb1f8625f293aed4bf6c23ae2f16a64559c1b",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "plaid-node",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: Exchange",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (open-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "serving or consuming consented account access for third parties"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "legacy/api.ts",
+   "key": "fdx",
+   "occurrences": 254
+  },
+  {
+   "basis": "direct",
+   "example": "legacy/api.ts",
+   "key": "nacha-ach",
+   "occurrences": 24
+  },
+  {
+   "basis": "direct",
+   "example": "legacy/api.ts",
+   "key": "ofac-sanctions",
+   "occurrences": 27
+  },
+  {
+   "basis": "direct",
+   "example": "legacy/api.ts",
+   "key": "sepa",
+   "occurrences": 131
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "an open banking project serves third-party providers at the edge of the bank, so it sits on that link; the file the build first named (legacy/api.ts) carries fdx 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "open-banking-edge"
+ },
+ "url": "https://github.com/plaid/plaid-node"
+}

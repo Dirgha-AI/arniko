@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "trading-markets"
+ ],
+ "head_sha": "25987cf85b6c927b2ce186fc544c7b64620529ff",
+ "id": "finos/morphir",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 25987cf85b6c: 102 of 148 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/finos/morphir/blob/25987cf85b6c927b2ce186fc544c7b64620529ff/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "morphir",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/finos/morphir"
+}

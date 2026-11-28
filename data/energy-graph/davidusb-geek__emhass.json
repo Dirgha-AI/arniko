@@ -1,0 +1,74 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "davidusb-geek/emhass",
+ "name": "emhass",
+ "url": "https://github.com/davidusb-geek/emhass",
+ "layer": "markets-operations",
+ "role": "Home and site energy management optimisation",
+ "functions": [
+  "ems",
+  "load-scheduling"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "64273ae3bc20885fb3b09805e1d10ece652b7a7616438d0492ca33b81e13aa96",
+  "fetched_from": "https://github.com/davidusb-geek/emhass/blob/5947fe2e77351ceaea20c73f2eec3af28f090974/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 5947fe2e7735: 147 of 149 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "scheduling battery, heat pump and load against tariffs",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, ocpp, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 22,
+   "example": "tests/test_docs_api_examples.py",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 6,
+   "example": "docs/cookbook/battery_aware_runtime_params.md",
+   "basis": "direct"
+  },
+  {
+   "key": "ocpp",
+   "occurrences": 5,
+   "example": "docs/cookbook/ev_evcc_executor.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "the schedule it produces is executed by the site's devices",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5947fe2e77351ceaea20c73f2eec3af28f090974",
+ "read_at": "2026-11-24"
+}

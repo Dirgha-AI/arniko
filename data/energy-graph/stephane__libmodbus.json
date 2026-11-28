@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "stephane/libmodbus",
+ "name": "libmodbus",
+ "url": "https://github.com/stephane/libmodbus",
+ "layer": "ot-control",
+ "role": "Modbus RTU and TCP implementation in C",
+ "functions": [
+  "modbus-client",
+  "modbus-server"
+ ],
+ "licence": {
+  "spdx": "LGPL-2.1",
+  "file": "COPYING.LESSER",
+  "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+  "fetched_from": "https://github.com/stephane/libmodbus/blob/a9b025d12289855490b10d77461c99e001abfc0f/COPYING.LESSER",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at a9b025d12289: 14 of 21 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "embedding Modbus in gateways, RTUs and operator applications",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "modbus",
+   "occurrences": 212,
+   "example": "CONTRIBUTING.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "CONTRIBUTING.md implements modbus",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a flaw in the library reaches every device application built on it, and can corrupt the read or write path to field equipment",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a9b025d12289855490b10d77461c99e001abfc0f",
+ "read_at": "2026-11-24"
+}

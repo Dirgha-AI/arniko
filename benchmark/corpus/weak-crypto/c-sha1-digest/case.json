@@ -1,0 +1,25 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-328",
+  "cve": null,
+  "reachable": true,
+  "justification": "SHA-1 fingerprints the licence key, and DES-CBC is the stream cipher beside it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "digest.c"
+    ],
+    "lines": {
+      "digest.c": [
+        7
+      ]
+    }
+  },
+  "id": "c-sha1-digest"
+}

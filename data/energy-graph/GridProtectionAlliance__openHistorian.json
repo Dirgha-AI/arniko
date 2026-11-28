@@ -1,0 +1,80 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "GridProtectionAlliance/openHistorian",
+ "name": "openHistorian",
+ "url": "https://github.com/GridProtectionAlliance/openHistorian",
+ "layer": "ot-control",
+ "role": "Time-series historian for synchrophasor and SCADA measurements",
+ "functions": [
+  "historian",
+  "time-series-store"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "37de06a6a6c93e38765d80a29660fdc0c646d81b6c5eb46daa76cfa22a79fd3b",
+  "fetched_from": "https://github.com/GridProtectionAlliance/openHistorian/blob/a81abbfa54de7eecf274077cace3edbe76ede762/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "TypeScript",
+  "basis": "direct",
+  "source": "file census at a81abbfa54de: 2720 of 4205 source files end in .ts",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "storing and serving the measurements operators and engineers replay",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: png) Three utilities are currently available to assist in using the openHistorian 2",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 42,
+   "example": "Source/Applications/openHistorian/openHistorian/Grafana/public/app/features/alerting/unified/mockGrafanaNotifiers.ts",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-60870-5-104",
+   "occurrences": 12,
+   "example": "Source/Applications/openHistorian/openHistorian/Grafana/public/app/features/transformers/docs/content.ts",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 7,
+   "example": "Source/Applications/openHistorian/openHistorian/Startup.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-61850",
+   "occurrences": 3,
+   "example": "Source/Applications/openHistorian/openHistorian/Grafana/public/app/plugins/datasource/loki/dist/module.js",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project presents plant data upward, so it sits between the control system and its supervisory consumers"
+ },
+ "failure_consequence": {
+  "value": "an altered historian rewrites the record of what the grid did, and the evidence of an incident",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a81abbfa54de7eecf274077cace3edbe76ede762",
+ "read_at": "2026-11-24"
+}

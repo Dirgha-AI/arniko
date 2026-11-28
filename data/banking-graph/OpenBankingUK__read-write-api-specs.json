@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read account data beyond the consent the customer gave, or move money without it"
+ },
+ "functions": [
+  "obie"
+ ],
+ "head_sha": "484a1795680d9852600247878b9fd2bfe584c0aa",
+ "id": "OpenBankingUK/read-write-api-specs",
+ "language": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "layer": "open-banking",
+ "licence": {
+  "fetched_from": null,
+  "file": null,
+  "note": null,
+  "sha256": null,
+  "spdx": null,
+  "state": "none"
+ },
+ "name": "read-write-api-specs",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (open-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "serving or consuming consented account access for third parties"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "obie",
+   "occurrences": 17
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "an open banking project serves third-party providers at the edge of the bank, so it sits on that link; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "open-banking-edge"
+ },
+ "url": "https://github.com/OpenBankingUK/read-write-api-specs"
+}

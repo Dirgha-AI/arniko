@@ -1,0 +1,74 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 0,
+  "file": "package-lock.json",
+  "sample": [],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "obie",
+  "sepa"
+ ],
+ "head_sha": "5d24276b0a8345735c657c45af13b93af40e945d",
+ "id": "braintree/braintree_node",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 5d24276b0a83: 298 of 298 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/braintree/braintree_node/blob/5d24276b0a8345735c657c45af13b93af40e945d/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "4d15e414ad58c421e5dda0b00f19dbc55f3c7b4f2a2dea7e46d1dab51460fe45",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "braintree_node",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "lib/braintree/bank_account_instant_verification_gateway.js",
+   "key": "obie",
+   "occurrences": 8
+  },
+  {
+   "basis": "direct",
+   "example": "lib/braintree/test_values/nonces.js",
+   "key": "sepa",
+   "occurrences": 21
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (lib/braintree/bank_account_instant_verification_gateway.js) carries obie 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/braintree/braintree_node"
+}

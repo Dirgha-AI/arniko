@@ -1,0 +1,79 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "apache/iotdb",
+ "name": "iotdb",
+ "url": "https://github.com/apache/iotdb",
+ "layer": "telemetry-integration",
+ "role": "Industrial time-series database",
+ "functions": [
+  "time-series-store"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "4ba95eaedbcdccbf5927e54857e2b8465618e6cddd092ff8514c00feb7541cd4",
+  "fetched_from": "https://github.com/apache/iotdb/blob/f3ce8498c4e53a7c6f3fb8ab4b3a211ad4b67024/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at f3ce8498c4e5: 8747 of 9037 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "storing plant and device telemetry",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements opc-ua, opcda, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 156,
+   "example": "integration-test/src/test/java/org/apache/iotdb/db/it/mqtt/IoTDBMQTTServiceJsonIT.java",
+   "basis": "direct"
+  },
+  {
+   "key": "opcda",
+   "occurrences": 18,
+   "example": "iotdb-core/datanode/src/main/java/org/apache/iotdb/db/pipe/sink/protocol/opcda/OpcDaServerHandle.java",
+   "basis": "direct"
+  },
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 4,
+   "example": "iotdb-core/metrics/interface/src/main/i18n/en/org/apache/iotdb/metrics/i18n/MetricsMessages.java",
+   "basis": "direct"
+  },
+  {
+   "key": "opc-ua",
+   "occurrences": 3,
+   "example": "iotdb-api/pipe-api/src/test/java/org/apache/iotdb/pipe/api/customizer/parameter/PipeParameterValidatorTest.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": "iotdb-core/datanode/src/main/java/org/apache/iotdb/db/pipe/sink/protocol/opcda/OpcDaServerHandle.java implements opcda",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the stored measurement history is what operators and engineers replay",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "f3ce8498c4e53a7c6f3fb8ab4b3a211ad4b67024",
+ "read_at": "2026-11-24"
+}

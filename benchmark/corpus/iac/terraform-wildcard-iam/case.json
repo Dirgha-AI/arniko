@@ -1,0 +1,22 @@
+{
+  "category": "iac",
+  "cwe": "CWE-250",
+  "cve": null,
+  "reachable": false,
+  "justification": "The task role is allowed every action on every resource, so a compromised task owns the account.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [
+    "checkov",
+    "trivy"
+  ],
+  "vulnerable": {
+    "files": [
+      "main.tf"
+    ]
+  },
+  "id": "terraform-wildcard-iam"
+}

@@ -1,0 +1,28 @@
+{
+  "note": "Third-party schemas Arniko validates its output against, vendored so validation runs offline and a test can pin the exact bytes. Each entry names where the file came from and its sha256 at the time it was copied. A test in tests/output/schema-validation.test.ts checks the digests, so a hand-edited vendored file fails.",
+
+  "sarif-2.1.0.schema.json": {
+    "schema": "SARIF 2.1.0 (OASIS, errata 01, OS)",
+    "url": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+    "fetched": "2026-11-24",
+    "sha256": "c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e",
+    "applies_to": "arniko scan --format sarif"
+  },
+
+  "junit.xsd": {
+    "schema": "JUnit XML, the Ant JUnitReport task schema",
+    "url": "https://raw.githubusercontent.com/windyroad/JUnit-Schema/master/JUnit.xsd",
+    "fetched": "2026-11-24",
+    "sha256": "147ff89ef34a82f9a1b2951e7cad251b98c9a7a48a0e0c8e44937141791f57a8",
+    "licence": "Apache-2.0",
+    "applies_to": "arniko scan --format junit"
+  },
+
+  "openvex-0.2.0.schema.json": {
+    "schema": "OpenVEX 0.2.0",
+    "url": "https://raw.githubusercontent.com/openvex/spec/main/openvex_json_schema.json",
+    "fetched": "2026-11-24",
+    "sha256": "9373597734ed1d3ea5161a8b46d3866c4a8cfe76fd632fdd16aef01fb34b3238",
+    "applies_to": "arniko scan --emit-vex"
+  }
+}

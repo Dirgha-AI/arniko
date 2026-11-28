@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 121,
+  "file": "package-lock.json",
+  "sample": [
+   "@babel/code-frame",
+   "@babel/helper-validator-identifier",
+   "@babel/runtime",
+   "@braintree/sanitize-url",
+   "@fastify/ajv-compiler",
+   "@fastify/cors",
+   "@fastify/error",
+   "@fastify/fast-json-stringify-compiler",
+   "@fastify/forwarded",
+   "@fastify/merge-json-schemas",
+   "@fastify/proxy-addr",
+   "@finos/legend-server-showcase",
+   "@finos/legend-server-showcase-deployment",
+   "@finos/legend-shared",
+   "@jest/schemas",
+   "@pinojs/redact",
+   "@sinclair/typebox",
+   "@testing-library/dom",
+   "@testing-library/react",
+   "@types/aria-query",
+   "@types/lodash",
+   "@types/lodash-es",
+   "@types/node",
+   "@types/object-hash",
+   "@types/pako",
+   "@types/papaparse",
+   "@types/seedrandom",
+   "@types/uuid",
+   "abstract-logging",
+   "ajv",
+   "ajv-formats",
+   "ansi-regex",
+   "ansi-styles",
+   "aria-query",
+   "atomic-sleep",
+   "avvio",
+   "chalk",
+   "cliui",
+   "color-convert",
+   "color-name",
+   "cookie",
+   "date-fns",
+   "decode-uri-component",
+   "deep-object-diff",
+   "dequal",
+   "dom-accessibility-api",
+   "emoji-regex",
+   "escalade",
+   "fast-decode-uri-component",
+   "fast-deep-equal",
+   "fast-json-stringify",
+   "fast-querystring",
+   "fast-uri",
+   "fastify",
+   "fastify-plugin",
+   "fastq",
+   "filter-obj",
+   "find-my-way",
+   "fuse.js",
+   "get-caller-file"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "isda-cdm"
+ ],
+ "head_sha": "1a2e9ec3ae11fecf2cf618578cd9253f117c3bfb",
+ "id": "finos/legend",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 1a2e9ec3ae11: 12 of 26 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/finos/legend/blob/1a2e9ec3ae11fecf2cf618578cd9253f117c3bfb/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "ab28b7c9347f980502d56a7f0dbd637260422fe1c644109dbfbbcaa2d3d76fa2",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "legend",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: This instance was used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "CONTRIBUTING.md",
+   "key": "isda-cdm",
+   "occurrences": 163
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/finos/legend"
+}

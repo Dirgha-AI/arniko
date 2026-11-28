@@ -1,0 +1,26 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-327",
+  "cve": null,
+  "reachable": false,
+  "justification": "crypto.createCipher derives the IV from the password and defaults to ECB, so equal plaintext blocks encrypt to equal ciphertext.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/vault/seal.ts"
+    ],
+    "lines": {
+      "src/vault/seal.ts": [
+        4
+      ]
+    }
+  },
+  "id": "create-cipher-ecb"
+}

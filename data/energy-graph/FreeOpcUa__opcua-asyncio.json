@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "FreeOpcUa/opcua-asyncio",
+ "name": "opcua-asyncio",
+ "url": "https://github.com/FreeOpcUa/opcua-asyncio",
+ "layer": "ot-control",
+ "role": "OPC UA client and server for Python",
+ "functions": [
+  "opcua-client",
+  "opcua-server"
+ ],
+ "licence": {
+  "spdx": "LGPL-3.0",
+  "file": "COPYING",
+  "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+  "fetched_from": "https://github.com/FreeOpcUa/opcua-asyncio/blob/1b7630a65342699653878491bb6f7cf2d78d7abf/COPYING",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 1b7630a65342: 236 of 236 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "scripts, tests and integration tools that read plant data over OPC UA",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 2644,
+   "example": "asyncua/ua/object_ids.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": "asyncua/ua/object_ids.py implements opc-ua",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "operator scripts and integration tooling trust what this library returns, so a flaw can misreport plant state",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "1b7630a65342699653878491bb6f7cf2d78d7abf",
+ "read_at": "2026-11-24"
+}

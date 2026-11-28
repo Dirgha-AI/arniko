@@ -1,0 +1,158 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "influxdata/telegraf",
+ "name": "telegraf",
+ "url": "https://github.com/influxdata/telegraf",
+ "layer": "telemetry-integration",
+ "role": "Metric and telemetry collection agent",
+ "functions": [
+  "telemetry-collector"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "c435b0efb886c4b05a62c4416aba91c93e481ccf62828fa61ae04bdaa9ea0813",
+  "fetched_from": "https://github.com/influxdata/telegraf/blob/35addbb47ea401bdaef65d6a8bd237dba3761620/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at 35addbb47ea4: 2301 of 2309 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "collecting from Modbus, OPC UA and MQTT sources into a store",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, modbus, opc-ua, sparkplug, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 698,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 597,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 295,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 4,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 3,
+   "example": "EXTERNAL_PLUGINS.md",
+   "basis": "direct"
+  },
+  {
+   "key": "sparkplug",
+   "occurrences": 3,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "README.md implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the collector decides what the operator's record of the plant contains",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 508,
+  "sample": [
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "code.cloudfoundry.org/clock",
+   "dario.cat/mergo",
+   "dmitri.shuralyov.com/gpu",
+   "filippo.io/edwards25519",
+   "github.com/99designs",
+   "github.com/AdaLogics",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/BurntSushi",
+   "github.com/ClickHouse",
+   "github.com/DATA-DOG",
+   "github.com/DataDog",
+   "github.com/FilenCloudDienste",
+   "github.com/Files-com",
+   "github.com/GoogleCloudPlatform",
+   "github.com/HdrHistogram",
+   "github.com/IBM",
+   "github.com/JohnCGriffin",
+   "github.com/Masterminds",
+   "github.com/Max-Sum",
+   "github.com/Mellanox",
+   "github.com/Microsoft",
+   "github.com/OneOfOne",
+   "github.com/PaesslerAG",
+   "github.com/ProtonMail",
+   "github.com/PuerkitoBio",
+   "github.com/RaveNoX",
+   "github.com/SAP",
+   "github.com/a1ex3",
+   "github.com/aalpar",
+   "github.com/adrg",
+   "github.com/ajstarks",
+   "github.com/alecthomas",
+   "github.com/alexbrainman",
+   "github.com/alitto",
+   "github.com/aliyun",
+   "github.com/amir",
+   "github.com/anchore",
+   "github.com/andybalholm",
+   "github.com/antchfx",
+   "github.com/antihax",
+   "github.com/antithesishq",
+   "github.com/antlr4-go",
+   "github.com/apache",
+   "github.com/apapsch",
+   "github.com/apex",
+   "github.com/aphistic",
+   "github.com/appscode",
+   "github.com/aristanetworks",
+   "github.com/armon",
+   "github.com/awnumar",
+   "github.com/aws",
+   "github.com/aybabtme",
+   "github.com/bahlo",
+   "github.com/benbjohnson",
+   "github.com/beorn7",
+   "github.com/bgentry",
+   "github.com/bitly"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "35addbb47ea401bdaef65d6a8bd237dba3761620",
+ "read_at": "2026-11-24"
+}

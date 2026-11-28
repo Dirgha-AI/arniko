@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!dist/**",
+      "!target/**",
+      "!coverage/**",
+      "!crates/**",
+      "!node_modules/**",
+      "!src/api/**",
+      "!src/db/**",
+      "!src/scanners/**",
+      "!website/**",
+      "!tests/fixtures/iac/unreadable/**",
+      "!tests/fixtures/iac/review/json-manifest/charts/**"
+    ]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "preset": "recommended",
+        "noNodejsModules": "off"
+      }
+    }
+  }
+}

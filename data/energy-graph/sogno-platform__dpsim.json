@@ -1,0 +1,74 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "sogno-platform/dpsim",
+ "name": "dpsim",
+ "url": "https://github.com/sogno-platform/dpsim",
+ "layer": "grid-analysis",
+ "role": "Real-time power system simulator",
+ "functions": [
+  "real-time-simulation",
+  "emt-simulation"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE",
+  "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+  "fetched_from": "https://github.com/sogno-platform/dpsim/blob/7fcaac00758cc7f448179edf2a508021dd1374b8/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at 7fcaac00758c: 556 of 950 source files end in .cpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "hardware-in-the-loop and controller testing for grid equipment",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 197,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 21,
+   "example": "docs/hugo/content/en/docs/Developer Guide/Attributes and Scheduling/Attributes/index.md",
+   "basis": "direct"
+  },
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 7,
+   "example": ".github/llm-review/prompts.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "documented",
+  "source": ".github/llm-review/prompts.py implements cim-iec-61970",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "controllers validated against a corrupted simulator are validated against nothing",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "7fcaac00758cc7f448179edf2a508021dd1374b8",
+ "read_at": "2026-11-24"
+}

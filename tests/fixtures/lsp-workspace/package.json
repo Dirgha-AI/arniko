@@ -1,0 +1,6 @@
+{
+  "name": "lsp-fixture-workspace",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A marker so the editor clients find this directory as a project root."
+}

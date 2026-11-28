@@ -1,0 +1,25 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "argv is formatted into a command string that system runs through /bin/sh.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "report.c"
+    ],
+    "lines": {
+      "report.c": [
+        10
+      ]
+    }
+  },
+  "id": "c-report-shell"
+}

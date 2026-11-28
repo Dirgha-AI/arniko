@@ -1,27 +1,36 @@
 
+/**
+ * Model artifact provenance.
+ *
+ * Records two things it can observe: the SHA-256 of the artifact itself, and
+ * whatever the model's own `config.json` states about its build (builder,
+ * build type, materials, environment). It does not attest a build, does not
+ * sign, and does not award a SLSA level - this repository has no attestation
+ * pipeline or signing key, so any level it printed would be invented.
+ */
+
 import { createHash, randomUUID } from 'node:crypto';
+import { skippedResult } from './contract.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { ScanTarget, ScanResult, ScanFinding, ScanStatus, ScanSeverity, ScanTool } from '../types/index.js';
+import { ScanTarget, ScanResult, ScanFinding } from '../types/index.js';
 
 export interface ModelAttestation {
   modelPath: string;
   sha256: string;
   size: number;
   attestedAt: Date;
-  slsaLevel: 1 | 2 | 3 | 4;
+  /** What the model's own config.json states about how it was built. */
   provenance: {
     builder: string;
     buildType: string;
     materials: string[];
     environment: Record<string, string>;
   };
-  signature?: string;
 }
 
 export interface ModelSBOM {
   modelPath: string;
-  format: 'spdx' | 'cyclonedx';
   components: Array<{
     name: string;
     version?: string;
@@ -34,9 +43,7 @@ export interface ModelSBOM {
 
 export interface SlsaConfig {
   trustedBuilders?: string[];
-  requiredLevel?: 1 | 2 | 3 | 4;
   checkSignatures?: boolean;
-  simulation?: boolean;
 }
 
 export class ModelProvenance {
@@ -92,32 +99,12 @@ export class ModelProvenance {
       // config.json not found or invalid
     }
 
-    let slsaLevel: 1 | 2 | 3 | 4 = 1;
-
-    if (provenance.builder !== 'unknown' || provenance.materials.length > 0) {
-      slsaLevel = 2;
-    }
-
-    try {
-      const sigPath = modelPath + '.sig';
-      await fs.access(sigPath);
-      slsaLevel = 3;
-    } catch {
-      // No signature file
-    }
-
-    if (provenance.environment.CUDA_VERSION && provenance.environment.PYTHON_VERSION) {
-      slsaLevel = 4;
-    }
-
     return {
       modelPath,
       sha256,
       size: stats.size,
       attestedAt: new Date(),
-      slsaLevel,
       provenance,
-      signature: slsaLevel >= 3 ? randomUUID() : undefined
     };
   }
 
@@ -172,14 +159,10 @@ export class ModelProvenance {
       issues.push('Attestation timestamp is in the future');
     }
 
-    if (this.config.requiredLevel && attestation.slsaLevel < this.config.requiredLevel) {
-      issues.push(`SLSA level ${attestation.slsaLevel} below required ${this.config.requiredLevel}`);
-    }
-
     return { valid, issues };
   }
 
-  async generateSBOM(modelPath: string, format: 'spdx' | 'cyclonedx' = 'spdx'): Promise<ModelSBOM> {
+  async generateSBOM(modelPath: string): Promise<ModelSBOM> {
     const dir = path.dirname(modelPath);
     const components: ModelSBOM['components'] = [];
 
@@ -251,7 +234,6 @@ export class ModelProvenance {
 
     return {
       modelPath,
-      format,
       components,
       generatedAt: new Date()
     };
@@ -274,17 +256,27 @@ export class ModelProvenance {
     });
 
     if (!modelPath) {
-      const completedAt = new Date();
-      return { scanId, status: 'failed' as const, tool: 'custom' as const, target, findings: [makeFinding('critical', 'No model path provided')], startedAt, completedAt, durationMs: 0 };
-    }
-
-    if (this.config.simulation) {
-      const completedAt = new Date();
-      return { scanId, status: 'completed' as const, tool: 'custom' as const, target, findings: [makeFinding('info', `SLSA attestation demo for ${modelPath}`, { slsaLevel: 3, builder: 'simulated-builder' })], startedAt, completedAt, durationMs: completedAt.getTime() - startedAt.getTime() };
+      return skippedResult(
+        'slsa-model',
+        target,
+        startedAt.getTime(),
+        'no model path: SLSA model provenance needs a model artifact to attest, and the target names none'
+      );
     }
 
     try {
       const rawFindings: ScanFinding[] = [];
+      const stats = await fs.stat(modelPath).catch(() => null);
+      if (!stats || !stats.isFile()) {
+        // Provenance is a property of one artifact. A directory has no hash, so
+        // this scanner has nothing to attest rather than having failed.
+        return skippedResult(
+          'slsa-model',
+          target,
+          startedAt.getTime(),
+          `SLSA model provenance needs a model file; ${modelPath} is ${stats ? 'not a file' : 'not readable'}`
+        );
+      }
       const attestation = await this.attest(modelPath);
 
       if (target.metadata?.existingAttestation) {
@@ -294,11 +286,17 @@ export class ModelProvenance {
         }
       }
 
-      if (attestation.slsaLevel < 2) {
-        rawFindings.push(makeFinding('medium', 'No build provenance — SLSA Level 1 only', { currentLevel: attestation.slsaLevel }));
+      const hasProvenance =
+        attestation.provenance.builder !== 'unknown' || attestation.provenance.materials.length > 0;
+      if (!hasProvenance) {
+        rawFindings.push(makeFinding('medium', 'No build provenance recorded in the model config', { modelPath }));
       }
 
-      rawFindings.push(makeFinding('info', `Model attested at SLSA Level ${attestation.slsaLevel}`, { sha256: attestation.sha256 }));
+      rawFindings.push(makeFinding('info', `Model artifact attested: SHA-256 ${attestation.sha256}`, {
+        sha256: attestation.sha256,
+        size: attestation.size,
+        builder: attestation.provenance.builder,
+      }));
 
       const hasCritical = rawFindings.some(f => f.severity === 'critical');
       const completedAt = new Date();

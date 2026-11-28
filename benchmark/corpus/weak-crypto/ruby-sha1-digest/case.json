@@ -1,0 +1,25 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-328",
+  "cve": null,
+  "reachable": true,
+  "justification": "SHA-1 is used as the HMAC digest, so the signature strength rests on a broken hash.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "sign.rb"
+    ],
+    "lines": {
+      "sign.rb": [
+        6
+      ]
+    }
+  },
+  "id": "ruby-sha1-digest"
+}

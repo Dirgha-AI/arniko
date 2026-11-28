@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "apache/kafka",
+ "name": "kafka",
+ "url": "https://github.com/apache/kafka",
+ "layer": "telemetry-integration",
+ "role": "Distributed event streaming platform",
+ "functions": [
+  "event-stream"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "fetched_from": "https://github.com/apache/kafka/blob/259b43a58e5dbe3276c727601c97de1b2c008c45/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 259b43a58e5d: 6324 of 6510 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "moving operational and market event streams between services",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: org) is an open-source distributed event streaming platform used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a corrupt stream propagates silently into every consumer",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "259b43a58e5dbe3276c727601c97de1b2c008c45",
+ "read_at": "2026-11-24"
+}

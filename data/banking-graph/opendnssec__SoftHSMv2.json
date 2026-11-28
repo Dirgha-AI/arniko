@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "hsm-pkcs11"
+ ],
+ "head_sha": "7380895665c3094a6f57640085bee97dcfeb1496",
+ "id": "opendnssec/SoftHSMv2",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 7380895665c3: 271 of 558 counted source files end in .cpp",
+  "value": "C++"
+ },
+ "layer": "card-issuing",
+ "licence": {
+  "fetched_from": "https://github.com/opendnssec/SoftHSMv2/blob/7380895665c3094a6f57640085bee97dcfeb1496/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "230cab7102816e99f7ce03ef476352fcad09d742fcbc6580d44393db6280b64c",
+  "spdx": "BSD-2-Clause",
+  "state": "verified"
+ },
+ "name": "SoftHSMv2",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (card-issuing) and the protocol tokens the code carries",
+  "source": null,
+  "value": "issuing, acquiring or protecting card transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "OSX-NOTES.md",
+   "key": "hsm-pkcs11",
+   "occurrences": 114
+  }
+ ],
+ "trust_boundary": {
+  "basis": "documented",
+  "rationale": "the protocol the code implements establishes the boundary",
+  "source": "src/bin/common/library.cpp carries hsm-pkcs11 (2 matches in that file)",
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/opendnssec/SoftHSMv2"
+}

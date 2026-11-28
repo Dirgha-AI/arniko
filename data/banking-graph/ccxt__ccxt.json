@@ -1,0 +1,88 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 0,
+  "file": "composer.lock",
+  "sample": [],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "emv",
+  "fapi",
+  "obie",
+  "sepa"
+ ],
+ "head_sha": "21c3485113a5b5480f90947a843666858fafc651",
+ "id": "ccxt/ccxt",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 21c3485113a5: 1488 of 6633 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/ccxt/ccxt/blob/21c3485113a5b5480f90947a843666858fafc651/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "1086fddb6d4084c1d5ef1175ff9e524c574a4c5b27255258911a58d8b9efa39c",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "ccxt",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: It is intended to be used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": ".agents/skills/payment-assistant/SKILL.md",
+   "key": "emv",
+   "occurrences": 23
+  },
+  {
+   "basis": "direct",
+   "example": "cs/ccxt/exchanges/aster.cs",
+   "key": "fapi",
+   "occurrences": 1327
+  },
+  {
+   "basis": "direct",
+   "example": "cs/ccxt/exchanges/coinspot.cs",
+   "key": "obie",
+   "occurrences": 11
+  },
+  {
+   "basis": "direct",
+   "example": "cs/ccxt/exchanges/bitstamp.cs",
+   "key": "sepa",
+   "occurrences": 46
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/ccxt/ccxt"
+}

@@ -1,0 +1,43 @@
+# The local forge: Forgejo on 127.0.0.1, sqlite on a host directory that
+# survives a restart. This is where merges and review happen now that GitHub
+# Actions is billing-blocked; see docs/local-forge.md.
+#
+#   docker compose -f docker-compose.forgejo.yml up -d
+#
+# Data lives under ~/.capy/work/forgejo/data unless FORGEJO_DATA_DIR says
+# otherwise. Nothing here is exposed beyond the loopback interface.
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:13
+    container_name: arniko-forgejo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3030:3000"
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      FORGEJO__SERVER__PROTOCOL: http
+      FORGEJO__SERVER__DOMAIN: localhost
+      FORGEJO__SERVER__ROOT_URL: http://localhost:3030/
+      FORGEJO__SERVER__HTTP_PORT: "3000"
+      FORGEJO__SERVER__DISABLE_SSH: "true"
+      FORGEJO__SERVER__LFS_START_SERVER: "false"
+      FORGEJO__DATABASE__DB_TYPE: sqlite3
+      FORGEJO__DATABASE__PATH: /data/gitea/forgejo.db
+      FORGEJO__REPOSITORY__ROOT: /data/git/repositories
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+      FORGEJO__actions__ENABLED: "true"
+      FORGEJO__ui__DEFAULT_THEME: forgejo-auto
+      FORGEJO__log__LEVEL: info
+    volumes:
+      - ${FORGEJO_DATA_DIR:-${HOME}/.capy/work/forgejo/data}:/data
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s

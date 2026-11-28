@@ -1,0 +1,15 @@
+{
+  "category": "dependency",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "The tree names the packages that were vulnerable in earlier versions, at the versions that fixed them; a scanner that matches on the package name alone will report it anyway.",
+  "added": "2026-11-24",
+  "scanners": [
+    "trivy",
+    "grype"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "patched-dependency-tree"
+}

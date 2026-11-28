@@ -1,0 +1,8 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  DbPassword:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: prod/db/password
+      KmsKeyId: arn:aws:kms:eu-west-1:111122223333:key/0a1b2c3d
+      SecretString: '{"username":"app"}'

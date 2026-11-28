@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "PyPSA/pypsa-eur",
+ "name": "pypsa-eur",
+ "url": "https://github.com/PyPSA/pypsa-eur",
+ "layer": "grid-analysis",
+ "role": "Sector-coupled European energy system model built on PyPSA",
+ "functions": [
+  "capacity-expansion",
+  "scenario-model"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSES/MIT.txt",
+  "sha256": "ada1c6667464b643bb864b9f5be7ded66531e6dd16a8f21780e367e4d246af67",
+  "fetched_from": "https://github.com/PyPSA/pypsa-eur/blob/a862a40e9bf095d03c880adbc7943480e897be33/LICENSES/MIT.txt",
+  "state": "verified",
+  "note": "REUSE layout: LICENSES/ holds MIT for code plus CC-BY-4.0, CC-BY-SA-4.0 and CC0-1.0 for data; no single identifier covers the tree"
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at a862a40e9bf0: 199 of 199 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "scenario studies for European decarbonisation pathways",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromised scenario model changes the numbers that policy and investment decisions rest on",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a862a40e9bf095d03c880adbc7943480e897be33",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,98 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "thingsboard/thingsboard",
+ "name": "thingsboard",
+ "url": "https://github.com/thingsboard/thingsboard",
+ "layer": "telemetry-integration",
+ "role": "IoT platform for device management and dashboards",
+ "functions": [
+  "iot-platform",
+  "device-management"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "9baf8f3e02ba7d4441046f4e9e2ff9c02ec54c8897b07537b68a403764a8f2c2",
+  "fetched_from": "https://github.com/thingsboard/thingsboard/blob/d39bcf650ed7aefd84267b7ec452b743cb7a3def/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at d39bcf650ed7: 6995 of 9337 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "device fleets, meters and alarms in one platform",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, modbus, ocpp, opc-ua, sparkplug, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 840,
+   "example": ".github/ISSUE_TEMPLATE/---bug-report.md",
+   "basis": "direct"
+  },
+  {
+   "key": "opc-ua",
+   "occurrences": 500,
+   "example": "application/src/main/data/resources/js_extensions/gateway-management-extension.js",
+   "basis": "direct"
+  },
+  {
+   "key": "sparkplug",
+   "occurrences": 434,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 130,
+   "example": "application/src/main/data/resources/js_extensions/gateway-management-extension.js",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 91,
+   "example": "application/src/main/data/resources/js_extensions/gateway-management-extension.js",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 54,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "ocpp",
+   "occurrences": 10,
+   "example": "application/src/main/data/resources/js_extensions/gateway-management-extension.js",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": ".github/ISSUE_TEMPLATE/---bug-report.md implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the platform sits between field devices and the people acting on their data",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "d39bcf650ed7aefd84267b7ec452b743cb7a3def",
+ "read_at": "2026-11-24"
+}

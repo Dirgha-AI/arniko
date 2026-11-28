@@ -1,0 +1,26 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "A cache file named on the command line is loaded with marshal, which reads code objects rather than data.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "tools/warm_cache.py"
+    ],
+    "lines": {
+      "tools/warm_cache.py": [
+        7
+      ]
+    }
+  },
+  "id": "marshal-cache-load"
+}

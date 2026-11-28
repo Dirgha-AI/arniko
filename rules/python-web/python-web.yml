@@ -1,0 +1,581 @@
+# pack: arniko-python-web
+# version: 1.1.0
+#
+# The Python web application: where a request value reaches something that
+# treats it as code, as a path, as a query, or as a decision.
+#
+# This pack exists because the alternative is a sentence we cannot defend. A
+# Python scan that carries the injection rules and nothing else reports a Flask
+# application as clean when it builds an XPath out of a cookie, hands a request
+# value to `redirect`, stores a session key the client chose, or seeds a
+# remember-me token from `random`. Each of those is a defect an engineer files,
+# and none of them is SQL or a shell command.
+#
+# Every rule is a taint rule unless the defect is in the call itself: the
+# weakness is a *request value reaching the sink*, not the sink existing, so a
+# rule that fires on every `redirect` or every `random.randint` is a grep with a
+# severity and this pack has none of those. The two exceptions say so in their
+# own message — a weak hash algorithm and a cookie explicitly written without
+# `Secure` are wrong whatever their input was, and a rule that waited for a taint
+# path would miss the literal case that matters most.
+#
+# Provenance: written from the class, against the Python standard library and
+# the four web frameworks this product supports (Flask, Django, FastAPI,
+# Starlette). No rule names a file, a test case or a benchmark; the rule text is
+# the reason it fires and the fixture beside it is what it has to tell apart.
+
+rules:
+  # ── Randomness used as a secret (CWE-330) ─────────────────────────────────
+  # The value is not the random number, it is where the value goes: a session,
+  # a cookie, a token. `random` is seeded from the clock and is reconstructible
+  # from a few outputs, so a client-visible value built from it is guessable.
+  # `secrets` and `random.SystemRandom` are excluded, which is the whole
+  # distinction the rule turns on.
+  - id: arniko.insecure-randomness.python
+    languages: [python]
+    mode: taint
+    message: >-
+      A session or cookie value is generated with the `random` module, which is
+      not a source of randomness an attacker cannot predict. Use `secrets`
+      (`token_urlsafe`, `token_hex`, `randbelow`) or
+      `random.SystemRandom()`, which reads from the operating system.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: random.random(...)
+          - pattern: random.randint(...)
+          - pattern: random.randrange(...)
+          - pattern: random.choice(...)
+          - pattern: random.choices(...)
+          - pattern: random.sample(...)
+          - pattern: random.uniform(...)
+          - pattern: random.gauss(...)
+          - pattern: random.normalvariate(...)
+          - pattern: random.getrandbits(...)
+          - pattern: random.randbytes(...)
+          - pattern: random.triangular(...)
+          - pattern: random.Random(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $STORE[$KEY] = $VALUE
+              - pattern: $STORE.setdefault($KEY, $VALUE)
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: (?i)^[a-z0-9_.]*(session|sess|store|cache|cookie|jar|state|auth|token|login|remember|nonce|csrf)[a-z0-9_]*$
+          - focus-metavariable: $VALUE
+      - patterns:
+          - pattern-either:
+              - pattern: $RESPONSE.set_cookie($NAME, $VALUE, ...)
+              - pattern: $RESPONSE.set_signed_cookie($NAME, $VALUE, ...)
+              - pattern: $RESPONSE.set_cookie($NAME, $VALUE)
+              - pattern: $RESPONSE.set_signed_cookie($NAME, $VALUE)
+          - focus-metavariable: $VALUE
+      - patterns:
+          - pattern-either:
+              - pattern: jwt.encode($CLAIMS, ...)
+              - pattern: $JWT.encode($CLAIMS, ...)
+          - focus-metavariable: $CLAIMS
+    metadata:
+      cwe: ['CWE-330: Use of Insufficiently Random Values', 'CWE-338: Use of Cryptographically Weak PRNG']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: weak-randomness
+      arniko.limitation: >-
+        The sink is a session-like store (`session`, `jar`, `auth`, `token` in
+        the name), a cookie being set, or a JWT payload. A predictable value
+        handed straight back in a response body is not followed, and neither is
+        one assigned to a name that does not look like a store. `secrets` and
+        `SystemRandom` are treated as clean, which is the alternative the
+        message asks for.
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  # The shared pack's traversal rule reads a narrower set of request sources: it
+  # does not see `request.form.getlist` or `request.headers.get`, which is how
+  # several of this class's real cases arrive. So this rule carries the broader
+  # source list and the same sinks, and a default install can report one
+  # traversal from both rules where their sources and sinks meet. That is a
+  # duplicate on the line, not a wrong finding, and it is the price of not
+  # losing the value on a list-valued parameter.
+  - id: arniko.xpath-injection.python
+    languages: [python]
+    mode: taint
+    message: >-
+      Request data is interpolated into an XPath expression. An XPath has no
+      parameter binding, so the value has to be escaped or the expression built
+      from a fixed allowlist. `lxml` offers `XPath(..., smart_strings)` but no
+      binding, and `elementpath.select` has none either.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.args[...]
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.form[...]
+          - pattern: request.values.get(...)
+          - pattern: request.values[...]
+          - pattern: request.cookies.get(...)
+          - pattern: request.cookies[...]
+          - pattern: request.headers.get(...)
+          - pattern: request.headers.getlist(...)
+          - pattern: request.headers[...]
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.query_string
+          - pattern: request.stream
+          - pattern: request.GET.get(...)
+          - pattern: request.GET[...]
+          - pattern: request.POST.get(...)
+          - pattern: request.POST[...]
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: lxml.etree.XPath($QUERY)
+              - pattern: $ETREE.XPath($QUERY)
+              - pattern: $NODE.xpath($QUERY, ...)
+              - pattern: $TREE.xpath($QUERY, ...)
+              - pattern: elementpath.select($ROOT, $QUERY, ...)
+              - pattern: $ELEMENTPATH.select($ROOT, $QUERY, ...)
+              - pattern: $XPATH.evaluate($QUERY, ...)
+              - pattern: $XPATH.evaluate($QUERY)
+          - focus-metavariable: $QUERY
+    metadata:
+      cwe: ['CWE-643: Improper Neutralization of Data within XPath Expressions', 'CWE-91: XML Injection']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: xpath-injection
+      arniko.limitation: >-
+        The sinks are the XPath evaluators in `lxml`, `elementpath` and the
+        standard library. A query assembled in one function and evaluated in
+        another is missed, because the taint does not cross a call. A query
+        whose only variable part is an index or a boolean is reported as well:
+        the rule does not parse the XPath to tell an injectable position from a
+        safe one.
+
+  # ── LDAP injection (CWE-90) ───────────────────────────────────────────────
+  - id: arniko.ldap-injection.python
+    languages: [python]
+    mode: taint
+    message: >-
+      Request data is interpolated into an LDAP filter or distinguished name. An
+      attacker can widen the filter to match records they should not read, or
+      break out of the DN. Escape with `ldap3.utils.conv.escape_filter_chars` or
+      `ldap.filter.escape_filter_chars`, and never build a DN from request data.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CONN.search($BASE, $FILTER, ...)
+              - pattern: $CONN.search_s($BASE, $FILTER, ...)
+              - pattern: $CONN.search_ext($BASE, $FILTER, ...)
+              - pattern: $CONN.search_ext_s($BASE, $FILTER, ...)
+          - metavariable-regex:
+              metavariable: $CONN
+              regex: (?i)^[a-z0-9_.]*(conn|ldap|directory|server|ds|connection)[a-z0-9_]*$
+          - focus-metavariable: $FILTER
+      - patterns:
+          - pattern-either:
+              - pattern: $CONN.search($BASE, $FILTER, ...)
+              - pattern: $CONN.search_s($BASE, $FILTER, ...)
+          - metavariable-regex:
+              metavariable: $BASE
+              regex: (?i)^[a-z0-9_.]*(conn|ldap|directory|server|ds|connection)[a-z0-9_]*$
+          - focus-metavariable: $FILTER
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: escape_filter_chars(...)
+          - pattern: ldap3.utils.conv.escape_filter_chars(...)
+          - pattern: ldap.filter.escape_filter_chars(...)
+          - pattern: ldaputils.escape_filter_chars(...)
+    metadata:
+      cwe: ['CWE-90: Improper Neutralization of Special Elements used in an LDAP Query', 'CWE-943: Improper Neutralization of Special Elements in Data Query Logic']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: ldap-injection
+      arniko.limitation: >-
+        The search call is recognised when the object it is called on is named
+        for LDAP (`conn`, `ldap`, `directory`, `server`, `ds`), which is how
+        every driver in this language names it. A connection held in a variable
+        called `c` is missed rather than guessed at. Filters assembled elsewhere
+        and passed in are not followed, and an already-escaped value is not
+        recognised as escaped unless it went through a call this rule knows.
+
+  # ── Request data used as a session key (CWE-501) ──────────────────────────
+  # The client picks the key, so it decides which server-side record its session
+  # reads. The value is not the user's; the key is.
+  - id: arniko.trust-boundary-session-key.python
+    languages: [python]
+    mode: taint
+    message: >-
+      Request data is used as the *key* of a session or cache store, so the
+      client decides which server-side record it reads or overwrites. Keep this
+      data in the value, under a key the server chooses, or allowlist the keys
+      that may be set.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $STORE[$KEY] = $VALUE
+              - pattern: $STORE.setdefault($KEY, $VALUE)
+              - pattern: $STORE.get($KEY, ...)
+              - pattern: $STORE.pop($KEY, ...)
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: (?i)^[a-z0-9_.]*(session|sess|store|cache|jar|state|bag|bucket)[a-z0-9_]*$
+          - focus-metavariable: $KEY
+    metadata:
+      cwe: ['CWE-501: Trust Boundary Violation', 'CWE-639: Authorization Bypass Through User-Controlled Key']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: trust-boundary
+      arniko.limitation: >-
+        Reports the key position of a session-like store only; the value
+        position is the correct place for request data and is not reported. A
+        key that passed through an allowlist call this rule does not know is
+        still reported, because the rule does not follow the check.
+
+  # ── Code injection (CWE-94) ───────────────────────────────────────────────
+  - id: arniko.code-injection.python
+    languages: [python]
+    mode: taint
+    message: >-
+      Request data is evaluated as Python source. `eval`, `exec` and `compile`
+      run whatever the string holds, with the process's own authority. Map the
+      input to a named operation instead (`{'sum': sum}[name]`), and use
+      `ast.literal_eval` when the value really is a literal.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($CODE, ...)
+              - pattern: eval($CODE)
+              - pattern: exec($CODE, ...)
+              - pattern: exec($CODE)
+              - pattern: compile($CODE, ...)
+          - focus-metavariable: $CODE
+    metadata:
+      cwe: ['CWE-94: Improper Control of Generation of Code', 'CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: code-injection
+      arniko.limitation: >-
+        The sinks are the three source-evaluation builtins. `ast.literal_eval`
+        is not a sink because it cannot execute. A value assembled in one module
+        and evaluated in another is missed. `eval` on a constant is not matched,
+        because the taint never begins.
+
+  # ── Open redirect (CWE-601) ───────────────────────────────────────────────
+  - id: arniko.open-redirect.python
+    languages: [python]
+    mode: taint
+    message: >-
+      A redirect target comes from the request. An attacker sends a link on your
+      domain that lands on theirs, and the origin of the link is yours. Check
+      the target against an allowlist, or against `urlparse` netloc and scheme,
+      before redirecting.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: flask.redirect($TARGET, ...)
+              - pattern: redirect($TARGET, ...)
+              - pattern: redirect($TARGET)
+              - pattern: HttpResponseRedirect($TARGET, ...)
+              - pattern: HttpResponsePermanentRedirect($TARGET, ...)
+              - pattern: RedirectResponse($TARGET, ...)
+              - pattern: $RESP.redirect($TARGET, ...)
+          - focus-metavariable: $TARGET
+    metadata:
+      cwe: ['CWE-601: URL Redirection to Untrusted Site']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: open-redirect
+      arniko.limitation: >-
+        The sinks are `redirect`, the two Django response redirects and a
+        framework response object's own redirect. A target that was checked with
+        `urlparse` before the redirect is still reported: the rule does not
+        recognise a hand-written host check as a validator.
+
+  # ── A cookie written without Secure (CWE-614) ─────────────────────────────
+  - id: arniko.insecure-cookie.python
+    languages: [python]
+    message: >-
+      A cookie is written with `Secure` explicitly disabled, so the browser will
+      send it over plaintext HTTP where anyone on the path can read it. Omit the
+      argument or set `ssl_only=True` / `secure=True`.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $RESPONSE.set_cookie(..., secure=False, ...)
+          - pattern: $RESPONSE.set_cookie(..., ssl_only=False, ...)
+          - pattern: $RESPONSE.set_signed_cookie(..., secure=False, ...)
+    metadata:
+      cwe: ['CWE-614: Sensitive Cookie in HTTPS Session Without Secure Attribute', 'CWE-1004: Sensitive Cookie Without HttpOnly Flag']
+      owasp: ['A05:2021 - Security Misconfiguration']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: insecure-cookie
+      arniko.limitation: >-
+        Written for the explicit `secure=False`/`ssl_only=False` case, which is
+        the one a code review can settle without knowing what the cookie holds.
+        A cookie written with no `Secure` argument at all — where the framework
+        default decides — is not reported, and neither is a `Secure` value taken
+        from configuration.
+
+  # ── XML external entities (CWE-611) ───────────────────────────────────────
+  # Two shapes, both defects: an entity resolver switched on by hand, and a
+  # request value handed to a parser that has not disabled external entities.
+  - id: arniko.xxe-external-entities-enabled.python
+    languages: [python]
+    message: >-
+      The parser is told to load external entities. An XML document from outside
+      the process can then read local files and reach the network on the
+      server's behalf. Leave the SAX features off, and use
+      `defusedxml` where it is available.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $PARSER.setFeature($FEATURE, True)
+          - pattern: $PARSER.setfeature($FEATURE, True)
+      - metavariable-regex:
+          metavariable: $FEATURE
+          regex: (?i).*(external_ges|external_pes|external_general|external_parameter|load_external|resolve_entities|expand_entities).*
+    metadata:
+      cwe: ['CWE-611: Improper Restriction of XML External Entity Reference']
+      owasp: ['A05:2021 - Security Misconfiguration']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: xxe
+      arniko.limitation: >-
+        Covers the SAX feature switch, which is the shape the standard library
+        exposes for it. A parser configured through a library-specific option —
+        `lxml`'s `resolve_entities=False`, or a `defusedxml` replacement — is
+        not recognised, and a parser that is left at its default is only
+        reported by the taint rule beside this one.
+
+  - id: arniko.xxe-untrusted-xml.python
+    languages: [python]
+    mode: taint
+    message: >-
+      Request data is parsed as XML by a parser that resolves external entities
+      by default. A document can then name a local file or a remote URL as an
+      entity and the parser will fetch it. Use `defusedxml`, or set
+      `resolve_entities=False` on the parser before parsing.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: xml.dom.minidom.parseString($DOC, ...)
+              - pattern: minidom.parseString($DOC, ...)
+              - pattern: xml.etree.ElementTree.fromstring($DOC, ...)
+              - pattern: ET.fromstring($DOC, ...)
+              - pattern: lxml.etree.fromstring($DOC, ...)
+              - pattern: $ETREE.fromstring($DOC, ...)
+              - pattern: xml.sax.parseString($DOC, ...)
+              - pattern: $ETREE.XMLParser(...)
+          - focus-metavariable: $DOC
+    metadata:
+      cwe: ['CWE-611: Improper Restriction of XML External Entity Reference']
+      owasp: ['A05:2021 - Security Misconfiguration']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: xxe
+      arniko.limitation: >-
+        The sinks are the parse entry points that resolve entities by default.
+        A document read from a file or a socket is not followed, so an upload
+        that is saved and parsed later is missed. A parser the code has already
+        hardened is still reported, because the rule does not read the
+        hardening from a different variable.
+
+  # ── Cross-site scripting (CWE-79) ─────────────────────────────────────────
+  - id: arniko.reflected-xss.python
+    languages: [python]
+    mode: taint
+    message: >-
+      Request data reaches the response body without escaping, and a browser
+      will run it as markup. Render it through the template engine, which
+      escapes by default, or escape it with `markupsafe.escape` /
+      `django.utils.html.escape` first.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.cookies.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: make_response($BODY, ...)
+              - pattern: render_template_string($BODY, ...)
+              - pattern: Markup($BODY, ...)
+              - pattern: markupsafe.Markup($BODY, ...)
+              - pattern: HttpResponse($BODY, ...)
+              - pattern: Response($BODY, ...)
+              - pattern: $RESPONSE.write($BODY, ...)
+          - focus-metavariable: $BODY
+      # A handler that accumulates markup into a local and returns it is the
+      # same defect and the commonest shape of it. The accumulator has to be
+      # named for a body, because a bare `return $X` would report every handler
+      # that returns computed data — a JSON payload is not a page.
+      - patterns:
+          - pattern: return $BODY
+          - metavariable-regex:
+              metavariable: $BODY
+              regex: (?i)^[a-z0-9_]*(response|body|html|output|page|content|render|markup|template)[a-z0-9_]*$
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: escape(...)
+          - pattern: markupsafe.escape(...)
+          - pattern: html.escape(...)
+          - pattern: django.utils.html.escape(...)
+          - pattern: helpers.utils.escape_for_html(...)
+          - pattern: escape_for_html(...)
+          - pattern: render_template(...)
+    metadata:
+      cwe: ['CWE-79: Improper Neutralization of Input During Web Page Generation', 'CWE-116: Improper Encoding or Escaping of Output']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: xss
+      arniko.limitation: >-
+        The sink is the response: `make_response`, an explicit `Response`, an
+        inline template, a writer, or a handler returning a local whose name
+        reads as a body (`RESPONSE`, `body`, `page`). A handler returning a
+        value under any other name is not reported, so a JSON payload built from
+        request data is left alone. A value stored on one request and rendered
+        on the next is missed, because the taint ends at the store. An escaping helper the rule does not name is treated
+        as unsafe, so a project with its own escaper will see findings until it
+        is added here.

@@ -1,0 +1,67 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse/mosquitto",
+ "name": "mosquitto",
+ "url": "https://github.com/eclipse/mosquitto",
+ "layer": "telemetry-integration",
+ "role": "MQTT broker",
+ "functions": [
+  "mqtt-broker"
+ ],
+ "licence": {
+  "spdx": "EPL-2.0",
+  "file": "LICENSE.txt",
+  "sha256": "33d1851e40fddba7eff95bcc01d1a178a87340a1126893012892913d5e6fdfa6",
+  "fetched_from": "https://github.com/eclipse/mosquitto/blob/7ae66ca5cf5e75dca18ba2f6cbdd21453c8e51a5/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 7ae66ca5cf5e: 435 of 1034 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "carrying plant and sensor telemetry between systems",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: ludes a C and C++ client library, the `mosquitto_pub` `mosquitto_rr`, and `mosquitto_sub` utilities for publishing and subscribing, and the `mosquitto_ctrl`, `m",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 836,
+   "example": "test/apps/ctrl/ctrl_shell_dynsec_test.cpp",
+   "basis": "direct"
+  },
+  {
+   "key": "sparkplug",
+   "occurrences": 43,
+   "example": "test/broker/20-sparkplug-aware.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "test/apps/ctrl/ctrl_shell_dynsec_test.cpp implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the broker is the shared bus between operational and IT consumers",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "7ae66ca5cf5e75dca18ba2f6cbdd21453c8e51a5",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 79,
+  "file": "go.sum",
+  "sample": [
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "filippo.io/edwards25519",
+   "github.com/Azure",
+   "github.com/BurntSushi",
+   "github.com/DATA-DOG",
+   "github.com/GoogleCloudPlatform",
+   "github.com/Microsoft",
+   "github.com/VividCortex",
+   "github.com/beorn7",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/client9",
+   "github.com/cncf",
+   "github.com/containerd",
+   "github.com/davecgh",
+   "github.com/dhui",
+   "github.com/distribution",
+   "github.com/docker",
+   "github.com/envoyproxy",
+   "github.com/felixge",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/go-jose",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/go-logr",
+   "github.com/go-sql-driver",
+   "github.com/go-viper",
+   "github.com/gobuffalo",
+   "github.com/golang",
+   "github.com/golang-migrate",
+   "github.com/google",
+   "github.com/googleapis",
+   "github.com/gorilla",
+   "github.com/grpc-ecosystem",
+   "github.com/hashicorp",
+   "github.com/jackc",
+   "github.com/kisielk",
+   "github.com/klauspost",
+   "github.com/kr",
+   "github.com/kylelemons",
+   "github.com/lib",
+   "github.com/madflojo",
+   "github.com/markbates",
+   "github.com/moby",
+   "github.com/morikuni",
+   "github.com/munnerz",
+   "github.com/opencontainers",
+   "github.com/pelletier",
+   "github.com/pkg",
+   "github.com/planetscale",
+   "github.com/pmezard",
+   "github.com/prometheus",
+   "github.com/rickar",
+   "github.com/rogpeppe",
+   "github.com/sagikazarmark",
+   "github.com/spf13",
+   "github.com/spiffe"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "ofac-sanctions"
+ ],
+ "head_sha": "9cdf70797030b5723cd7b6176721f4effcd91e5c",
+ "id": "moov-io/base",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 9cdf70797030: 91 of 91 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/base/blob/9cdf70797030b5723cd7b6176721f4effcd91e5c/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "3c96c0da3de9587c2062f25bc7efccba795f81dbf1b08dc71652c856e88b01a8",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "base",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "Twitter @moov | You can follow Moov.io's Twitter feed to get updates on our project(s).",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "http/bind/bind.go",
+   "key": "ofac-sanctions",
+   "occurrences": 5
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/moov-io/base"
+}

@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "powsybl/powsybl-open-loadflow",
+ "name": "powsybl-open-loadflow",
+ "url": "https://github.com/powsybl/powsybl-open-loadflow",
+ "layer": "grid-analysis",
+ "role": "AC load flow implementation for PowSyBl",
+ "functions": [
+  "power-flow"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE",
+  "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+  "fetched_from": "https://github.com/powsybl/powsybl-open-loadflow/blob/8496db14e2a49b9c1c2ad69c7e245e61ffc326db/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 8496db14e2a4: 661 of 662 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the load flow every security analysis on a PowSyBl network runs",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 5,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "an altered load flow result hides or invents a network constraint an operator is deciding against",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "8496db14e2a49b9c1c2ad69c7e245e61ffc326db",
+ "read_at": "2026-11-24"
+}

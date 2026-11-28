@@ -1,0 +1,142 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 117,
+  "file": "go.sum",
+  "sample": [
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "filippo.io/edwards25519",
+   "fyne.io/fyne",
+   "fyne.io/systray",
+   "github.com/Azure",
+   "github.com/BurntSushi",
+   "github.com/GoogleCloudPlatform",
+   "github.com/Microsoft",
+   "github.com/OpenRouterTeam",
+   "github.com/PhonoGrams",
+   "github.com/VividCortex",
+   "github.com/abadojack",
+   "github.com/adamdecaf",
+   "github.com/antchfx",
+   "github.com/anthonynsimon",
+   "github.com/bbalet",
+   "github.com/beorn7",
+   "github.com/ccoveille",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/client9",
+   "github.com/clipperhouse",
+   "github.com/cncf",
+   "github.com/containerd",
+   "github.com/davecgh",
+   "github.com/dhui",
+   "github.com/distribution",
+   "github.com/docker",
+   "github.com/dongri",
+   "github.com/envoyproxy",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/fyne-io",
+   "github.com/go-gl",
+   "github.com/go-jose",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/go-logr",
+   "github.com/go-sql-driver",
+   "github.com/go-text",
+   "github.com/go-viper",
+   "github.com/gobuffalo",
+   "github.com/godbus",
+   "github.com/golang",
+   "github.com/golang-jwt",
+   "github.com/golang-migrate",
+   "github.com/google",
+   "github.com/googleapis",
+   "github.com/gorilla",
+   "github.com/grpc-ecosystem",
+   "github.com/hack-pad",
+   "github.com/hashicorp",
+   "github.com/igrmk",
+   "github.com/jackc",
+   "github.com/jeandeaual",
+   "github.com/jmoiron"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "emir",
+  "fedwire",
+  "ofac-sanctions"
+ ],
+ "head_sha": "f5a34732793239d01e871a1f0ea6303f03b683f3",
+ "id": "moov-io/watchman",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at f5a347327932: 399 of 405 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/watchman/blob/f5a34732793239d01e871a1f0ea6303f03b683f3/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "watchman",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: moov-io/watchman Moov's mission is to give developers an easy way to create and integrate bank",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "test/testdata/UN_consolidated.xml",
+   "key": "emir",
+   "occurrences": 8
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "fedwire",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "CONTRIBUTING.md",
+   "key": "ofac-sanctions",
+   "occurrences": 312
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/moov-io/watchman"
+}

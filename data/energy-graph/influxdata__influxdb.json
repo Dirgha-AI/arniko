@@ -1,0 +1,128 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "influxdata/influxdb",
+ "name": "influxdb",
+ "url": "https://github.com/influxdata/influxdb",
+ "layer": "telemetry-integration",
+ "role": "Time-series database",
+ "functions": [
+  "time-series-store"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE-APACHE",
+  "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+  "fetched_from": "https://github.com/influxdata/influxdb/blob/185688a5a813016c0d26ec10abbad2ca770670ed/LICENSE-APACHE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Rust",
+  "basis": "direct",
+  "source": "file census at 185688a5a813: 1023 of 1026 source files end in .rs",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "storing metrics and telemetry from operational and IT systems",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 487,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "measurement history used for reporting and diagnosis",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "Cargo.lock",
+  "kind": "lockfile",
+  "count": 761,
+  "sample": [
+   "addr2line",
+   "adler2",
+   "ahash",
+   "aho-corasick",
+   "alloc-no-stdlib",
+   "alloc-stdlib",
+   "alloca",
+   "allocator-api2",
+   "ambient-authority",
+   "android_system_properties",
+   "anes",
+   "anstream",
+   "anstyle",
+   "anstyle-parse",
+   "anstyle-query",
+   "anstyle-wincon",
+   "anyhow",
+   "ar_archive_writer",
+   "arrayref",
+   "arrayvec",
+   "arrow",
+   "arrow-arith",
+   "arrow-array",
+   "arrow-buffer",
+   "arrow-cast",
+   "arrow-csv",
+   "arrow-data",
+   "arrow-flight",
+   "arrow-ipc",
+   "arrow-json",
+   "arrow-ord",
+   "arrow-row",
+   "arrow-schema",
+   "arrow-select",
+   "arrow-string",
+   "arrow_util",
+   "assert-json-diff",
+   "assert_cmd",
+   "assert_matches",
+   "async-compression",
+   "async-trait",
+   "atoi",
+   "atomic-waker",
+   "authz",
+   "autocfg",
+   "axum",
+   "axum-core",
+   "backoff",
+   "backon",
+   "base64",
+   "base64ct",
+   "bigdecimal",
+   "bimap",
+   "bincode",
+   "bincode_derive",
+   "bit-set",
+   "bit-vec",
+   "bitcode",
+   "bitcode_derive",
+   "bitflags"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "185688a5a813016c0d26ec10abbad2ca770670ed",
+ "read_at": "2026-11-24"
+}

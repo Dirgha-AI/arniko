@@ -1,0 +1,635 @@
+{
+  "$schema": "urn:arniko:findings:2",
+  "bindings": [],
+  "coverage": {
+    "analysis": null,
+    "completed": 3,
+    "failed": 1,
+    "failedScanners": [
+      "bandit"
+    ],
+    "notLocated": 0,
+    "requested": 5,
+    "skipped": 1,
+    "skippedScanners": [
+      "semgrep"
+    ]
+  },
+  "engine": {
+    "binders": [],
+    "contract": "arniko.findings/2",
+    "judges": [
+      {
+        "id": "J0",
+        "kind": "deterministic",
+        "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+        "version": "9.9.9"
+      }
+    ],
+    "name": "arniko",
+    "version": "0.2.0"
+  },
+  "findings": [
+    {
+      "category": null,
+      "cwe": "CWE-798",
+      "excerpt": "AWS_ACCESS_KEY_ID=[redacted]",
+      "id": "fnd_76a8738c486da5c0",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-3"
+          },
+          {
+            "kind": "unanalysed",
+            "ref": "inconclusive:dynamic_dispatch"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-3"
+              },
+              {
+                "kind": "unanalysed",
+                "ref": "inconclusive:dynamic_dispatch"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:cee420fd0895a27cd6249fcc30f0496a455ff7c645cb0bc1a2c941ee8aebbdc2",
+            "verdict": "unknown",
+            "version": "9.9.9"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "unanalysed",
+        "verdict": "unknown"
+      },
+      "location": {
+        "column": null,
+        "file": "app/billing.env",
+        "line": 3
+      },
+      "message": "AWS access key: A key is committed in plaintext",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "aws-access-key",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "betterleaks",
+      "severity": "critical",
+      "state": "unknown",
+      "stateSupport": {
+        "kind": "unanalysed",
+        "ref": "inconclusive:dynamic_dispatch"
+      },
+      "suppression": null,
+      "title": "AWS access key"
+    },
+    {
+      "category": null,
+      "cwe": "CWE-89",
+      "excerpt": null,
+      "id": "fnd_2878835c70df92a8",
+      "judgement": {
+        "confidence": "medium",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-1"
+          },
+          {
+            "kind": "file_line",
+            "ref": "src/api.ts:10"
+          },
+          {
+            "kind": "file_line",
+            "ref": "src/db.ts:12"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "medium",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-1"
+              },
+              {
+                "kind": "file_line",
+                "ref": "src/api.ts:10"
+              },
+              {
+                "kind": "file_line",
+                "ref": "src/db.ts:12"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:6acc77d5766ddcdbdb15cb32a424317ba9d087fafd143b008d508f541b602255",
+            "verdict": "reachable",
+            "version": "9.9.9"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "graph_reachable",
+        "verdict": "reachable"
+      },
+      "location": {
+        "column": null,
+        "file": "src/db.ts",
+        "line": 12
+      },
+      "message": "SQL injection: User input concatenated into a query",
+      "owasp": null,
+      "path": {
+        "hops": [
+          {
+            "bindingId": null,
+            "file": "src/api.ts",
+            "inference": "static",
+            "line": 10,
+            "qualifiedName": "handle_request"
+          },
+          {
+            "bindingId": null,
+            "file": "src/db.ts",
+            "inference": "static",
+            "line": 12,
+            "qualifiedName": "build_query"
+          }
+        ],
+        "inferredEdges": 0,
+        "sinkConfirmed": true
+      },
+      "remediation": "Parameterise the query.",
+      "rule": "python.lang.security.audit.sqli",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "opengrep",
+      "severity": "high",
+      "state": "reachable",
+      "stateSupport": {
+        "kind": "graph_path",
+        "ref": "analysis-1"
+      },
+      "suppression": null,
+      "title": "SQL injection"
+    },
+    {
+      "category": null,
+      "cwe": "CWE-22",
+      "excerpt": null,
+      "id": "fnd_2104aa5e333e3833",
+      "judgement": {
+        "confidence": "medium",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-1"
+          },
+          {
+            "kind": "file_line",
+            "ref": "src/api.ts:10"
+          },
+          {
+            "kind": "file_line",
+            "ref": "src/db.ts:12"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "medium",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-1"
+              },
+              {
+                "kind": "file_line",
+                "ref": "src/api.ts:10"
+              },
+              {
+                "kind": "file_line",
+                "ref": "src/db.ts:12"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:6acc77d5766ddcdbdb15cb32a424317ba9d087fafd143b008d508f541b602255",
+            "verdict": "reachable",
+            "version": "9.9.9"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "graph_reachable",
+        "verdict": "reachable"
+      },
+      "location": {
+        "column": null,
+        "file": "src/files.ts",
+        "line": 20
+      },
+      "message": "Path traversal: A request parameter reaches readFile",
+      "owasp": null,
+      "path": {
+        "hops": [
+          {
+            "bindingId": null,
+            "file": "src/api.ts",
+            "inference": "static",
+            "line": 10,
+            "qualifiedName": "handle_request"
+          },
+          {
+            "bindingId": null,
+            "file": "src/db.ts",
+            "inference": "static",
+            "line": 12,
+            "qualifiedName": "build_query"
+          }
+        ],
+        "inferredEdges": 0,
+        "sinkConfirmed": true
+      },
+      "remediation": null,
+      "rule": "javascript.lang.security.audit.path-traversal",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "opengrep",
+      "severity": "medium",
+      "state": "reachable",
+      "stateSupport": {
+        "kind": "graph_path",
+        "ref": "analysis-1"
+      },
+      "suppression": {
+        "acceptedBy": "salik",
+        "expires": "2027-02-01T00:00:00.000Z",
+        "kind": "baseline",
+        "reason": "the parameter is validated by the router before it reaches readFile",
+        "recordedAt": "2026-11-20T09:00:00.000Z",
+        "source": "accepted.json#0"
+      },
+      "title": "Path traversal"
+    },
+    {
+      "category": null,
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_63c0220eb3ffd80d",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "trivy"
+          },
+          {
+            "kind": "exclusion_rule",
+            "ref": "openvex:https://supplier.example/vex/lodash-2021.json/0"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "9.9.9"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "exclusion_rule",
+        "verdict": "not_applicable"
+      },
+      "location": {
+        "column": null,
+        "file": "pnpm-lock.yaml",
+        "line": 42
+      },
+      "message": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337",
+      "owasp": null,
+      "path": null,
+      "remediation": "Upgrade lodash to 4.17.21 or later.",
+      "rule": "CVE-2021-23337",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "trivy",
+      "severity": "medium",
+      "state": "not_applicable",
+      "stateSupport": {
+        "kind": "exclusion_rule",
+        "ref": "openvex:https://supplier.example/vex/lodash-2021.json/0"
+      },
+      "suppression": {
+        "acceptedBy": null,
+        "expires": null,
+        "kind": "vex",
+        "reason": "not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\"",
+        "recordedAt": "2026-11-10T00:00:00.000Z",
+        "source": "openvex:https://supplier.example/vex/lodash-2021.json/0"
+      },
+      "title": "Vulnerable dependency"
+    },
+    {
+      "category": null,
+      "cwe": "CWE-259",
+      "excerpt": null,
+      "id": "fnd_9c4043aedcbd6312",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "9.9.9"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "src/inline.ts",
+        "line": 6
+      },
+      "message": "Hard-coded password: A test fixture uses a fixed password",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "javascript.lang.security.audit.hardcoded-password",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "opengrep",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      },
+      "suppression": {
+        "acceptedBy": null,
+        "expires": null,
+        "kind": "inline",
+        "reason": "the fixture password never leaves the test",
+        "recordedAt": "2026-11-24T10:00:00.000Z",
+        "source": "src/inline.ts:5"
+      },
+      "title": "Hard-coded password"
+    },
+    {
+      "category": null,
+      "cwe": "CWE-328",
+      "excerpt": null,
+      "id": "fnd_5b747be9b6a57fc4",
+      "judgement": {
+        "confidence": "high",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-2"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "high",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-2"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:7133a86dd7ae6cb28908edafbb4ea5a3fa040b0704e0dab874d809987bd8bc5e",
+            "verdict": "unreachable",
+            "version": "9.9.9"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "j0_veto",
+        "verdict": "unreachable"
+      },
+      "location": {
+        "column": null,
+        "file": "src/hash.ts",
+        "line": 4
+      },
+      "message": "Weak hash: md5 is used to hash a password",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "python.lang.security.audit.weak-hash",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "opengrep",
+      "severity": "low",
+      "state": "unreachable",
+      "stateSupport": {
+        "kind": "graph_analysis",
+        "ref": "analysis-2"
+      },
+      "suppression": null,
+      "title": "Weak hash"
+    }
+  ],
+  "policy": null,
+  "risk": null,
+  "ruleSets": {
+    "excluded": [],
+    "packs": []
+  },
+  "scan": {
+    "completedAt": "2026-11-24T10:00:00.000Z",
+    "durationMs": 2000,
+    "error": null,
+    "id": "scan-output-fixture",
+    "startedAt": "2026-11-24T09:59:58.000Z",
+    "status": "completed",
+    "target": {
+      "digest": null,
+      "kind": "path",
+      "value": "/srv/app"
+    }
+  },
+  "scanners": [
+    {
+      "durationMs": 900,
+      "failureKind": "exit_nonzero",
+      "findings": 0,
+      "id": "bandit",
+      "reason": "bandit exited with status 2",
+      "skipReason": null,
+      "status": "failed",
+      "version": null
+    },
+    {
+      "durationMs": 300,
+      "failureKind": null,
+      "findings": 1,
+      "id": "betterleaks",
+      "reason": null,
+      "skipReason": null,
+      "status": "completed",
+      "version": null
+    },
+    {
+      "durationMs": 1200,
+      "failureKind": null,
+      "findings": 4,
+      "id": "opengrep",
+      "reason": null,
+      "skipReason": null,
+      "status": "completed",
+      "version": null
+    },
+    {
+      "durationMs": null,
+      "failureKind": null,
+      "findings": 0,
+      "id": "semgrep",
+      "reason": "semgrep: not found on PATH",
+      "skipReason": "binary_missing",
+      "status": "skipped",
+      "version": null
+    },
+    {
+      "durationMs": 800,
+      "failureKind": null,
+      "findings": 1,
+      "id": "trivy",
+      "reason": null,
+      "skipReason": null,
+      "status": "completed",
+      "version": null
+    }
+  ],
+  "schema": "arniko.findings/2",
+  "states": {
+    "exploitable": 0,
+    "not_applicable": 1,
+    "present": 1,
+    "reachable": 2,
+    "unknown": 1,
+    "unreachable": 1
+  },
+  "summary": {
+    "critical": 1,
+    "high": 1,
+    "info": 0,
+    "low": 2,
+    "medium": 2,
+    "total": 6
+  },
+  "suppressions": {
+    "baseline": 1,
+    "ignored": [
+      {
+        "findingId": null,
+        "kind": "baseline",
+        "reason": "expired on 2026-06-01T00:00:00.000Z",
+        "source": "accepted.json#1"
+      },
+      {
+        "findingId": null,
+        "kind": "baseline",
+        "reason": "no reason recorded, so the acceptance is not an audit record",
+        "source": "accepted.json#2"
+      }
+    ],
+    "inline": 1,
+    "sources": [
+      {
+        "kind": "baseline",
+        "path": "accepted.json",
+        "rules": 3
+      },
+      {
+        "kind": "vex",
+        "path": "lodash.vex.json",
+        "rules": 1
+      }
+    ],
+    "total": 3,
+    "vex": 1
+  }
+}

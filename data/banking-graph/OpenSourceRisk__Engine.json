@@ -1,0 +1,76 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "fdx",
+  "isda-cdm",
+  "iso-8583"
+ ],
+ "head_sha": "3d75a69087911a7e2cf1e6882da7bc27135c0762",
+ "id": "OpenSourceRisk/Engine",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 3d75a6908791: 1405 of 3072 counted source files end in .hpp",
+  "value": "C++"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/OpenSourceRisk/Engine/blob/3d75a69087911a7e2cf1e6882da7bc27135c0762/license.txt",
+  "file": "license.txt",
+  "note": null,
+  "sha256": "cae7892665c00e450c6cb87bcc3246986b2597aa4cef6a4771d74cce364e34e5",
+  "spdx": "BSD-3-Clause",
+  "state": "verified"
+ },
+ "name": "Engine",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "Examples/Products/Input/curveconfig.xml",
+   "key": "fdx",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "Examples/InitialMargin/Readme.md",
+   "key": "isda-cdm",
+   "occurrences": 388
+  },
+  {
+   "basis": "direct",
+   "example": "QuantExt/qle/math/cudaenvironment.cpp",
+   "key": "iso-8583",
+   "occurrences": 8
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the file the build first named (QuantExt/qle/math/cudaenvironment.cpp) carries iso-8583 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/OpenSourceRisk/Engine"
+}

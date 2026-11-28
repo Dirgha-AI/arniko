@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A parameter is interpolated into a statement the connection executes.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "tenants.rb"
+    ],
+    "lines": {
+      "tenants.rb": [
+        7
+      ]
+    }
+  },
+  "id": "ruby-tenant-lookup"
+}

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  selector:
+    app: report-api
+  ports:
+    - port: 80

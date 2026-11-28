@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  template:
+    metadata:
+      labels:
+        app: report-api
+    spec:
+      containers:
+        - name: api
+          image: arniko/report-api:1.2.3@sha256:9c1f4b3d2e6a7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708

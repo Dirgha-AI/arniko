@@ -1,0 +1,8 @@
+{
+  "name": "cli-wrapper",
+  "version": "1.0.0",
+  "license": "ISC",
+  "dependencies": {
+    "minimist": "^1.2.8"
+  }
+}

@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "financial-messaging"
+ ],
+ "head_sha": "769ee4b89d8c0687775353592bce6ad3dd748b24",
+ "id": "paritytrading/nassau",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 769ee4b89d8c: 59 of 59 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/paritytrading/nassau/blob/769ee4b89d8c0687775353592bce6ad3dd748b24/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "nassau",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/paritytrading/nassau"
+}

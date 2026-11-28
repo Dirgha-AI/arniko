@@ -1,0 +1,7 @@
+services:
+  public-api:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+  internal-worker:
+    image: nginx:1.27-alpine

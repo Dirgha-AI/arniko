@@ -1,0 +1,97 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "fedwire",
+  "nacha-ach",
+  "rtgs",
+  "sepa"
+ ],
+ "head_sha": "984fe68b8ce72dee3038e84f241077bf25c4f0af",
+ "id": "stripe/stripe-python",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 984fe68b8ce7: 1748 of 1748 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/stripe/stripe-python/blob/984fe68b8ce72dee3038e84f241077bf25c4f0af/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "8b28bcffabe88a728cc48d37d907bd75febd0ee725fd774946912dca31bc6027",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "stripe-python",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "stripe/_charge.py",
+   "key": "emv",
+   "occurrences": 73
+  },
+  {
+   "basis": "direct",
+   "example": "stripe/_charge.py",
+   "key": "emv-3ds",
+   "occurrences": 198
+  },
+  {
+   "basis": "direct",
+   "example": "stripe/_customer_cash_balance_transaction.py",
+   "key": "fedwire",
+   "occurrences": 33
+  },
+  {
+   "basis": "direct",
+   "example": "stripe/params/_payment_method_configuration_create_params.py",
+   "key": "nacha-ach",
+   "occurrences": 17
+  },
+  {
+   "basis": "direct",
+   "example": "stripe/_funding_instructions.py",
+   "key": "rtgs",
+   "occurrences": 7
+  },
+  {
+   "basis": "direct",
+   "example": "stripe/_account.py",
+   "key": "sepa",
+   "occurrences": 247
+  }
+ ],
+ "trust_boundary": {
+  "basis": "documented",
+  "rationale": "the protocol the code implements establishes the boundary",
+  "source": "stripe/_charge.py carries emv (16 matches in that file)",
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/stripe/stripe-python"
+}

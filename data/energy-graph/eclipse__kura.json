@@ -1,0 +1,74 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse/kura",
+ "name": "kura",
+ "url": "https://github.com/eclipse/kura",
+ "layer": "ot-control",
+ "role": "IoT edge gateway runtime for field devices",
+ "functions": [
+  "edge-gateway",
+  "protocol-adapter"
+ ],
+ "licence": {
+  "spdx": "GPL-2.0",
+  "file": "LICENSE",
+  "sha256": "209fe24bf55677bbf81c2b0481c1403201fab57b3b4c609971eba4ec8162b99c",
+  "fetched_from": "https://github.com/eclipse/kura/blob/1183be8018c49af6f55386011311653683d83fba/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 1183be8018c4: 1436 of 1491 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "running protocol adapters and local services at the edge of an operational network",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, sparkplug, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 604,
+   "example": "kura/org.eclipse.kura.cloudconnection.eclipseiot.mqtt.provider/src/main/java/org/eclipse/kura/internal/cloudconnection/eclipseiot/mqtt/message/protobuf/KuraPayloadProto.java",
+   "basis": "direct"
+  },
+  {
+   "key": "sparkplug",
+   "occurrences": 149,
+   "example": "test/org.eclipse.kura.cloudconnection.sparkplug.mqtt.provider.test/src/main/java/org/eclipse/kura/cloudconnection/sparkplug/mqtt/factory/test/SparkplugCloudConnectionFactoryTest.java",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 3,
+   "example": "kura/org.eclipse.kura.driver.block/src/main/java/org/eclipse/kura/driver/block/Block.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "kura/org.eclipse.kura.cloudconnection.eclipseiot.mqtt.provider/src/main/java/org/eclipse/kura/internal/cloudconnection/eclipseiot/mqtt/message/protobuf/KuraPayloadProto.java implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised edge gateway is a foothold on the operational network with a route outward",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "1183be8018c49af6f55386011311653683d83fba",
+ "read_at": "2026-11-24"
+}

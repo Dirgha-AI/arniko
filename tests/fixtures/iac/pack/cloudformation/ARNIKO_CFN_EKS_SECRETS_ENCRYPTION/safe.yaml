@@ -1,0 +1,14 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Platform:
+    Type: AWS::EKS::Cluster
+    Properties:
+      Name: platform
+      Version: '1.30'
+      RoleArn: arn:aws:iam::111122223333:role/eks-platform
+      ResourcesVpcConfig:
+        SubnetIds: [subnet-0a1b2c3d]
+      EncryptionConfig:
+        - Resources: [secrets]
+          Provider:
+            KeyArn: arn:aws:kms:eu-west-1:111122223333:key/0a1b2c3d

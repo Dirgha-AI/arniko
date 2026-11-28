@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change what settles between institutions, or what reconciles afterwards"
+ },
+ "functions": [
+  "sepa"
+ ],
+ "head_sha": "52ae07ed1bcaa61c943548036ecaf9e893e38208",
+ "id": "gnucash/gnucash",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 52ae07ed1bca: 434 of 1245 counted source files end in .h",
+  "value": "C"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/gnucash/gnucash/blob/52ae07ed1bcaa61c943548036ecaf9e893e38208/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "94063db55ef325a24ef806dcd8e6d868c88722bd0239c6c0202b2224fa0e8be8",
+  "spdx": "GPL-3.0",
+  "state": "verified"
+ },
+ "name": "gnucash",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "gnucash/import-export/aqb/dialog-ab-trans.c",
+   "key": "sepa",
+   "occurrences": 36
+  }
+ ],
+ "trust_boundary": {
+  "basis": "documented",
+  "rationale": "the protocol the code implements establishes the boundary",
+  "source": "gnucash/import-export/aqb/dialog-ab-trans.c carries sepa (11 matches in that file)",
+  "value": "clearing-and-settlement"
+ },
+ "url": "https://github.com/gnucash/gnucash"
+}

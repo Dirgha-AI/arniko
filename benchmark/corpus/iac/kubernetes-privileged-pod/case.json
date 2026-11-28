@@ -1,0 +1,22 @@
+{
+  "category": "iac",
+  "cwe": "CWE-250",
+  "cve": null,
+  "reachable": false,
+  "justification": "The pod runs privileged with the host filesystem mounted, so a compromise of the container is a compromise of the node.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [
+    "checkov",
+    "trivy"
+  ],
+  "vulnerable": {
+    "files": [
+      "deployment.yaml"
+    ]
+  },
+  "id": "kubernetes-privileged-pod"
+}

@@ -1,0 +1,21 @@
+Package: arniko
+Version: @VERSION@-1
+Architecture: amd64
+Maintainer: Dirgha AI <support@dirgha.ai>
+Installed-Size: @INSTALLED_SIZE@
+Depends: nodejs (>= 20)
+Recommends: git
+Suggests: docker.io
+Section: devel
+Priority: optional
+Homepage: https://dirgha.ai/arniko
+Description: security scanner for AI-era stacks
+ Arniko runs the scanners a project already trusts and returns one normalized
+ finding stream, ordered by risk. Each finding carries the state the analysis
+ reached: present, reachable with the path it walks, exploitable with the proof
+ that ran, or unknown with the reason it could not be decided.
+ .
+ This package installs the command line tool and its shell completions. It
+ installs no scanner binaries: Arniko detects which ones exist and reports each
+ absent one as skipped, with the reason, so a run never claims a clean result for
+ a tool that did not run.

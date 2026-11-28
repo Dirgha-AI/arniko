@@ -1,0 +1,7 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  DbPassword:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: prod/db/password
+      SecretString: '{"username":"app"}'

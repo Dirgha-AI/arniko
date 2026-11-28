@@ -1,0 +1,246 @@
+# Cloud Asset Inventory exports.
+#
+# Each asset's `resource.data` is the Google API's own resource JSON, so every
+# path below is a field of the API reference for that resource type: a bucket's
+# `iamConfiguration.uniformBucketLevelAccess.enabled` is the Storage JSON API
+# field, and a firewall's `allowed[].ports` is the Compute API's.
+#
+# The two derived facts are `_derived.*`, computed in the reader because the
+# question needs two lists at once: whether a firewall port is reachable from the
+# internet is a fact about `sourceRanges` and `allowed` together.
+#
+# `when_missing: fail` marks the fields whose API default is the insecure value,
+# so an asset that omits one cannot pass on silence.
+#
+# No check here claims a Checkov id, because Checkov has no Cloud Asset Inventory
+# framework: it reads GCP resources as Terraform. Each check is written from the
+# Google API reference for its resource type.
+
+checks:
+  - id: ARNIKO_GCP_BUCKET_UNIFORM_ACCESS
+    name: Bucket has uniform bucket-level access enabled
+    framework: gcp-asset
+    severity: high
+    category: IAM
+    resource_types:
+      - storage.googleapis.com/bucket
+    guideline: Without uniform access, object ACLs grant access that the bucket IAM policy does not show.
+    definition:
+      cond_type: attribute
+      attribute: iamConfiguration.uniformBucketLevelAccess.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_GCP_BUCKET_PUBLIC_PREVENTION
+    name: Bucket enforces public access prevention
+    framework: gcp-asset
+    severity: critical
+    category: GENERAL_SECURITY
+    resource_types:
+      - storage.googleapis.com/bucket
+    guideline: Public access prevention refuses a grant that would make the bucket or its objects world-readable.
+    definition:
+      cond_type: attribute
+      attribute: iamConfiguration.publicAccessPrevention
+      operator: equals
+      value: enforced
+      when_missing: fail
+
+  - id: ARNIKO_GCP_BUCKET_VERSIONING
+    name: Bucket has object versioning enabled
+    framework: gcp-asset
+    severity: low
+    category: BACKUP_AND_RECOVERY
+    resource_types:
+      - storage.googleapis.com/bucket
+    guideline: Versioning keeps the previous generation of an overwritten or deleted object.
+    definition:
+      cond_type: attribute
+      attribute: versioning.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_GCP_BUCKET_CMEK
+    name: Bucket is encrypted with a customer-managed key
+    framework: gcp-asset
+    severity: medium
+    category: ENCRYPTION
+    resource_types:
+      - storage.googleapis.com/bucket
+    guideline: Default encryption is Google-managed, so the key is not yours to rotate or revoke.
+    definition:
+      cond_type: attribute
+      attribute: encryption.defaultKmsKeyName
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_GCP_FIREWALL_SSH_WORLD
+    name: Firewall rule does not allow SSH from the internet
+    framework: gcp-asset
+    severity: critical
+    category: NETWORKING
+    resource_types:
+      - compute.googleapis.com/firewall
+    guideline: Port 22 reachable from any address exposes host login to the internet.
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: '22'
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: all
+
+  - id: ARNIKO_GCP_FIREWALL_RDP_WORLD
+    name: Firewall rule does not allow RDP from the internet
+    framework: gcp-asset
+    severity: critical
+    category: NETWORKING
+    resource_types:
+      - compute.googleapis.com/firewall
+    guideline: Port 3389 reachable from any address exposes remote desktop to the internet.
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: '3389'
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: all
+
+  - id: ARNIKO_GCP_FIREWALL_ALL_PORTS_WORLD
+    name: Firewall rule does not allow every port from the internet
+    framework: gcp-asset
+    severity: critical
+    category: NETWORKING
+    resource_types:
+      - compute.googleapis.com/firewall
+    guideline: An allow rule for every protocol and port from any address is an open path into the network.
+    definition:
+      not:
+        cond_type: attribute
+        attribute: _derived.world_open_ports
+        operator: contains
+        value: all
+
+  - id: ARNIKO_GCP_SQL_PUBLIC_IP
+    name: Cloud SQL instance has no public IPv4 address
+    framework: gcp-asset
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - sqladmin.googleapis.com/instance
+    guideline: A public address on a database instance exposes the listener beyond the VPC.
+    definition:
+      cond_type: attribute
+      attribute: settings.ipConfiguration.ipv4Enabled
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_GCP_SQL_REQUIRE_TLS
+    name: Cloud SQL instance refuses unencrypted connections
+    framework: gcp-asset
+    severity: high
+    category: ENCRYPTION
+    resource_types:
+      - sqladmin.googleapis.com/instance
+    guideline: The default sslMode allows plaintext connections to the database.
+    definition:
+      cond_type: attribute
+      attribute: settings.ipConfiguration.sslMode
+      operator: within
+      value:
+        - ENCRYPTED_ONLY
+        - TRUSTED_CLIENT_CERTIFICATE_REQUIRED
+      when_missing: fail
+
+  - id: ARNIKO_GCP_SQL_WORLD_AUTHORIZED_NETWORK
+    name: Cloud SQL instance authorizes no address on the internet
+    framework: gcp-asset
+    severity: critical
+    category: NETWORKING
+    resource_types:
+      - sqladmin.googleapis.com/instance
+    guideline: An authorized network of 0.0.0.0/0 admits every address that can reach the instance.
+    definition:
+      cond_type: attribute
+      attribute: settings.ipConfiguration.authorizedNetworks.*.value
+      operator: not_equals
+      value: 0.0.0.0/0
+      when_missing: pass
+
+  - id: ARNIKO_GCP_INSTANCE_SHIELDED_BOOT
+    name: Compute instance has secure boot enabled
+    framework: gcp-asset
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types:
+      - compute.googleapis.com/instance
+    guideline: Secure boot checks the signature of the boot loader and kernel before they run.
+    definition:
+      cond_type: attribute
+      attribute: shieldedInstanceConfig.enableSecureBoot
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_GCP_INSTANCE_EXTERNAL_IP
+    name: Compute instance has no external IP address
+    framework: gcp-asset
+    severity: medium
+    category: NETWORKING
+    resource_types:
+      - compute.googleapis.com/instance
+    guideline: An external address makes the instance reachable from the internet without a load balancer in front of it.
+    definition:
+      not:
+        cond_type: attribute
+        attribute: networkInterfaces.*.accessConfigs.*.natIP
+        operator: exists
+
+  - id: ARNIKO_GCP_GKE_PRIVATE_NODES
+    name: GKE cluster nodes have no public IP address
+    framework: gcp-asset
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - container.googleapis.com/cluster
+    guideline: Private nodes reach the control plane over the VPC and hold no public address of their own.
+    definition:
+      cond_type: attribute
+      attribute: privateClusterConfig.enablePrivateNodes
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_GCP_GKE_NETWORK_POLICY
+    name: GKE cluster has network policy enforcement enabled
+    framework: gcp-asset
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - container.googleapis.com/cluster
+    guideline: Without network policy every pod reaches every other pod in the cluster.
+    definition:
+      cond_type: attribute
+      attribute: networkPolicy.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_GCP_KMS_ROTATION
+    name: KMS key has a rotation schedule
+    framework: gcp-asset
+    severity: medium
+    category: ENCRYPTION
+    resource_types:
+      - cloudkms.googleapis.com/cryptokey
+    guideline: A key with no rotation schedule is used for its whole lifetime.
+    definition:
+      cond_type: attribute
+      attribute: rotationSchedule.rotationPeriod
+      operator: exists
+      when_missing: fail

@@ -39,6 +39,12 @@ interface AuditLoggerConfig {
   retentionDays: number;
   exportFormat: 'csv' | 'json' | 'sarif';
   filePath?: string;
+  /**
+   * How many events to keep in memory for `exportCSV`/`exportJSON`. Omitted
+   * means unbounded, which is fine for a short-lived CLI; a long-running
+   * service that persists every event to a database passes 0.
+   */
+  retainEvents?: number;
 }
 
 interface SIEMConnectorConfig {
@@ -134,9 +140,24 @@ export class AuditLogger {
     } as AuditEvent;
 
     this.events.push(completeEvent);
+    const retain = this.config.retainEvents;
+    if (retain !== undefined && this.events.length > retain) {
+      this.events.splice(0, this.events.length - retain);
+    }
     this.lastHash = currentHash;
     
     return completeEvent;
+  }
+
+  /**
+   * Seed the chain with the hash of the last row already persisted, so a
+   * restarted process continues the existing chain instead of starting a new
+   * one from zeroes. Anything that is not a SHA-256 hex digest is ignored.
+   */
+  resumeFrom(previousHash: string): void {
+    if (/^[0-9a-f]{64}$/.test(previousHash)) {
+      this.lastHash = previousHash;
+    }
   }
 
   /**
@@ -536,7 +557,7 @@ export class SIEMConnector {
       const latencyMs = Math.round(performance.now() - startTime);
       return { connected, latencyMs };
       
-    } catch (error) {
+    } catch (_error) {
       return { connected: false, latencyMs: Math.round(performance.now() - startTime) };
     }
   }

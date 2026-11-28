@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/ssc",
+ "name": "ssc",
+ "url": "https://github.com/NREL/ssc",
+ "layer": "grid-analysis",
+ "role": "SAM Simulation Core for renewable project performance",
+ "functions": [
+  "performance-model",
+  "project-finance"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "22b6f0585f60c136d6d3d196acf1cea2e69b9d84ac860125f9401960a7ef5a14",
+  "fetched_from": "https://github.com/NREL/ssc/blob/6ce13d26f44b3a21f7bf0fbb5b1e3f3f80cf3860/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at 6ce13d26f44b: 512 of 1039 source files end in .cpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "performance and finance modelling for energy projects",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a tampered performance model changes what a project is expected to produce",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "6ce13d26f44b3a21f7bf0fbb5b1e3f3f80cf3860",
+ "read_at": "2026-11-24"
+}

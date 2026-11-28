@@ -1,0 +1,301 @@
+# pack: arniko-core-swift
+# version: 1.0.0
+#
+# The templates of the shared pack, for Swift alone, so a suite can pin exactly
+# the rules a default install applies to Swift code and cite the version it
+# measured. The file is the same one `arniko-core` ships; the header is what
+# makes it citable.
+#
+# Provenance: written for Arniko from Swift's own API surface (`Foundation`'s
+# `Data`, `String` and `FileManager`, `NSTask`/`Process`, `SQLite3`,
+# `NSKeyedUnarchiver`, CommonCrypto) and Vapor's request object, not copied from
+# any rule set. The classes and the metadata keys match the Java, JavaScript,
+# Python, Go, Ruby and PHP files beside this one, because the pack's contract is
+# that every class it claims holds in every language it ships for.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.swift
+    languages: [swift]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request or argument data reaches a process invocation. Pass the program and
+      each argument as separate entries in `Process.arguments` and never hand the
+      value to a shell. Validate against a list of allowed commands rather than
+      escaping.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.parameters.get(...)
+          - pattern: $R.query.get(...)
+          - pattern: '$R.query[$T.self, at: $K]'
+          - pattern: $R.content.decode(...)
+          - pattern: $R.body.string
+          - pattern: CommandLine.arguments
+          - pattern: readLine()
+    # Swift launches a process by assignment, so the sink is the assignment
+    # rather than a call: `task.arguments = [...]` is the command, and
+    # `task.run()` carries no value of its own.
+    pattern-sinks:
+      - patterns:
+          - pattern: $P.arguments = $ARGS
+          - focus-metavariable: $ARGS
+      - patterns:
+          - pattern: $P.launchPath = $PROGRAM
+          - focus-metavariable: $PROGRAM
+      - patterns:
+          - pattern: $P.executableURL = $URL
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: system($CMD)
+          - focus-metavariable: $CMD
+      - patterns:
+          - pattern: popen($CMD, ...)
+          - focus-metavariable: $CMD
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [swift]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        Sources are Vapor's request accessors, the process arguments and
+        `readLine`. Sinks are the three `Process` assignments and the two C
+        calls. A command assembled in one function and stored on a `Process`
+        passed in from another is only followed when the taint reaches the
+        assignment in the same function. A shell script written to a temporary
+        file and executed afterwards is not modelled.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.swift
+    languages: [swift]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request or argument data is concatenated or interpolated into a SQL
+      statement. Bind the value to a `?` placeholder with the driver's own
+      parameter API so it is sent as data, and never build the statement with
+      `+` or string interpolation.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.parameters.get(...)
+          - pattern: $R.query.get(...)
+          - pattern: '$R.query[$T.self, at: $K]'
+          - pattern: $R.content.decode(...)
+          - pattern: $R.body.string
+          - pattern: CommandLine.arguments
+    pattern-sinks:
+      - patterns:
+          - pattern: $DB.execute($SQL, ...)
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern: $DB.exec($SQL, ...)
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern: $DB.query($SQL, ...)
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern: $DB.prepare($SQL, ...)
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern: sqlite3_exec($DB, $SQL, ...)
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern: sqlite3_prepare_v2($DB, $SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [swift]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        Any receiver's `execute`, `exec`, `query` and `prepare` counts, so a
+        method of that name on a non-database type reports too; the identifier
+        and the value shape are the evidence, not the receiver's type. A
+        statement assembled in a helper that takes no parameter is missed.
+        `NSPredicate(format:)` is not covered here — the code graph models it as
+        a query sink, this pack does not.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.swift
+    languages: [swift]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A request or argument value is used as a filesystem path. Resolve it
+      against a fixed base directory, standardise it, and check that the result
+      still starts with that base before opening it.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.parameters.get(...)
+          - pattern: $R.query.get(...)
+          - pattern: '$R.query[$T.self, at: $K]'
+          - pattern: $R.content.decode(...)
+          - pattern: $R.body.string
+          - pattern: CommandLine.arguments
+    pattern-sinks:
+      - patterns:
+          - pattern: 'Data(contentsOf: $U)'
+          - focus-metavariable: $U
+      - patterns:
+          - pattern: 'String(contentsOf: $U, ...)'
+          - focus-metavariable: $U
+      - patterns:
+          - pattern: 'String(contentsOfFile: $P, ...)'
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: 'NSData(contentsOfFile: $P)'
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: 'FileManager.default.contents(atPath: $P)'
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: 'FileManager.default.createFile(atPath: $P, ...)'
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: 'FileHandle(forReadingAtPath: $P)'
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: 'FileHandle(forWritingTo: $U)'
+          - focus-metavariable: $U
+    metadata:
+      cwe: ['CWE-22', 'CWE-73']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [swift]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        The `String(contentsOfFile:)` and `Data(contentsOf:)` initialisers and
+        the `FileManager` calls named above are the sinks. A path joined with a
+        fixed base by hand still reports, because a join is not a sanitiser. A
+        path resolved by `URL(fileURLWithPath:).standardized` before the read is
+        also still reported: the rule does not model `standardized` as a check.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialization (CWE-502) ─────────────────────────────────────────────
+  - id: arniko.deserialization.swift
+    languages: [swift]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      A request body is handed to an unarchiver that reconstructs arbitrary
+      object graphs. Decode into a fixed `Codable` type with `JSONDecoder`, or
+      name the classes an unarchive is allowed to produce with
+      `NSKeyedUnarchiver.unarchivedObject(ofClasses:from:)`.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $R.body.string
+          - pattern: $R.body.data
+          - pattern: $R.content.decode(...)
+          - pattern: $R.parameters.get(...)
+          - pattern: '$R.query[$T.self, at: $K]'
+          - pattern: CommandLine.arguments
+    pattern-sinks:
+      - patterns:
+          - pattern: 'NSKeyedUnarchiver.unarchiveObject(with: $D)'
+          - focus-metavariable: $D
+      - patterns:
+          - pattern: NSKeyedUnarchiver.unarchiveTopLevelObjectWithData($D)
+          - focus-metavariable: $D
+      - patterns:
+          - pattern: 'NSKeyedUnarchiver.unarchivedObject(ofClass: $C, from: $D)'
+          - focus-metavariable: $D
+      - patterns:
+          - pattern: 'NSKeyedUnarchiver.unarchiveObject(withFile: $P)'
+          - focus-metavariable: $P
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: LOW
+      technology: [swift]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        Swift has no public gadget-chain corpus in the way Java does, so this is
+        a judgement about untrusted decoding rather than a demonstrated exploit.
+        `JSONDecoder` and `PropertyListDecoder` are not sinks here. The
+        class-restricted `unarchivedObject(ofClass:from:)` is reported because a
+        single named class can still be a class whose own decoding is unsafe;
+        exclusions are left to the operator.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.swift
+    languages: [swift]
+    message: >-
+      A credential-shaped name is assigned a literal secret. Read it from a
+      keychain item or the environment, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: let $NAME = $VALUE
+          - pattern: var $NAME = $VALUE
+          - pattern: self.$NAME = $VALUE
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?:[A-Za-z0-9_]*(?:password|passwd|secret|token|apikey|api_key|access_key|private_key|client_secret|auth_key)[A-Za-z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"[^"\s]{8,}"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^"(?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [swift]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the identifier must contain a credential word and
+        the value must be a literal of at least eight characters. A secret held
+        in a `static let` of another file, or one whose name says nothing (`k`),
+        is missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327, CWE-328) ──────────────────────────────────
+  - id: arniko.weak-crypto.swift
+    languages: [swift]
+    message: >-
+      A broken hash (MD5, SHA-1) is used. Use `CryptoKit`'s `SHA256` for
+      integrity and `AES.GCM` for confidentiality.
+    severity: WARNING
+    pattern-either:
+      - pattern: CC_MD5(...)
+      - pattern: CC_MD4(...)
+      - pattern: CC_SHA1(...)
+      - pattern: Insecure.MD5.hash(...)
+      - pattern: Insecure.SHA1.hash(...)
+      - pattern: Insecure.MD5()
+      - pattern: Insecure.SHA1()
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [swift]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Fires on the function or type named at the call site. A digest chosen by
+        name from configuration is not followed. `CCCrypt` with a legacy
+        algorithm is not covered: the pack names the hash family, and a cipher
+        chosen by an enum needs the code graph's sink table rather than a
+        pattern.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']

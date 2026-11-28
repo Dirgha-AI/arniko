@@ -1,0 +1,27 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A report endpoint interpolates a request filter into a knex raw fragment.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/reports/summary.ts"
+    ],
+    "lines": {
+      "src/reports/summary.ts": [
+        9
+      ]
+    }
+  },
+  "id": "knex-raw-filter"
+}

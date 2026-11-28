@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "ladybug-tools/honeybee-energy",
+ "name": "honeybee-energy",
+ "url": "https://github.com/ladybug-tools/honeybee-energy",
+ "layer": "building-facilities",
+ "role": "Building energy simulation and compliance modelling",
+ "functions": [
+  "building-simulation"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+  "fetched_from": "https://github.com/ladybug-tools/honeybee-energy/blob/ad5e6d14edd344403597d20a8973620b2831e7a1/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at ad5e6d14edd3: 226 of 226 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "design-stage energy analysis",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: com/r/ladybugtools/honeybee-energy) Honeybee-energy is also used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "design decisions are taken on the simulation result",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "ad5e6d14edd344403597d20a8973620b2831e7a1",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,25 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "The request body is read by ObjectInputStream, which instantiates the classes the stream names.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Events.scala"
+    ],
+    "lines": {
+      "Events.scala": [
+        9
+      ]
+    }
+  },
+  "id": "scala-event-stream"
+}

@@ -1,0 +1,27 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A host from the request is concatenated into a ping command, so a value holding a semicolon runs a second command.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/net/check.ts"
+    ],
+    "lines": {
+      "src/net/check.ts": [
+        8
+      ]
+    }
+  },
+  "id": "ping-host"
+}

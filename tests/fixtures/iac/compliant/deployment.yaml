@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: report-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 20000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: arniko/report-api:1.2.3@sha256:4c8a1d9e0f2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c
+          imagePullPolicy: Always
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080

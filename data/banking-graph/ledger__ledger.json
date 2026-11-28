@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "core-banking"
+ ],
+ "head_sha": "bcbef5c8ab83831b74ec04a775ddc47c8219dbac",
+ "id": "ledger/ledger",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at bcbef5c8ab83: 72 of 176 counted source files end in .h",
+  "value": "C"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/ledger/ledger/blob/bcbef5c8ab83831b74ec04a775ddc47c8219dbac/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": null,
+  "sha256": "f79a4a9e719561cf9f4046e958e134f9cce908b83c934805b5e25dc6fe5541e9",
+  "spdx": "BSD-3-Clause",
+  "state": "verified"
+ },
+ "name": "ledger",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the core-ledger link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/ledger/ledger"
+}

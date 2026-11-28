@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A helper in the same file interpolates the request value into the statement the handler executes.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "items.rb"
+    ],
+    "lines": {
+      "items.rb": [
+        10
+      ]
+    }
+  },
+  "id": "ruby-helper-query"
+}

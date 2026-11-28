@@ -1,0 +1,28 @@
+name: gate
+
+on:
+  push:
+    branches: [main, release/0.2.1]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Verify host Node & pnpm, install deps
+        run: |
+          node -v
+          pnpm -v
+          pnpm install --frozen-lockfile
+      - name: Docs style, typecheck, build & provenance/fail-closed suite
+        run: |
+          pnpm lint:docs
+          pnpm typecheck
+          pnpm typecheck:tests
+          npx tsc
+          npx vitest run tests/benchmark/provenance.test.ts tests/scanners/owasp-llm-top10.test.ts

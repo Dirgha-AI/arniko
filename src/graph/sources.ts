@@ -1,0 +1,204 @@
+/**
+ * Calls whose return value is attacker-controlled.
+ *
+ * `req.query.cmd` is a member read and is handled by symbol paths. But real
+ * handlers also use accessor calls: `request.args.get('cmd')`,
+ * `req.get('x')`, `process.argv.slice(2)`, `input()`, `request.get_json()`.
+ * Those are calls whose result carries input, so the value that comes back is
+ * a taint source even though the callee is a library we cannot resolve.
+ */
+
+import type { Lang } from './types.js';
+
+const TS_PREFIXES = ['req.', 'request.', 'event.', 'ctx.', 'c.req', 'process.argv', 'process.stdin'];
+const PY_PREFIXES = ['request.', 'flask.request', 'sys.argv', 'sys.stdin'];
+/**
+ * Java servlet and Spring calls that hand a request's value back. A pooled
+ * connection is not in here on purpose: `getConnection` is a database handle,
+ * and the value it returns is a resource rather than an attacker's string.
+ */
+const JAVA_PREFIXES = ['request.', 'req.'];
+const JAVA_EXACT = new Set([
+  'request.getParameter',
+  'request.getHeader',
+  'request.getQueryString',
+  'request.getCookies',
+  'request.getInputStream',
+  'request.getReader',
+  'request.getPathInfo',
+  'request.getRequestURI',
+  'request.getRequestURL',
+  'System.getenv',
+  'getParameter',
+  'getHeader',
+]);
+
+const PY_EXACT = new Set(['input', 'input()', 'request.get_json', 'self.request']);
+
+/**
+ * The Kotlin and Scala spellings of the same reads.
+ *
+ * `readLine()` is stdin in both languages, `readln()` is its Kotlin 1.6 name, and
+ * `StdIn.readLine()` is Scala's. A Kotlin or Scala service reads a request
+ * through the same servlet and Spring accessors Java does, so those come from the
+ * Java table above.
+ */
+const KT_SCALA_EXACT = new Set([
+  'readLine',
+  'readline',
+  'readln',
+  'StdIn.readLine',
+  'StdIn.readInt',
+  'StdIn.readAllLines',
+  'scala.io.StdIn.readLine',
+]);
+
+/**
+ * Go's outside input, in the three shapes a Go service has it: the process
+ * arguments, the `flag` package, and the request objects of the routers people
+ * actually use (`net/http`, gin, echo, chi).
+ */
+const GO_PREFIXES = ['os.Args', 'flag.Arg', 'flag.String', 'flag.Int', 'flag.Bool', 'flag.Parse', 'r.URL', 'r.Form', 'r.PostForm', 'r.Header', 'r.Body', 'c.Query', 'c.Param', 'c.PostForm', 'c.Bind'];
+const GO_EXACT = new Set(['os.Getenv', 'os.Environ', 'r.FormValue', 'r.URL.Query', 'req.URL.Query', 'gin.Context.Query']);
+
+/**
+ * Ruby's outside input. Rails and Sinatra hand a request's values back through
+ * `params`, `request`, `cookies` and `session`, and a task or script reads
+ * `ARGV`. `ENV` is absent on purpose: an operator sets it, an attacker does not,
+ * and the same decision is recorded for every other language here.
+ */
+const RB_PREFIXES = ['params', 'request.', 'cookies', 'session', 'ARGV', '$stdin', 'STDIN'];
+const RB_EXACT = new Set(['gets', 'readline', 'request.params', 'request.body', 'request.query_parameters']);
+
+/**
+ * PHP has no request object to speak of: the superglobals are the input, plus
+ * the CLI's `$argv`.
+ */
+const PHP_PREFIXES = ['$_GET', '$_POST', '$_REQUEST', '$_COOKIE', '$_FILES', '$argv', '$request->', '$req->'];
+/**
+ * `filter_input` reads one of the superglobals by name, and the header helpers
+ * hand back request headers. `$_SERVER` is deliberately absent: its keys mix
+ * attacker-controlled header values with paths the program itself set, and a
+ * table that cannot tell them apart would taint by accident.
+ */
+const PHP_EXACT = new Set(['filter_input', 'filter_input_array', 'apache_request_headers', 'getallheaders']);
+
+/**
+ * The three C calls that read the standard input without being told to.
+ *
+ * `fgets`, `getline` and `fscanf` name their stream, so the graph cannot say it
+ * is `stdin`; treating them as input made a function that reads a config file
+ * an entry point whose parameters were attacker data. `gets` and `getchar` read
+ * `stdin` and nothing else, and `scanf` reads it too.
+ */
+const C_STDIN = new Set(['gets', 'getchar', 'scanf']);
+
+/**
+ * C# reads a request through a property chain on `Request`, and a console
+ * program through `args`, `Console.ReadLine` or the command-line API.
+ *
+ * `Environment.GetEnvironmentVariable` is absent for the same reason every other
+ * language here omits it: an operator sets the environment, an attacker does not.
+ */
+const CS_REQUEST_PREFIXES = [
+  'Request.',
+  'req.',
+  'HttpContext.Request',
+  'context.Request',
+  'ctx.Request',
+  'this.Request',
+];
+
+/**
+ * Swift's outside input.
+ *
+ * On a server the request object is Vapor's `req`/`request`, which hands a
+ * value back through `parameters.get`, `query.decode`, `content.decode` and
+ * `body.string`. A command-line tool reads `CommandLine.arguments` and
+ * `readLine()`. `ProcessInfo.processInfo.environment` is absent for the reason
+ * every other language here gives: an operator sets the environment, an
+ * attacker does not.
+ */
+const SWIFT_PREFIXES = ['req.', 'request.', 'CommandLine.arguments'];
+const SWIFT_EXACT = new Set(['readLine', 'readLine()']);
+
+/**
+ * Process-level inputs only: argv, stdin, `input()`. These make a function a
+ * CLI entry point. Request-object calls are *not* here, because a library
+ * function that happens to call `req.get(...)` is not an entry point.
+ */
+export function isProcessSource(lang: Lang, calleeText: string): boolean {
+  if (lang === 'java' || lang === 'kt' || lang === 'scala') {
+    // A `main` is the one process-level entry Java has, and the extractor
+    // records it directly; nothing else here is an entry point.
+    return false;
+  }
+  if (lang === 'go') {
+    // `os.Args` and `flag` are the process-level inputs; a router's
+    // `r.URL.Query()` is attacker input but not a program entry.
+    return calleeText.startsWith('os.Args') || calleeText.startsWith('flag.Arg');
+  }
+  if (lang === 'rb') {
+    // `ARGV`, a read from stdin and a line read are the process boundary;
+    // `params` is attacker input but only inside a request.
+    return calleeText.startsWith('ARGV') || calleeText.startsWith('$stdin') || calleeText.startsWith('STDIN') || calleeText === 'gets' || calleeText === 'readline';
+  }
+  if (lang === 'php') {
+    return calleeText.startsWith('$argv') || calleeText.startsWith('STDIN') || calleeText === 'fgets' || calleeText === 'readline' || calleeText === 'stream_get_contents';
+  }
+  if (lang === 'cs') {
+    return (
+      calleeText.startsWith('Environment.GetCommandLineArgs') ||
+      calleeText.startsWith('Console.ReadLine') ||
+      calleeText.startsWith('Console.In') ||
+      calleeText.startsWith('Console.OpenStandardInput')
+    );
+  }
+  if (lang === 'py') {
+    return calleeText.startsWith('sys.argv') || calleeText.startsWith('sys.stdin') || calleeText === 'input' || calleeText === 'input()';
+  }
+  if (lang === 'c' || lang === 'cpp') {
+    // `argv` is not here: it is a parameter of `main`, and the entry point seeds
+    // the parameters it is given rather than every local that shares the name.
+    return C_STDIN.has(calleeText);
+  }
+  if (lang === 'swift') {
+    // `CommandLine.arguments` and `readLine()` are the process boundary; a
+    // Vapor request's accessors are attacker input but only inside a route.
+    return calleeText.startsWith('CommandLine.arguments') || calleeText === 'readLine' || calleeText === 'readLine()';
+  }
+  return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
+}
+
+export function isSourceCall(lang: Lang, calleeText: string): boolean {
+  if (lang === 'go') {
+    if (GO_EXACT.has(calleeText)) return true;
+    return GO_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'rb') {
+    if (RB_EXACT.has(calleeText)) return true;
+    return RB_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'php') {
+    if (PHP_EXACT.has(calleeText)) return true;
+    return PHP_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'java' || lang === 'kt' || lang === 'scala') {
+    if (JAVA_EXACT.has(calleeText)) return true;
+    if (KT_SCALA_EXACT.has(calleeText)) return true;
+    return JAVA_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'c' || lang === 'cpp') return C_STDIN.has(calleeText);
+  if (lang === 'cs') {
+    return CS_REQUEST_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'swift') {
+    if (SWIFT_EXACT.has(calleeText)) return true;
+    return SWIFT_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'py') {
+    if (PY_EXACT.has(calleeText)) return true;
+    return PY_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+}

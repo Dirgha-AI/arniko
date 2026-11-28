@@ -1,0 +1,26 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "text() wraps a statement formatted from a request value, so SQLAlchemy sends the caller's SQL rather than parameterising it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/search.py"
+    ],
+    "lines": {
+      "app/search.py": [
+        11
+      ]
+    }
+  },
+  "id": "sqlalchemy-text-format"
+}

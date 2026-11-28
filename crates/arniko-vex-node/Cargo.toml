@@ -1,0 +1,28 @@
+[package]
+name = "arniko-vex-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "napi-rs addon that exposes the dtrack-rs EU CRA / BSI TR-03183 CSAF 2.0 VEX engine (ed25519 signing) to TypeScript."
+
+[lib]
+# `cdylib` is the `.node` addon Node loads. A standalone Rust test binary cannot link this crate
+# (it resolves `napi_*` against the Node host at dlopen time), so the binding's test surface is
+# the TypeScript round trip in tests/vex-native.test.ts, run by the `native` CI job.
+crate-type = ["cdylib", "rlib"]
+test = false
+doctest = false
+
+[dependencies]
+dtrack-rs = { version = "0.2.0", path = "../dtrack-rs" }
+napi = { version = "3.16", default-features = false, features = ["napi8"] }
+napi-derive = "3.5"
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[build-dependencies]
+napi-build = "2.3"

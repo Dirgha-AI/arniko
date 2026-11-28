@@ -1,0 +1,168 @@
+# pack: arniko-crypto-java
+# version: 1.0.0
+#
+# Weak cryptography in the JCA/JCE, the shapes that make a value recoverable or
+# a keystream predictable. Every rule here names a primitive a standards body
+# has withdrawn, or a mode that leaks the plaintext's structure, so a finding
+# reads as a claim about the algorithm rather than a smell about the call.
+#
+# Five of these rules describe a shape the pinned registry pack also has a rule
+# for; three do not, and those were checked by running the registry pack over the
+# fixtures beside this file: `ARCFOUR` and RC2/RC5/Blowfish (the registry's
+# `use-of-rc4` matches only the literal `"RC4"`), a `SHA1withRSA`-family
+# signature, and a constant `IvParameterSpec`. The five that duplicate the
+# registry are kept because this pack is what a run can cite as one versioned
+# configuration, and because they carry the CWE tag the class is scored under.
+#
+# A note on the CWE tag. The registry pack does have rules for DES
+# (`des-is-deprecated`, `desede-is-deprecated`), and they fire on the same calls
+# these rules do — under CWE-326, "Inadequate Encryption Strength". DES is both:
+# its 56-bit key is the inadequate strength (326) and the algorithm is withdrawn
+# (327). We tag 327 first because that is the class a DES finding is filed under
+# by every taxonomy that keeps the two apart, and we cite 326 as well rather than
+# dropping the registry's reading. A suite that scores a rule by its first tag
+# therefore counts this one as 327; that is a statement about the tag order, not
+# about whether the weakness was seen, and the report says so.
+#
+# What these rules cost on OWASP Benchmark Java is nothing: the run's false
+# positives are unchanged at 511, and the 116 safe crypto cases stay unflagged.
+# The AES-ECB rule contributes nothing there in either direction, because the
+# suite passes its transformation through `benchmarkprops.getProperty("cryptoAlg2",
+# "AES/ECB/…")` into `Cipher.getInstance(algorithm)` and no constant reaches the
+# pattern. It stays because ECB is a weakness on the CWE-327 list and this pack
+# is written from the class, not from what one suite can see. Where the suite
+# does label an ECB case safe and the transformation is a literal, this rule will
+# report it and be counted as a false positive; that price is worth naming before
+# it arrives, not after.
+rules:
+  - id: arniko.crypto-java.des-cipher
+    languages: [java]
+    severity: ERROR
+    message: The cipher is DES, whose 56-bit key can be recovered by brute force.
+    metadata:
+      cwe:
+        - "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+        - "CWE-326: Inadequate Encryption Strength"
+      category: weak-crypto
+      references:
+        - https://csrc.nist.gov/pubs/sp/800/131/a/r2/final
+    patterns:
+      - pattern-either:
+          - pattern: javax.crypto.Cipher.getInstance($ALG, ...)
+          - pattern: Cipher.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)DES(/|")
+
+  - id: arniko.crypto-java.triple-des-cipher
+    languages: [java]
+    severity: WARNING
+    message: The cipher is DESede (3DES), which has a 64-bit block and is deprecated by NIST for new use.
+    metadata:
+      cwe:
+        - "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+        - "CWE-326: Inadequate Encryption Strength"
+      category: weak-crypto
+      references:
+        - https://csrc.nist.gov/pubs/sp/800/131/a/r2/final
+    patterns:
+      - pattern-either:
+          - pattern: javax.crypto.Cipher.getInstance($ALG, ...)
+          - pattern: Cipher.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)DESEDE(/|")
+
+  - id: arniko.crypto-java.ecb-mode
+    languages: [java]
+    severity: ERROR
+    message: The cipher runs in ECB mode, which encrypts each block independently and so reveals repeated plaintext structure.
+    metadata:
+      cwe: "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+      category: weak-crypto
+      references:
+        - https://csrc.nist.gov/pubs/sp/800/38/a/final
+    patterns:
+      - pattern-either:
+          - pattern: javax.crypto.Cipher.getInstance($ALG, ...)
+          - pattern: Cipher.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)[A-Z0-9_-]+/ECB(/|")
+
+  - id: arniko.crypto-java.legacy-cipher
+    languages: [java]
+    severity: ERROR
+    message: The cipher is a legacy stream or short-key algorithm (RC2, RC4, RC5 or Blowfish) with known attacks.
+    metadata:
+      cwe: "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: javax.crypto.Cipher.getInstance($ALG, ...)
+          - pattern: Cipher.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)(RC2|RC4|RC5|ARCFOUR|BLOWFISH)(/|")
+
+  - id: arniko.crypto-java.weak-key-algorithm
+    languages: [java]
+    severity: ERROR
+    message: A key is generated for an algorithm whose key space is too small to resist search today.
+    metadata:
+      cwe:
+        - "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+        - "CWE-326: Inadequate Encryption Strength"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: javax.crypto.KeyGenerator.getInstance($ALG, ...)
+          - pattern: KeyGenerator.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)(DES|DESEDE|RC2|RC4|ARCFOUR|BLOWFISH)"$
+
+  - id: arniko.crypto-java.broken-hash
+    languages: [java]
+    severity: ERROR
+    message: The digest is MD2, MD4, MD5 or SHA-1, where a collision can be constructed by an attacker.
+    metadata:
+      cwe: "CWE-328: Use of Weak Hash"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: java.security.MessageDigest.getInstance($ALG, ...)
+          - pattern: MessageDigest.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)(MD2|MD4|MD5|SHA|SHA-1|SHA1)"$
+
+  - id: arniko.crypto-java.broken-signature
+    languages: [java]
+    severity: ERROR
+    message: The signature algorithm pairs a broken digest with the key, so a forged signature can be made to verify.
+    metadata:
+      cwe: "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: java.security.Signature.getInstance($ALG, ...)
+          - pattern: Signature.getInstance($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^"(?i)(MD2|MD4|MD5|SHA|SHA-1|SHA1)(WITH)?(RSA|DSA|ECDSA)"$
+
+  - id: arniko.crypto-java.fixed-iv
+    languages: [java]
+    severity: ERROR
+    message: The initialisation vector is a constant, so the same plaintext encrypts to the same ciphertext every time.
+    metadata:
+      cwe: "CWE-329: Generation of Predictable IV with CBC Mode"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: new javax.crypto.spec.IvParameterSpec($IV, ...)
+          - pattern: new IvParameterSpec($IV, ...)
+      - metavariable-regex:
+          metavariable: $IV
+          regex: ^new\s+byte\s*\[

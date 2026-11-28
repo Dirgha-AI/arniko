@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds"
+ ],
+ "head_sha": "a1b05639b2de0fd67f71c8ca9bcc754966aa42c7",
+ "id": "square/connect-nodejs-sdk",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at a1b05639b2de: 1708 of 1708 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/square/connect-nodejs-sdk/blob/a1b05639b2de0fd67f71c8ca9bcc754966aa42c7/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "connect-nodejs-sdk",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "docs/CardPaymentDetails.md",
+   "key": "emv",
+   "occurrences": 21
+  },
+  {
+   "basis": "direct",
+   "example": "src/model/ChargeRequest.js",
+   "key": "emv-3ds",
+   "occurrences": 3
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/model/CardPaymentDetails.js) carries emv 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/square/connect-nodejs-sdk"
+}

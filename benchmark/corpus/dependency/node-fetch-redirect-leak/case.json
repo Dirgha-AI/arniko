@@ -1,0 +1,23 @@
+{
+  "category": "dependency",
+  "cwe": "CWE-1395",
+  "cve": "CVE-2022-0235",
+  "reachable": false,
+  "justification": "node-fetch 2.6.0 forwards credentials across a cross-origin redirect, so a webhook URL can exfiltrate its own auth header.",
+  "added": "2026-11-24",
+  "scanners": [
+    "trivy",
+    "grype"
+  ],
+  "expect": [
+    "trivy",
+    "grype"
+  ],
+  "vulnerable": {
+    "files": [
+      "package.json",
+      "package-lock.json"
+    ]
+  },
+  "id": "node-fetch-redirect-leak"
+}

@@ -1,0 +1,25 @@
+{
+  "category": "code-injection",
+  "cwe": "CWE-95",
+  "cve": null,
+  "reachable": true,
+  "justification": "A parameter is passed to eval, so the caller supplies Ruby source.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "report.rb"
+    ],
+    "lines": {
+      "report.rb": [
+        6
+      ]
+    }
+  },
+  "id": "ruby-report-eval"
+}

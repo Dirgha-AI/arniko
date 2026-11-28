@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "emv",
+  "fapi"
+ ],
+ "head_sha": "5b97b13ae6e40168b7f119b6c75d965e81add92c",
+ "id": "jesse-ai/jesse",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 5b97b13ae6e4: 790 of 1257 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/jesse-ai/jesse/blob/5b97b13ae6e40168b7f119b6c75d965e81add92c/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "8985ca8447e233f34397a52fe77989c02e27b8145d43bd8c715ae9c7a96056d4",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "jesse",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "jesse/indicators/__init__.py",
+   "key": "emv",
+   "occurrences": 10
+  },
+  {
+   "basis": "direct",
+   "example": "jesse/modes/import_candles_mode/drivers/Binance/BinancePerpetualFutures.py",
+   "key": "fapi",
+   "occurrences": 3
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/jesse-ai/jesse"
+}

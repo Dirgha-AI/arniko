@@ -1,0 +1,75 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "foxbms/foxbms-2",
+ "name": "foxbms-2",
+ "url": "https://github.com/foxbms/foxbms-2",
+ "layer": "renewables-storage",
+ "role": "Battery management system firmware and development environment",
+ "functions": [
+  "bms",
+  "cell-monitoring",
+  "safety-limits"
+ ],
+ "licence": {
+  "spdx": "CC-BY-4.0",
+  "file": "LICENSE.md",
+  "sha256": "0a8714c7c7eb898fde17af2295769b6ddcbf56d9a4b147da5409bc0960e735d6",
+  "fetched_from": "https://github.com/foxbms/foxbms-2/blob/73dbde670f7e9ec59afc33855bcf27576bd874de/LICENSE.md",
+  "state": "verified",
+  "note": "the licence file at the root declares CC-BY-4.0 for the documentation; the source licence was not established from a file at the root"
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 73dbde670f7e: 739 of 1489 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "monitoring and protecting battery cells in storage and vehicle systems",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, sunssf, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 93,
+   "example": "cli/com/mqtt_com.py",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 53,
+   "example": "cli/com/modbus_com.py",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 4,
+   "example": "src/os/freertos/freertos-plus/freertos-plus-tcp/source/FreeRTOS_IPv6.c",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "cli/com/modbus_com.py implements modbus",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised BMS loses the cell limits that keep a pack from thermal runaway",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "73dbde670f7e9ec59afc33855bcf27576bd874de",
+ "read_at": "2026-11-24"
+}

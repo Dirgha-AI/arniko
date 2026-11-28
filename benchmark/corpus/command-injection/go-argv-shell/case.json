@@ -1,0 +1,25 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A request value is concatenated into a shell command and handed to sh -c, so the value is parsed by the shell.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "main.go"
+    ],
+    "lines": {
+      "main.go": [
+        11
+      ]
+    }
+  },
+  "id": "go-argv-shell"
+}

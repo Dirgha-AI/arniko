@@ -1,0 +1,259 @@
+# Live cloud probes: the questions an exported configuration cannot answer.
+#
+# Every probe here began as a rule in one of the two scanners this pack is
+# distilled from: Trivy's `aws`, `gcp` and `azure` cloud scans, and Checkov's
+# account-level checks. Both scanners ask a provider's control plane by API, so
+# both assume a credential. Arniko has none, and this file says so out loud
+# instead of leaving the rule out.
+#
+# What belongs here and what does not:
+#
+#   Belongs: a fact the provider holds and no exported file records. Whether the
+#   root user enrolled an MFA device is not in any state file. Whether GuardDuty
+#   runs in a region is an account fact. What the account-level S3 block public
+#   access setting is overrides every bucket in the tree and appears nowhere in it.
+#
+#   Does not belong: a fact a resource's attributes state. S3 bucket encryption,
+#   ECR image scanning, RDS public access and KMS rotation all appear in
+#   Terraform state and in CloudFormation templates, and the check pack judges
+#   them there with no credential. A probe about those would be a paid question
+#   with a free answer.
+#
+# A probe is emitted as `needs_credentials` only when the scanned tree holds a
+# resource of the same provider and service, or of the same provider when the
+# service is `*`. It is never a pass and never a finding.
+
+probes:
+  - id: ARNIKO_PROBE_AWS_ROOT_MFA
+    name: The root account has no MFA device
+    provider: aws
+    service: "*"
+    severity: critical
+    category: IAM
+    api: aws iam get-account-summary
+    why: whether the root user enrolled a hardware or virtual MFA device is an account property that no configuration file records.
+
+  - id: ARNIKO_PROBE_AWS_ROOT_ACCESS_KEY
+    name: The root account holds an active access key
+    provider: aws
+    service: "*"
+    severity: critical
+    category: IAM
+    api: aws iam get-account-summary
+    why: the root user's access keys are account state, and a key that exists only in the console appears in no exported file.
+
+  - id: ARNIKO_PROBE_AWS_PASSWORD_POLICY
+    name: The account password policy is weaker than the standard requires
+    provider: aws
+    service: "*"
+    severity: high
+    category: IAM
+    api: aws iam get-account-password-policy
+    why: the account password policy is one setting for the whole account and is not part of any state file.
+
+  - id: ARNIKO_PROBE_AWS_CREDENTIAL_AGE
+    name: An IAM credential is unused for more than 45 days
+    provider: aws
+    service: "*"
+    severity: high
+    category: IAM
+    api: aws iam generate-credential-report followed by aws iam get-credential-report
+    why: last-used timestamps exist only in the credential report, which is generated on request from account activity.
+
+  - id: ARNIKO_PROBE_AWS_ACCESS_ANALYZER
+    name: No IAM Access Analyzer is enabled
+    provider: aws
+    service: "*"
+    severity: medium
+    category: IAM
+    api: aws accessanalyzer list-analyzers
+    why: the presence of an analyzer is an account setting, and an analyzer's findings about access that is public or crosses accounts are computed by the service, not stored in configuration.
+
+  - id: ARNIKO_PROBE_AWS_CLOUDTRAIL_ALL_REGIONS
+    name: CloudTrail does not record in every region
+    provider: aws
+    service: "*"
+    severity: high
+    category: LOGGING
+    api: aws cloudtrail describe-trails --include-shadow-trails
+    why: which regions a trail covers is a property of the deployed trail, and a trail created outside the tree under scan appears in no file in it.
+
+  - id: ARNIKO_PROBE_AWS_GUARDDUTY_ENABLED
+    name: GuardDuty is not enabled
+    provider: aws
+    service: "*"
+    severity: high
+    category: GENERAL_SECURITY
+    api: aws guardduty list-detectors
+    why: GuardDuty is enabled per account and region, and its detector is not a resource any configuration export describes.
+
+  - id: ARNIKO_PROBE_AWS_SECURITY_HUB_ENABLED
+    name: Security Hub is not enabled
+    provider: aws
+    service: "*"
+    severity: medium
+    category: GENERAL_SECURITY
+    api: aws securityhub describe-hub
+    why: whether Security Hub is on, and which standards it evaluates, is account state that no template records.
+
+  - id: ARNIKO_PROBE_AWS_S3_ACCOUNT_PUBLIC_ACCESS
+    name: The account-level S3 block public access setting is not fully on
+    provider: aws
+    service: s3
+    severity: high
+    category: GENERAL_SECURITY
+    api: aws s3control get-public-access-block --account-id ACCOUNT
+    why: the account-level block overrides every bucket setting, and it lives on the account rather than on any bucket a file describes.
+
+  - id: ARNIKO_PROBE_AWS_S3_EFFECTIVE_PUBLIC
+    name: A bucket is public according to the provider's own policy evaluation
+    provider: aws
+    service: s3
+    severity: critical
+    category: GENERAL_SECURITY
+    api: aws s3api get-bucket-policy-status --bucket BUCKET
+    why: the provider decides public access after combining the bucket policy, the access point policies and both block public access settings, and only that evaluation is authoritative.
+
+  - id: ARNIKO_PROBE_AWS_S3_MFA_DELETE
+    name: Versioned buckets do not require MFA to delete object versions
+    provider: aws
+    service: s3
+    severity: medium
+    category: LOGGING
+    api: aws s3api get-bucket-versioning --bucket BUCKET
+    why: MFA delete cannot be set through Terraform or CloudFormation, so its state exists only in the bucket's own versioning configuration.
+
+  - id: ARNIKO_PROBE_AWS_KMS_UNTRACKED_KEYS
+    name: A KMS key in the account does not rotate
+    provider: aws
+    service: kms
+    severity: medium
+    category: ENCRYPTION
+    api: aws kms get-key-rotation-status --key-id KEY
+    why: rotation status is a property of each key, and a key created in the console or by another tool is absent from the tree under scan.
+
+  - id: ARNIKO_PROBE_AWS_EC2_IMDSV2
+    name: A running instance allows IMDSv1
+    provider: aws
+    service: ec2
+    severity: high
+    category: GENERAL_SECURITY
+    api: aws ec2 describe-instances --query Reservations[].Instances[].MetadataOptions
+    why: the metadata options of a running instance are reported by the instance, and an instance launched outside the tree under scan has no counterpart in it.
+
+  - id: ARNIKO_PROBE_AWS_EC2_PUBLIC_IP
+    name: A running instance holds a public IP address
+    provider: aws
+    service: ec2
+    severity: medium
+    category: NETWORKING
+    api: aws ec2 describe-instances --query Reservations[].Instances[].PublicIpAddress
+    why: an address assigned at launch can be changed on a running instance, and the address itself is not in any template.
+
+  - id: ARNIKO_PROBE_AWS_CONFIG_RECORDER
+    name: AWS Config is not recording
+    provider: aws
+    service: "*"
+    severity: medium
+    category: GENERAL_SECURITY
+    api: aws configservice describe-configuration-recorders
+    why: whether a recorder runs is account state, and the resource history it keeps is what proves a change happened.
+
+  - id: ARNIKO_PROBE_GCP_DEFAULT_NETWORK
+    name: The project still holds the default VPC network
+    provider: gcp
+    service: compute
+    severity: high
+    category: NETWORKING
+    api: gcloud compute networks list --format=json
+    why: a project creates its default network on first use, and a network created that way is absent from the configuration under scan.
+
+  - id: ARNIKO_PROBE_GCP_OSLOGIN
+    name: OS Login is not enforced at the project level
+    provider: gcp
+    service: "*"
+    severity: medium
+    category: GENERAL_SECURITY
+    api: gcloud compute project-info describe --format=json
+    why: OS Login enforcement is project metadata, one flag on the project, and not a resource a template declares.
+
+  - id: ARNIKO_PROBE_GCP_DEFAULT_SA_GRANTS
+    name: A default service account holds an editor or owner role
+    provider: gcp
+    service: "*"
+    severity: high
+    category: IAM
+    api: gcloud projects get-iam-policy PROJECT --format=json
+    why: project IAM bindings added through the console are not in the configuration under scan, and the default accounts they name are created by the platform.
+
+  - id: ARNIKO_PROBE_GCP_AUDIT_LOGS
+    name: Admin activity audit logs are not configured for every service
+    provider: gcp
+    service: "*"
+    severity: medium
+    category: LOGGING
+    api: gcloud projects get-iam-policy PROJECT --format=json
+    why: audit log configuration lives in the project IAM policy's auditConfigs, which no state file reproduces.
+
+  - id: ARNIKO_PROBE_GCP_FLOW_LOGS
+    name: A subnet does not record VPC flow logs
+    provider: gcp
+    service: compute
+    severity: medium
+    category: LOGGING
+    api: gcloud compute networks subnets list --format=json
+    why: flow log settings are per subnet, and a subnet created outside the tree under scan appears in no file in it.
+
+  - id: ARNIKO_PROBE_GCP_KMS_ROTATION
+    name: A KMS key ring holds a key with no rotation schedule
+    provider: gcp
+    service: kms
+    severity: medium
+    category: ENCRYPTION
+    api: gcloud kms keys list --keyring KEYRING --location LOCATION --format=json
+    why: rotation period is reported per key by the service, and a key created outside the tree under scan is absent from it.
+
+  - id: ARNIKO_PROBE_AZURE_DEFENDER_PLANS
+    name: Microsoft Defender for Cloud is off for one or more resource types
+    provider: azure
+    service: "*"
+    severity: high
+    category: GENERAL_SECURITY
+    api: az security pricing list
+    why: Defender plans are subscription settings, so a plan switched off in the portal appears nowhere in the resource configuration.
+
+  - id: ARNIKO_PROBE_AZURE_ACTIVITY_LOG_ALERTS
+    name: The subscription holds no activity log alert for a security-relevant operation
+    provider: azure
+    service: "*"
+    severity: medium
+    category: LOGGING
+    api: az monitor activity-log alert list
+    why: activity log alerts are subscription-scoped objects that a resource template does not carry.
+
+  - id: ARNIKO_PROBE_AZURE_DIAGNOSTIC_SETTINGS
+    name: A resource has no diagnostic setting sending its logs to a destination
+    provider: azure
+    service: "*"
+    severity: medium
+    category: LOGGING
+    api: az monitor diagnostic-settings list --resource RESOURCE_ID
+    why: diagnostic settings are a sub-resource of the platform, and whether one exists for a given resource is reported only by the control plane.
+
+  - id: ARNIKO_PROBE_AZURE_BLOB_PUBLIC_ACCESS
+    name: A storage container allows anonymous public access
+    provider: azure
+    service: storage
+    severity: high
+    category: GENERAL_SECURITY
+    api: az storage container list --account-name ACCOUNT --auth-mode login
+    why: the container's public access level is data-plane state, and a container created outside the tree under scan is absent from it.
+
+  - id: ARNIKO_PROBE_AZURE_KEY_VAULT_PURGE_PROTECTION
+    name: A key vault does not enable purge protection
+    provider: azure
+    service: keyvault
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    api: az keyvault show --name VAULT
+    why: purge protection is a property of the deployed vault, and a vault created outside the tree under scan appears in no file in it.

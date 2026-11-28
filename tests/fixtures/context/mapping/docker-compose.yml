@@ -1,0 +1,9 @@
+services:
+  gateway:
+    image: ghcr.io/acme/gateway:1.0.0
+
+  orders-api:
+    image: ghcr.io/acme/orders-api:2.0.0
+
+  unknown-service:
+    image: ghcr.io/somewhere-else/mystery:9.9.9

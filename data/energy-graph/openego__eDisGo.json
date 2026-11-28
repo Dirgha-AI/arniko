@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openego/eDisGo",
+ "name": "eDisGo",
+ "url": "https://github.com/openego/eDisGo",
+ "layer": "grid-analysis",
+ "role": "Distribution grid generator from open geodata",
+ "functions": [
+  "grid-model-generation"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "76a97c878c9c7a8321bb395c2b44d3fe2f8d81314d219b20138ed0e2dddd5182",
+  "fetched_from": "https://github.com/openego/eDisGo/blob/f9cbf3109a178e2a63784fda791853a07de790a8/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at f9cbf3109a17: 123 of 123 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "building the distribution network models planning studies start from",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a generated network model that is wrong is wrong for every study built on it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "f9cbf3109a178e2a63784fda791853a07de790a8",
+ "read_at": "2026-11-24"
+}

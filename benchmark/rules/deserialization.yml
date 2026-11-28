@@ -1,0 +1,77 @@
+# pack: arniko-deserialization
+# version: 1.0.1
+#
+# Deserialization: attacker-controlled bytes handed to a loader that executes
+# what it reads.
+#
+# The taint rules carry the same two settings as the injection pack:
+# `taint_intrafile` so a value handed to a helper is still followed, and
+# `focus-metavariable` so the sink is the argument the loader reads rather than
+# any argument of the call.
+rules:
+  - id: benchmark.deserialization-javascript
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Request data is deserialized by a loader that can execute it.
+    metadata:
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      category: deserialization
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body
+          - pattern: $REQ.query
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: unserialize($DATA)
+              - pattern: deserialize($DATA)
+              - pattern: vm.runInNewContext($DATA, ...)
+          - focus-metavariable: $DATA
+
+  - id: benchmark.deserialization-python
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Request data is deserialized by a loader that can execute it.
+    metadata:
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      category: deserialization
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.form.get(...)
+          - pattern: request.get_data(...)
+          - pattern: request.json
+          - pattern: request.get_json(...)
+          - pattern: sys.stdin.read(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: pickle.loads($DATA)
+              - pattern: cPickle.loads($DATA)
+              - pattern: marshal.loads($DATA)
+              - pattern: dill.loads($DATA)
+          - focus-metavariable: $DATA
+
+  - id: benchmark.deserialization-yaml-unsafe
+    languages: [python]
+    severity: ERROR
+    message: yaml.load without a safe loader can construct arbitrary Python objects.
+    metadata:
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      category: deserialization
+    patterns:
+      - pattern-either:
+          - pattern: yaml.load($DATA)
+          - pattern: yaml.load($DATA, Loader=yaml.Loader)
+          - pattern: yaml.load($DATA, Loader=yaml.UnsafeLoader)
+          - pattern: yaml.load($DATA, Loader=yaml.FullLoader)

@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "OpenIPSL/OpenIPSL",
+ "name": "OpenIPSL",
+ "url": "https://github.com/OpenIPSL/OpenIPSL",
+ "layer": "grid-analysis",
+ "role": "Modelica library for power system phasor and transient stability",
+ "functions": [
+  "dynamic-simulation",
+  "stability"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "1e406172c855f2a340d97ef4cac69f9d4758a86321e22f7ce295313df0fcab74",
+  "fetched_from": "https://github.com/OpenIPSL/OpenIPSL/blob/a8c84de9f3d3721b4cdca3c40bbedc2b040b185c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at a8c84de9f3d3: 15 of 15 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "dynamic studies of grid behaviour",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "stability conclusions drawn from a tampered model do not hold on the real network",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a8c84de9f3d3721b4cdca3c40bbedc2b040b185c",
+ "read_at": "2026-11-24"
+}

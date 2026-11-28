@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A function in the same file interpolates the request value into the statement passed to query.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "items.php"
+    ],
+    "lines": {
+      "items.php": [
+        9
+      ]
+    }
+  },
+  "id": "php-helper-query"
+}

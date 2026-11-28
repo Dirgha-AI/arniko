@@ -1,0 +1,15 @@
+{
+  "category": "iac",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "The deployment names hostPath-free volumes and drops every capability; the namespace and the security context are the hardened shape.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "kubernetes-restricted-pod"
+}

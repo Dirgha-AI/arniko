@@ -1,0 +1,626 @@
+# pack: arniko-iac-terraform-gcp
+# version: 1.0.0
+#
+# Checks over Google Cloud resources in Terraform HCL, one case per attribute
+# condition.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). The condition is written here
+# against our own attribute shape; no Checkov code or check file was copied.
+#
+# `when_missing` follows the provider's documented default, not the operator's.
+# The comment on each absent case says which default it rests on.
+checks:
+  # --- google_storage_bucket ---------------------------------------------------
+
+  - id: ARNIKO_TF_GCP_BUCKET_UBLA
+    checkov: CKV_GCP_29
+    name: GCS bucket uses uniform bucket-level access
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [google_storage_bucket]
+    # `uniform_bucket_level_access` defaults to false, so object ACLs stay live.
+    definition:
+      cond_type: attribute
+      attribute: uniform_bucket_level_access
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_BUCKET_VERSIONING
+    checkov: CKV_GCP_78
+    name: GCS bucket keeps object versions
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [google_storage_bucket]
+    # No `versioning` block means versions are not kept.
+    definition:
+      cond_type: attribute
+      attribute: versioning.*.enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_BUCKET_LOGGING
+    checkov: CKV_GCP_62
+    name: GCS bucket writes access logs to another bucket
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [google_storage_bucket]
+    definition:
+      cond_type: attribute
+      attribute: logging.*.log_bucket
+      operator: is_not_empty
+
+  - id: ARNIKO_TF_GCP_BUCKET_RETENTION
+    checkov: CKV2_GCP_4
+    name: GCS bucket retains its objects for a fixed period
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [google_storage_bucket]
+    definition:
+      cond_type: attribute
+      attribute: retention_policy.*.retention_period
+      operator: greater_than
+      value: 0
+
+  - id: ARNIKO_TF_GCP_BUCKET_CMEK
+    name: GCS bucket encrypts objects with a customer-managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [google_storage_bucket]
+    definition:
+      cond_type: attribute
+      attribute: default_kms_key_name
+      operator: is_not_empty
+
+  # --- project IAM -------------------------------------------------------------
+
+  - id: ARNIKO_TF_GCP_PROJECT_IAM_PRIMITIVE_ROLES
+    checkov: CKV_GCP_117
+    name: Project IAM binding does not grant a primitive role
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [google_project_iam_binding]
+    # No `role` means nothing is granted.
+    definition:
+      cond_type: attribute
+      attribute: role
+      operator: not_within
+      value: [roles/owner, roles/editor, roles/viewer]
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_PROJECT_IAM_DEFAULT_SERVICE_ACCOUNT
+    checkov: CKV_GCP_46
+    name: Project IAM binding does not grant a role to the default compute account
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [google_project_iam_binding]
+    definition:
+      cond_type: attribute
+      attribute: members
+      operator: not_regex_match
+      value: compute@developer\.gserviceaccount\.com
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_PROJECT_IAM_PUBLIC_MEMBERS
+    name: Project IAM member does not grant a role to everyone
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [google_project_iam_member]
+    definition:
+      cond_type: attribute
+      attribute: member
+      operator: not_within
+      value: [allUsers, allAuthenticatedUsers]
+      when_missing: pass
+
+  # --- google_compute_firewall -------------------------------------------------
+  #
+  # A rule with no `source_ranges`, `source_tags` or `source_service_accounts`
+  # applies to every source: 0.0.0.0/0 is what the API uses for an omitted
+  # source. So an absent `source_ranges` must not pass on its own.
+
+  - id: ARNIKO_TF_GCP_FIREWALL_SSH_OPEN
+    checkov: CKV_GCP_2
+    name: GCP firewall rule does not allow SSH from every address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [google_compute_firewall]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: source_ranges
+          operator: not_intersects
+          value: ['0.0.0.0/0', '::/0']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_tags
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: source_service_accounts
+          operator: is_not_empty
+        - and:
+            - cond_type: attribute
+              attribute: allow.*.ports
+              operator: not_contains
+              value: '22'
+              when_missing: fail
+            - cond_type: attribute
+              attribute: allow.*.protocol
+              operator: not_within
+              value: [all]
+              when_missing: fail
+
+  - id: ARNIKO_TF_GCP_FIREWALL_RDP_OPEN
+    checkov: CKV_GCP_3
+    name: GCP firewall rule does not allow RDP from every address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [google_compute_firewall]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: source_ranges
+          operator: not_intersects
+          value: ['0.0.0.0/0', '::/0']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_tags
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: source_service_accounts
+          operator: is_not_empty
+        - and:
+            - cond_type: attribute
+              attribute: allow.*.ports
+              operator: not_contains
+              value: '3389'
+              when_missing: fail
+            - cond_type: attribute
+              attribute: allow.*.protocol
+              operator: not_within
+              value: [all]
+              when_missing: fail
+
+  - id: ARNIKO_TF_GCP_FIREWALL_ALL_PORTS
+    checkov: CKV2_GCP_12
+    name: GCP firewall rule does not open every port to every address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [google_compute_firewall]
+    # `protocol = "all"` with no `ports` is every protocol and every port.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: source_ranges
+          operator: not_intersects
+          value: ['0.0.0.0/0', '::/0']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_tags
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: source_service_accounts
+          operator: is_not_empty
+        # A port list narrows the rule; `protocol = "all"` or a tcp/udp block
+        # with no ports is every port on that protocol.
+        - and:
+            - cond_type: attribute
+              attribute: allow.*.ports
+              operator: exists
+            - cond_type: attribute
+              attribute: allow.*.protocol
+              operator: not_within
+              value: [all]
+              when_missing: fail
+        - and:
+            - cond_type: attribute
+              attribute: allow.*.ports
+              operator: not_exists
+              when_missing: fail
+            - cond_type: attribute
+              attribute: allow.*.protocol
+              operator: not_within
+              value: [all, tcp, udp]
+              when_missing: fail
+
+  - id: ARNIKO_TF_GCP_FIREWALL_HTTP_OPEN
+    checkov: CKV_GCP_106
+    name: GCP firewall rule does not allow HTTP from every address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [google_compute_firewall]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: source_ranges
+          operator: not_intersects
+          value: ['0.0.0.0/0', '::/0']
+          when_missing: fail
+        - cond_type: attribute
+          attribute: source_tags
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: source_service_accounts
+          operator: is_not_empty
+        - and:
+            - cond_type: attribute
+              attribute: allow.*.ports
+              operator: not_contains
+              value: '80'
+              when_missing: fail
+            - cond_type: attribute
+              attribute: allow.*.protocol
+              operator: not_within
+              value: [all]
+              when_missing: fail
+
+  # --- google_compute_instance -------------------------------------------------
+
+  - id: ARNIKO_TF_GCP_INSTANCE_PUBLIC_IP
+    checkov: CKV_GCP_40
+    name: GCP compute instance has no public IP address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [google_compute_instance]
+    # An `access_config` block is the ephemeral or static public address; without
+    # one the interface is private.
+    definition:
+      cond_type: attribute
+      attribute: network_interface.*.access_config
+      operator: not_exists
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_INSTANCE_SHIELDED_VM
+    checkov: CKV_GCP_39
+    name: GCP compute instance runs with shielded VM enabled
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [google_compute_instance]
+    # `enable_vtpm` and `enable_integrity_monitoring` both default to true.
+    definition:
+      cond_type: attribute
+      attribute: shielded_vm_config.*.enable_vtpm
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_INSTANCE_SERIAL_PORT
+    checkov: CKV_GCP_35
+    name: GCP compute instance does not enable the serial console
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [google_compute_instance]
+    # Serial port access is off unless the instance metadata turns it on.
+    definition:
+      cond_type: attribute
+      attribute: metadata.serial-port-enable
+      operator: not_within
+      value: ['true', 'TRUE', 'True']
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_INSTANCE_SERVICE_ACCOUNT_SCOPE
+    checkov: CKV_GCP_31
+    name: GCP compute instance service account is not scoped to every API
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [google_compute_instance]
+    # No `service_account` block leaves the instance on the default scopes the
+    # provider sends, which do not include cloud-platform.
+    definition:
+      cond_type: attribute
+      attribute: service_account.*.scopes
+      operator: not_regex_match
+      value: cloud-platform(,|$)
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_INSTANCE_OS_LOGIN
+    checkov: CKV_GCP_34
+    name: GCP compute instance does not turn OS Login off
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [google_compute_instance]
+    # An instance that says nothing inherits the project's OS Login setting;
+    # only an explicit false overrides it.
+    definition:
+      cond_type: attribute
+      attribute: metadata.enable-oslogin
+      operator: not_within
+      value: ['false', 'FALSE', 'False']
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_INSTANCE_BLOCK_PROJECT_SSH_KEYS
+    checkov: CKV_GCP_32
+    name: GCP compute instance blocks project-wide SSH keys
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [google_compute_instance]
+    # Project-wide keys are accepted unless the instance blocks them.
+    definition:
+      cond_type: attribute
+      attribute: metadata.block-project-ssh-keys
+      operator: within
+      value: ['true', 'TRUE', 'True']
+      when_missing: fail
+
+  - id: ARNIKO_TF_GCP_INSTANCE_IP_FORWARDING
+    checkov: CKV_GCP_36
+    name: GCP compute instance does not forward packets it did not originate
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [google_compute_instance]
+    # `can_ip_forward` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: can_ip_forward
+      operator: is_false
+      when_missing: pass
+
+  # --- google_sql_database_instance -------------------------------------------
+
+  - id: ARNIKO_TF_GCP_SQL_PUBLIC_IP
+    checkov: CKV_GCP_60
+    name: Cloud SQL instance has no public IPv4 address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [google_sql_database_instance]
+    # `ipv4_enabled` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: settings.*.ip_configuration.*.ipv4_enabled
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_TF_GCP_SQL_REQUIRE_SSL
+    checkov: CKV_GCP_6
+    name: Cloud SQL instance requires SSL from every client
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [google_sql_database_instance]
+    # `require_ssl` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: settings.*.ip_configuration.*.require_ssl
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_SQL_BACKUPS
+    checkov: CKV_GCP_14
+    name: Cloud SQL instance keeps automated backups
+    framework: terraform
+    severity: high
+    category: BACKUP_AND_RECOVERY
+    resource_types: [google_sql_database_instance]
+    # `backup_configuration.enabled` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: settings.*.backup_configuration.*.enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_SQL_POINT_IN_TIME_RECOVERY
+    name: Cloud SQL instance can be restored to a point in time
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [google_sql_database_instance]
+    # `point_in_time_recovery_enabled` defaults to false outside the Enterprise
+    # Plus tiers.
+    definition:
+      cond_type: attribute
+      attribute: settings.*.backup_configuration.*.point_in_time_recovery_enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_SQL_AUTHORIZED_NETWORKS
+    checkov: CKV_GCP_11
+    name: Cloud SQL instance does not trust every client address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [google_sql_database_instance]
+    # No `authorized_networks` means no address is trusted by name.
+    definition:
+      cond_type: attribute
+      attribute: settings.*.ip_configuration.*.authorized_networks.*.value
+      operator: not_within
+      value: ['0.0.0.0/0']
+      when_missing: pass
+
+  # --- google_container_cluster ------------------------------------------------
+
+  - id: ARNIKO_TF_GCP_CLUSTER_MASTER_AUTHORIZED_NETWORKS
+    checkov: CKV_GCP_20
+    name: GKE control plane is limited to authorized networks
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [google_container_cluster]
+    definition:
+      cond_type: attribute
+      attribute: master_authorized_networks_config.*.cidr_blocks.*.cidr_block
+      operator: exists
+
+  - id: ARNIKO_TF_GCP_CLUSTER_PRIVATE_NODES
+    checkov: CKV_GCP_64
+    name: GKE nodes have no public IP address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [google_container_cluster]
+    # `private_cluster_config` is not created unless it is written, and its
+    # `enable_private_nodes` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: private_cluster_config.*.enable_private_nodes
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_CLUSTER_LEGACY_ABAC
+    checkov: CKV_GCP_7
+    name: GKE cluster does not enable legacy attribute-based authorization
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [google_container_cluster]
+    # `enable_legacy_abac` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: enable_legacy_abac
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_CLUSTER_CLIENT_CERTIFICATE
+    checkov: CKV_GCP_13
+    name: GKE cluster does not issue long-lived client certificates
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [google_container_cluster]
+    # `issue_client_certificate` defaults to false.
+    definition:
+      cond_type: attribute
+      attribute: master_auth.*.client_certificate_config.*.issue_client_certificate
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_CLUSTER_NETWORK_POLICY
+    checkov: CKV_GCP_12
+    name: GKE cluster enforces a network policy between pods
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [google_container_cluster]
+    definition:
+      cond_type: attribute
+      attribute: network_policy.*.enabled
+      operator: is_true
+
+  - id: ARNIKO_TF_GCP_CLUSTER_SHIELDED_NODES
+    checkov: CKV_GCP_71
+    name: GKE cluster runs shielded nodes
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [google_container_cluster]
+    # `enable_shielded_nodes` defaults to true.
+    definition:
+      cond_type: attribute
+      attribute: enable_shielded_nodes
+      operator: is_true
+      when_missing: pass
+
+  # --- keys, data stores and services -----------------------------------------
+
+  - id: ARNIKO_TF_GCP_KMS_ROTATION
+    checkov: CKV_GCP_43
+    name: Cloud KMS key declares an automatic rotation period
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [google_kms_crypto_key]
+    definition:
+      cond_type: attribute
+      attribute: rotation_period
+      operator: is_not_empty
+
+  - id: ARNIKO_TF_GCP_BIGQUERY_PUBLIC_ACCESS
+    checkov: CKV_GCP_15
+    name: BigQuery dataset grants no access to everyone
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [google_bigquery_dataset]
+    # No `access` block leaves the dataset on its project-level grants.
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: access.*.special_group
+          operator: not_within
+          value: [allAuthenticatedUsers, allUsers]
+          when_missing: pass
+        - cond_type: attribute
+          attribute: access.*.iam_member
+          operator: not_contains
+          value: allUsers
+          when_missing: pass
+
+  - id: ARNIKO_TF_GCP_BIGQUERY_CMEK
+    checkov: CKV_GCP_81
+    name: BigQuery dataset is encrypted with a customer-managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [google_bigquery_dataset]
+    definition:
+      cond_type: attribute
+      attribute: default_encryption_configuration.*.kms_key_name
+      operator: is_not_empty
+
+  - id: ARNIKO_TF_GCP_PUBSUB_CMEK
+    checkov: CKV_GCP_83
+    name: Pub/Sub topic is encrypted with a customer-managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [google_pubsub_topic]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_name
+      operator: is_not_empty
+
+  - id: ARNIKO_TF_GCP_SECRET_CMEK
+    name: Secret Manager secret is encrypted with a customer-managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [google_secret_manager_secret]
+    # CMEK is declared per replication mode: `auto` for the automatic one, or
+    # once per replica for `user_managed`.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: replication.*.auto.*.customer_managed_encryption.*.kms_key_name
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: replication.*.user_managed.*.replicas.*.customer_managed_encryption.*.kms_key_name
+          operator: is_not_empty
+
+  - id: ARNIKO_TF_GCP_BUCKET_IAM_ALL_USERS
+    checkov: CKV_GCP_28
+    name: GCS bucket IAM member does not grant a role to everyone
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [google_storage_bucket_iam_member]
+    definition:
+      cond_type: attribute
+      attribute: member
+      operator: not_within
+      value: [allUsers, allAuthenticatedUsers]
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_SUBNET_FLOW_LOGS
+    checkov: CKV_GCP_26
+    name: GCP subnetwork records VPC flow logs
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [google_compute_subnetwork]
+    definition:
+      cond_type: attribute
+      attribute: log_config.*.aggregation_interval
+      operator: is_not_empty

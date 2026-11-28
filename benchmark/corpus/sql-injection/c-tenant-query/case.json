@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "argv is formatted into a statement passed to sqlite3_exec, which parses it as SQL.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "tenants.c"
+    ],
+    "lines": {
+      "tenants.c": [
+        12
+      ]
+    }
+  },
+  "id": "c-tenant-query"
+}

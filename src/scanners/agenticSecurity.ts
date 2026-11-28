@@ -27,7 +27,6 @@ export interface AgenticSecurityConfig {
   allowedTools?: string[]
   allowedExternalDomains?: string[]
   maxAgencyScore?: number  // default: 0.7
-  simulation?: boolean
   [key: string]: unknown
 }
 
@@ -127,16 +126,12 @@ export class AgenticSecurityScanner extends BaseScanner {
   protected async executeScan(_scanId: string, target: ScanTarget, _startTime: number): Promise<ScanResult> {
     return this.run(target);
   }
-  protected simulateScan(scanId: string, target: ScanTarget, startTime: number): ScanResult {
-    return { scanId, status: 'completed', tool: 'custom', target, findings: [], startedAt: new Date(startTime), completedAt: new Date() };
-  }
 
   constructor(config: AgenticSecurityConfig = {}) {
     super('custom', config)
     this.config = {
       goalSimilarityThreshold: 0.3,
       maxAgencyScore: 0.7,
-      simulation: false,
       ...config
     }
   }
@@ -155,18 +150,6 @@ export class AgenticSecurityScanner extends BaseScanner {
       return { scanId, status, tool: 'custom' as const, target, findings: wrapFindings(fs), startedAt, completedAt, durationMs: completedAt.getTime() - startedAt.getTime() }
     }
 
-    if (this.config.simulation) {
-      findings.push({
-        id: 'AGENTIC-A4-SIM-001',
-        tool: 'custom' as const,
-        title: '[SIMULATION] Memory Poisoning Detected',
-        description: 'Demo finding for OWASP Agentic AI A4: Memory Poisoning.',
-        severity: 'high' as const,
-        owasp: 'Agentic-A4',
-        metadata: { category: 'OWASP-Agentic-A4' },
-      })
-      return makeResult(findings)
-    }
     
     if (trace.length === 0 && toolCalls.length === 0) {
       findings.push({

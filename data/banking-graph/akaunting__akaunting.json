@@ -1,0 +1,60 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 0,
+  "file": "composer.lock",
+  "sample": [],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "core-banking"
+ ],
+ "head_sha": "a1d1ac7a8c502e78a69456cd4d65d93bb07e8f20",
+ "id": "akaunting/akaunting",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at a1d1ac7a8c50: 51 of 51 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/akaunting/akaunting/blob/a1d1ac7a8c502e78a69456cd4d65d93bb07e8f20/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "ba2f38de6dcf808a8434a7ad5c6515f9cd1c1886cf4b3e8ba3a64038c9cd7cb6",
+  "spdx": "BUSL-1.1",
+  "state": "verified"
+ },
+ "name": "akaunting",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the core-ledger link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "\ufeff# Akaunting\u2122 Online accounting software designed for small businesses and freelancers.",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/akaunting/akaunting"
+}

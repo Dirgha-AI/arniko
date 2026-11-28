@@ -1,0 +1,67 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "hivemq/hivemq-community-edition",
+ "name": "hivemq-community-edition",
+ "url": "https://github.com/hivemq/hivemq-community-edition",
+ "layer": "telemetry-integration",
+ "role": "MQTT broker",
+ "functions": [
+  "mqtt-broker"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "440e9d50fe9e48998bcab491d1ea14f6212ece8200f9a1c8a045890f69abee3b",
+  "fetched_from": "https://github.com/hivemq/hivemq-community-edition/blob/64d59e0da5fe4a822b065c682a6daf14c25a6d2c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 64d59e0da5fe: 1309 of 1309 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "telemetry distribution inside industrial and enterprise networks",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 886,
+   "example": "src/main/java/com/hivemq/bootstrap/ClientConnection.java",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 68,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "src/main/java/com/hivemq/bootstrap/ClientConnection.java implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the same bus, with the same trust position",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "64d59e0da5fe4a822b065c682a6daf14c25a6d2c",
+ "read_at": "2026-11-24"
+}

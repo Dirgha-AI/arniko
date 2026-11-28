@@ -1,0 +1,25 @@
+{
+  "category": "buffer-overflow",
+  "cwe": "CWE-120",
+  "cve": null,
+  "reachable": true,
+  "justification": "argv is copied into a fixed-size stack buffer with no bound on the length.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "paths.c"
+    ],
+    "lines": {
+      "paths.c": [
+        10
+      ]
+    }
+  },
+  "id": "c-path-copy"
+}

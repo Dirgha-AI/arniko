@@ -1,5 +1,14 @@
 import { Hono, Context } from 'hono';
 import { ArnikoDb } from '../db/client.js';
+import { canScan, type ApiEnv, type Principal } from '../auth/types.js';
+import { getPrincipal, unauthorized } from '../auth/middleware.js';
+import type { AuditService } from '../audit/auditService.js';
+
+/** Everything the dashboard routes need. Built once by `createApp`. */
+export interface DashboardRouteDeps {
+  db: ArnikoDb;
+  audit: AuditService;
+}
 
 /**
  * Response types for Arniko Security Dashboard
@@ -9,7 +18,9 @@ interface DashboardOverview {
   totalScans: number;
   openFindings: number;
   criticalFindings: number;
-  blockRate: number;
+  /** Null when no shield event was recorded in the window: no rate exists for no requests. */
+  blockRate: number | null;
+  blockRateReason?: string;
   topAttackTypes: Array<{
     type: string;
     count: number;
@@ -34,20 +45,151 @@ interface TopVulnerability {
 
 interface UserRiskProfile {
   userId: string;
-  riskScore: number; // 0-100
-  riskLevel: 'low' | 'medium' | 'high' | 'critical';
+  /**
+   * `null` when no score has been computed for this person, which is a different
+   * answer from any number. The route used to fall back to 50, the exact middle of
+   * the scale, beside the words "No significant risk factors detected" — the most
+   * confident statement possible about a score nobody calculated.
+   */
+  riskScore: number | null;
+  riskLevel: 'low' | 'medium' | 'high' | 'critical' | 'unknown';
   factors: string[];
-  lastActivity: string;
+  /** When the stored score was last written. Null when there is no stored score. */
+  lastActivity: string | null;
   recommendation: string;
+  status: 'known' | 'unknown';
+  /** Why the score is unknown. Present only when `status` is `unknown`. */
+  reason?: string;
 }
 
-interface ShieldSummary {
+/** The counts a shield summary is built from, already read from storage. */
+export interface ShieldCounts {
   totalRequests: number;
   blockedRequests: number;
   redactedOutputs: number;
   budgetStops: number;
-  blockRate: number;
-  avgLatencyMs: number;
+}
+
+/** Why a block rate is absent, in one sentence both routes use. */
+export const NO_SHIELD_EVENTS =
+  'no shield event was recorded in the last 24 hours, so there is no rate to report';
+
+/**
+ * A block rate from counts that were read, or null and no rate at all.
+ *
+ * 0 of 0 has no rate. Answering 0 would say "nothing was blocked", which is a
+ * statement about requests that were never seen. Two routes use this so the two
+ * cannot disagree about that case, and so both are covered by one test.
+ */
+export function shieldBlockRate(total: number, blocked: number, digits: 1 | 2 = 2): number | null {
+  if (!Number.isFinite(total) || total <= 0) return null;
+  return parseFloat(((blocked / total) * 100).toFixed(digits));
+}
+
+/**
+ * A shield summary from counts that were actually read.
+ *
+ * The rate is arithmetic on the counts. The latency is `null` with a reason,
+ * because no latency is stored: the previous figure was computed from the number
+ * of events, which looks like a measurement and is not one.
+ */
+export function shieldSummaryFrom(counts: ShieldCounts): ShieldSummary {
+  const blockRate = shieldBlockRate(counts.totalRequests, counts.blockedRequests);
+  return {
+    ...counts,
+    blockRate,
+    ...(blockRate === null ? { blockRateReason: NO_SHIELD_EVENTS } : {}),
+    avgLatencyMs: null,
+    avgLatencyReason:
+      'no request latency is stored in this schema, so this build reports no average rather than one derived from an event count',
+  };
+}
+
+/** A stored risk score, or nothing when nobody has computed one. */
+export interface StoredRiskScore {
+  overall_score?: number;
+  updated_at?: string;
+}
+
+/**
+ * One person's risk profile, or the fact that nobody computed one.
+ *
+ * With no stored row the answer is `unknown` with a reason and no number. A
+ * mid-scale default and "No significant risk factors detected" would be the most
+ * confident possible statement about a score that was never calculated, which is
+ * the class of defect this module is named after.
+ */
+export function riskProfileFrom(input: {
+  userId: string;
+  stored: StoredRiskScore | undefined;
+  events: ReadonlyArray<{ event_type: string; count: number }>;
+  criticalFindings: number;
+}): UserRiskProfile {
+  const score = typeof input.stored?.overall_score === 'number' ? input.stored.overall_score : null;
+  if (score === null) {
+    return {
+      userId: input.userId,
+      riskScore: null,
+      riskLevel: 'unknown',
+      factors: [],
+      lastActivity: null,
+      recommendation: 'No score has been computed for this person, so nothing is recommended from one.',
+      status: 'unknown',
+      reason:
+        'no row in arniko_risk_scores for this person, so no score exists to report',
+    };
+  }
+
+  let riskLevel: UserRiskProfile['riskLevel'] = 'low';
+  if (score >= 80) riskLevel = 'critical';
+  else if (score >= 60) riskLevel = 'high';
+  else if (score >= 40) riskLevel = 'medium';
+
+  const countOf = (type: string): number =>
+    input.events.find((event) => event.event_type === type)?.count ?? 0;
+  const factors: string[] = [];
+  const blocked = countOf('blocked_request');
+  const redacted = countOf('pii_redacted');
+  const anomalies = countOf('anomaly_detected');
+  if (blocked > 0) factors.push(`${blocked} blocked requests in last 24h`);
+  if (redacted > 0) factors.push(`${redacted} PII redaction events in last 24h`);
+  if (anomalies > 0) factors.push(`${anomalies} anomaly detection events`);
+  if (input.criticalFindings > 0) {
+    factors.push(`${input.criticalFindings} critical/high findings in last 7 days`);
+  }
+  if (factors.length === 0) factors.push('No significant risk factors detected');
+
+  let recommendation = 'No action required';
+  if (riskLevel === 'critical') {
+    recommendation = 'Immediate review required - consider suspending access pending investigation';
+  } else if (riskLevel === 'high') {
+    recommendation = 'Review recent activity and consider temporary access restrictions';
+  } else if (riskLevel === 'medium') {
+    recommendation = 'Monitor activity and schedule follow-up review';
+  }
+
+  return {
+    userId: input.userId,
+    riskScore: score,
+    riskLevel,
+    factors,
+    lastActivity: input.stored?.updated_at ?? null,
+    recommendation,
+    status: 'known',
+  };
+}
+
+interface ShieldSummary extends ShieldCounts {
+  /** Null when no shield event was recorded in the window. */
+  blockRate: number | null;
+  blockRateReason?: string;
+  /**
+   * `null`, because no latency is stored anywhere in the schema. It used to be a
+   * number computed from the event count, which is a measurement of nothing.
+   */
+  avgLatencyMs: number | null;
+  /** Why the latency is absent. Present only when `avgLatencyMs` is null. */
+  avgLatencyReason?: string;
 }
 
 interface ResolveFindingResponse {
@@ -58,25 +200,24 @@ interface ResolveFindingResponse {
   message: string;
 }
 
-// DB singleton management (falls back to zero-Postgres in-memory mode when ARNIKO_DATABASE_URL is unset)
-let dbInstance: ArnikoDb | null = null;
-const getDb = (): ArnikoDb => {
-  if (!dbInstance) {
-    const dbUrl = process.env.ARNIKO_DATABASE_URL || '';
-    dbInstance = new ArnikoDb(dbUrl);
-  }
-  return dbInstance;
+/**
+ * The authenticated principal, or an unauthorised response when the router is
+ * mounted without the authentication middleware.
+ *
+ * There is no anonymous fallback: dashboard aggregates are tenant data.
+ */
+const principalOrResponse = (c: Context<ApiEnv>): Principal | Response => {
+  const principal = getPrincipal(c);
+  if (!principal) return unauthorized(c);
+  return principal;
 };
-
-// Helper to extract user ID from header
-const getUserId = (c: Context): string => c.req.header('x-user-id') || 'anonymous';
 
 /**
  * Creates and returns Hono router for Arniko Security Dashboard admin/analytics endpoints
  * @returns {Hono} Configured Hono router instance
  */
-export function createDashboardRoutes(): Hono {
-  const app = new Hono();
+export function createDashboardRoutes(deps: DashboardRouteDeps): Hono<ApiEnv> {
+  const app = new Hono<ApiEnv>();
 
   /**
    * GET /dashboard/overview
@@ -84,15 +225,18 @@ export function createDashboardRoutes(): Hono {
    * Includes scan statistics, open findings, and attack vector distribution
    */
   app.get('/dashboard/overview', async (c) => {
-    const db = getDb();
-    const userId = getUserId(c);
+    const db = deps.db;
+    const principal = principalOrResponse(c);
+    if (principal instanceof Response) return principal;
+    const organisationId = principal.organisationId;
+    const userId = principal.userId;
 
     // Query aggregate statistics from scans table
     const scansResult = await db.query(
       `SELECT COUNT(*)::int as total_scans 
        FROM arniko_scans 
-       WHERE user_id = $1`,
-      [userId]
+       WHERE organisation_id = $1`,
+      [organisationId]
     );
 
     // Fetch count of open findings grouped by severity
@@ -102,8 +246,8 @@ export function createDashboardRoutes(): Hono {
          COUNT(CASE WHEN severity = 'critical' AND resolved = false THEN 1 END)::int as critical_findings
        FROM arniko_findings f
        JOIN arniko_scans s ON f.scan_id = s.id
-       WHERE s.user_id = $1 AND f.resolved = false`,
-      [userId]
+       WHERE s.organisation_id = $1 AND f.resolved = false`,
+      [organisationId]
     );
 
     // Calculate block rate from shield_interventions table (last 24h)
@@ -135,9 +279,7 @@ export function createDashboardRoutes(): Hono {
     
     const totalShieldEvents = shieldResult.rows[0]?.total_events || 0;
     const blockedEvents = shieldResult.rows[0]?.blocked_events || 0;
-    const blockRate = totalShieldEvents > 0 
-      ? parseFloat(((blockedEvents / totalShieldEvents) * 100).toFixed(1)) 
-      : 0;
+    const blockRate = shieldBlockRate(totalShieldEvents, blockedEvents, 1);
 
     // Calculate percentages for attack types
     const attackTypes: any[] = attackTypesResult.rows || [];
@@ -153,6 +295,7 @@ export function createDashboardRoutes(): Hono {
       openFindings,
       criticalFindings,
       blockRate,
+      ...(blockRate === null ? { blockRateReason: NO_SHIELD_EVENTS } : {}),
       topAttackTypes
     };
 
@@ -165,8 +308,10 @@ export function createDashboardRoutes(): Hono {
    * Query params: days (1-30, default: 7)
    */
   app.get('/dashboard/timeline', async (c) => {
-    const db = getDb();
-    const userId = getUserId(c);
+    const db = deps.db;
+    const principal = principalOrResponse(c);
+    if (principal instanceof Response) return principal;
+    const userId = principal.userId;
     const daysParam = c.req.query('days') || '7';
     const days = Math.min(Math.max(parseInt(daysParam, 10), 1), 30);
 
@@ -226,8 +371,10 @@ export function createDashboardRoutes(): Hono {
    * Query params: limit (1-50, default: 10)
    */
   app.get('/dashboard/top-vulnerabilities', async (c) => {
-    const db = getDb();
-    const userId = getUserId(c);
+    const db = deps.db;
+    const principal = principalOrResponse(c);
+    if (principal instanceof Response) return principal;
+    const organisationId = principal.organisationId;
     const limitParam = c.req.query('limit') || '10';
     const limit = Math.min(Math.max(parseInt(limitParam, 10), 1), 50);
 
@@ -246,12 +393,12 @@ export function createDashboardRoutes(): Hono {
          END as category
        FROM arniko_findings f
        JOIN arniko_scans s ON f.scan_id = s.id
-       WHERE s.user_id = $1 
+       WHERE s.organisation_id = $1 
          AND f.resolved = false
        GROUP BY f.title, f.severity, f.cwe, f.owasp
        ORDER BY count DESC
        LIMIT $2`,
-      [userId, limit]
+      [organisationId, limit]
     );
 
     const data: TopVulnerability[] = (vulnerabilitiesResult.rows || []).map((row: any) => ({
@@ -262,6 +409,19 @@ export function createDashboardRoutes(): Hono {
       category: row.category
     }));
 
+    // This endpoint discloses finding titles and severities, so it is a
+    // findings read and is recorded like one.
+    await deps.audit.record({
+      principal,
+      action: 'findings.read',
+      resourceType: 'organisation',
+      resourceId: principal.organisationId,
+      outcome: 'success',
+      details: { source: 'top-vulnerabilities', rows: data.length },
+      sourceIp: c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+      userAgent: c.req.header('user-agent') ?? null,
+    });
+
     return c.json(data);
   });
 
@@ -271,8 +431,17 @@ export function createDashboardRoutes(): Hono {
    * Path params: userId
    */
   app.get('/dashboard/users/:userId/risk', async (c) => {
-    const db = getDb();
+    const db = deps.db;
+    const principal = principalOrResponse(c);
+    if (principal instanceof Response) return principal;
     const targetUserId = c.req.param('userId');
+
+    // A tenant member may read their own risk profile. Any other id is
+    // answered exactly as an unknown id would be, so the endpoint cannot be
+    // used to test whether a person exists.
+    if (targetUserId !== principal.userId) {
+      return c.json({ error: 'User not found' }, 404);
+    }
 
     // Query user_risk_scores table for cached score
     const riskResult = await db.query(
@@ -301,62 +470,19 @@ export function createDashboardRoutes(): Hono {
        FROM arniko_findings f
        JOIN arniko_scans s ON f.scan_id = s.id
        WHERE s.user_id = $1 
+         AND s.organisation_id = $2
          AND f.resolved = false
          AND f.severity IN ('critical', 'high')
          AND f.created_at >= NOW() - INTERVAL '7 days'`,
-      [targetUserId]
+      [targetUserId, principal.organisationId]
     );
 
-    const riskRow = riskResult.rows[0];
-    const riskScore = riskRow?.overall_score || 50;
-    
-    let riskLevel: 'low' | 'medium' | 'high' | 'critical' = 'low';
-    if (riskScore >= 80) riskLevel = 'critical';
-    else if (riskScore >= 60) riskLevel = 'high';
-    else if (riskScore >= 40) riskLevel = 'medium';
-
-    // Build risk factors based on actual data
-    const factors: string[] = [];
-    const shieldEvents = shieldResult.rows || [];
-    
-    const blockedCount = shieldEvents.find((e: any) => e.event_type === 'blocked_request')?.count || 0;
-    const redactedCount = shieldEvents.find((e: any) => e.event_type === 'pii_redacted')?.count || 0;
-    const anomalyCount = shieldEvents.find((e: any) => e.event_type === 'anomaly_detected')?.count || 0;
-    const recentCriticalFindings = findingsResult.rows[0]?.count || 0;
-
-    if (blockedCount > 0) {
-      factors.push(`${blockedCount} blocked requests in last 24h`);
-    }
-    if (redactedCount > 0) {
-      factors.push(`${redactedCount} PII redaction events in last 24h`);
-    }
-    if (anomalyCount > 0) {
-      factors.push(`${anomalyCount} anomaly detection events`);
-    }
-    if (recentCriticalFindings > 0) {
-      factors.push(`${recentCriticalFindings} critical/high findings in last 7 days`);
-    }
-    if (factors.length === 0) {
-      factors.push('No significant risk factors detected');
-    }
-
-    let recommendation = 'No action required';
-    if (riskLevel === 'critical') {
-      recommendation = 'Immediate review required - consider suspending access pending investigation';
-    } else if (riskLevel === 'high') {
-      recommendation = 'Review recent activity and consider temporary access restrictions';
-    } else if (riskLevel === 'medium') {
-      recommendation = 'Monitor activity and schedule follow-up review';
-    }
-
-    const data: UserRiskProfile = {
+    const data = riskProfileFrom({
       userId: targetUserId,
-      riskScore,
-      riskLevel,
-      factors,
-      lastActivity: riskRow?.updated_at || new Date().toISOString(),
-      recommendation
-    };
+      stored: riskResult.rows[0] as { overall_score?: number; updated_at?: string } | undefined,
+      events: (shieldResult.rows ?? []) as Array<{ event_type: string; count: number }>,
+      criticalFindings: Number(findingsResult.rows[0]?.count ?? 0),
+    });
 
     return c.json(data);
   });
@@ -367,8 +493,10 @@ export function createDashboardRoutes(): Hono {
    * Includes request volumes, intervention counts, and performance metrics
    */
   app.get('/dashboard/shield/summary', async (c) => {
-    const db = getDb();
-    const userId = getUserId(c);
+    const db = deps.db;
+    const principal = principalOrResponse(c);
+    if (principal instanceof Response) return principal;
+    const userId = principal.userId;
 
     // Query shield_metrics table for last 24h aggregates
     const shieldResult = await db.query(
@@ -383,27 +511,13 @@ export function createDashboardRoutes(): Hono {
       [userId]
     );
 
-    const totalRequests = shieldResult.rows[0]?.total_requests || 0;
-    const blockedRequests = shieldResult.rows[0]?.blocked_requests || 0;
-    const redactedOutputs = shieldResult.rows[0]?.redacted_outputs || 0;
-    const budgetStops = shieldResult.rows[0]?.budget_stops || 0;
-    
-    const blockRate = totalRequests > 0 
-      ? parseFloat(((blockedRequests / totalRequests) * 100).toFixed(2)) 
-      : 0;
-
-    // Average latency is not stored in current schema, use placeholder based on event count
-    // In a real implementation, this would come from a metrics table with latency data
-    const avgLatencyMs = totalRequests > 0 ? Math.min(45 + Math.floor(totalRequests / 1000), 200) : 0;
-
-    const data: ShieldSummary = {
-      totalRequests,
-      blockedRequests,
-      redactedOutputs,
-      budgetStops,
-      blockRate,
-      avgLatencyMs
-    };
+    const row = (shieldResult.rows[0] ?? {}) as Record<string, number | undefined>;
+    const data = shieldSummaryFrom({
+      totalRequests: row['total_requests'] ?? 0,
+      blockedRequests: row['blocked_requests'] ?? 0,
+      redactedOutputs: row['redacted_outputs'] ?? 0,
+      budgetStops: row['budget_stops'] ?? 0,
+    });
 
     return c.json(data);
   });
@@ -415,19 +529,48 @@ export function createDashboardRoutes(): Hono {
    * Body: { resolutionNotes?: string, falsePositive?: boolean }
    */
   app.post('/dashboard/findings/:id/resolve', async (c) => {
-    const db = getDb();
+    const db = deps.db;
+    const principal = principalOrResponse(c);
+    if (principal instanceof Response) return principal;
     const findingId = c.req.param('id');
-    const resolvedBy = getUserId(c);
+    const resolvedBy = principal.userId;
+
+    // Resolution is a write. A viewer may read this organisation's findings
+    // and may not change them.
+    if (!canScan(principal.role)) {
+      await deps.audit.record({
+        principal,
+        action: 'finding.resolve',
+        resourceType: 'finding',
+        resourceId: findingId,
+        outcome: 'denied',
+        severity: 'medium',
+        details: { reason: 'role is read-only', role: principal.role },
+        sourceIp: c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+        userAgent: c.req.header('user-agent') ?? null,
+      });
+      return c.json(
+        {
+          error: 'Forbidden',
+          message: `Role '${principal.role}' may read this organisation's findings but may not change them.`,
+        },
+        403
+      );
+    }
 
     // Parse request body
     const body = await c.req.json().catch(() => ({}));
     const resolutionNotes = body.resolutionNotes || '';
     const falsePositive = body.falsePositive || false;
 
-    // Check if finding exists and is not already resolved
+    // A finding is reachable only through a scan in the caller's
+    // organisation. Out-of-tenant and unknown findings both answer 404.
     const checkResult = await db.query(
-      `SELECT resolved, resolved_at, resolved_by FROM arniko_findings WHERE id = $1`,
-      [findingId]
+      `SELECT f.resolved, f.resolved_at, f.resolved_by, s.project_id
+       FROM arniko_findings f
+       JOIN arniko_scans s ON s.id = f.scan_id
+       WHERE f.id = $1 AND s.organisation_id = $2`,
+      [findingId, principal.organisationId]
     );
 
     if (checkResult.rows.length === 0) {
@@ -456,6 +599,18 @@ export function createDashboardRoutes(): Hono {
        WHERE id = $1`,
       [findingId, resolvedBy, JSON.stringify({ notes: resolutionNotes, falsePositive })]
     );
+
+    await deps.audit.record({
+      principal,
+      action: 'finding.resolve',
+      resourceType: 'finding',
+      resourceId: findingId,
+      outcome: 'success',
+      projectId: checkRow.project_id ?? null,
+      details: { falsePositive, hasNotes: resolutionNotes.length > 0 },
+      sourceIp: c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+      userAgent: c.req.header('user-agent') ?? null,
+    });
 
     const response: ResolveFindingResponse = {
       id: findingId,

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite package="arniko.bandit" id="0" name="bandit" timestamp="2026-11-24T10:00:00" hostname="arniko" tests="1" failures="0" errors="1" skipped="0" time="0.900">
+    <properties>
+      <property name="arniko.scan.id" value="scan-output-fixture"/>
+      <property name="arniko.contract" value="arniko.findings/2"/>
+      <property name="arniko.engine.version" value="0.2.0"/>
+      <property name="arniko.coverage" value="Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report."/>
+    </properties>
+      <testcase classname="arniko.scanner" name="bandit did not run to completion" time="0.900">
+        <error type="exit_nonzero" message="bandit exited with status 2">bandit did not complete, so anything it would have found is missing from this report.</error>
+      </testcase>
+    <system-out>Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.</system-out>
+    <system-err>bandit: bandit exited with status 2</system-err>
+  </testsuite>
+  <testsuite package="arniko.betterleaks" id="1" name="betterleaks" timestamp="2026-11-24T10:00:00" hostname="arniko" tests="1" failures="1" errors="0" skipped="0" time="0.300">
+    <properties>
+      <property name="arniko.scan.id" value="scan-output-fixture"/>
+      <property name="arniko.contract" value="arniko.findings/2"/>
+      <property name="arniko.engine.version" value="0.2.0"/>
+      <property name="arniko.coverage" value="Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report."/>
+    </properties>
+      <testcase classname="betterleaks.aws-access-key" name="AWS access key" time="0.000">
+        <failure type="unknown" message="AWS access key: A key is committed in plaintext (app/billing.env)">state: unknown&#10;severity: critical&#10;confidence: low&#10;location: app/billing.env:3&#10;cwe: CWE-798&#10;message: AWS access key: A key is committed in plaintext</failure>
+      </testcase>
+    <system-out>Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.</system-out>
+    <system-err>betterleaks completed in 300ms with 1 findings</system-err>
+  </testsuite>
+  <testsuite package="arniko.opengrep" id="2" name="opengrep" timestamp="2026-11-24T10:00:00" hostname="arniko" tests="4" failures="2" errors="0" skipped="2" time="1.200">
+    <properties>
+      <property name="arniko.scan.id" value="scan-output-fixture"/>
+      <property name="arniko.contract" value="arniko.findings/2"/>
+      <property name="arniko.engine.version" value="0.2.0"/>
+      <property name="arniko.coverage" value="Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report."/>
+    </properties>
+      <testcase classname="opengrep.python.lang.security.audit.sqli" name="SQL injection" time="0.000">
+        <failure type="reachable" message="SQL injection: User input concatenated into a query (src/db.ts)">state: reachable&#10;severity: high&#10;confidence: medium&#10;location: src/db.ts:12&#10;path: handle_request (src/api.ts:10) -&gt; build_query (src/db.ts:12)&#10;cwe: CWE-89&#10;fix: Parameterise the query.&#10;message: SQL injection: User input concatenated into a query</failure>
+      </testcase>
+      <testcase classname="opengrep.javascript.lang.security.audit.path-traversal" name="Path traversal" time="0.000">
+        <skipped message="excluded by baseline accepted.json#0 on 2026-11-20T09:00:00.000Z: the parameter is validated by the router before it reaches readFile">src/files.ts&#10;state: reachable&#10;severity: medium&#10;confidence: medium&#10;location: src/files.ts:20&#10;path: handle_request (src/api.ts:10) -&gt; build_query (src/db.ts:12)&#10;cwe: CWE-22&#10;message: Path traversal: A request parameter reaches readFile</skipped>
+      </testcase>
+      <testcase classname="opengrep.javascript.lang.security.audit.hardcoded-password" name="Hard-coded password" time="0.000">
+        <skipped message="excluded by inline src/inline.ts:5 on 2026-11-24T10:00:00.000Z: the fixture password never leaves the test">src/inline.ts&#10;state: present&#10;severity: low&#10;confidence: low&#10;location: src/inline.ts:6&#10;cwe: CWE-259&#10;message: Hard-coded password: A test fixture uses a fixed password</skipped>
+      </testcase>
+      <testcase classname="opengrep.python.lang.security.audit.weak-hash" name="Weak hash" time="0.000">
+        <failure type="unreachable" message="Weak hash: md5 is used to hash a password (src/hash.ts)">state: unreachable&#10;severity: low&#10;confidence: high&#10;location: src/hash.ts:4&#10;cwe: CWE-328&#10;message: Weak hash: md5 is used to hash a password</failure>
+      </testcase>
+    <system-out>Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.</system-out>
+    <system-err>opengrep completed in 1200ms with 4 findings</system-err>
+  </testsuite>
+  <testsuite package="arniko.semgrep" id="3" name="semgrep" timestamp="2026-11-24T10:00:00" hostname="arniko" tests="1" failures="0" errors="0" skipped="1" time="0.000">
+    <properties>
+      <property name="arniko.scan.id" value="scan-output-fixture"/>
+      <property name="arniko.contract" value="arniko.findings/2"/>
+      <property name="arniko.engine.version" value="0.2.0"/>
+      <property name="arniko.coverage" value="Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report."/>
+    </properties>
+      <testcase classname="arniko.scanner" name="semgrep did not run to completion" time="0.000">
+        <skipped message="semgrep: not found on PATH">semgrep did not look at the target (binary_missing), so anything it would have found is missing from this report.</skipped>
+      </testcase>
+    <system-out>Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.</system-out>
+    <system-err>semgrep: semgrep: not found on PATH</system-err>
+  </testsuite>
+  <testsuite package="arniko.trivy" id="4" name="trivy" timestamp="2026-11-24T10:00:00" hostname="arniko" tests="1" failures="0" errors="0" skipped="1" time="0.800">
+    <properties>
+      <property name="arniko.scan.id" value="scan-output-fixture"/>
+      <property name="arniko.contract" value="arniko.findings/2"/>
+      <property name="arniko.engine.version" value="0.2.0"/>
+      <property name="arniko.coverage" value="Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report."/>
+    </properties>
+      <testcase classname="trivy.CVE-2021-23337" name="Vulnerable dependency" time="0.000">
+        <skipped message="excluded by vex openvex:https://supplier.example/vex/lodash-2021.json/0 on 2026-11-10T00:00:00.000Z: not_affected; justification: vulnerable_code_not_in_execute_path; &quot;The affected template helper is not imported by this product.&quot;">pnpm-lock.yaml&#10;state: not_applicable&#10;severity: medium&#10;confidence: low&#10;location: pnpm-lock.yaml:42&#10;fix: Upgrade lodash to 4.17.21 or later.&#10;message: Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337</skipped>
+      </testcase>
+    <system-out>Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.</system-out>
+    <system-err>trivy completed in 800ms with 1 findings</system-err>
+  </testsuite>
+</testsuites>

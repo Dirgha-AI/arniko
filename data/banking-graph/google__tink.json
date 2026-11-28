@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "card-issuing"
+ ],
+ "head_sha": "1f4cd38874ec0be85f5aa55ba86d95d18c3fd965",
+ "id": "google/tink",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 1f4cd38874ec: 962 of 2093 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "card-issuing",
+ "licence": {
+  "fetched_from": "https://github.com/google/tink/blob/1f4cd38874ec0be85f5aa55ba86d95d18c3fd965/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "tink",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (card-issuing) and the protocol tokens the code carries",
+  "source": null,
+  "value": "issuing, acquiring or protecting card transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project handles card data, so it sits inside the environment PCI DSS scopes; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/google/tink"
+}

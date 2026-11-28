@@ -1,0 +1,8 @@
+[
+  {
+    "roleDefinitionName": "User Access Administrator",
+    "principalName": "ana@example.com",
+    "scope": "/subscriptions/1",
+    "canDelegate": false
+  }
+]

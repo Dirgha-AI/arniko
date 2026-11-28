@@ -1,0 +1,14 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Handler:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: handler
+      Runtime: nodejs20.x
+      Handler: index.handler
+      Role: arn:aws:iam::111122223333:role/handler
+      Code:
+        ZipFile: exports.handler = async () => 'ok';
+      VpcConfig:
+        SubnetIds: [subnet-0a1b2c3d]
+        SecurityGroupIds: [sg-0a1b2c3d]

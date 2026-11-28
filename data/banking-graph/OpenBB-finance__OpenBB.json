@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "iso-20022",
+  "xbrl"
+ ],
+ "head_sha": "f0f1852b96dd3fc4d5868f8863cbe053ff49c6cd",
+ "id": "OpenBB-finance/OpenBB",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at f0f1852b96dd: 2969 of 2999 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/OpenBB-finance/OpenBB/blob/f0f1852b96dd3fc4d5868f8863cbe053ff49c6cd/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "2c40e795cd5d3179d45c57b534e953e3fa2f1fb499602e2b314f57aeec813885",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "OpenBB",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "openbb_platform/core/openbb_core/provider/utils/exchange_utils.py",
+   "key": "iso-20022",
+   "occurrences": 5
+  },
+  {
+   "basis": "direct",
+   "example": "openbb_platform/providers/federal_reserve/openbb_federal_reserve/models/call_report.py",
+   "key": "xbrl",
+   "occurrences": 621
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the file the build first named (openbb_platform/core/openbb_core/provider/utils/exchange_utils.py) carries iso-20022 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/OpenBB-finance/OpenBB"
+}

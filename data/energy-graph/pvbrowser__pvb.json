@@ -1,0 +1,68 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "pvbrowser/pvb",
+ "name": "pvb",
+ "url": "https://github.com/pvbrowser/pvb",
+ "layer": "ot-control",
+ "role": "Process visualisation toolkit for operator screens",
+ "functions": [
+  "hmi",
+  "process-visualisation"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE.GPL",
+  "sha256": "03b24837fe5c46e57b20553f07e65a4add4a34e61ceea4ebd6c3a6996273ddb8",
+  "fetched_from": "https://github.com/pvbrowser/pvb/blob/cae4102fc5d6e185f36936d223becd4537f6ad7c/LICENSE.GPL",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "JavaScript",
+  "basis": "direct",
+  "source": "file census at cae4102fc5d6: 1205 of 2892 source files end in .js",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "building HMI screens against PLC and OPC endpoints",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "modbus",
+   "occurrences": 77,
+   "example": "doc/rllib/search/all_6d.js",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 53,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "inside-ot",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project is an operator-facing tool or controller runtime inside the operational network"
+ },
+ "failure_consequence": {
+  "value": "an operator trusts the screen; a false value on it is a wrong action on the plant",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "cae4102fc5d6e185f36936d223becd4537f6ad7c",
+ "read_at": "2026-11-24"
+}

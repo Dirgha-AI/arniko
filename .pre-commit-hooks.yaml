@@ -1,0 +1,30 @@
+# pre-commit hooks for Arniko.
+#
+#   repos:
+#     - repo: https://github.com/Dirgha-AI/arniko
+#       rev: v0.3.0
+#       hooks:
+#         - id: arniko
+#
+# `language: system` because Arniko is a compiled CLI with native dependencies,
+# not something to build inside pre-commit's virtualenv: install it first with
+# Homebrew, the .deb, the .rpm or npm, and this hook runs that binary.
+#
+# The hook judges the staged index against HEAD. It does not take filenames:
+# pre-commit passing a changed subset would make the scan smaller than the commit
+# and the gate would pass on a tree that was never scanned whole.
+- id: arniko
+  name: arniko
+  description: Fail a commit that introduces a new critical or high finding.
+  entry: arniko pre-commit
+  language: system
+  pass_filenames: false
+  always_run: true
+
+- id: arniko-secrets
+  name: arniko (secrets only)
+  description: Fail a commit that introduces a credential, without running the code scanners.
+  entry: arniko pre-commit --fail-on critical --tools arniko-secrets
+  language: system
+  pass_filenames: false
+  always_run: true

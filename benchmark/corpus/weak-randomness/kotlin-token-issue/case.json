@@ -1,0 +1,25 @@
+{
+  "category": "weak-randomness",
+  "cwe": "CWE-330",
+  "cve": null,
+  "reachable": true,
+  "justification": "An upload token is drawn from kotlin.random.Random, which is not a cryptographic source.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Issuer.kt"
+    ],
+    "lines": {
+      "Issuer.kt": [
+        7
+      ]
+    }
+  },
+  "id": "kotlin-token-issue"
+}

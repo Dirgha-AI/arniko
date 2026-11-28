@@ -1,0 +1,86 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "apache/plc4x",
+ "name": "plc4x",
+ "url": "https://github.com/apache/plc4x",
+ "layer": "ot-control",
+ "role": "Industrial protocol drivers for PLCs and field protocols",
+ "functions": [
+  "plc-adapter",
+  "protocol-gateway"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "e3857e612ffa2de98a2a78676fbe37342451c82381c6a4393796a38643b7a192",
+  "fetched_from": "https://github.com/apache/plc4x/blob/5bf5aebe94ca1347c286f5c8a5baf6237246bf7c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 5bf5aebe94ca: 5667 of 10987 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "adapters that read and write plant controllers from Java, Go and Python services",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: -Mapping: Allows binding PLC fields to properties in java POJOs similar to JPA * Scraper: Utility to do scheduled and repeated data collection",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 88099,
+   "example": "plc4go/protocols/opcua/readwrite/model/OpcuaNodeIdServicesVariableServer.go",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 1365,
+   "example": "plc4j/drivers/modbus/src/test/java/org/apache/plc4x/java/modbus/ModbusDockerIT.java",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-60870-5-104",
+   "occurrences": 654,
+   "example": "plc4j/drivers/iec-60870/src/test/java/org/apache/plc4x/java/iec608705104/protocol/Iec608705104TagParserTest.java",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 201,
+   "example": "protocols/bacnetip/src/main/java/org/apache/plc4x/protocol/bacnetip/BacNetIpProtocol.java",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 9,
+   "example": "plc4go/protocols/opcua/readwrite/model/NodeClass.go",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "plc4j/drivers/modbus/src/test/java/org/apache/plc4x/java/modbus/ModbusDockerIT.java implements modbus",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a protocol adapter writes to the PLC as the operator, so a flaw in it is a path to plant control",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5bf5aebe94ca1347c286f5c8a5baf6237246bf7c",
+ "read_at": "2026-11-24"
+}

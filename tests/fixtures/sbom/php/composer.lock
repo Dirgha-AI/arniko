@@ -1,0 +1,27 @@
+{
+  "content-hash": "abc",
+  "packages": [
+    {
+      "name": "monolog/monolog",
+      "version": "3.6.0",
+      "require": {
+        "php": ">=8.1",
+        "psr/log": "^2.0 || ^3.0"
+      },
+      "dist": {
+        "shasum": "5c0d2d0f7b0f7ca6ba4e6e0b0e0b1f1b2f0b1f00"
+      }
+    },
+    {
+      "name": "psr/log",
+      "version": "3.0.0",
+      "require": {
+        "php": ">=8.0.0"
+      },
+      "dist": {
+        "shasum": "fe5ea303b0887d5caefd3d431c3e61ad47037001"
+      }
+    }
+  ],
+  "packages-dev": []
+}

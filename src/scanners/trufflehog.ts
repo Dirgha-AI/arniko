@@ -15,8 +15,13 @@
  */
 
 import { spawn } from 'child_process';
+import { failedResult } from './contract.js';
+import { runTool } from './execution.js';
+import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
+import { skippedResult } from './contract.js';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget, TruffleHogConfig } from '../types/index.js';
+import { probeOnce } from './availability.js';
 
 /**
  * Internal type representing a TruffleHog raw JSON finding.
@@ -65,6 +70,28 @@ export class TruffleHogScanner {
     };
   }
 
+  private get binary(): string {
+    return this.config.binary ?? 'trufflehog';
+  }
+
+  /**
+   * Parses captured trufflehog JSON output into findings.
+   * Exported for tests so the parser can be checked without the binary.
+   */
+  parseOutput(stdout: string, target: ScanTarget = { type: 'codebase', identifier: '.' }): ScanFinding[] {
+    const raw: TruffleHogRawFinding[] = [];
+    for (const line of stdout.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const parsed = JSON.parse(line) as TruffleHogRawFinding;
+        if (parsed && typeof parsed === 'object' && 'DetectorName' in parsed) raw.push(parsed);
+      } catch {
+        // trufflehog interleaves structured log lines with findings
+      }
+    }
+    return this.standardizeFindings(raw, target);
+  }
+
   /**
    * Executes a secret detection scan against the provided target.
    * 
@@ -76,14 +103,12 @@ export class TruffleHogScanner {
     const startedAt = new Date();
 
     try {
-      const isInstalled = await this.checkInstalled();
-      
-      if (!isInstalled) {
-        return this.createErrorResult(
-          scanId,
+      if (!(await this.checkInstalled())) {
+        return skippedResult(
+          'trufflehog',
           target,
           startedAt,
-          'TruffleHog is not installed. Install from https://github.com/trufflesecurity/trufflehog'
+          `trufflehog CLI not found (checked \`${this.binary} --version\`); install from https://github.com/trufflesecurity/trufflehog`
         );
       }
 
@@ -99,7 +124,20 @@ export class TruffleHogScanner {
         );
       }
 
-      const rawFindings = await this.runCLI(scanTarget);
+      const run = await runTool(
+        {
+          tool: 'trufflehog',
+          bin: this.binary,
+          args: this.scanArguments(scanTarget),
+          signals: SIGNALS['trufflehog'],
+          timeoutMs: this.DEFAULT_TIMEOUT,
+        },
+        (text) => this.readDocument(text)
+      );
+      if (run.outcome === 'failed') {
+        return failedResult('trufflehog', target, startedAt, run.reason, [], run.failureKind);
+      }
+      const rawFindings = run.report ?? [];
       const standardizedFindings = this.standardizeFindings(rawFindings, target);
       
       const completedAt = new Date();
@@ -171,147 +209,92 @@ export class TruffleHogScanner {
    * @returns {Promise<boolean>} True if TruffleHog is installed
    */
   async checkInstalled(): Promise<boolean> {
-    return new Promise((resolve) => {
-      const proc = spawn('trufflehog', ['--version'], { 
-        stdio: 'pipe',
-        timeout: 10000 
-      });
-      
-      let timedOut = false;
-      const timeout = setTimeout(() => {
-        timedOut = true;
-        proc.kill();
-        resolve(false);
-      }, 10000);
+    return probeOnce(this.binary, ['--version'], 10_000);
+  }
 
-      proc.on('error', () => {
-        clearTimeout(timeout);
-        resolve(false);
-      });
+  /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
+  private scanArguments(target: string): string[] {
+    const args: string[] = ['--json'];
 
-      proc.on('close', (code) => {
-        clearTimeout(timeout);
-        if (timedOut) return;
-        resolve(code === 0);
-      });
-    });
+    if (this.config.onlyVerified) {
+      args.push('--only-verified');
+    }
+
+    if (this.config.since) {
+      args.push('--since-commit', this.config.since);
+    }
+
+    // Never phone home for an update mid-scan.
+    args.push('--no-update');
+
+    if (this.config.results) {
+      args.push('--results', this.config.results);
+    }
+
+    // Determine the scan type based on target format
+    let command: string;
+    let targetArg: string;
+
+    if (target.startsWith('http://') || target.startsWith('https://') || target.startsWith('git@')) {
+      command = 'git';
+      targetArg = target;
+    } else if (target.includes('.git')) {
+      command = 'git';
+      targetArg = `file://${target}`;
+    } else if (target.startsWith('docker://') || target.includes('docker')) {
+      command = 'docker';
+      targetArg = target.replace('docker://', '');
+    } else {
+      command = 'filesystem';
+      targetArg = target;
+    }
+
+    args.unshift(command, targetArg);
+
+    for (const pattern of this.config.excludePaths ?? []) {
+      args.push('--exclude-paths', pattern);
+    }
+    for (const pattern of this.config.includePaths ?? []) {
+      args.push('--include-paths', pattern);
+    }
+
+    return args;
   }
 
   /**
-   * Executes the TruffleHog CLI command with appropriate arguments.
-   * 
-   * @param {string} target - The target to scan
-   * @returns {Promise<TruffleHogRawFinding[]>} Raw findings from TruffleHog
+   * The report, one JSON object per line.
+   *
+   * A line that is not JSON used to be skipped, so a stream of diagnostics and
+   * one real finding parsed as zero findings. TruffleHog keeps its progress on
+   * stderr, so a bad line is a document it did not write.
+   *
+   * There is no partial-failure field to read: every line is a detection result,
+   * and a repository or archive TruffleHog could not reach is an exit code and a
+   * stderr line. Unlike bandit, it does not carry on and write a clean document
+   * over the part it failed to read.
    */
-  private runCLI(target: string): Promise<TruffleHogRawFinding[]> {
-    return new Promise((resolve, reject) => {
-      const args: string[] = ['--json'];
-
-      // Add filtering options
-      if (this.config.onlyVerified) {
-        args.push('--only-verified');
+  private readDocument(stdout: string): TruffleHogRawFinding[] {
+    const lines = stdout.split('\n').filter((line) => line.trim().length > 0);
+    return lines.map((line, index) => {
+      let entry: unknown;
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        throw new Error(`trufflehog line ${index + 1} is not JSON`);
       }
-
-      if (this.config.since) {
-        args.push('--since-commit', this.config.since);
+      // A line that parses to nothing is not a detection: `{}` and `[]` are what
+      // a broken run leaves behind, and counting them as "no findings" would
+      // report a crashed scan as a clean repository.
+      const record = entry as Record<string, unknown> | null;
+      if (
+        !record ||
+        typeof record !== 'object' ||
+        Array.isArray(record) ||
+        typeof record['DetectorName'] !== 'string'
+      ) {
+        throw new Error(`trufflehog line ${index + 1} is not a detection`);
       }
-
-      // Add verbosity for more context
-      args.push('--verifiers=all');
-
-      // Determine the scan type based on target format
-      let command: string;
-      let targetArg: string;
-
-      if (target.startsWith('http://') || target.startsWith('https://') || target.startsWith('git@')) {
-        // Remote git repository
-        command = 'git';
-        targetArg = target;
-      } else if (target.includes('.git')) {
-        // Local git repository
-        command = 'git';
-        targetArg = `file://${target}`;
-      } else if (target.startsWith('docker://') || target.includes('docker')) {
-        // Docker image
-        command = 'docker';
-        targetArg = target.replace('docker://', '');
-      } else {
-        // Filesystem (default)
-        command = 'filesystem';
-        targetArg = target;
-      }
-
-      args.unshift(command, targetArg);
-
-      // Add exclude patterns if configured
-      if (this.config.excludePaths && this.config.excludePaths.length > 0) {
-        for (const pattern of this.config.excludePaths) {
-          args.push('--exclude-paths', pattern);
-        }
-      }
-
-      // Add include paths if configured
-      if (this.config.includePaths && this.config.includePaths.length > 0) {
-        for (const pattern of this.config.includePaths) {
-          args.push('--include-paths', pattern);
-        }
-      }
-
-      const proc = spawn('trufflehog', args, {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: this.DEFAULT_TIMEOUT,
-        killSignal: 'SIGTERM'
-      });
-
-      let stdout = '';
-      let stderr = '';
-      let timedOut = false;
-
-      proc.stdout?.on('data', (data: Buffer) => {
-        stdout += data.toString();
-      });
-
-      proc.stderr?.on('data', (data: Buffer) => {
-        stderr += data.toString();
-      });
-
-      proc.on('error', (error) => {
-        reject(new Error(`Failed to execute TruffleHog: ${error.message}`));
-      });
-
-      proc.on('close', (code, signal) => {
-        if (timedOut) return;
-
-        // Handle timeout
-        if (signal === 'SIGTERM') {
-          reject(new Error('TruffleHog scan timed out after 5 minutes'));
-          return;
-        }
-
-        // TruffleHog exits with code 183 when secrets are found (not an error)
-        // Exit code 0 means no secrets found
-        // Other codes indicate errors
-        if (code !== 0 && code !== 183 && code !== null) {
-          reject(new Error(`TruffleHog exited with code ${code}: ${stderr || 'Unknown error'}`));
-          return;
-        }
-
-        // Parse JSON lines (TruffleHog outputs one JSON object per line)
-        const findings: TruffleHogRawFinding[] = [];
-        const lines = stdout.split('\n').filter(line => line.trim());
-
-        for (const line of lines) {
-          try {
-            const parsed = JSON.parse(line) as TruffleHogRawFinding;
-            findings.push(parsed);
-          } catch {
-            // Skip lines that aren't valid JSON
-            // These might be progress messages or errors
-          }
-        }
-
-        resolve(findings);
-      });
+      return entry as TruffleHogRawFinding;
     });
   }
 
@@ -376,7 +359,6 @@ export class TruffleHogScanner {
           branch,
           repository: git.repository,
           dockerLayer: docker.layer,
-          rawFinding: raw,
         }
       };
     });

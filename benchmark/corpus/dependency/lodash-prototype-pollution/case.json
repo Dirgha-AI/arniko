@@ -1,0 +1,23 @@
+{
+  "category": "dependency",
+  "cwe": "CWE-1395",
+  "cve": "CVE-2020-8203",
+  "reachable": false,
+  "justification": "lodash before 4.17.19 lets a crafted merge reach Object.prototype, so a request body can change behaviour process-wide.",
+  "added": "2026-11-24",
+  "scanners": [
+    "trivy",
+    "grype"
+  ],
+  "expect": [
+    "trivy",
+    "grype"
+  ],
+  "vulnerable": {
+    "files": [
+      "package.json",
+      "package-lock.json"
+    ]
+  },
+  "id": "lodash-prototype-pollution"
+}

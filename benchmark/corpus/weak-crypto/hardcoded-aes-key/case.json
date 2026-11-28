@@ -1,0 +1,26 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-321",
+  "cve": null,
+  "reachable": false,
+  "justification": "The AES key is a literal in the source, so every deployment of this code shares one key and rotating it means a new release.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/archive/encrypt.ts"
+    ],
+    "lines": {
+      "src/archive/encrypt.ts": [
+        4
+      ]
+    }
+  },
+  "id": "hardcoded-aes-key"
+}

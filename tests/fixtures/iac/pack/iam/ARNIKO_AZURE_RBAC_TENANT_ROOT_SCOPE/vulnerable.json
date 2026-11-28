@@ -1,0 +1,17 @@
+[
+  {
+    "roleName": "Tenant Reader",
+    "roleType": "CustomRole",
+    "assignableScopes": [
+      "/"
+    ],
+    "permissions": [
+      {
+        "actions": [
+          "Microsoft.Web/sites/read"
+        ],
+        "notActions": []
+      }
+    ]
+  }
+]

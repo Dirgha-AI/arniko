@@ -1,0 +1,135 @@
+# Rule packs
+
+A rule pack is one YAML file in Opengrep's rule format with two comment lines
+above the rules. `arniko rules test` runs every rule in it against fixtures it
+ships with, and fails the run when a rule does not do what it claims.
+
+```
+# pack: arniko-python-web
+# version: 1.0.0
+rules:
+  - id: arniko.path-traversal.python
+    languages: [python]
+    ...
+```
+
+`# pack:` is the id a finding cites. `# version:` is what changes when a rule
+changes. Both are comments, so Opengrep reads the file as an ordinary ruleset.
+The command finds packs by the header, which is how it works in a repository it
+has never seen.
+
+## Fixtures
+
+Every rule needs a directory named for it, with three kinds of file inside.
+
+```
+fixtures/
+  path-traversal/
+    vulnerable/  a defect the rule must report
+    safe/        the same code with the weakness removed, which it must not
+    negative/    code that looks wrong and is not, which nothing may report
+```
+
+`safe` catches a rule that fires on the fix. `negative` catches a rule that is a
+grep with a severity: a string that names a weak algorithm, a request value that
+is only compared and never passed on.
+
+The directory name comes from the rule id. The default is the last segment, so
+`arniko-crypto.ecb-cipher` reads `fixtures/ecb-cipher/`. Ids shaped
+`namespace.class.language` end in the language, so those packs declare
+`# fixture-name: class` and the second segment names the directory instead.
+
+Two more header lines are optional.
+
+| Line | Default | Meaning |
+| --- | --- | --- |
+| `# fixtures: <dir>` | `fixtures` beside the pack | Where the fixture directories are |
+| `# fixture-name: rule\|class` | `rule` | Which segment of the id names the directory |
+
+A directory with no non-empty file is not a fixture. An empty `safe/` file
+satisfies every assertion written against it and tests nothing, so it is
+reported as missing.
+
+## What a rule's verdict means
+
+The command runs Opengrep once per pack over a copy of the fixture tree. A copy,
+because Opengrep skips `tests/` and `vendor/` by default, and a fixture tree
+under either is read as nothing with no error to show for it.
+
+Each rule gets one of six states.
+
+| State | Meaning |
+| --- | --- |
+| `pass` | A finding landed in its own `vulnerable/` file, the engine read that file, and that rule fired on no `safe/` or `negative/` file |
+| `never-fires` | Its vulnerable file produced nothing from it |
+| `false-positive` | It fired on a file that has to stay silent, its own or a neighbour's |
+| `not-read` | The engine never read its fixture, so its silence there is not an answer |
+| `untested` | A fixture kind is missing or empty, so the question cannot be asked |
+| `unmeasured` | The engine did not report on this pack at all |
+
+A rule that fires on a neighbour's `safe/` file fails as `false-positive`. The pack fails either way, and the failure is filed against the rule that fired rather than the rule that owns the file.
+
+`not-read` is the state that keeps this honest. A fixture written as `.txt`, or
+in an extension the engine does not claim, produces no error and no finding. A
+harness that counted findings would pass it.
+
+The run also fails on five things that are not a rule's behaviour. A pack can carry no id or version. A rules file can carry no pack header at all. A fixture directory can go unclaimed.
+
+Two rules can name one fixture directory, and two packs can share one fixture root. A file only counts as a pack missing its header if it parses as rules: a Kubernetes `Role` carries a top-level `rules:` key and is not reported.
+
+## Coverage
+
+Coverage is the share of a pack's rules that passed. It is reported per pack and
+for the run.
+
+```
+pack                   version  rules  passed  never-fires  false-positive  not-read  untested  unmeasured  coverage
+arniko-python-web      1.0.0       12      12            0               0         0         0           0   100.0%
+arniko-crypto-java     1.0.0        8       6            2               0         0         0           0    75.0%
+```
+
+A pack that declares no rules reports `0 of 0` and fails. A pack the engine
+never reported on shows `—` and its rules are `unmeasured`, because a zero
+nobody measured is not a coverage figure.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Every rule fired where it should and nowhere else |
+| 1 | A rule failed its fixtures, or a pack has a fault to fix |
+| 2 | Nothing was measured: no pack found, no engine, or no report from the engine |
+
+The split between 1 and 2 is the point of the command. A pipeline reads 2 as
+"this proves nothing", never as a pass.
+
+## In a repository of your own
+
+Add the two header lines to a rules file, and put a fixture triple under
+`fixtures/` for each rule. Then:
+
+```
+npx @dirgha/arniko rules test
+npx @dirgha/arniko rules test rules/my-pack.yml --format json
+```
+
+The first form searches the directory for packs. The second tests one file and
+writes a JSON document with the status, the packs and the totals for a pipeline
+to read.
+
+Arniko needs Opengrep 2.0.0 on `PATH`. Without it the command exits 2 and says
+so. It never reports a rule as passing because it could not run.
+
+## Decisions behind it
+
+Two records carry the evidence. [0021](decisions/0021-a-rule-verdict-is-not-the-engines.md)
+says why the verdict is not the engine's own `test` subcommand. [0022](decisions/0022-an-unread-fixture-is-not-silence.md)
+says why a rule with an unread fixture fails.
+
+## What this is not
+
+This is not a score against a vulnerable-code corpus. It answers whether a rule
+does what its author says: fires on the defect, stays silent on the fix and on
+the near-miss. Recall and precision over OWASP Benchmark and similar suites are
+the suite harness's job, and they need a labelled corpus this command does not
+ask for.

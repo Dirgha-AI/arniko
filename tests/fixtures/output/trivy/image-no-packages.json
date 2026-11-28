@@ -1,0 +1,56 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a20cff-69e7-79fb-821f-9b279607e84b",
+  "CreatedAt": "2026-11-24T09:59:55.111656497Z",
+  "ArtifactID": "sha256:48495bcaf3bea8b71da6221c0e4a19adb0e869f435748143b34e102e84a7666f",
+  "ArtifactName": "local/arni81-scratch:1",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "Size": 2048,
+    "ImageID": "sha256:86374001c3f2903472f7199a8608623a2069202afe612238d08c8115cacac86d",
+    "DiffIDs": [
+      "sha256:22ba36fbe7bc6fadb27017d8527230ea5f36796fda9a060322c9f376336f2cc9"
+    ],
+    "RepoTags": [
+      "local/arni81-scratch:1"
+    ],
+    "RepoDigests": [
+      "local/arni81-scratch@sha256:86374001c3f2903472f7199a8608623a2069202afe612238d08c8115cacac86d"
+    ],
+    "Reference": "local/arni81-scratch:1",
+    "ImageConfig": {
+      "architecture": "amd64",
+      "created": "2026-11-24T09:59:54.913797988Z",
+      "history": [
+        {
+          "created": "2026-11-24T09:59:54Z",
+          "created_by": "COPY payload /payload # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        }
+      ],
+      "os": "linux",
+      "rootfs": {
+        "type": "layers",
+        "diff_ids": [
+          "sha256:22ba36fbe7bc6fadb27017d8527230ea5f36796fda9a060322c9f376336f2cc9"
+        ]
+      },
+      "config": {
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "WorkingDir": "/"
+      }
+    },
+    "Layers": [
+      {
+        "Size": 2048,
+        "Digest": "sha256:e0a5a3dd73a36abb61c78f93d2162696b6448b4459cf9389cb1855ef71b00f76",
+        "DiffID": "sha256:22ba36fbe7bc6fadb27017d8527230ea5f36796fda9a060322c9f376336f2cc9"
+      }
+    ]
+  }
+}

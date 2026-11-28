@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 1337,
+  "file": "package-lock.json",
+  "sample": [
+   "@algolia/abtesting",
+   "@algolia/client-abtesting",
+   "@algolia/client-analytics",
+   "@algolia/client-common",
+   "@algolia/client-insights",
+   "@algolia/client-personalization",
+   "@algolia/client-query-suggestions",
+   "@algolia/client-search",
+   "@algolia/ingestion",
+   "@algolia/monitoring",
+   "@algolia/recommend",
+   "@algolia/requester-browser-xhr",
+   "@algolia/requester-fetch",
+   "@algolia/requester-node-http",
+   "@alloc/quick-lru",
+   "@ampproject/remapping",
+   "@angular-builders/common",
+   "@angular-builders/jest",
+   "@angular-devkit/architect",
+   "@angular-devkit/build-angular",
+   "@angular-devkit/build-webpack",
+   "@angular-devkit/core",
+   "@angular-devkit/schematics",
+   "@angular-eslint/builder",
+   "@angular-eslint/bundled-angular-compiler",
+   "@angular-eslint/eslint-plugin",
+   "@angular-eslint/eslint-plugin-template",
+   "@angular-eslint/schematics",
+   "@angular-eslint/template-parser",
+   "@angular-eslint/utils",
+   "@angular/animations",
+   "@angular/build",
+   "@angular/cdk",
+   "@angular/cli",
+   "@angular/common",
+   "@angular/compiler",
+   "@angular/compiler-cli",
+   "@angular/core",
+   "@angular/forms",
+   "@angular/language-service",
+   "@angular/localize",
+   "@angular/material",
+   "@angular/platform-browser",
+   "@angular/platform-browser-dynamic",
+   "@angular/router",
+   "@augment-vir/assert",
+   "@augment-vir/common",
+   "@augment-vir/core",
+   "@babel/code-frame",
+   "@babel/compat-data",
+   "@babel/core",
+   "@babel/generator",
+   "@babel/helper-annotate-as-pure",
+   "@babel/helper-compilation-targets",
+   "@babel/helper-create-class-features-plugin",
+   "@babel/helper-create-regexp-features-plugin",
+   "@babel/helper-define-polyfill-provider",
+   "@babel/helper-globals",
+   "@babel/helper-member-expression-to-functions",
+   "@babel/helper-module-imports"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "sepa"
+ ],
+ "head_sha": "37d506eec19b7478c6df683195c3c8fda86be4a9",
+ "id": "openMF/web-app",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 37d506eec19b: 2215 of 2229 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/openMF/web-app/blob/37d506eec19b7478c6df683195c3c8fda86be4a9/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+  "spdx": "GPL-3.0",
+  "state": "verified"
+ },
+ "name": "web-app",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: banking tools with the logged-in officer's own Fineract credential, so existing permissions and t",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/app/savings/saving-account-actions/link-payment-system/link-payment-system.component.spec.ts",
+   "key": "sepa",
+   "occurrences": 26
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the file the build first named (src/app/savings/saving-account-actions/link-payment-system/link-payment-system.component.spec.ts) carries sepa 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/openMF/web-app"
+}

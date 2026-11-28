@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  containers:
+    - name: api
+      image: arniko/report-api:1.2.3
+      resources:
+        limits:
+          cpu: 500m

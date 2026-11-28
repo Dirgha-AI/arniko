@@ -1,0 +1,83 @@
+name: Testbed nightly
+
+# The full testbed, once a day, with the vulnerability databases refreshed.
+#
+# It exists for one signal: a scanner, its pinned version, or a database drifted
+# underneath code that did not change. That signal is only worth reading if a red
+# nightly means exactly that, so this workflow runs the testbed and nothing else —
+# a red node or rust run in a scheduled matrix would make it ambiguous and teach
+# people to mute it.
+#
+# The command is the same one a person and a pull request run, ./scripts/e2e.sh.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: testbed-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testbed:
+    name: testbed — real scanners, end-to-end
+    runs-on: ubuntu-24.04
+    # A cold build plus the suite measured 19m51s under load, which the
+    # 20-minute default cap kills. Same headroom as the per-change job.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          ARNIKO_SKIP_NATIVE_BUILD: '1'
+
+      - name: Make room for the image
+        run: |
+          docker system prune -af --volumes || true
+          docker builder prune -af || true
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/chromium || true
+          df -h /
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the testbed image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.testbed
+          tags: arniko-testbed:local
+          load: true
+          cache-from: type=gha,scope=testbed-full
+          cache-to: type=gha,mode=max,scope=testbed-full
+
+
+      # The suite proves the scanners run; the benchmark proves they are right,
+      # against the same corpus every night so the numbers move only when the
+      # code does. `--benchmark-baseline` fails the run when a case the last
+      # published run caught is no longer caught.
+      - name: Refresh the databases, run the suite, score the corpus
+        run: ./scripts/e2e.sh --no-build --refresh-dbs --benchmark-baseline
+
+      - name: Testbed logs
+        if: failure()
+        run: docker compose -f docker-compose.testbed.yml logs --no-color || true

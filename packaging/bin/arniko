@@ -1,0 +1,11 @@
+#!/bin/sh
+# The launcher a Debian or RPM package puts on PATH.
+#
+# The package keeps its files under /usr/lib/arniko and this script is the only
+# thing in /usr/bin, so the CLI's own dependency resolution walks up from
+# /usr/lib/arniko/node_modules/@dirgha/arniko/dist to /usr/lib/arniko/node_modules.
+# ARNIKO_NODE names a different interpreter, for a host that keeps its node
+# outside PATH.
+set -eu
+ARNIKO_LIB="${ARNIKO_LIB:-/usr/lib/arniko}"
+exec "${ARNIKO_NODE:-node}" "$ARNIKO_LIB/node_modules/@dirgha/arniko/dist/cli.js" "$@"

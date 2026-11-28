@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "rtgs"
+ ],
+ "head_sha": "cc3308bbde366243125437a72509d0c42dea463c",
+ "id": "apache/kafka",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at cc3308bbde36: 6324 of 6510 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/apache/kafka/blob/cc3308bbde366243125437a72509d0c42dea463c/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "kafka",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: org) is an open-source distributed event streaming platform used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "connect/mirror/src/test/java/org/apache/kafka/connect/mirror/MirrorCheckpointConfigTest.java",
+   "key": "rtgs",
+   "occurrences": 37
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (connect/mirror/src/test/java/org/apache/kafka/connect/mirror/MirrorCheckpointConfigTest.java) carries rtgs 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/apache/kafka"
+}

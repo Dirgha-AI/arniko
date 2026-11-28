@@ -1,0 +1,128 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "gijzelaerr/python-snap7",
+ "name": "python-snap7",
+ "url": "https://github.com/gijzelaerr/python-snap7",
+ "layer": "ot-control",
+ "role": "Python binding to the Snap7 S7 protocol library",
+ "functions": [
+  "s7-client"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "3c88a113fc8ffbc81cf9f7fd8a4bd040f39ad1b88e099e8173eea1dc6df14544",
+  "fetched_from": "https://github.com/gijzelaerr/python-snap7/blob/ed6b1a5ed239cae2ed5f9199f347953dddfdb25c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at ed6b1a5ed239: 82 of 82 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "reading and writing Siemens S7 controllers from Python",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 3,
+   "example": "doc/plc-support.rst",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project is field or protocol software, so it sits on the link between plant devices and the control system"
+ },
+ "failure_consequence": {
+  "value": "the binding writes to the PLC, so a flaw in it is a direct path to controller memory",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "uv.lock",
+  "kind": "lockfile",
+  "count": 78,
+  "sample": [
+   "alabaster",
+   "ast-serialize",
+   "babel",
+   "backports-asyncio-runner",
+   "cachetools",
+   "certifi",
+   "charset-normalizer",
+   "click",
+   "colorama",
+   "coverage",
+   "distlib",
+   "docutils",
+   "exceptiongroup",
+   "filelock",
+   "gherkin-official",
+   "hypothesis",
+   "idna",
+   "imagesize",
+   "importlib-metadata",
+   "iniconfig",
+   "jinja2",
+   "librt",
+   "mako",
+   "markdown-it-py",
+   "markupsafe",
+   "mdurl",
+   "mypy",
+   "mypy-extensions",
+   "packaging",
+   "parse",
+   "parse-type",
+   "pathspec",
+   "platformdirs",
+   "pluggy",
+   "pnio-dcp",
+   "psutil",
+   "pygments",
+   "pyproject-api",
+   "pyserial",
+   "pytest",
+   "pytest-asyncio",
+   "pytest-bdd",
+   "pytest-cov",
+   "pytest-html",
+   "pytest-metadata",
+   "python-discovery",
+   "python-snap7",
+   "requests",
+   "rich",
+   "roman-numerals",
+   "ruff",
+   "setuptools",
+   "setuptools-scm",
+   "six",
+   "snowballstemmer",
+   "sortedcontainers",
+   "sphinx",
+   "sphinx-rtd-theme",
+   "sphinxcontrib-applehelp",
+   "sphinxcontrib-devhelp"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "ed6b1a5ed239cae2ed5f9199f347953dddfdb25c",
+ "read_at": "2026-11-24"
+}

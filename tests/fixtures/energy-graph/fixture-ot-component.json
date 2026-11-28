@@ -1,0 +1,20 @@
+{
+  "schema": "arniko.energy-repo/1",
+  "id": "fixture/ot-component",
+  "name": "fixture-ot-component",
+  "url": "https://example.invalid/fixture/ot-component",
+  "layer": "ot-control",
+  "role": "Modbus client and server library used by a substation gateway",
+  "functions": ["modbus-client", "modbus-server"],
+  "licence": { "spdx": "BSD-3-Clause", "file": "LICENSE", "sha256": null, "fetched_from": null, "state": "verified" },
+  "language": { "value": "Python", "basis": "direct", "source": "pyproject.toml", "rationale": null },
+  "operator_use": { "value": "polling plant devices from operator software", "basis": "documented", "source": "README.md:12", "rationale": null },
+  "operator_deployed": { "value": "documented", "basis": "documented", "source": "README.md:12 names utilities", "rationale": null },
+  "standards": [{ "key": "modbus", "occurrences": 42, "example": "pymodbus/client.py", "basis": "direct" }],
+  "trust_boundary": { "value": "field-device-to-control", "basis": "documented", "source": "docs/topology.md:8", "rationale": null },
+  "failure_consequence": { "value": "a compromised client can send arbitrary write commands to field devices", "basis": "inferred", "source": null, "rationale": "follows from the layer and boundary the record states" },
+  "dependencies": { "file": "poetry.lock", "kind": "lockfile", "count": 12, "sample": ["pyserial", "cryptography"], "truncated": false },
+  "aliases": ["git@example.invalid:fixture/ot-component.git"],
+  "head_sha": "0000000000000000000000000000000000000000",
+  "read_at": "2026-11-24"
+}

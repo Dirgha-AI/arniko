@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A method in the same file builds the statement from the query parameter, and the action executes it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Items.scala"
+    ],
+    "lines": {
+      "Items.scala": [
+        10
+      ]
+    }
+  },
+  "id": "scala-helper-query"
+}

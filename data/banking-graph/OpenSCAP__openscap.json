@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "pci-dss"
+ ],
+ "head_sha": "38e6d9fd84d337f0f558a7d3b95b54bf4c6c6cef",
+ "id": "OpenSCAP/openscap",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 38e6d9fd84d3: 276 of 523 counted source files end in .c",
+  "value": "C"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/OpenSCAP/openscap/blob/38e6d9fd84d337f0f558a7d3b95b54bf4c6c6cef/COPYING",
+  "file": "COPYING",
+  "note": null,
+  "sha256": "5df07007198989c622f5d41de8d703e7bef3d0e79d62e24332ee739a452af62a",
+  "spdx": "LGPL-2.1",
+  "state": "verified"
+ },
+ "name": "openscap",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "tests/API/XCCDF/guide/benchmark_id_test-ds.xml",
+   "key": "pci-dss",
+   "occurrences": 4
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/OpenSCAP/openscap"
+}

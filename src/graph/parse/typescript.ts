@@ -1,0 +1,991 @@
+/**
+ * TypeScript / JavaScript extractor.
+ *
+ * One pass over the tree-sitter AST produces the per-file record the rest of
+ * the graph consumes: functions with their parameters, calls with the symbols
+ * in each argument, assignments, returns, sinks, and framework route
+ * registrations. Symbol references are frozen to a fully qualified key
+ * (`<functionId>::req.query.cmd`) here, so nothing downstream needs to think
+ * about scope again.
+ */
+
+import { createSinkMatcher, type SinkMatch } from '../sinks.js';
+import { isProcessSource, isSourceCall } from '../sources.js';
+import { getParser, hasErrorDeep, type TsNode } from '../languages.js';
+import type {
+  AssignRec,
+  CallRec,
+  ClassRec,
+  ControlRec,
+  FuncKind,
+  FuncRec,
+  ImportRec,
+  Lang,
+  ParamRec,
+  ParsedFile,
+  RefSet,
+  ReturnRec,
+  RouteRec,
+  SinkRec,
+} from '../types.js';
+
+const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'del', 'all', 'use', 'options', 'head', 'any', 'route', 'on']);
+const ROUTERISH = new Set(['app', 'router', 'routes', 'api', 'server', 'fastify', 'hono', 'route', 'appApi']);
+const GLOBAL_SOURCE_ROOTS = ['process.argv', 'process.stdin', 'process.env'];
+
+interface Scope {
+  funcId: string;
+  locals: Set<string>;
+}
+
+interface FunctionOptions {
+  name?: string;
+  className?: string;
+  parentQname?: string;
+  exported?: boolean;
+  kind?: FuncKind;
+}
+
+function line(node: TsNode): number {
+  return node.startPosition.row + 1;
+}
+
+function text(node: TsNode): string {
+  return node.text;
+}
+
+function unquote(raw: string): string {
+  return raw.replace(/^['"`]|['"`]$/g, '');
+}
+
+export class TsExtractor {
+  private readonly out: ParsedFile;
+  private readonly scopes: Scope[] = [];
+  private matcherFn: ((callee: string, root: string, prop: string | null) => SinkMatch | null) | null = null;
+  private readonly routerVars = new Set<string>();
+  private readonly funcIds = new Set<string>();
+  /** Null until something needs it; invalidated whenever an import arrives. */
+  private frameworkCache: string | null = null;
+  private anonCounter = 0;
+
+  constructor(
+    private readonly rel: string,
+    private readonly source: string,
+    private readonly lang: Lang,
+  ) {
+    this.out = {
+      path: rel,
+      lang,
+      sha: '',
+      lines: source.split('\n').length,
+      imports: [],
+      functions: [],
+      classes: [],
+      calls: [],
+      assigns: [],
+      returns: [],
+      sinks: [],
+      control: [],
+      routes: [],
+      sources: [],
+      console: [],
+      callbacks: [],
+    };
+  }
+
+  /**
+   * Framework detection reads the file's imports, which arrive during the walk,
+   * so it is computed on demand and invalidated by `recordImport`. Computing it
+   * in the constructor left `nestjs` permanently undetected.
+   */
+  private framework(): string {
+    this.frameworkCache ??= this.detectFramework();
+    return this.frameworkCache;
+  }
+
+  private detectFramework(): string {
+    for (const imp of this.out.imports) {
+      if (imp.source === 'express') return 'express';
+      if (imp.source === 'fastify') return 'fastify';
+      if (imp.source === 'hono' || imp.source.endsWith('/hono')) return 'hono';
+      if (imp.source === 'koa' || imp.source.startsWith('@koa/')) return 'koa';
+      if (imp.source.startsWith('@nestjs/common') || imp.source.startsWith('@nestjs/core')) return 'nestjs';
+    }
+    // Imports are recorded lazily during the walk, so fall back to the source
+    // text: route registration is unmistakable even without the import line.
+    if (/\bfrom\s+['"]express['"]|\brequire\(['"]express['"]\)/.test(this.source)) return 'express';
+    if (/\bfrom\s+['"]fastify['"]|\brequire\(['"]fastify['"]\)/.test(this.source)) return 'fastify';
+    if (/\bfrom\s+['"]hono['"]/.test(this.source)) return 'hono';
+    return 'unknown';
+  }
+
+  /** Rebuilt after every import so sink matching sees the file's own bindings. */
+  private matcher(callee: string, root: string, prop: string | null): SinkMatch | null {
+    this.matcherFn ??= createSinkMatcher({ lang: this.lang, imports: this.out.imports });
+    return this.matcherFn(callee, root, prop);
+  }
+
+  private noteRouterVars(): void {
+    const re = /\b([A-Za-z_$][\w$]*)\s*=\s*(?:new\s+)?(?:express|Router|Fastify|fastify|Hono|Koa)\s*\(/g;
+    for (const match of this.source.matchAll(re)) {
+      const name = match[1];
+      if (name) this.routerVars.add(name);
+    }
+    for (const match of this.source.matchAll(/express\.Router\s*\(/g)) {
+      void match;
+    }
+  }
+
+  async parse(): Promise<ParsedFile> {
+    this.noteRouterVars();
+    const parser = await getParser(this.lang);
+    const tree = parser.parse(this.source);
+    const root = tree.rootNode;
+    const moduleId = this.moduleFunction();
+    this.scopes.push({ funcId: moduleId, locals: this.collectModuleLocals(root) });
+    this.walk(root);
+    this.scopes.pop();
+    if (hasErrorDeep(root)) this.out.parseError = 'syntax errors present';
+    return this.out;
+  }
+
+  private moduleFunction(): string {
+    const id = `${this.rel}:__module:1`;
+    const rec: FuncRec = {
+      id,
+      file: this.rel,
+      qname: '__module',
+      name: '__module',
+      kind: 'module',
+      startLine: 1,
+      endLine: this.out.lines,
+      params: [],
+      exported: true,
+      async: false,
+      decorators: [],
+    };
+    this.out.functions.push(rec);
+    return id;
+  }
+
+  private currentFunc(): string {
+    const scope = this.scopes[this.scopes.length - 1];
+    if (!scope) throw new Error('no scope');
+    return scope.funcId;
+  }
+
+  /**
+   * `this.cmd` is a field of the class, not of the one method that touched it:
+   * keying it to the class lets a write in a setter reach a read in another
+   * method.
+   */
+  private keyOwner(chain: string): string {
+    const rootName = chain.split(/[.[]/)[0] ?? chain;
+    if (rootName === 'this') {
+      const cls = this.classScope();
+      if (cls) return cls;
+    }
+    return this.ownerOf(rootName);
+  }
+
+  /** Owner key for `this.<field>`: the class, so fields cross method boundaries. */
+  private classScope(): string | null {
+    const scope = this.scopes[this.scopes.length - 1];
+    if (!scope) return null;
+    const fn = this.out.functions.find((f) => f.id === scope.funcId);
+    if (!fn?.className) return null;
+    return `${this.rel}#${fn.className}`;
+  }
+
+  private ownerOf(rootName: string): string {
+    for (let i = this.scopes.length - 1; i >= 0; i--) {
+      const scope = this.scopes[i];
+      if (scope && scope.locals.has(rootName)) return scope.funcId;
+    }
+    return this.currentFunc();
+  }
+
+  private collectModuleLocals(root: TsNode): Set<string> {
+    const locals = new Set<string>();
+    for (const child of root.namedChildren) {
+      if (child.type === 'import_statement') {
+        const clause = child.namedChildren.find((n) => n.type === 'import_clause');
+        if (!clause) continue;
+        for (const part of clause.namedChildren) {
+          if (part.type === 'identifier') locals.add(text(part));
+          if (part.type === 'namespace_import') {
+            const id = part.namedChildren.find((n) => n.type === 'identifier');
+            if (id) locals.add(text(id));
+          }
+        }
+      }
+    }
+    for (const name of this.collectLocals(root)) locals.add(name);
+    return locals;
+  }
+
+  private collectLocals(body: TsNode): Set<string> {
+    const locals = new Set<string>();
+    const visit = (node: TsNode): void => {
+      switch (node.type) {
+        case 'variable_declarator': {
+          const nameNode = node.childForFieldName('name');
+          if (nameNode) this.addBindingNames(nameNode, locals);
+          const valueNode = node.childForFieldName('value');
+          if (valueNode) visit(valueNode);
+          return;
+        }
+        case 'assignment_expression':
+        case 'augmented_assignment_expression': {
+          const left = node.childForFieldName('left');
+          if (left?.type === 'identifier') locals.add(text(left));
+          const right = node.childForFieldName('right');
+          if (right) visit(right);
+          return;
+        }
+        case 'for_in_statement':
+        case 'for_of_statement': {
+          const left = node.childForFieldName('left');
+          if (left?.type === 'identifier') locals.add(text(left));
+          break;
+        }
+        case 'catch_clause': {
+          const param = node.childForFieldName('parameter');
+          if (param?.type === 'identifier') locals.add(text(param));
+          break;
+        }
+        case 'function_declaration':
+        case 'generator_function_declaration':
+        case 'class_declaration': {
+          const nameNode = node.childForFieldName('name');
+          if (nameNode) locals.add(text(nameNode));
+          return;
+        }
+        default:
+          break;
+      }
+      for (const child of node.namedChildren) visit(child);
+    };
+    visit(body);
+    return locals;
+  }
+
+  private addBindingNames(node: TsNode, into: Set<string>): void {
+    if (node.type === 'identifier' || node.type === 'property_identifier' || node.type === 'shorthand_property_identifier_pattern') {
+      into.add(text(node));
+      return;
+    }
+    if (node.type === 'pair_pattern') {
+      const value = node.childForFieldName('value');
+      if (value) this.addBindingNames(value, into);
+      return;
+    }
+    for (const child of node.namedChildren) this.addBindingNames(child, into);
+  }
+
+  private walk(node: TsNode): void {
+    switch (node.type) {
+      case 'import_statement':
+        this.recordImport(node);
+        return;
+      case 'function_declaration':
+      case 'generator_function_declaration':
+        this.processFunction(node, { exported: this.isExported(node) });
+        return;
+      case 'class_declaration':
+      case 'abstract_class_declaration':
+        this.processClass(node);
+        return;
+      case 'lexical_declaration':
+      case 'variable_declaration':
+        for (const decl of node.namedChildren) {
+          if (decl.type === 'variable_declarator') this.processDeclarator(decl);
+        }
+        return;
+      case 'export_statement': {
+        const isDefault = node.children.some((c) => c.type === 'default');
+        const before = this.out.functions.length;
+        for (const child of node.namedChildren) {
+          if (this.isFunctionNode(child)) this.processFunction(child, { exported: true });
+          else this.walk(child);
+        }
+        if (isDefault) {
+          for (const fn of this.out.functions.slice(before)) fn.defaultExport = true;
+        }
+        return;
+      }
+      case 'expression_statement':
+        for (const child of node.namedChildren) this.walkExpression(child);
+        return;
+      case 'statement_block':
+        this.recordSequence(node);
+        for (const child of node.namedChildren) this.walk(child);
+        return;
+      case 'if_statement':
+      case 'for_statement':
+      case 'for_in_statement':
+      case 'for_of_statement':
+      case 'while_statement':
+      case 'do_statement':
+      case 'switch_statement':
+      case 'try_statement':
+        this.recordBranch(node);
+        for (const child of node.namedChildren) this.walk(child);
+        return;
+      case 'return_statement':
+        this.recordReturn(node);
+        return;
+      default:
+        for (const child of node.namedChildren) this.walk(child);
+    }
+  }
+
+  /** Expressions we meet at statement level, plus anything nested in them. */
+  private walkExpression(node: TsNode): void {
+    if (node.type === 'assignment_expression' || node.type === 'augmented_assignment_expression') {
+      this.recordAssign(node, node.childForFieldName('left'), node.childForFieldName('right'));
+      return;
+    }
+    const inner = node.namedChildren[0];
+    if (inner && (node.type === 'await_expression' || node.type === 'parenthesized_expression')) {
+      this.walkExpression(inner);
+      return;
+    }
+    if (this.isFunctionNode(node)) {
+      this.processFunction(node, {});
+      return;
+    }
+    this.collectRefs(node);
+  }
+
+  private isFunctionNode(node: TsNode): boolean {
+    return node.type === 'arrow_function' || node.type === 'function_expression' || node.type === 'function';
+  }
+
+  private isExported(node: TsNode): boolean {
+    let cur = node.parent;
+    while (cur) {
+      if (cur.type === 'export_statement') return true;
+      if (cur.type === 'program') return false;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  private recordImport(node: TsNode): void {
+    const sourceNode = node.childForFieldName('source');
+    if (!sourceNode) return;
+    const source = unquote(text(sourceNode));
+    const rec: ImportRec = { source, names: [], line: line(node) };
+    const clause = node.namedChildren.find((n) => n.type === 'import_clause');
+    if (clause) {
+      for (const part of clause.namedChildren) {
+        if (part.type === 'identifier') {
+          rec.names.push({ imported: 'default', local: text(part) });
+        } else if (part.type === 'namespace_import') {
+          const id = part.namedChildren.find((n) => n.type === 'identifier');
+          if (id) rec.namespace = text(id);
+        } else if (part.type === 'named_imports') {
+          for (const spec of part.namedChildren) {
+            if (spec.type !== 'import_specifier') continue;
+            const nameNode = spec.childForFieldName('name');
+            const aliasNode = spec.childForFieldName('alias');
+            if (!nameNode) continue;
+            rec.names.push({ imported: text(nameNode), local: aliasNode ? text(aliasNode) : text(nameNode) });
+          }
+        }
+      }
+    }
+    this.out.imports.push(rec);
+    this.matcherFn = null;
+    this.frameworkCache = null;
+  }
+
+  private processDeclarator(node: TsNode): void {
+    const nameNode = node.childForFieldName('name');
+    const valueNode = node.childForFieldName('value');
+    if (!nameNode) return;
+    if (valueNode && this.isFunctionNode(valueNode)) {
+      this.processFunction(valueNode, { name: nameNode.text, exported: this.isExported(node), kind: 'function' });
+      return;
+    }
+    if (valueNode && valueNode.type === 'call_expression') {
+      const fnNode = valueNode.childForFieldName('function');
+      if (fnNode && text(fnNode) === 'require') {
+        const arg = valueNode.childForFieldName('arguments')?.namedChildren[0];
+        if (arg && arg.type === 'string') {
+          this.out.imports.push({
+            source: unquote(text(arg)),
+            names: [{ imported: 'default', local: nameNode.text }],
+            line: line(node),
+          });
+        }
+      }
+    }
+    if (valueNode) {
+      this.recordAssign(node, nameNode, valueNode);
+      if (valueNode.type === 'new_expression') {
+        const ctor = valueNode.childForFieldName('constructor');
+        const last = this.out.assigns[this.out.assigns.length - 1];
+        if (ctor && last && last.target === nameNode.text) last.ctor = text(ctor);
+      } else if (valueNode.type === 'call_expression') {
+        // `const svc = makeService()` binds only if `makeService` turns out to
+        // be a class; the resolver checks that before using the hint.
+        const fnNode = valueNode.childForFieldName('function');
+        const name = fnNode ? this.chainText(fnNode) : null;
+        const last = this.out.assigns[this.out.assigns.length - 1];
+        if (name && !name.includes('.') && last && last.target === nameNode.text) last.ctor = name;
+      }
+    }
+  }
+
+  private recordAssign(node: TsNode, left: TsNode | null, right: TsNode | null): void {
+    if (!left || !right) return;
+    const value = this.collectRefs(right);
+    const chain = this.chainText(left);
+    if (chain === null && (left.type === 'object_pattern' || left.type === 'array_pattern')) {
+      // `const { cmd } = req.body` binds each name to the same tainted value.
+      const names = new Set<string>();
+      this.addBindingNames(left, names);
+      for (const name of names) {
+        this.out.assigns.push({ func: this.currentFunc(), target: name, value, line: line(node) });
+      }
+      return;
+    }
+    const target = chain ?? text(left);
+    const owner = chain ? this.keyOwner(chain) : this.currentFunc();
+    const rec: AssignRec = { func: owner, target, value, line: line(node) };
+    this.out.assigns.push(rec);
+  }
+
+  private recordReturn(node: TsNode): void {
+    const valueNode = node.namedChildren[0];
+    const value = valueNode ? this.collectRefs(valueNode) : { refs: [], calls: [] };
+    const rec: ReturnRec = { func: this.currentFunc(), value, line: line(node) };
+    this.out.returns.push(rec);
+  }
+
+  private recordSequence(block: TsNode): void {
+    const statements = block.namedChildren;
+    for (let i = 0; i + 1 < statements.length; i++) {
+      const from = statements[i];
+      const to = statements[i + 1];
+      if (!from || !to) continue;
+      const rec: ControlRec = { func: this.currentFunc(), fromLine: line(from), toLine: line(to), kind: 'seq' };
+      this.out.control.push(rec);
+    }
+  }
+
+  private recordBranch(node: TsNode): void {
+    const kind: ControlRec['kind'] =
+      node.type === 'try_statement' ? 'try' : node.type === 'if_statement' || node.type === 'switch_statement' ? 'branch' : 'loop';
+    const head = line(node);
+    for (const child of node.namedChildren) {
+      if (child.type === 'statement_block' || child.type === 'expression_statement') {
+        const first = child.namedChildren[0];
+        this.out.control.push({
+          func: this.currentFunc(),
+          fromLine: head,
+          toLine: first ? line(first) : head,
+          kind,
+        });
+      }
+    }
+  }
+
+  private processClass(node: TsNode): void {
+    const nameNode = node.childForFieldName('name');
+    const name = nameNode ? text(nameNode) : `<class@L${line(node)}>`;
+    const bases: string[] = [];
+    for (const child of node.namedChildren) {
+      if (child.type === 'class_heritage') {
+        for (const inner of child.namedChildren) bases.push(text(inner));
+      }
+    }
+    const rec: ClassRec = {
+      name,
+      file: this.rel,
+      startLine: line(node),
+      endLine: node.endPosition.row + 1,
+      bases,
+    };
+    this.out.classes.push(rec);
+    const body = node.childForFieldName('body') ?? node.namedChildren.find((n) => n.type === 'class_body');
+    if (!body) return;
+    for (const member of body.namedChildren) {
+      if (member.type === 'method_definition') {
+        const memberName = member.childForFieldName('name');
+        const kind: FuncKind = memberName && text(memberName) === 'constructor' ? 'constructor' : 'method';
+        this.processFunction(member, { className: name, kind, exported: this.isExported(node) });
+      } else if (member.type === 'public_field_definition' || member.type === 'property_declaration') {
+        const memberName = member.childForFieldName('name');
+        const valueNode = member.childForFieldName('value');
+        if (memberName && valueNode && this.isFunctionNode(valueNode)) {
+          this.processFunction(valueNode, { name: text(memberName), className: name, kind: 'method' });
+        } else if (valueNode) {
+          this.processFunctionlessExpression(valueNode);
+        }
+      }
+    }
+  }
+
+  private processFunctionlessExpression(node: TsNode): void {
+    this.collectRefs(node);
+  }
+
+  private processFunction(node: TsNode, options: FunctionOptions): FuncRec | null {
+    const parentQname = options.parentQname ?? (options.className ? undefined : this.enclosingQname());
+    const nameFromNode = node.childForFieldName('name');
+    const assignedName = options.name;
+    let name: string;
+    if (nameFromNode) name = text(nameFromNode);
+    else if (assignedName) name = assignedName;
+    else {
+      this.anonCounter += 1;
+      name = `<anon@L${line(node)}>`;
+    }
+    const qname = options.className ? `${options.className}.${name}` : parentQname ? `${parentQname}.${name}` : name;
+    const id = `${this.rel}:${qname}:${line(node)}`;
+    if (this.funcIds.has(id)) return this.out.functions.find((f) => f.id === id) ?? null;
+    this.funcIds.add(id);
+
+    const params = this.extractParams(node);
+    const rec: FuncRec = {
+      id,
+      file: this.rel,
+      qname,
+      name,
+      kind: options.kind ?? 'function',
+      className: options.className,
+      startLine: line(node),
+      endLine: node.endPosition.row + 1,
+      params,
+      exported: options.exported ?? false,
+      async: node.children.some((c) => c.type === 'async'),
+      decorators: this.decoratorsOf(node),
+    };
+    this.out.functions.push(rec);
+
+    const parentType = node.parent?.type;
+    if (parentType === 'arguments' || parentType === 'object' || parentType === 'pair') {
+      const caller = this.currentFunc();
+      if (caller && caller !== id) this.out.callbacks.push({ caller, callee: id, line: line(node) });
+    }
+
+    const body = node.childForFieldName('body');
+    const locals = body ? this.collectLocals(body) : new Set<string>();
+    for (const p of params) locals.add(p.name);
+    this.scopes.push({ funcId: id, locals });
+    if (body) {
+      if (body.type === 'statement_block') this.walk(body);
+      else {
+        // `(x) => x` returns its body expression; without this the value never
+        // reaches the function's `$ret` and a passthrough arrow breaks the path.
+        // An assignment body is also a write, so it keeps its assign edge.
+        let expr = body;
+        while (expr.type === 'parenthesized_expression' && expr.namedChildren[0]) expr = expr.namedChildren[0];
+        if (expr.type === 'assignment_expression' || expr.type === 'augmented_assignment_expression') {
+          this.recordAssign(expr, expr.childForFieldName('left'), expr.childForFieldName('right'));
+        }
+        const value = this.collectRefs(body);
+        this.out.returns.push({ func: id, value, line: line(body) });
+      }
+    }
+    this.scopes.pop();
+    this.recordNestJS(node, rec);
+    return rec;
+  }
+
+  private enclosingQname(): string | undefined {
+    const scope = this.scopes[this.scopes.length - 1];
+    if (!scope) return undefined;
+    const fn = this.out.functions.find((f) => f.id === scope.funcId);
+    if (!fn || fn.kind === 'module') return undefined;
+    return fn.qname;
+  }
+
+  /**
+   * tree-sitter-typescript attaches decorators to the enclosing declaration as
+   * siblings preceding the thing they decorate, so they are read from there.
+   */
+  private decoratorsOf(node: TsNode): string[] {
+    const out: string[] = [];
+    for (const child of node.children) {
+      if (child.type === 'decorator') out.push(text(child));
+    }
+    const parent = node.parent;
+    if (!parent) return out;
+    const index = parent.namedChildren.findIndex((c) => c.id === node.id);
+    for (let i = index - 1; i >= 0; i--) {
+      const sibling = parent.namedChildren[i];
+      if (!sibling || sibling.type !== 'decorator') break;
+      out.unshift(text(sibling));
+    }
+    return out;
+  }
+
+  /** NestJS controllers: `@Controller('x')` class, `@Get(':id')` method. */
+  private recordNestJS(node: TsNode, fn: FuncRec): void {
+    if (this.framework() !== 'nestjs') return;
+    const controllerDecorator = this.findClassDecorator(node);
+    if (!controllerDecorator) return;
+    const verbDecorator = fn.decorators.find((d) => /^@(Get|Post|Put|Patch|Delete|All)\b/.test(d));
+    if (!verbDecorator) return;
+    const verb = /\w+/.exec(verbDecorator.replace('@', ''))?.[0]?.toLowerCase() ?? 'get';
+    this.out.routes.push({
+      framework: 'nestjs',
+      verb,
+      path: controllerDecorator,
+      handlerId: fn.id,
+      router: 'nestjs',
+      line: fn.startLine,
+    });
+  }
+
+  private findClassDecorator(node: TsNode): string | null {
+    let cur: TsNode | null = node.parent;
+    while (cur) {
+      if (cur.type === 'class_declaration' || cur.type === 'class' || cur.type === 'abstract_class_declaration') {
+        // `@Controller() export class X` puts the decorator on the wrapping
+        // export_statement rather than on the class itself.
+        for (const holder of [cur, cur.parent]) {
+          if (!holder) continue;
+          for (const child of holder.children) {
+            if (child.type === 'decorator' && /^@Controller\b/.test(text(child))) {
+              const m = /['"`]([^'"`]*)['"`]/.exec(text(child));
+              return m?.[1] ?? '';
+            }
+          }
+        }
+        return null;
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  private extractParams(node: TsNode): ParamRec[] {
+    const params: ParamRec[] = [];
+    const list = node.childForFieldName('parameters') ?? node.childForFieldName('parameter');
+    if (!list) return params;
+    if (list.type === 'identifier') {
+      params.push({ name: text(list), index: 0, line: line(list) });
+      return params;
+    }
+    let index = 0;
+    for (const param of list.namedChildren) {
+      const name = this.bindingParamName(param);
+      if (!name) continue;
+      params.push({ name, index, line: line(param) });
+      index += 1;
+    }
+    return params;
+  }
+
+  private bindingParamName(param: TsNode): string | null {
+    if (param.type === 'identifier') return text(param);
+    const pattern = param.childForFieldName('pattern');
+    if (pattern?.type === 'identifier') return text(pattern);
+    const first = param.namedChildren.find((n) => n.type === 'identifier');
+    return first ? text(first) : null;
+  }
+
+  private chainText(node: TsNode): string | null {
+    if (node.type === 'identifier' || node.type === 'this' || node.type === 'property_identifier') return text(node);
+    if (node.type === 'member_expression') {
+      const obj = node.childForFieldName('object');
+      const prop = node.childForFieldName('property');
+      if (!obj || !prop) return null;
+      const base = this.chainText(obj);
+      if (base === null) return null;
+      return `${base}.${text(prop)}`;
+    }
+    if (node.type === 'subscript_expression') {
+      const obj = node.childForFieldName('object');
+      const idx = node.childForFieldName('index');
+      if (!obj || !idx) return null;
+      const base = this.chainText(obj);
+      if (base === null) return null;
+      if (idx.type === 'string') return `${base}.${unquote(text(idx))}`;
+      return `${base}[...]`;
+    }
+    // tree-sitter-typescript attaches `await` to the callee: `await axios.get(x)`
+    // parses with the await_expression as the call's function field.
+    if (node.type === 'await_expression') {
+      const inner = node.namedChildren[0];
+      return inner ? this.chainText(inner) : null;
+    }
+    if (node.type === 'non_null_expression' || node.type === 'parenthesized_expression' || node.type === 'as_expression') {
+      const inner = node.namedChildren[0];
+      return inner ? this.chainText(inner) : null;
+    }
+    return null;
+  }
+
+  /** Walks an expression, collecting symbol keys and recording nested calls. */
+  collectRefs(node: TsNode): RefSet {
+    const refs = new Set<string>();
+    const calls: string[] = [];
+    let built = false;
+
+    const push = (chain: string): void => {
+      const owner = this.keyOwner(chain);
+      refs.add(`${owner}::${chain}`);
+      for (const src of GLOBAL_SOURCE_ROOTS) {
+        if (chain.startsWith(src)) {
+          this.out.sources.push({ func: owner, kind: src.includes('stdin') ? 'stdin' : src.includes('env') ? 'env' : 'cli', root: src, line: line(node) });
+        }
+      }
+    };
+
+    const visit = (cur: TsNode): void => {
+      switch (cur.type) {
+        case 'identifier': {
+          if (cur.parent?.type === 'pair' && cur.parent.childForFieldName('key')?.id === cur.id) return;
+          push(text(cur));
+          return;
+        }
+        case 'this':
+          push('this');
+          return;
+        case 'member_expression':
+        case 'subscript_expression': {
+          const chain = this.chainText(cur);
+          if (chain !== null) {
+            push(chain);
+            return;
+          }
+          const obj = cur.childForFieldName('object');
+          if (obj) visit(obj);
+          return;
+        }
+        case 'call_expression': {
+          const rec = this.recordCall(cur);
+          if (rec) calls.push(rec.id);
+          return;
+        }
+        case 'new_expression': {
+          const ctor = cur.childForFieldName('constructor');
+          const args = cur.childForFieldName('arguments');
+          const ctorText = ctor ? `new ${text(ctor)}` : 'new <expr>';
+          if (ctorText === 'new Function' || ctorText === 'new AsyncFunction') {
+            const rec = this.recordCall(cur, ctorText);
+            if (rec) calls.push(rec.id);
+            return;
+          }
+          if (args) for (const arg of args.namedChildren) visit(arg);
+          return;
+        }
+        case 'template_string': {
+          for (const child of cur.namedChildren) {
+            if (child.type === 'template_substitution') {
+              built = true;
+              for (const inner of child.namedChildren) visit(inner);
+            }
+          }
+          return;
+        }
+        case 'binary_expression': {
+          const op = cur.childForFieldName('operator');
+          if (op && ['+', '%', '||', '??'].includes(text(op))) {
+            if (text(op) === '+') built = true;
+            for (const inner of cur.namedChildren) visit(inner);
+            return;
+          }
+          for (const inner of cur.namedChildren) visit(inner);
+          return;
+        }
+        case 'arrow_function':
+        case 'function_expression':
+        case 'function': {
+          this.processFunction(cur, {});
+          return;
+        }
+        case 'string':
+        case 'number':
+        case 'true':
+        case 'false':
+        case 'null':
+        case 'undefined':
+        case 'comment':
+          return;
+        case 'await_expression':
+        case 'parenthesized_expression':
+        case 'as_expression':
+        case 'satisfies_expression':
+        case 'non_null_expression':
+        case 'spread_element':
+        case 'ternary_expression':
+        case 'array':
+        case 'object':
+        case 'arguments':
+        case 'sequence_expression':
+        case 'optional_chain':
+        case 'unary_expression':
+          for (const inner of cur.namedChildren) visit(inner);
+          return;
+        default:
+          for (const inner of cur.namedChildren) visit(inner);
+      }
+    };
+
+    visit(node);
+    const set: RefSet = { refs: [...refs], calls };
+    if (built) set.built = true;
+    return set;
+  }
+
+  private recordCall(node: TsNode, overrideText?: string): CallRec | null {
+    const fnNode = node.childForFieldName('function') ?? node.childForFieldName('constructor');
+    if (!fnNode && !overrideText) return null;
+    const calleeText = overrideText ?? this.calleeText(fnNode);
+    const { root, prop } = this.splitCallee(calleeText);
+    const argsNode = node.childForFieldName('arguments');
+    const argNodes = argsNode ? argsNode.namedChildren : [];
+    const args: RefSet[] = [];
+    for (const arg of argNodes) {
+      args.push(this.collectRefs(arg));
+    }
+    const id = `${this.rel}:${line(node)}:${calleeText}:${this.out.calls.length}`;
+    const rec: CallRec = {
+      id,
+      caller: this.currentFunc(),
+      calleeText,
+      root,
+      prop,
+      file: this.rel,
+      line: line(node),
+      args,
+      source: isSourceCall(this.lang, calleeText) || undefined,
+    };
+    this.out.calls.push(rec);
+
+    if (isProcessSource(this.lang, calleeText)) {
+      this.out.sources.push({
+        func: rec.caller,
+        kind: calleeText.includes('stdin') ? 'stdin' : 'cli',
+        root: calleeText.split('.')[0] ?? calleeText,
+        line: rec.line,
+      });
+    }
+
+    const sink = this.matcher(calleeText, root, prop);
+    if (sink) {
+      const merged: RefSet = { refs: [], calls: [], built: false };
+      for (const arg of args) {
+        merged.refs.push(...arg.refs);
+        merged.calls.push(...arg.calls);
+        if (arg.built) merged.built = true;
+      }
+      const dynamic = argNodes.some((a) => !this.isLiteral(a));
+      const rec2: SinkRec = {
+        id: `sink:${id}`,
+        file: this.rel,
+        func: rec.caller,
+        line: rec.line,
+        kind: sink.kind,
+        cwe: sink.cwe,
+        text: calleeText,
+        args: merged,
+        dynamic,
+      };
+      this.out.sinks.push(rec2);
+    }
+    this.recordRoute(node, prop, argNodes);
+    return rec;
+  }
+
+  private isLiteral(node: TsNode): boolean {
+    if (node.type === 'string' || node.type === 'number' || node.type === 'template_string') {
+      if (node.type === 'template_string') {
+        return !node.namedChildren.some((c) => c.type === 'template_substitution');
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private calleeText(fnNode: TsNode | null): string {
+    if (!fnNode) return '<expr>';
+    const chain = this.chainText(fnNode);
+    if (chain) return chain;
+    if (fnNode.type === 'call_expression') {
+      const inner = fnNode.childForFieldName('function');
+      return `(${inner ? text(inner) : '<expr>'})()`;
+    }
+    const raw = text(fnNode);
+    return raw.length > 60 ? `${raw.slice(0, 60)}…` : raw;
+  }
+
+  private splitCallee(calleeText: string): { root: string; prop: string | null } {
+    const parts = calleeText.split('.');
+    if (parts.length === 1) return { root: calleeText, prop: null };
+    const prop = parts[parts.length - 1] ?? null;
+    return { root: parts.slice(0, -1).join('.'), prop };
+  }
+
+  /**
+   * `router.post('/', asyncHandler(async (req, res) => { ... }))` — the handler
+   * is the function inside the wrapper, not the wrapper call.
+   */
+  private unwrapHandler(node: TsNode): TsNode {
+    let current = node;
+    for (let depth = 0; depth < 4; depth++) {
+      if (this.isFunctionNode(current) || current.type === 'identifier') return current;
+      if (current.type !== 'call_expression') break;
+      const args = current.childForFieldName('arguments');
+      const inner = args?.namedChildren.find((c) => this.isFunctionNode(c) || c.type === 'identifier');
+      if (!inner) break;
+      current = inner;
+    }
+    return current;
+  }
+
+  private recordRoute(node: TsNode, prop: string | null, argNodes: TsNode[]): void {
+    if (!prop || !VERBS.has(prop)) return;
+    const rootNode = node.childForFieldName('function')?.childForFieldName('object');
+    const rootName = rootNode ? (this.chainText(rootNode) ?? '') : '';
+    if (!rootName) return;
+    const isRouter = this.routerVars.has(rootName) || ROUTERISH.has(rootName.split('.').pop() ?? '');
+    if (!isRouter) return;
+    const first = argNodes[0];
+    const pathNode = first && first.type === 'string' ? first : null;
+    const pathText = pathNode ? unquote(text(pathNode)) : '';
+    // Express handlers are commonly `router.post(path, asyncHandler(fn), respond)`
+    // — the first function-shaped argument after the path is the handler.
+    const candidates = pathNode ? argNodes.slice(1) : argNodes;
+    const handler = candidates.map((c) => this.unwrapHandler(c)).find((c) => this.isFunctionNode(c) || c.type === 'identifier');
+    if (!handler) return;
+    if (!pathNode && handler.type !== 'arrow_function' && handler.type !== 'function_expression' && handler.type !== 'identifier') {
+      return;
+    }
+    let handlerId: string | undefined;
+    let handlerName: string | undefined;
+    if (this.isFunctionNode(handler)) {
+      const fn = this.processFunction(handler, {});
+      handlerId = fn?.id;
+      if (fn && fn.name.startsWith('<anon')) {
+        fn.routeLabel = `${prop === 'use' ? 'use' : prop.toUpperCase()} ${pathText || '/'}`.trim();
+      }
+    } else if (handler.type === 'identifier') {
+      handlerName = text(handler);
+    } else {
+      return;
+    }
+    const route: RouteRec = {
+      framework: this.framework(),
+      verb: prop === 'use' ? 'use' : prop.toUpperCase(),
+      path: pathText,
+      handlerId,
+      handlerName,
+      router: rootName,
+      line: line(node),
+    };
+    this.out.routes.push(route);
+  }
+}
+
+export async function parseTsFile(rel: string, source: string, lang: Lang): Promise<ParsedFile> {
+  const extractor = new TsExtractor(rel, source, lang);
+  return extractor.parse();
+}

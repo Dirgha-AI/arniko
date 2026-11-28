@@ -1,0 +1,29 @@
+services:
+  web:
+    build: .
+    ports:
+      - "0.0.0.0:8080:80"
+    environment:
+      - LOG_LEVEL=info
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: hunter2-not-a-real-password
+    volumes:
+      - data:/var/lib/postgresql/data
+
+  admin:
+    image: ghcr.io/acme/admin:1.2.0
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  agent:
+    image: ghcr.io/acme/agent:0.9.0
+    user: "0"
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  data:

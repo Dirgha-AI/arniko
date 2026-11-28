@@ -1,0 +1,60 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 0,
+  "file": "composer.lock",
+  "sample": [],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "core-banking"
+ ],
+ "head_sha": "8d5227f5279448f0e552c18b873611cad6bb71e1",
+ "id": "solidinvoice/SolidInvoice",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 8d5227f52794: 26 of 33 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/solidinvoice/SolidInvoice/blob/8d5227f5279448f0e552c18b873611cad6bb71e1/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "61bb279e8b6f9909489d8f0ca358e62877027b01835fbe890cf546261b9a05dc",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "SolidInvoice",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the core-ledger link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/solidinvoice/SolidInvoice"
+}

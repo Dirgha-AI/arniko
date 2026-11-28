@@ -1,0 +1,14 @@
+[
+  {
+    "roleName": "Unscoped Role",
+    "roleType": "CustomRole",
+    "permissions": [
+      {
+        "actions": [
+          "Microsoft.Web/sites/read"
+        ],
+        "notActions": []
+      }
+    ]
+  }
+]

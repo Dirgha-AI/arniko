@@ -1,0 +1,27 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "Request bytes are handed to pickle.loads, whose opcodes can call anything the payload names.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep",
+    "bandit"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/sessions.py"
+    ],
+    "lines": {
+      "app/sessions.py": [
+        10
+      ]
+    }
+  },
+  "id": "flask-pickle-loads"
+}

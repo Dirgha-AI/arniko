@@ -1,0 +1,153 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "grafana/grafana",
+ "name": "grafana",
+ "url": "https://github.com/grafana/grafana",
+ "layer": "telemetry-integration",
+ "role": "Dashboard and alerting platform",
+ "functions": [
+  "dashboard",
+  "alerting"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+  "fetched_from": "https://github.com/grafana/grafana/blob/6e28cdf40efe21db399fcdcadd84c538605c9b2b/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at 6e28cdf40efe: 7481 of 12900 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the screens control rooms and engineers watch",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements iec-60870-5-104, iec-61850, sunssf, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 127,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 71,
+   "example": "devenv/docker/blocks/mqtt/README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-61850",
+   "occurrences": 33,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-60870-5-104",
+   "occurrences": 8,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 6,
+   "example": "apps/provisioning/pkg/repository/url_validator.go",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "an operator acts on what the dashboard says",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 431,
+  "sample": [
+   "c2sp.org/CCTV",
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "contrib.go.opencensus.io/exporter",
+   "cuelabs.dev/go",
+   "cuelang.org/go",
+   "dario.cat/mergo",
+   "dmitri.shuralyov.com/gpu",
+   "filippo.io/age",
+   "filippo.io/edwards25519",
+   "filippo.io/hpke",
+   "gitea.com/xorm",
+   "github.com/AdaLogics",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/Bose",
+   "github.com/BurntSushi",
+   "github.com/Code-Hex",
+   "github.com/DATA-DOG",
+   "github.com/DataDog",
+   "github.com/FZambia",
+   "github.com/GoogleCloudPlatform",
+   "github.com/HdrHistogram",
+   "github.com/IBM",
+   "github.com/JohnCGriffin",
+   "github.com/Machiel",
+   "github.com/Masterminds",
+   "github.com/Microsoft",
+   "github.com/NYTimes",
+   "github.com/OneOfOne",
+   "github.com/PaesslerAG",
+   "github.com/ProtonMail",
+   "github.com/PuerkitoBio",
+   "github.com/RoaringBitmap",
+   "github.com/Sereal",
+   "github.com/VividCortex",
+   "github.com/Yiling-J",
+   "github.com/agext",
+   "github.com/ajstarks",
+   "github.com/alecthomas",
+   "github.com/alicebob",
+   "github.com/andybalholm",
+   "github.com/antihax",
+   "github.com/antithesishq",
+   "github.com/antlr4-go",
+   "github.com/apache",
+   "github.com/apparentlymart",
+   "github.com/armon",
+   "github.com/asaskevich",
+   "github.com/at-wat",
+   "github.com/atotto",
+   "github.com/aws",
+   "github.com/aymanbagabas",
+   "github.com/bahlo",
+   "github.com/barkimedes",
+   "github.com/bboreham",
+   "github.com/beevik",
+   "github.com/benbjohnson",
+   "github.com/beorn7",
+   "github.com/bgentry"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "6e28cdf40efe21db399fcdcadd84c538605c9b2b",
+ "read_at": "2026-11-24"
+}

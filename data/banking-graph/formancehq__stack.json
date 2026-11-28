@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "payments-rails"
+ ],
+ "head_sha": "cc452c0b7d7813fdd1625b8d0e023e614e9cb678",
+ "id": "formancehq/stack",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at cc452c0b7d78: 5 of 8 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/formancehq/stack/blob/cc452c0b7d7813fdd1625b8d0e023e614e9cb678/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "89e3997ec2577ed105206634a4553f94636bf161da6d23d91bdbb97b085a0b07",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "stack",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/formancehq/stack"
+}

@@ -1,0 +1,25 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-328",
+  "cve": null,
+  "reachable": true,
+  "justification": "MD5 derives the token the relay checks, which a collision makes forgeable.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "token.php"
+    ],
+    "lines": {
+      "token.php": [
+        5
+      ]
+    }
+  },
+  "id": "php-legacy-hash"
+}

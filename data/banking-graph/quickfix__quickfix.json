@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "fix-protocol"
+ ],
+ "head_sha": "386ce46e917ae494ab6e90b1be90fd421cdbe3f9",
+ "id": "quickfix/quickfix",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 386ce46e917a: 761 of 910 counted source files end in .h",
+  "value": "C"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/quickfix/quickfix/blob/386ce46e917ae494ab6e90b1be90fd421cdbe3f9/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "04719eefe7adf383d7970d7654caec6f7e542e6427f25d068e7177495fc9b379",
+  "spdx": "BSD-2-Clause",
+  "state": "verified"
+ },
+ "name": "quickfix",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: ge stores and logging - **Cross-Platform**: Windows, Linux, macOS - **Production Ready**: Used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "fix-protocol",
+   "occurrences": 213
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (examples/executor/C++/Application.cpp) carries fix-protocol 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/quickfix/quickfix"
+}

@@ -1,0 +1,15 @@
+{
+  "category": "weak-crypto",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "MD5 here fingerprints a response body for an ETag; it is a change detector, not a signature, and nothing authenticates against it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "md5-etag-checksum"
+}

@@ -1,0 +1,26 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-347",
+  "cve": "CVE-2015-9235",
+  "reachable": true,
+  "justification": "jwt.verify is called without an algorithms list, so the token header decides how the signature is checked \u2014 the alg=none family of attacks.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/session/verify.ts"
+    ],
+    "lines": {
+      "src/session/verify.ts": [
+        7
+      ]
+    }
+  },
+  "id": "jwt-verify-no-algorithm"
+}

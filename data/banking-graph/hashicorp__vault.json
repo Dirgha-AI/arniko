@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 309,
+  "file": "go.sum",
+  "sample": [
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "dario.cat/mergo",
+   "dmitri.shuralyov.com/gpu",
+   "filippo.io/edwards25519",
+   "github.com/99designs",
+   "github.com/AdaLogics",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/BurntSushi",
+   "github.com/DataDog",
+   "github.com/GoogleCloudPlatform",
+   "github.com/HdrHistogram",
+   "github.com/Jeffail",
+   "github.com/Masterminds",
+   "github.com/Microsoft",
+   "github.com/Nvveen",
+   "github.com/OneOfOne",
+   "github.com/ProtonMail",
+   "github.com/SAP",
+   "github.com/Sectorbob",
+   "github.com/abdullin",
+   "github.com/aerospike",
+   "github.com/agext",
+   "github.com/ajstarks",
+   "github.com/alecthomas",
+   "github.com/alexbrainman",
+   "github.com/aliyun",
+   "github.com/andybalholm",
+   "github.com/apache",
+   "github.com/apparentlymart",
+   "github.com/apple",
+   "github.com/armon",
+   "github.com/asaskevich",
+   "github.com/avast",
+   "github.com/aws",
+   "github.com/baiyubin",
+   "github.com/benbjohnson",
+   "github.com/beorn7",
+   "github.com/bgentry",
+   "github.com/bitly",
+   "github.com/bmizerany",
+   "github.com/boltdb",
+   "github.com/boombuler",
+   "github.com/bufbuild",
+   "github.com/c2sp",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/chrismalek",
+   "github.com/circonus-labs",
+   "github.com/client9",
+   "github.com/cloudflare",
+   "github.com/cloudfoundry-community",
+   "github.com/cncf",
+   "github.com/cockroachdb",
+   "github.com/codegangsta",
+   "github.com/coder",
+   "github.com/containerd",
+   "github.com/coreos"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "hsm-pkcs11"
+ ],
+ "head_sha": "e94dc5b9d27c7118a0b728527885a58fc0d7f404",
+ "id": "hashicorp/vault",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at e94dc5b9d27c: 2620 of 4960 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "card-issuing",
+ "licence": {
+  "fetched_from": "https://github.com/hashicorp/vault/blob/e94dc5b9d27c7118a0b728527885a58fc0d7f404/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "45f5550c3bf6df29cd3bd8811857dcd8fbb266d319736a11939c32b60d67da64",
+  "spdx": "BUSL-1.1",
+  "state": "verified"
+ },
+ "name": "vault",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (card-issuing) and the protocol tokens the code carries",
+  "source": null,
+  "value": "issuing, acquiring or protecting card transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "builtin/logical/pki/path_fetch_issuers.go",
+   "key": "hsm-pkcs11",
+   "occurrences": 349
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project handles card data, so it sits inside the environment PCI DSS scopes; the file the build first named (builtin/logical/pki/path_fetch_issuers.go) carries hsm-pkcs11 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/hashicorp/vault"
+}

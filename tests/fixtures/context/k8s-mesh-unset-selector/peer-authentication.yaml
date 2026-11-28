@@ -1,0 +1,21 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: internal
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: web-port-override
+  namespace: internal
+spec:
+  selector:
+    matchLabels:
+      app: web
+  portLevelMtls:
+    8080:
+      mode: DISABLE

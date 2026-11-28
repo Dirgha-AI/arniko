@@ -45,7 +45,7 @@ export class EbpfLoader {
       }
       
       return true;
-    } catch (error) {
+    } catch (_error) {
       console.warn('eBPF not available: BTF vmlinux not accessible or insufficient permissions');
       return false;
     }
@@ -102,7 +102,7 @@ export class EbpfLoader {
     if (child) {
       try {
         process.kill(-(child.pid ?? 0), 'SIGTERM');
-      } catch (error) {
+      } catch (_error) {
         // Process might already be dead
       }
       this.childProcesses.delete(pid);
@@ -111,7 +111,7 @@ export class EbpfLoader {
     const logFile = path.join(this.tempDir, `arniko-trace-${pid}.log`);
     try {
       await fs.unlink(logFile);
-    } catch (error) {
+    } catch (_error) {
       // File might not exist
     }
   }
@@ -250,7 +250,7 @@ export class EbpfLoader {
       await Promise.all(traceFiles.map(f => 
         fs.unlink(path.join(this.tempDir, f)).catch(() => {})
       ));
-    } catch (error) {
+    } catch (_error) {
       // Ignore cleanup errors
     }
   }

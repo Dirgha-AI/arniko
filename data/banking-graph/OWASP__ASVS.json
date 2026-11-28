@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "hsm-pkcs11",
+  "pci-dss"
+ ],
+ "head_sha": "a2ce628f8324a294202c09cff9b0c19f13cf0d68",
+ "id": "OWASP/ASVS",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at a2ce628f8324: 10 of 10 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/OWASP/ASVS/blob/a2ce628f8324a294202c09cff9b0c19f13cf0d68/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": null,
+  "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+  "spdx": "CC0-1.0",
+  "state": "verified"
+ },
+ "name": "ASVS",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "4.0/ar/0x11-V2-Authentication.md",
+   "key": "hsm-pkcs11",
+   "occurrences": 167
+  },
+  {
+   "basis": "direct",
+   "example": "1.0/asvs-xml/content.xml",
+   "key": "pci-dss",
+   "occurrences": 20
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/OWASP/ASVS"
+}

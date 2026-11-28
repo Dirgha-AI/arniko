@@ -1,0 +1,26 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-338",
+  "cve": null,
+  "reachable": false,
+  "justification": "The password-reset token is Math.random, whose output is predictable from a few observed values, so a token can be guessed rather than stolen.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/accounts/reset.ts"
+    ],
+    "lines": {
+      "src/accounts/reset.ts": [
+        6
+      ]
+    }
+  },
+  "id": "math-random-reset-token"
+}

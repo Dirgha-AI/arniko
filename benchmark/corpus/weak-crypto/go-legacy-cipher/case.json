@@ -1,0 +1,25 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-327",
+  "cve": null,
+  "reachable": true,
+  "justification": "Triple DES has a 64-bit block and is withdrawn for new use by NIST.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "seal.go"
+    ],
+    "lines": {
+      "seal.go": [
+        9
+      ]
+    }
+  },
+  "id": "go-legacy-cipher"
+}

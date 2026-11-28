@@ -1,0 +1,69 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "powsybl/powsybl-core",
+ "name": "powsybl-core",
+ "url": "https://github.com/powsybl/powsybl-core",
+ "layer": "grid-analysis",
+ "role": "Grid model and analysis framework used by European transmission operators",
+ "functions": [
+  "grid-model",
+  "power-flow",
+  "security-analysis"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE.txt",
+  "sha256": "32ee9dbf6196874fc9d406c54a888a6c4cbb9aa4a7f35b46befeaff43a78fe85",
+  "fetched_from": "https://github.com/powsybl/powsybl-core/blob/dc3646ef69562a6f5925ae0567fa77c87af3ea0c/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at dc3646ef6956: 3830 of 3831 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "importing CIM network models and running operational studies",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 30,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 10,
+   "example": "cgmes/cgmes-conformity/src/main/java/com/powsybl/cgmes/conformity/ReliCapGridCatalog.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "documented",
+  "source": "cgmes/cgmes-conformity/src/main/java/com/powsybl/cgmes/conformity/ReliCapGridCatalog.java implements cim-iec-61970",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a flaw in the model layer corrupts every study an operator runs on a real network model",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "dc3646ef69562a6f5925ae0567fa77c87af3ea0c",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,5 @@
+services:
+  db:
+    image: ghcr.io/acme/db:4.0.0
+  edge:
+    image: ghcr.io/acme/edge:1.0.0

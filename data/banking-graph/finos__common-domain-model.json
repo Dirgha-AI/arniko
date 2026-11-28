@@ -1,0 +1,83 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "emir",
+  "isda-cdm",
+  "iso-20022",
+  "mifid"
+ ],
+ "head_sha": "b8304b62f51683eeef7dc169f105b8be1c389f59",
+ "id": "finos/common-domain-model",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at b8304b62f516: 186 of 203 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/finos/common-domain-model/blob/b8304b62f51683eeef7dc169f105b8be1c389f59/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": null,
+  "sha256": "edbf99eb78c11a79ec3f4f669746877cbc9182e8c13699adff4369717c96de21",
+  "spdx": "CC-BY-4.0",
+  "state": "verified"
+ },
+ "name": "common-domain-model",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "docs/eligible-collateral-representation.md",
+   "key": "emir",
+   "occurrences": 70
+  },
+  {
+   "basis": "direct",
+   "example": ".github/PULL_REQUEST_TEMPLATE/pull_request_template.md",
+   "key": "isda-cdm",
+   "occurrences": 5068
+  },
+  {
+   "basis": "direct",
+   "example": "rosetta-source/src/main/resources/codelist/xml/business-center-9-3.xml",
+   "key": "iso-20022",
+   "occurrences": 270
+  },
+  {
+   "basis": "direct",
+   "example": "ROADMAP26.md",
+   "key": "mifid",
+   "occurrences": 57
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the file the build first named (rosetta-source/src/main/resources/codelist/xml/business-center-9-3.xml) carries iso-20022 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/finos/common-domain-model"
+}

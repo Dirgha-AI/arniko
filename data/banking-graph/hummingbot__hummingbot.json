@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "fapi"
+ ],
+ "head_sha": "3351adad0a09f6a57a202219d3e52fe794672421",
+ "id": "hummingbot/hummingbot",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 3351adad0a09: 1671 of 1682 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/hummingbot/hummingbot/blob/3351adad0a09f6a57a202219d3e52fe794672421/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "f0dd03c14db3dfbce03c166645f88fda96599ad1a5d217fddb49134de8c72a29",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "hummingbot",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "hummingbot/connector/derivative/binance_perpetual/binance_perpetual_constants.py",
+   "key": "fapi",
+   "occurrences": 20
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/hummingbot/hummingbot"
+}

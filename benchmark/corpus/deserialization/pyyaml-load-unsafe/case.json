@@ -1,0 +1,27 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": "CVE-2020-14343",
+  "reachable": true,
+  "justification": "yaml.load with the default loader constructs Python objects named in the document, which the 5.1 default change was meant to end.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep",
+    "bandit"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/config_import.py"
+    ],
+    "lines": {
+      "app/config_import.py": [
+        8
+      ]
+    }
+  },
+  "id": "pyyaml-load-unsafe"
+}

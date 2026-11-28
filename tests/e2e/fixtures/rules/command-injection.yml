@@ -1,0 +1,11 @@
+# A local rule pack for the testbed. The scanner is real; the rule is ours, so
+# the assertion does not depend on the rule registry being reachable.
+rules:
+  - id: testbed.command-injection
+    languages: [typescript, javascript]
+    message: A shell command is built from request-controlled data.
+    severity: ERROR
+    metadata:
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"
+    patterns:
+      - pattern: child_process.exec($CMD, ...)

@@ -1,0 +1,22 @@
+{
+  "category": "iac",
+  "cwe": "CWE-284",
+  "cve": null,
+  "reachable": false,
+  "justification": "The bucket that holds customer exports is created with a public-read ACL, so every object in it is readable by anyone who knows the name.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [
+    "checkov",
+    "trivy"
+  ],
+  "vulnerable": {
+    "files": [
+      "main.tf"
+    ]
+  },
+  "id": "terraform-public-bucket"
+}

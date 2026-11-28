@@ -1,0 +1,129 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "gridstatus/gridstatus",
+ "name": "gridstatus",
+ "url": "https://github.com/gridstatus/gridstatus",
+ "layer": "markets-operations",
+ "role": "Client for US ISO and RTO market and grid data",
+ "functions": [
+  "iso-client",
+  "market-data"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "a68566bd3130e9d7108b49147677ee08edbbbe3b75ac62a20981e783ea0f474a",
+  "fetched_from": "https://github.com/gridstatus/gridstatus/blob/5775e41f39359ff5439139faf30e9e7e17bd935d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 5775e41f3935: 76 of 76 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "pulling prices, load and generation from ISO and RTO interfaces",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: independent system operator",
+  "rationale": "the README names an ISO or RTO audience"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 38,
+   "example": "gridstatus/epa/epa_constants.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "trading, settlement and research decisions rest on the numbers this returns",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "uv.lock",
+  "kind": "lockfile",
+  "count": 188,
+  "sample": [
+   "accessible-pygments",
+   "alabaster",
+   "anyio",
+   "appnope",
+   "argon2-cffi",
+   "argon2-cffi-bindings",
+   "arrow",
+   "astroid",
+   "asttokens",
+   "async-lru",
+   "attrs",
+   "babel",
+   "beautifulsoup4",
+   "bleach",
+   "certifi",
+   "cffi",
+   "cfgv",
+   "charset-normalizer",
+   "click",
+   "colorama",
+   "comm",
+   "contourpy",
+   "coverage",
+   "cryptography",
+   "cycler",
+   "debugpy",
+   "decorator",
+   "defusedxml",
+   "distlib",
+   "docutils",
+   "et-xmlfile",
+   "execnet",
+   "executing",
+   "fastjsonschema",
+   "filelock",
+   "fonttools",
+   "fqdn",
+   "frozendict",
+   "greenlet",
+   "gridstatus",
+   "h11",
+   "httpcore",
+   "httpx",
+   "identify",
+   "idna",
+   "imagesize",
+   "importlib-metadata",
+   "iniconfig",
+   "ipykernel",
+   "ipython",
+   "ipython-pygments-lexers",
+   "ipywidgets",
+   "isoduration",
+   "jedi",
+   "jinja2",
+   "json5",
+   "jsonpointer",
+   "jsonschema",
+   "jsonschema-specifications",
+   "jupyter"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "5775e41f39359ff5439139faf30e9e7e17bd935d",
+ "read_at": "2026-11-24"
+}

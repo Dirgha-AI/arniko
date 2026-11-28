@@ -1,0 +1,134 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "absmach/magistrala",
+ "name": "magistrala",
+ "url": "https://github.com/absmach/magistrala",
+ "layer": "telemetry-integration",
+ "role": "IoT platform for device connectivity",
+ "functions": [
+  "iot-platform"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "28dce7090921ebd67ce9ea9dff7d06b1511cf6fc4e849fb4333fc679d119829c",
+  "fetched_from": "https://github.com/absmach/magistrala/blob/ba3d97419db26c47cf3fdbd64a957ecd955e6087/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at ba3d97419db2: 492 of 493 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "connecting and managing field devices at scale",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements modbus, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 176,
+   "example": "tools/mqtt-bench/cmd/main.go",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 27,
+   "example": "edge/architecture.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "tools/mqtt-bench/cmd/main.go implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "device connectivity between the field and the applications",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 115,
+  "sample": [
+   "connectrpc.com/connect",
+   "connectrpc.com/otelconnect",
+   "dario.cat/mergo",
+   "filippo.io/edwards25519",
+   "github.com/Azure",
+   "github.com/BurntSushi",
+   "github.com/Microsoft",
+   "github.com/Nvveen",
+   "github.com/VividCortex",
+   "github.com/absmach",
+   "github.com/beorn7",
+   "github.com/bsm",
+   "github.com/caarlos0",
+   "github.com/cenkalti",
+   "github.com/cespare",
+   "github.com/containerd",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/davecgh",
+   "github.com/decred",
+   "github.com/dgraph-io",
+   "github.com/dgryski",
+   "github.com/distribution",
+   "github.com/docker",
+   "github.com/dsnet",
+   "github.com/dustin",
+   "github.com/eclipse",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/fiorix",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/fxamacker",
+   "github.com/go-chi",
+   "github.com/go-gorp",
+   "github.com/go-jose",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/go-logr",
+   "github.com/go-sql-driver",
+   "github.com/go-test",
+   "github.com/go-viper",
+   "github.com/goccy",
+   "github.com/gofrs",
+   "github.com/golang",
+   "github.com/google",
+   "github.com/gopherjs",
+   "github.com/gorilla",
+   "github.com/grpc-ecosystem",
+   "github.com/hashicorp",
+   "github.com/hokaccha",
+   "github.com/inconshreveable",
+   "github.com/jackc",
+   "github.com/jmoiron",
+   "github.com/jtolds",
+   "github.com/klauspost",
+   "github.com/kr",
+   "github.com/kylelemons",
+   "github.com/lestrrat-go",
+   "github.com/lib"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "ba3d97419db26c47cf3fdbd64a957ecd955e6087",
+ "read_at": "2026-11-24"
+}

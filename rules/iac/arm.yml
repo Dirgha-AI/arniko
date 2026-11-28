@@ -1,0 +1,232 @@
+# ARM templates and exported Azure resources.
+#
+# Every path here is the property path the Azure Resource Manager reference gives
+# for the resource type, so a check reads the same key from a template
+# (`Microsoft.Storage/storageAccounts` properties) and from an exported record
+# (`microsoft.storage/storageaccounts` properties). Types are written in the
+# lowercase form the reader canonicalises both to.
+#
+# `when_missing: fail` marks the attributes whose provider default is the insecure
+# value, so an export that omits the attribute cannot pass on silence. The
+# `tests/fixtures/iac/pack/arm/<ID>/` directory holds a violating resource, a
+# compliant twin, and the absence case that names the default.
+#
+# No check here claims a Checkov id. Each is written from the Azure Resource
+# Manager reference for its resource type, and an id copied from memory would be
+# provenance that does not hold. The coverage table shows `—` for them.
+
+checks:
+  - id: ARNIKO_ARM_STORAGE_HTTPS_ONLY
+    name: Storage account rejects plain HTTP
+    framework: arm
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - microsoft.storage/storageaccounts
+    guideline: An account that accepts HTTP carries account keys and bearer tokens in clear text.
+    definition:
+      cond_type: attribute
+      attribute: properties.supportsHttpsTrafficOnly
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_ARM_STORAGE_PUBLIC_BLOB
+    name: Storage account disallows anonymous blob access
+    framework: arm
+    severity: critical
+    category: GENERAL_SECURITY
+    resource_types:
+      - microsoft.storage/storageaccounts
+    guideline: A container marked for anonymous access serves its objects to anyone who knows the URL.
+    definition:
+      cond_type: attribute
+      attribute: properties.allowBlobPublicAccess
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_ARM_STORAGE_MIN_TLS
+    name: Storage account requires TLS 1.2
+    framework: arm
+    severity: high
+    category: ENCRYPTION
+    resource_types:
+      - microsoft.storage/storageaccounts
+    guideline: TLS 1.0 and 1.1 are deprecated and carry published attacks.
+    definition:
+      cond_type: attribute
+      attribute: properties.minimumTlsVersion
+      operator: within
+      value:
+        - TLS1_2
+        - TLS1_3
+      when_missing: fail
+
+  - id: ARNIKO_ARM_STORAGE_NETWORK_DEFAULT_DENY
+    name: Storage account network rules deny by default
+    framework: arm
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - microsoft.storage/storageaccounts
+    guideline: The network rule set defaults to Allow, which reaches the account from any address.
+    definition:
+      cond_type: attribute
+      attribute: properties.networkAcls.defaultAction
+      operator: equals
+      value: Deny
+      when_missing: fail
+
+  - id: ARNIKO_ARM_STORAGE_SHARED_KEY
+    name: Storage account disables shared key authorization
+    framework: arm
+    severity: medium
+    category: IAM
+    resource_types:
+      - microsoft.storage/storageaccounts
+    guideline: Shared key access grants every permission on the account and cannot be scoped or revoked per caller.
+    definition:
+      cond_type: attribute
+      attribute: properties.allowSharedKeyAccess
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_ARM_KEYVAULT_SOFT_DELETE
+    name: Key Vault has soft delete enabled
+    framework: arm
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types:
+      - microsoft.keyvault/vaults
+    guideline: Soft delete keeps a deleted vault and its keys recoverable for the retention window.
+    definition:
+      cond_type: attribute
+      attribute: properties.enableSoftDelete
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_ARM_KEYVAULT_PURGE_PROTECTION
+    name: Key Vault has purge protection enabled
+    framework: arm
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types:
+      - microsoft.keyvault/vaults
+    guideline: Without purge protection a deleted vault can be purged before the retention window ends.
+    definition:
+      cond_type: attribute
+      attribute: properties.enablePurgeProtection
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_ARM_KEYVAULT_NETWORK_ACL
+    name: Key Vault network rules deny by default
+    framework: arm
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - microsoft.keyvault/vaults
+    guideline: The vault network rule set defaults to Allow, which reaches the vault from any address.
+    definition:
+      cond_type: attribute
+      attribute: properties.networkAcls.defaultAction
+      operator: equals
+      value: Deny
+      when_missing: fail
+
+  - id: ARNIKO_ARM_SQL_PUBLIC_NETWORK
+    name: SQL server public network access is disabled
+    framework: arm
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - microsoft.sql/servers
+    guideline: A public endpoint on a SQL server exposes the listener to every address on the internet.
+    definition:
+      cond_type: attribute
+      attribute: properties.publicNetworkAccess
+      operator: equals
+      value: Disabled
+      when_missing: fail
+
+  - id: ARNIKO_ARM_WEB_HTTPS_ONLY
+    name: App Service accepts HTTPS only
+    framework: arm
+    severity: high
+    category: NETWORKING
+    resource_types:
+      - microsoft.web/sites
+    guideline: An app that answers plain HTTP is reachable over a channel that can be read and changed in transit.
+    definition:
+      cond_type: attribute
+      attribute: properties.httpsOnly
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_ARM_NSG_SSH_FROM_INTERNET
+    name: Network security rule does not allow SSH from any address
+    framework: arm
+    severity: critical
+    category: NETWORKING
+    resource_types:
+      - microsoft.network/networksecuritygroups/securityrules
+    guideline: An allow rule for port 22 from any source exposes host login to the internet. Azure writes every port as `*` or `Any`, and a span covers the ports inside it.
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: '22'
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: all
+
+  - id: ARNIKO_ARM_NSG_RDP_FROM_INTERNET
+    name: Network security rule does not allow RDP from any address
+    framework: arm
+    severity: critical
+    category: NETWORKING
+    resource_types:
+      - microsoft.network/networksecuritygroups/securityrules
+    guideline: An allow rule for port 3389 from any source exposes remote desktop to the internet. Azure writes every port as `*` or `Any`, and a span covers the ports inside it.
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: '3389'
+          - cond_type: attribute
+            attribute: _derived.world_open_ports
+            operator: contains
+            value: all
+
+  - id: ARNIKO_ARM_ACR_ADMIN_USER
+    name: Container registry admin account is disabled
+    framework: arm
+    severity: medium
+    category: IAM
+    resource_types:
+      - microsoft.containerregistry/registries
+    guideline: The registry admin account is one shared credential with push and delete rights over every repository.
+    definition:
+      cond_type: attribute
+      attribute: properties.adminUserEnabled
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_ARM_ACR_PUBLIC_NETWORK
+    name: Container registry public network access is disabled
+    framework: arm
+    severity: medium
+    category: NETWORKING
+    resource_types:
+      - microsoft.containerregistry/registries
+    guideline: A registry reachable from every address publishes its repository catalogue to the internet.
+    definition:
+      cond_type: attribute
+      attribute: properties.publicNetworkAccess
+      operator: equals
+      value: Disabled
+      when_missing: fail

@@ -1,0 +1,26 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "A rule engine evaluates request-supplied JavaScript in a fresh context; the context isolates globals, not the host.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/rules/engine.ts"
+    ],
+    "lines": {
+      "src/rules/engine.ts": [
+        8
+      ]
+    }
+  },
+  "id": "vm-run-in-new-context"
+}

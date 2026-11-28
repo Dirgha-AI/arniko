@@ -1,0 +1,319 @@
+# pack: arniko-core-kotlin
+# version: 1.1.0
+#
+# The shared pack for Kotlin on the JVM: the six classes every supported
+# language carries, plus two that Kotlin code gets wrong in its own idiom.
+#
+# Provenance. No permissively licensed semgrep pack for Kotlin covers these
+# classes, and GitLab's sast-rules has no Kotlin tree. The Semgrep registry's
+# `kotlin/` rules are LGPL-2.1 with the Commons Clause, so they were read for the
+# shape of each weakness and none of their text is reproduced here. The JVM sink
+# families are the same ones our Java pack names, which is a fact about the JVM
+# rather than a copy: `Runtime.exec` and `java.io.ObjectInputStream` do not
+# change because the source file ends in `.kt`.
+#
+# The sources are the request object a Ktor or JAX-RS handler receives and the
+# `args` array of a command-line tool. A value that arrives through a coroutine
+# channel or a deserialised message is not a source here.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.kotlin
+    languages: [kotlin]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A shell command is built from request data. Pass the program and its
+      arguments as a list to `ProcessBuilder` so no shell parses the value.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: call.request.queryParameters[$K]
+          - pattern: call.parameters[$K]
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.queryParameters[$K]
+          - pattern: request.queryParameters[$K]
+          - pattern: params[$K]
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Runtime.getRuntime().exec($CMD)
+              - pattern: Runtime.getRuntime().exec(arrayOf($SHELL, "-c", $CMD))
+              - pattern: ProcessBuilder($SHELL, "-c", $CMD)
+              - pattern: ProcessBuilder(listOf($SHELL, "-c", $CMD))
+          - focus-metavariable: $CMD
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [kotlin]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        The sink is the command string handed to a process builder or to
+        `Runtime.exec`, and the shape it takes when a shell receives a command
+        string. A `ProcessBuilder` given an argument list with no shell is not
+        reported. A command assembled in a service class and run by
+        a caller is missed, because the taint does not leave the function.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.kotlin
+    languages: [kotlin]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is substituted into a SQL statement by string template. Bind
+      the value with `setString` on a prepared statement instead.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: call.request.queryParameters[$K]
+          - pattern: call.parameters[$K]
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.queryParameters[$K]
+          - pattern: params[$K]
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CONN.createStatement().executeQuery($SQL)
+              - pattern: $CONN.createStatement().execute($SQL)
+              - pattern: $CONN.prepareStatement($SQL)
+              - pattern: $STMT.execute($SQL)
+              - pattern: $STMT.executeQuery($SQL)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [kotlin]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        The statement argument is the sink. A prepared statement whose SQL is a
+        literal is not reported, and neither is a value bound to a placeholder.
+        A statement built by a helper function in the same file is missed: the
+        engine does not carry the taint across a Kotlin call, so the corpus case
+        `kotlin-helper-query` is a measured miss rather than a passing case. An
+        ORM's raw-query call under a different name is not covered either.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.kotlin
+    languages: [kotlin]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A file path is built from request data. Reduce the name to its base and
+      resolve it under a directory you chose.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: call.request.queryParameters[$K]
+          - pattern: call.parameters[$K]
+          - pattern: $REQ.getParameter(...)
+          - pattern: params[$K]
+          - pattern: args
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: File(...).name
+          - pattern: Paths.get(...).fileName
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: File($PATH).readText(...)
+              - pattern: File($PATH).readBytes(...)
+              - pattern: File($PATH).readLines(...)
+              - pattern: File($PATH).writeText(...)
+              - pattern: FileInputStream($PATH)
+              - pattern: Paths.get($PATH)
+          - focus-metavariable: $PATH
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [kotlin]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        `File(...).name` and `Paths.get(...).fileName` clear the taint, because
+        the last segment of a path has no directory components. A path that is
+        normalised with `File.canonicalPath` is not cleared and will be
+        reported, which is the conservative direction.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.kotlin
+    languages: [kotlin]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      Request data is read by a deserialiser that builds the classes the stream
+      names. Read JSON into a declared type instead.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: call.receiveStream()
+          - pattern: call.receive(...)
+          - pattern: $REQ.getInputStream()
+          - pattern: request.body
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: ObjectInputStream($INPUT)
+              - pattern: ObjectInputStream($INPUT).readObject()
+              - pattern: XMLDecoder($INPUT)
+              - pattern: $OIS.readObject()
+          - focus-metavariable: $INPUT
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [kotlin]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        `ObjectInputStream` and `XMLDecoder` are the sinks, and their argument
+        is what the rule follows. A Jackson `readValue` with default typing
+        enabled is not covered, and neither is a stream unwrapped by a helper
+        in another file.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.kotlin
+    languages: [kotlin]
+    message: >-
+      A credential-shaped property holds a literal secret. Read it from the
+      environment or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: val $NAME = $VALUE
+          - pattern: var $NAME = $VALUE
+          - pattern: const val $NAME = $VALUE
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?:[a-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[a-z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"[^"\s]{8,}"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^"(?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '^(?!"[A-Z0-9_]+"$)(?!"[Xx]-[A-Za-z-]+"$).*$'
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [kotlin]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the property name must contain a credential word
+        and the value must be a quoted literal of eight characters or more. A
+        secret in an `application.conf` value, or in a property named `db.url`,
+        is missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.kotlin
+    languages: [kotlin]
+    message: >-
+      A withdrawn cipher, digest or mode is requested by name. Use AES-GCM for
+      confidentiality, SHA-256 for integrity and `PBKDF2` or argon2 for
+      passwords.
+    severity: WARNING
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+      - pattern: Cipher.getInstance("DES")
+      - pattern: Cipher.getInstance("DES/ECB/PKCS5Padding")
+      - pattern: Cipher.getInstance("DESede")
+      - pattern: Cipher.getInstance("AES/ECB/PKCS5Padding")
+      - pattern: Cipher.getInstance("AES/ECB/NoPadding")
+      - pattern: Cipher.getInstance("RC4")
+      - pattern: SecretKeySpec($KEY, "DES")
+      - pattern: SecretKeySpec($KEY, "DESede")
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [kotlin]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        The transformation or digest is matched as a literal. A name held in a
+        constant and passed by variable is not reported, which is the common
+        shape in a security library and the reason this rule reads low on one.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── Weak randomness (CWE-330) ─────────────────────────────────────────────
+  - id: arniko.weak-randomness.kotlin
+    languages: [kotlin]
+    message: >-
+      A token, key or reset code is drawn from `Random`. Use
+      `java.security.SecureRandom` or `kotlin.random.Random.nextBytes` over a
+      `SecureRandom` source.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: val $NAME = Random().nextInt(...)
+          - pattern: val $NAME = Random.nextInt(...)
+          - pattern: var $NAME = Random().nextInt(...)
+          - pattern: val $NAME = java.util.Random().nextInt(...)
+          - pattern: val $NAME = (Math.random() * $N).toInt()
+          - pattern: $NAME = Random.nextInt(...)
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(?:token|secret|otp|nonce|salt|session|reset|verif|api_?key|password|csrf).*
+    metadata:
+      cwe: ['CWE-330']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [kotlin]
+      arniko.class: weak-randomness
+      arniko.limitation: >-
+        The value has to be assigned to a name that says what it is: token,
+        secret, OTP, nonce, salt, session, reset code, key or password. A weak
+        random number assigned to `value` and used as a token later is not
+        reported, and a shuffle or a load-balancing choice is not reported
+        either, because the name does not claim a secret.
+      references: ['https://cwe.mitre.org/data/definitions/330.html']
+
+  # ── TLS verification disabled (CWE-295) ───────────────────────────────────
+  - id: arniko.insecure-tls.kotlin
+    languages: [kotlin]
+    message: >-
+      The TLS client accepts any certificate. Give `HostnameVerifier` the check
+      you want, and pin the CA you trust.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: 'HostnameVerifier { _, _ -> true }'
+          - pattern: 'HostnameVerifier { _: String, _: SSLSession -> true }'
+          - pattern: 'object : HostnameVerifier { override fun verify($H: String, $S: SSLSession) = true }'
+    metadata:
+      cwe: ['CWE-295']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: HIGH
+      technology: [kotlin]
+      arniko.class: insecure-tls
+      arniko.limitation: >-
+        The verifier that returns `true` for every host is the sink. A verifier
+        that trusts a self-signed certificate for one host is not reported, and
+        neither is a trust manager that accepts every certificate chain.
+      references: ['https://cwe.mitre.org/data/definitions/295.html']

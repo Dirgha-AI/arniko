@@ -1,0 +1,25 @@
+{
+  "category": "template-injection",
+  "cwe": "CWE-1336",
+  "cve": null,
+  "reachable": true,
+  "justification": "A form value is parsed as the template source, so the caller chooses what the template engine evaluates.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "render.go"
+    ],
+    "lines": {
+      "render.go": [
+        10
+      ]
+    }
+  },
+  "id": "go-email-template"
+}

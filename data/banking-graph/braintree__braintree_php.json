@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "obie",
+  "sepa"
+ ],
+ "head_sha": "b116668cb1c66b10aceb71e7753a49fbf4e44fd6",
+ "id": "braintree/braintree_php",
+ "language": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/braintree/braintree_php/blob/b116668cb1c66b10aceb71e7753a49fbf4e44fd6/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "004e7495027b3288cfd91fd7af13e88510eaa8780d1d7c0b40f5714c13665091",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "braintree_php",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "lib/Braintree/BankAccountInstantVerificationGateway.php",
+   "key": "obie",
+   "occurrences": 4
+  },
+  {
+   "basis": "direct",
+   "example": "lib/Braintree/SepaDirectDebitAccount.php",
+   "key": "sepa",
+   "occurrences": 28
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (lib/Braintree/SepaDirectDebitAccount.php) carries sepa 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/braintree/braintree_php"
+}

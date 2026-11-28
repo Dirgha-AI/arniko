@@ -1,12 +1,30 @@
 Arniko Security Platform
-Copyright 2026 Dirgha LLC
+Copyright 2026 Salik Shah | Dirgha AI
 
-This product includes software developed at
-Dirgha LLC (https://dirgha.ai).
+This product includes software developed for Arniko
+(https://dirgha.ai).
 
 ────────────────────────────────────────────────────────────────────
 Third-party attributions
 ────────────────────────────────────────────────────────────────────
+
+Arniko's infrastructure check language (`src/iac/`, reused by the extension SDK in
+`src/extensions/iac.ts`) adopts the condition vocabulary of Checkov's YAML custom
+policies: cond_type, resource_types and the operator names equals, not_equals,
+contains, not_contains, within, starting_with, ending_with, regex_match,
+greater_than, less_than, exists and not_exists. Checkov is Copyright Bridgecrew
+Inc. and licensed under the Apache License, Version 2.0
+(https://github.com/bridgecrewio/checkov). The engine and its rules are Arniko's
+own and no Checkov source is copied. One difference is deliberate: a Checkov
+definition states the failing condition, and an Arniko one states the compliant
+condition, with `not` for a violation.
+
+The text-condition shape (id, message, severity and a pattern) follows Semgrep's
+rule documents (https://github.com/semgrep/semgrep). Semgrep's community rules are
+published under the Semgrep Rules License v1.0 and its engine is LGPL-2.1, so
+Arniko adopts the shape as behaviour and reimplements it. No Semgrep rule text or
+source is copied. Arniko already invokes opengrep, a Semgrep-compatible engine, as
+a separate process.
 
 Arniko incorporates ideas and structural patterns from DeepTeam
 (https://github.com/confident-ai/deepteam), Copyright Confident AI
@@ -15,6 +33,35 @@ the taxonomy of LLM-oriented vulnerabilities and attack primitives
 that informs `src/detectors/` and parts of `src/scanners/llm*` traces
 to the DeepTeam corpus. Original DeepTeam contributors are gratefully
 acknowledged.
+
+Rule text adopted from GitLab SAST rules
+(https://gitlab.com/gitlab-org/security-products/sast-rules),
+Copyright GitLab Inc., licensed under the MIT Expat licence, at commit
+83144bd. Three rules in `rules/java-web/java-web.yml` are vendored from
+`java/crypto/rule-NullCipher.yml`, `java/crypto/rule-RsaNoPadding.yml`
+and `java/crypto/rule-InsufficientKeySizeRsa.yml`; each carries the same
+header in its own file and its `metadata.arniko.source` names the file
+it came from. Ids, messages, metadata and fixtures were rewritten for
+this product.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Arniko bundles or optionally depends on the following third-party
 software, each under its own license:
@@ -27,8 +74,272 @@ software, each under its own license:
   - @hono/node-server  MIT          https://github.com/honojs/node-server
   - @huggingface/transformers Apache-2.0 (optional peer dep)
   - ln-service         MIT          (optional peer dep)
+  - smol-toml          BSD-3-Clause https://github.com/squirrelchat/smol-toml
+  - fast-xml-parser    MIT          https://github.com/NaturalIntelligence/fast-xml-parser
+
+The code graph parses source with tree-sitter grammars, each taken from its own
+upstream package and each MIT licensed. They are dependencies, not vendored
+source, and none is modified:
+
+  - tree-sitter                        MIT          https://github.com/tree-sitter/tree-sitter
+  - @tree-sitter-grammars/tree-sitter-kotlin MIT    https://github.com/tree-sitter-grammars/tree-sitter-kotlin
+  - tree-sitter-scala                  MIT          https://github.com/tree-sitter/tree-sitter-scala
+  - tree-sitter-c                      MIT          https://github.com/tree-sitter/tree-sitter-c
+  - tree-sitter-cpp                    MIT          https://github.com/tree-sitter/tree-sitter-cpp
+  - tree-sitter-c-sharp                MIT          https://github.com/tree-sitter/tree-sitter-c-sharp
+  - tree-sitter-go                     MIT          https://github.com/tree-sitter/tree-sitter-go
+  - tree-sitter-java                   MIT          https://github.com/tree-sitter/tree-sitter-java
+  - tree-sitter-javascript             MIT          https://github.com/tree-sitter/tree-sitter-javascript
+  - tree-sitter-php                    MIT          https://github.com/tree-sitter/tree-sitter-php
+  - tree-sitter-python                 MIT          https://github.com/tree-sitter/tree-sitter-python
+  - tree-sitter-ruby                   MIT          https://github.com/tree-sitter/tree-sitter-ruby
+  - tree-sitter-typescript             MIT          https://github.com/tree-sitter/tree-sitter-typescript
+  - tree-sitter-swift 0.7.1            MIT          https://github.com/alex-pinkus/tree-sitter-swift
+
+Each grammar ships prebuilt binaries for every supported platform inside its
+npm tarball, so an install compiles nothing and needs no toolchain;
+`pnpm-workspace.yaml` records their install scripts as allowed-but-unnecessary.
+Arniko's extractors (`src/graph/parse/*.ts`) are its own and read the tree each
+grammar produces.
 
 Arniko also invokes external scanner CLIs when present on the PATH
-(e.g. gitleaks, bandit, trivy, semgrep, grype, checkov). Each such
-tool remains under its own license; Arniko wraps their output but
-does not redistribute them.
+(e.g. betterleaks, opengrep, bearer, bandit, trivy, grype, checkov).
+Each such tool remains under its own license; Arniko wraps their
+output but does not redistribute them.
+
+────────────────────────────────────────────────────────────────────
+External scanner CLIs invoked by Arniko
+────────────────────────────────────────────────────────────────────
+
+Arniko shells out to these binaries in their own process. It links no
+part of them and ships none of their code; each stays under its own
+licence. The licences below were read from each project on 24 November
+2026. Arniko's own code is Apache-2.0 OR MPL-2.0.
+
+Every entry states a position on hosted use, because a customer's legal
+review asks about all of them and not only about the awkward ones. "Runs"
+means Arniko may run the scanner on its own infrastructure to serve a
+customer's scan; "Not hosted" means it may not, and
+`ARNIKO_DEPLOYMENT=hosted` reports that scanner skipped with the reason.
+
+  Scanner          Licence                              Hosted use
+  ───────────────────────────────────────────────────────────────────────────
+  Betterleaks      MIT                                  runs
+  Opengrep         LGPL-2.1-only                        runs
+  Bearer CLI       Elastic-2.0                          NOT HOSTED
+  TruffleHog       AGPL-3.0                             runs
+  Trivy            Apache-2.0                           runs
+  Bandit           Apache-2.0                           runs
+  Checkov          Apache-2.0                           runs
+  Grype            Apache-2.0                           runs
+  Falco            Apache-2.0                           runs
+  Garak            Apache-2.0                           runs
+  DeepTeam         Apache-2.0                           runs
+  Rebuff           Apache-2.0                           runs
+  DependencyCheck  Apache-2.0                           runs
+  NeMo Guardrails  Apache-2.0                           runs
+  Vigil            Apache-2.0                           runs
+  LLM Guard        MIT                                  runs
+  Promptfoo        MIT                                  runs
+  Socket CLI       MIT                                  runs
+  CodeQL           GitHub CodeQL Terms                  NOT HOSTED
+  Snyk CLI         Apache-2.0 (CLI) + Snyk service     runs
+  PurpleLlama      Llama Community Licence              runs
+  Agentic Security Apache-2.0 OR MPL-2.0 (first party)  runs
+  Indirect Inject  Apache-2.0 OR MPL-2.0 (first party)  runs
+  Tool Attestation Apache-2.0 OR MPL-2.0 (first party)  runs
+  OWASP LLM Top10  Apache-2.0 OR MPL-2.0 (first party)  runs
+  SLSA Model       Apache-2.0 OR MPL-2.0 (first party)  runs
+
+  The two that are not hosted
+
+  Bearer CLI — Elastic-2.0. Not an OSI-approved licence. It forbids
+  providing the software to third parties as a hosted or managed service
+  where the service gives them access to a substantial set of its
+  features. Customers may run it on their own machines; Arniko may not
+  run it for them. It also forbids removing licensing notices, and it
+  does not require disclosing modifications.
+
+  CodeQL — GitHub CodeQL Terms, which carry two separate restrictions.
+  They allow analysis only of an open-source codebase, and generating a
+  database for automated analysis, CI or CD only when that codebase is
+  hosted on GitHub.com or the operator holds a paid GitHub Advanced
+  Security licence. And they forbid sharing the software or making it
+  "available ... as a hosted solution (whether on a standalone basis or
+  combined, incorporated or integrated with other software or services)
+  for others to use", which rules out a hosted Arniko entirely.
+  Arniko therefore never runs CodeQL in hosted mode, and runs it
+  self-hosted only when the operator names it: a self-hosted scan of a
+  private repository is inside the terms only under GHAS, and Arniko
+  cannot see whether the operator holds that licence.
+
+  The three that are copyleft or semi-free, and why hosting them is fine
+
+  Opengrep — LGPL-2.1-only, a fork of the Semgrep OSS engine. The
+  LGPL's relinking obligations attach to distributing a combined work;
+  Arniko invokes the binary as a separate process and links it in no
+  way, so Arniko is not a derivative. Redistributing the opengrep binary
+  requires passing on the LGPL and a source offer for that binary.
+
+  TruffleHog — AGPL-3.0. Arniko invokes the unmodified binary once per
+  scan and does not modify or expose it as a service of its own; the
+  AGPL's network clause reaches a modified version offered to remote
+  users, which this is not. Forking TruffleHog into a hosted endpoint
+  would need a review, and the registry note says so.
+
+  PurpleLlama — the Llama Community Licence. Arniko ships no model
+  weights: the adapter calls the model endpoint the deployment
+  configures, so hosting Arniko adds no Llama distribution.
+
+  The one governed by a vendor's terms rather than a licence file
+
+  Snyk CLI — the CLI's own licence file is Apache-2.0. The terms that matter
+  for a deployment are the Snyk service's, which every scan calls: running it
+  for customers needs a Snyk plan that permits scanning on their behalf, and
+  Arniko cannot verify the operator's plan.
+
+  Betterleaks — MIT, a fork of Gitleaks maintained by Gitleaks' original
+  author and the rest of its team; it replaced Gitleaks in this release.
+
+  How the constraint is enforced: `ARNIKO_DEPLOYMENT=hosted` declares that
+  Arniko runs scanners on its own infrastructure for customers, and in that
+  mode no scanner whose licence forbids a hosted service is run — each is
+  reported `skipped` with its licence named. `self-hosted`, the default, runs
+  every scanner; there the customer runs the CLI and nothing is served to a
+  third party. The licence is a field on each entry in
+  `src/scanners/index.ts` and the gate reads it, so the next restricted tool is
+  a field rather than a code change. An adapter with no licence recorded at all
+  is not run by a hosted deployment either: a missing record is not permission.
+  See `docs/docker.md`.
+
+  The remaining CLIs Arniko can drive — bandit, trivy, grype, checkov,
+  trufflehog, snyk, socket, bandit, codeql, falco, dependency-check, garak,
+  promptfoo, deepteam, and the hosted LLM-guard, Rebuff, NeMoGuardrails and
+  Vigil services — keep their own licences and are unchanged by this
+  release.
+
+────────────────────────────────────────────────────────────────────
+Rule sets, and which of them Arniko may ship
+────────────────────────────────────────────────────────────────────
+
+A rule set is not a scanner. Arniko may invoke a scanner binary without its
+licence reaching the product, but the rules that fire are the detection, so
+shipping a rule set ships its expression. Arniko therefore ships one rule set
+— its own — and treats every other as opt-in.
+
+  Rule source                Licence                              Redistribute / hosted
+  ─────────────────────────────────────────────────────────────────────────────
+  Arniko first-party rules   Apache-2.0 OR MPL-2.0                yes / yes
+  semgrep/opengrep registry  LGPL-2.1 AND Commons Clause 1.0      NO / NOT HOSTED
+
+  `rules/first-party/` — Arniko's own rules for command injection (CWE-78), SQL
+  injection (CWE-89), path traversal (CWE-22), deserialisation (CWE-502),
+  hardcoded credentials (CWE-798) and weak cryptography (CWE-327), for
+  JavaScript, TypeScript, Python and Java. Written by Arniko's own engineers and
+  licensed under the product licence, so nothing third-party applies to them.
+  They ship inside this package and resolve from disk, so a default scan needs
+  no network.
+
+  The Semgrep and Opengrep registries — every `p/…` reference, including
+  `p/security-audit`, `p/secrets`, `p/owasp-top-ten`, `p/javascript`,
+  `p/typescript` and `p/python` — are LGPL-2.1 plus Commons Clause v1.0, read
+  from each repository's LICENSE on 24 November 2026. The Commons Clause
+  withholds the right to sell a product whose value derives substantially from
+  the rules, so Arniko neither bundles them nor runs them for customers, and
+  `ARNIKO_DEPLOYMENT=hosted` excludes them with the licence named. They were
+  the default until this release; that default is replaced, because detections
+  the product was built on must be a right the product holds.
+  A customer who accepts the terms may run them on their own machines by naming
+  them in `ARNIKO_RULES_SOURCES` and accepting them in
+  `ARNIKO_ACCEPT_RULE_TERMS`. Rules an operator points at themselves are
+  recorded as `operator-supplied`: Arniko cannot verify what a path holds, so a
+  hosted deployment does not run them.
+
+  Every finding carries `ruleSource` — the registry id, whether the rules may be
+  redistributed, and whether a customer may use them commercially — so a review
+  can check the answer per detection rather than in aggregate. The full table,
+  the gate and the measured coverage of both sets are in `docs/rules.md`.
+The vulnerability database a container scan reads
+────────────────────────────────────────────────────────────────────
+
+  Trivy's advisory database is not Arniko's, and Arniko neither ships nor
+  vendors it. `arniko scan --image` reads the copy trivy already has in its
+  cache (`TRIVY_CACHE_DIR`, default `~/.cache/trivy`), which the operator
+  fetches with `trivy image --download-db-only`. Arniko reports that
+  database's version, build time and age from trivy's own
+  `<cache>/db/metadata.json` and reports no age it cannot establish.
+
+  Licence position: trivy-db is Apache-2.0 as a build artefact, but it
+  aggregates advisories from more than thirty upstream feeds — NVD, GHSA,
+  OSV, the distribution security trackers, and commercial supplier feeds —
+  and it does not republish each feed's terms per record. That mix cannot be
+  audited record by record, and it includes data whose terms are not
+  permissive to redistribute, so Arniko treats the database as
+  non-redistributable: no database is baked into a released artefact,
+  mirrored, or copied between installations by this code. An operator who
+  needs it in an air-gapped environment fetches it there, from the
+  distributor, under those terms. The `Dockerfile.testbed` builds a test
+  image with a database in it; that image is a build input of the scanner
+  testbed and is not distributed as part of Arniko.
+
+────────────────────────────────────────────────────────────────────
+Vendored binary artifacts
+────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────
+Advisory data (`arniko deps`)
+────────────────────────────────────────────────────────────────────
+
+The dependency matcher reads a database that an operator builds with
+`arniko deps update` from the OSV per-ecosystem archives at
+https://osv-vulnerabilities.storage.googleapis.com. Arniko ships no advisory
+records itself and redistributes none: the build downloads them on the
+operator's machine, and the file it writes records, per feed, the URL, the
+licence, the attribution line and the instant the records were read.
+
+The feeds Arniko resolves against, and the licence each publishes its records
+under:
+
+  - npm       GitHub Advisory Database   CC-BY 4.0
+              https://github.com/github/advisory-database
+  - PyPI      PyPA Advisory Database     CC-BY 4.0
+              https://github.com/pypa/advisory-database
+  - Go        Go vulnerability database  CC-BY 4.0
+              https://vuln.go.dev
+  - crates.io RustSec advisory database  CC0 1.0
+              https://github.com/rustsec/advisory-db
+
+Anyone who redistributes a database Arniko built carries those attribution
+obligations with it; the rows are source data, not Arniko's own work.
+
+Chainguard/Wolfi advisories are excluded outright and named as excluded in
+`src/dependencies/ecosystems.ts`: that feed is CC-BY-NC-ND 4.0 plus a licence for
+commercial scanners, which forbids redistribution and derivatives. Ubuntu,
+Alpine and Debian advisories are CC-BY-SA 4.0 and are not ingested for the same
+class of reason; `plans/ADOPTION-PLAN.md` records the position.
+
+The comparators and the interval matcher in `src/dependencies/` reimplement
+behaviour established from permissively licensed peers: anchore/grype
+`grype/version/*` and `version/range_expression.go` (Apache-2.0, commit
+8b2987cf575c69fb715ae4d3b15bb470e3e8f83b) and google/osv-scanner / osv-scalibr
+`vulnmatch/osvlocal` (Apache-2.0, commit
+66586f4a200a7b08f0e202ac1894bc7670424ede). No source was copied; the
+implementations are Arniko's and the tests are written against the published
+specifications (SemVer 2.0, PEP 440, CVSS v3.1 and the OSV schema).
+wasm/lokahi_gate.wasm
+
+  Source:   https://github.com/Dirgha-AI/dirgha-code
+  Crate:    crates/lokahi-gate (v0.2.0)
+  Commit:   8307f85354a000997c21e051edd4158030c3bb73
+  Licence:  Apache License, Version 2.0 (see the upstream LICENSE file)
+  Toolchain: rustc 1.99.0, target wasm32-unknown-unknown
+  Build:    cargo build --release --target wasm32-unknown-unknown -p lokahi-gate
+  SHA-256:  6333353d82ecbc1fd2c5929a47144d2ad4882f3188fc4aeabbae9194d59c6734
+
+The Lokahi deterministic capability firewall (the C-ABI evaluator behind
+`SecurityShield`) is Apache-2.0 software developed for Dirgha Code. Arniko redistributes it as a compiled WebAssembly binary, not as
+source. It is unmodified: `scripts/build-wasm.sh` rebuilds it from the pinned
+commit above with the pinned toolchain and verifies the checksum recorded in
+`wasm/lokahi_gate.wasm.sha256`, failing if the output differs. Rebuilding with
+a different rustc produces a different hash by design; bump the pinned
+toolchain and the checksum together in one commit.

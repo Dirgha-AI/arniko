@@ -1,0 +1,27 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-95",
+  "cve": null,
+  "reachable": true,
+  "justification": "A calculator endpoint evaluates the posted expression, so the caller runs Python rather than arithmetic.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep",
+    "bandit"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/calc.py"
+    ],
+    "lines": {
+      "app/calc.py": [
+        9
+      ]
+    }
+  },
+  "id": "python-eval-expression"
+}

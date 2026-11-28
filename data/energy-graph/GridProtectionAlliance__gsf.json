@@ -1,0 +1,80 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "GridProtectionAlliance/gsf",
+ "name": "gsf",
+ "url": "https://github.com/GridProtectionAlliance/gsf",
+ "layer": "ot-control",
+ "role": "Grid Solutions Framework: protocol, historian and phasor libraries for .NET utilities",
+ "functions": [
+  "protocol-library",
+  "phasor-processing"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "ae8ad7c50605ed1832ddbfbd7730427301851b7d41525181bb8835a0ef7c774f",
+  "fetched_from": "https://github.com/GridProtectionAlliance/gsf/blob/aefb8e4393da7a2a0171af4e5d5d8668dbbc75f1/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C#",
+  "basis": "direct",
+  "source": "file census at aefb8e4393da: 3049 of 3619 source files end in .cs",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the shared library set behind utility openHistorian and gateway deployments",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: NET code used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [
+  {
+   "key": "iec-61850",
+   "occurrences": 470,
+   "example": "Source/Libraries/GSF.PhasorProtocols/IEC61850_90_5/CommonFrameHeader.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "dnp3",
+   "occurrences": 72,
+   "example": "Source/Libraries/Adapters/Dnp3Adapters/Dnp3OutputAdapter.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 47,
+   "example": "Source/Libraries/Adapters/ModbusAdapters/ModbusPoller.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 4,
+   "example": "Source/Libraries/Hadoop/HdfsBridge/src/gov/tva/openpdc/ftp/ftplet/HdfsChecksumFtpLet.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project presents plant data upward, so it sits between the control system and its supervisory consumers"
+ },
+ "failure_consequence": {
+  "value": "a flaw in the shared library reaches every utility product built on it at once",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "aefb8e4393da7a2a0171af4e5d5d8668dbbc75f1",
+ "read_at": "2026-11-24"
+}

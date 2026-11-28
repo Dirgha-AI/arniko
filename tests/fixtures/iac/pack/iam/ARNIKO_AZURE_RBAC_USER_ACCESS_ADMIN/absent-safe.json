@@ -1,0 +1,7 @@
+[
+  {
+    "roleDefinitionName": "Reader",
+    "principalName": "ana@example.com",
+    "scope": "/subscriptions/1"
+  }
+]

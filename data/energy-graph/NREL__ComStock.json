@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/ComStock",
+ "name": "ComStock",
+ "url": "https://github.com/NREL/ComStock",
+ "layer": "building-facilities",
+ "role": "US commercial building stock energy model",
+ "functions": [
+  "building-stock-model"
+ ],
+ "licence": {
+  "spdx": "BSD-2-Clause",
+  "file": "LICENSE.txt",
+  "sha256": "617625b862592d51ddcc23efd8a9f8d6904c70caf61e8b36428ac17926f88b07",
+  "fetched_from": "https://github.com/NREL/ComStock/blob/45aadab506b3513bde9bbfb6d22d32eaea104df2/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 45aadab506b3: 94 of 100 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "national-scale efficiency and policy analysis",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "policy and programme design reads this output as evidence",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "45aadab506b3513bde9bbfb6d22d32eaea104df2",
+ "read_at": "2026-11-24"
+}

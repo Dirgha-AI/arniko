@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "hsm-pkcs11"
+ ],
+ "head_sha": "675492dd45027b15f56875d737a84926cafbb05c",
+ "id": "openssl/openssl",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 675492dd4502: 1702 of 2206 counted source files end in .c",
+  "value": "C"
+ },
+ "layer": "card-issuing",
+ "licence": {
+  "fetched_from": "https://github.com/openssl/openssl/blob/675492dd45027b15f56875d737a84926cafbb05c/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "openssl",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (card-issuing) and the protocol tokens the code carries",
+  "source": null,
+  "value": "issuing, acquiring or protecting card transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "crypto/cmp/cmp_local.h",
+   "key": "hsm-pkcs11",
+   "occurrences": 23
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project handles card data, so it sits inside the environment PCI DSS scopes; the file the build first named (crypto/cmp/cmp_local.h) carries hsm-pkcs11 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/openssl/openssl"
+}

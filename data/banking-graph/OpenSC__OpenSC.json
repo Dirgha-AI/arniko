@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "hsm-pkcs11",
+  "sepa"
+ ],
+ "head_sha": "118d89c5aed7481a5431faccfaf2f3be94bd0a30",
+ "id": "OpenSC/OpenSC",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 118d89c5aed7: 278 of 385 counted source files end in .c",
+  "value": "C"
+ },
+ "layer": "card-issuing",
+ "licence": {
+  "fetched_from": "https://github.com/OpenSC/OpenSC/blob/118d89c5aed7481a5431faccfaf2f3be94bd0a30/COPYING",
+  "file": "COPYING",
+  "note": null,
+  "sha256": "376b54d4c5f4aa99421823fa4da93e3ab73096fce2400e89858632aa7da24a14",
+  "spdx": "LGPL-2.1",
+  "state": "verified"
+ },
+ "name": "OpenSC",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (card-issuing) and the protocol tokens the code carries",
+  "source": null,
+  "value": "issuing, acquiring or protecting card transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": ".github/PULL_REQUEST_TEMPLATE.md",
+   "key": "hsm-pkcs11",
+   "occurrences": 2304
+  },
+  {
+   "basis": "direct",
+   "example": "src/tools/pkcs11-tool.c",
+   "key": "sepa",
+   "occurrences": 45
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project handles card data, so it sits inside the environment PCI DSS scopes; the file the build first named (doc/tools/pkcs11-register.1.xml) carries hsm-pkcs11 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/OpenSC/OpenSC"
+}

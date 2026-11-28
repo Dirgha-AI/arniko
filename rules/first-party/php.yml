@@ -1,0 +1,355 @@
+# pack: arniko-core-php
+# version: 2.0.0
+#
+# The shared pack for PHP: the six classes every supported language carries,
+# plus the two that PHP's own function set makes easy: an evaluated string and
+# a path handed to `include`.
+#
+# Provenance. No permissively licensed semgrep pack for PHP covers these
+# classes. The Semgrep registry's `php/` rules are LGPL-2.1 with the Commons
+# Clause, so they were read for the shape of each weakness and no text is
+# reproduced here. The rules below are written for this pack.
+#
+# The sources are the superglobals a PHP script receives data through. A value
+# read from a session, a database row or a framework container is not a source
+# here, and each rule says what that costs.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.php
+    languages: [php]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A shell command is built from request data. Pass the program and its
+      arguments through `escapeshellarg`, or call the program with an argument
+      array through `proc_open`.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET
+          - pattern: $_GET[$K]
+          - pattern: $_POST
+          - pattern: $_POST[$K]
+          - pattern: $_REQUEST[$K]
+          - pattern: $_COOKIE[$K]
+          - pattern: $_SERVER['QUERY_STRING']
+          - pattern: $argv
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: escapeshellarg(...)
+          - pattern: escapeshellcmd(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: system($CMD)
+              - pattern: exec($CMD)
+              - pattern: shell_exec($CMD)
+              - pattern: passthru($CMD)
+              - pattern: popen($CMD, ...)
+              - pattern: proc_open($CMD, ...)
+              - pattern: pcntl_exec($CMD, ...)
+          - focus-metavariable: $CMD
+      # A backtick command is one string node, so the taint is matched at the
+      # interpolation rather than at the whole expression.
+      - patterns:
+          - pattern: '`$CMD`'
+          - focus-metavariable: $CMD
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [php]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        The sinks are the process functions and the backtick operator.
+        `escapeshellarg` and `escapeshellcmd` clear the taint, because quoting
+        the value is what stops it becoming part of the command. A command built
+        in one file and run in another is not followed.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.php
+    languages: [php]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is interpolated into a SQL statement. Prepare the statement
+      with a placeholder and bind the value to it.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET[$K]
+          - pattern: $_POST[$K]
+          - pattern: $_REQUEST[$K]
+          - pattern: $_COOKIE[$K]
+          - pattern: $argv
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $PDO->query($SQL, ...)
+              - pattern: $PDO->exec($SQL, ...)
+              - pattern: $PDO->prepare($SQL, ...)
+              - pattern: mysqli_query($LINK, $SQL, ...)
+              - pattern: mysqli_multi_query($LINK, $SQL, ...)
+              - pattern: $LINK->query($SQL, ...)
+              - pattern: pg_query($LINK, $SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [php]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        `PDO`, `mysqli` and `pg_query` are the sinks. A `prepare` call whose
+        statement is a literal is not reported, and neither is a value bound to
+        a placeholder. A statement built by a helper in the same file is
+        followed, because the taint crosses a call inside one file. An ORM's
+        raw-query method is not covered, and a statement built in another file
+        is missed.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.php
+    languages: [php]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A file path is built from request data. Reduce the value to a base name
+      with `basename()`, and resolve the result under a directory you chose.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET[$K]
+          - pattern: $_POST[$K]
+          - pattern: $_REQUEST[$K]
+          - pattern: $_COOKIE[$K]
+          - pattern: $argv
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: basename(...)
+          - pattern: realpath(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: file_get_contents($PATH, ...)
+              - pattern: file($PATH, ...)
+              - pattern: fopen($PATH, ...)
+              - pattern: readfile($PATH, ...)
+              - pattern: file_put_contents($PATH, ...)
+              - pattern: unlink($PATH, ...)
+              - pattern: scandir($PATH, ...)
+          - focus-metavariable: $PATH
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [php]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        `basename()` and `realpath()` clear the taint. `realpath()` returning
+        false on a missing file is the case this gets wrong: a null path then
+        reaches the call and this rule stays silent. A path concatenated by a
+        framework helper is not seen.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.php
+    languages: [php]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      Request data is passed to `unserialize`. PHP builds the object graph the
+      payload names, so use `json_decode` and read the fields you expect.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET[$K]
+          - pattern: $_POST[$K]
+          - pattern: $_REQUEST[$K]
+          - pattern: $_COOKIE[$K]
+          - pattern: file_get_contents('php://input')
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: unserialize($DATA, ...)
+              - pattern: igbinary_unserialize($DATA)
+              - pattern: yaml_parse($DATA)
+          - focus-metavariable: $DATA
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [php]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        The sink is a decoder called with request data. `unserialize` on a value
+        this process wrote to its own cache is not reported, and a base64-encoded
+        payload is reported only when the decode happens in the same function.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.php
+    languages: [php]
+    message: >-
+      A credential-shaped constant holds a literal secret. Read it from the
+      environment or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: define($NAME, $VALUE)
+          - pattern: $NAME = $VALUE;
+          - pattern: const $NAME = $VALUE;
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^\$?'?(?:[A-Za-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[A-Za-z0-9_]*)'?$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^["'][^"'\s]{8,}["']$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^["'](?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*["']$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '^(?!["''][A-Z0-9_]+["'']$)(?!["''][Xx]-[A-Za-z-]+["'']$).*$'
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [php]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the variable or constant name must contain a
+        credential word and the value must be a quoted literal of eight
+        characters or more. A secret inside an array in a config file, or in a
+        `.env` file, is missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.php
+    languages: [php]
+    message: >-
+      A withdrawn hash or cipher is used. Use `password_hash()` for passwords,
+      SHA-256 for integrity and AES-GCM for confidentiality.
+    severity: WARNING
+    pattern-either:
+      - pattern: md5(...)
+      - pattern: sha1(...)
+      - pattern: hash("md5", ...)
+      - pattern: hash('md5', ...)
+      - pattern: hash("sha1", ...)
+      - pattern: hash('sha1', ...)
+      - pattern: crypt($PASSWORD, "$1$...")
+      - pattern: openssl_encrypt(..., "des-cbc", ...)
+      - pattern: openssl_encrypt(..., "aes-128-ecb", ...)
+      - pattern: openssl_encrypt(..., "aes-256-ecb", ...)
+      - pattern: mcrypt_encrypt(...)
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [php]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        The rule keys on the function and, where the API takes one, on a literal
+        algorithm name. A cipher name held in a variable is not reported. `md5`
+        used as a cache key is reported even though the collision weakness does
+        not matter there.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── Code injection (CWE-95) ───────────────────────────────────────────────
+  - id: arniko.code-injection.php
+    languages: [php]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is evaluated as PHP source. Dispatch on a value you chose,
+      and never pass request data to `eval`.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET[$K]
+          - pattern: $_POST[$K]
+          - pattern: $_REQUEST[$K]
+          - pattern: $_COOKIE[$K]
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($CODE)
+              - pattern: assert($CODE)
+              - pattern: create_function($ARGS, $CODE)
+              - pattern: call_user_func($CODE, ...)
+              - pattern: preg_replace($PATTERN, $CODE, ...)
+          - focus-metavariable: $CODE
+    metadata:
+      cwe: ['CWE-95']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [php]
+      arniko.class: code-injection
+      arniko.limitation: >-
+        `eval` and the string-evaluating relatives are the sinks. A callback
+        name passed to `call_user_func` is reported, and a closure is not,
+        because a closure cannot be built from a request value.
+      references: ['https://cwe.mitre.org/data/definitions/95.html']
+
+  # ── File inclusion (CWE-98) ───────────────────────────────────────────────
+  - id: arniko.file-inclusion.php
+    languages: [php]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      The file PHP includes is chosen from request data. Select from a list of
+      paths you wrote, and include the value you selected.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET[$K]
+          - pattern: $_POST[$K]
+          - pattern: $_REQUEST[$K]
+          - pattern: $_COOKIE[$K]
+          - pattern: $argv
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: include $PATH;
+              - pattern: include($PATH);
+              - pattern: include_once $PATH;
+              - pattern: include_once($PATH);
+              - pattern: require $PATH;
+              - pattern: require($PATH);
+              - pattern: require_once $PATH;
+              - pattern: require_once($PATH);
+          - focus-metavariable: $PATH
+    metadata:
+      cwe: ['CWE-98']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [php]
+      arniko.class: file-inclusion
+      arniko.limitation: >-
+        The included path is the sink. A page chosen from a map of paths this
+        script owns is not reported. A path built by a router from a validated
+        route segment is reported if that segment came from the request, which
+        is the intended reading: the router's validation is what the rule cannot
+        see.
+      references: ['https://cwe.mitre.org/data/definitions/98.html']

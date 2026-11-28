@@ -1,0 +1,27 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A request argument is formatted into os.system, so a value with a shell metacharacter runs a second command.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep",
+    "bandit"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/convert.py"
+    ],
+    "lines": {
+      "app/convert.py": [
+        13
+      ]
+    }
+  },
+  "id": "flask-os-system"
+}

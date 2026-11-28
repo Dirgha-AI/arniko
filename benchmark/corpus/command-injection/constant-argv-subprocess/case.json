@@ -1,0 +1,15 @@
+{
+  "category": "command-injection",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "A subprocess call with a fixed argument vector and no shell: nothing from the request reaches it, so there is no injection to make.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "constant-argv-subprocess"
+}

@@ -1,0 +1,73 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "emqx/emqx",
+ "name": "emqx",
+ "url": "https://github.com/emqx/emqx",
+ "layer": "telemetry-integration",
+ "role": "MQTT broker for large-scale telemetry",
+ "functions": [
+  "mqtt-broker"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "0e90e2b83808ce332d5a9cdb2931ec989f88817daaee54aa2d725ef46a6db118",
+  "fetched_from": "https://github.com/emqx/emqx/blob/8a5be68b9dea158f6d2be7287fc7f12755b7870a/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 8a5be68b9dea: 31 of 54 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "fleet-scale telemetry for devices and meters",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements ocpp, sparkplug, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 923,
+   "example": "AGENTS.md",
+   "basis": "direct"
+  },
+  {
+   "key": "ocpp",
+   "occurrences": 90,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "sparkplug",
+   "occurrences": 30,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "AGENTS.md implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "message routing between field devices and the systems that act on them",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "8a5be68b9dea158f6d2be7287fc7f12755b7870a",
+ "read_at": "2026-11-24"
+}

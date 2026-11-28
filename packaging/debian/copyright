@@ -1,0 +1,13 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: arniko
+Source: https://github.com/Dirgha-AI/arniko
+
+Files: *
+Copyright: 2026 Dirgha AI
+License: Apache-2.0 or MPL-2.0
+ The package is offered under either of two licences, at your choice. Both
+ licence texts ship in the package: /usr/share/doc/arniko/LICENSE (Apache-2.0)
+ and /usr/share/doc/arniko/LICENSE-MPL-2.0 (MPL-2.0).
+ .
+ On Debian systems the Apache-2.0 text is available at
+ /usr/share/common-licenses/Apache-2.0.

@@ -1,0 +1,17 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultCacheBehavior:
+          TargetOriginId: assets
+          ViewerProtocolPolicy: https-only
+          ForwardedValues:
+            QueryString: false
+        Origins:
+          - Id: assets
+            DomainName: acme-assets.s3.amazonaws.com
+            S3OriginConfig:
+              OriginAccessIdentity: ''

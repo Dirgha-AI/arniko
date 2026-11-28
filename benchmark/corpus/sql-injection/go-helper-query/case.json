@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "The statement is built by a helper in the same file from the request value, and the handler executes it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "query.go"
+    ],
+    "lines": {
+      "query.go": [
+        16
+      ]
+    }
+  },
+  "id": "go-helper-query"
+}

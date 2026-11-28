@@ -1,0 +1,203 @@
+{
+  "corpus": {
+    "by_category": {
+      "command-injection": 7,
+      "dependency": 7,
+      "deserialization": 6,
+      "iac": 8,
+      "secrets": 9,
+      "sql-injection": 7,
+      "weak-crypto": 8
+    },
+    "cases": 52,
+    "digest": "sha256:b91729da9f9d5934b68a896f14ccfcff8bade6d9a41412ec7e29ebfe6e7036f1",
+    "negative": 10,
+    "safe": 42,
+    "vulnerable": 42
+  },
+  "engine": {
+    "name": "arniko",
+    "version": "0.3.0"
+  },
+  "exclusions": [],
+  "false_negatives": [
+    {
+      "case": "marshal-cache-load",
+      "category": "deserialization",
+      "detail": "opengrep completed and reported nothing in the tree",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "node-serialize-unserialize",
+      "category": "deserialization",
+      "detail": "bearer reported 2 finding(s) elsewhere: src/session/restore.ts:4 present, src/session/restore.ts:4 present",
+      "scanner": "bearer"
+    },
+    {
+      "case": "python-eval-expression",
+      "category": "command-injection",
+      "detail": "opengrep completed and reported nothing in the tree",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "terraform-wildcard-iam",
+      "category": "iac",
+      "detail": "trivy completed and reported nothing in the tree",
+      "scanner": "trivy"
+    }
+  ],
+  "findingsOmitted": 464,
+  "generated_at": "2026-11-24T13:45:34.471Z",
+  "graph": "on",
+  "overall": {
+    "caught": 67,
+    "expected": 71,
+    "false_positives": 260,
+    "findings": 464,
+    "missed": 4,
+    "precision": 0.4396551724137931,
+    "recall": 0.9436619718309859,
+    "true_positives": 204,
+    "unknown": 127,
+    "unknown_rate": 0.27370689655172414
+  },
+  "product": {
+    "caught": 41,
+    "expected": 42,
+    "false_positives": 260,
+    "findings": 464,
+    "missed": 1,
+    "precision": 0.4396551724137931,
+    "recall": 0.9761904761904762,
+    "true_positives": 204,
+    "unknown": 127,
+    "unknown_rate": 0.27370689655172414
+  },
+  "rules": {
+    "digest": "sha256:a7915e1105039772c25ae709da78327f3c61d9d2060556090a84fa51944a479e",
+    "source": "path:benchmark/rules"
+  },
+  "scanners": [
+    {
+      "caught": 6,
+      "excluded": 0,
+      "expected": 6,
+      "false_positives": 16,
+      "findings": 26,
+      "missed": 0,
+      "precision": 0.38461538461538464,
+      "recall": 1,
+      "scanner": "bandit",
+      "true_positives": 10,
+      "unknown": 1,
+      "unknown_rate": 0.038461538461538464
+    },
+    {
+      "caught": 6,
+      "excluded": 0,
+      "expected": 7,
+      "false_positives": 47,
+      "findings": 58,
+      "missed": 1,
+      "precision": 0.1896551724137931,
+      "recall": 0.8571428571428571,
+      "scanner": "bearer",
+      "true_positives": 11,
+      "unknown": 2,
+      "unknown_rate": 0.034482758620689655
+    },
+    {
+      "caught": 7,
+      "excluded": 0,
+      "expected": 7,
+      "false_positives": 1,
+      "findings": 8,
+      "missed": 0,
+      "precision": 0.875,
+      "recall": 1,
+      "scanner": "betterleaks",
+      "true_positives": 7,
+      "unknown": 8,
+      "unknown_rate": 1
+    },
+    {
+      "caught": 6,
+      "excluded": 0,
+      "expected": 6,
+      "false_positives": 29,
+      "findings": 77,
+      "missed": 0,
+      "precision": 0.6233766233766234,
+      "recall": 1,
+      "scanner": "checkov",
+      "true_positives": 48,
+      "unknown": 77,
+      "unknown_rate": 1
+    },
+    {
+      "caught": 6,
+      "excluded": 0,
+      "expected": 6,
+      "false_positives": 81,
+      "findings": 121,
+      "missed": 0,
+      "precision": 0.3305785123966942,
+      "recall": 1,
+      "scanner": "grype",
+      "true_positives": 40,
+      "unknown": 0,
+      "unknown_rate": 0
+    },
+    {
+      "caught": 21,
+      "excluded": 0,
+      "expected": 23,
+      "false_positives": 1,
+      "findings": 23,
+      "missed": 2,
+      "precision": 0.9565217391304348,
+      "recall": 0.9130434782608695,
+      "scanner": "opengrep",
+      "true_positives": 22,
+      "unknown": 4,
+      "unknown_rate": 0.17391304347826086
+    },
+    {
+      "caught": 10,
+      "excluded": 0,
+      "expected": 11,
+      "false_positives": 84,
+      "findings": 145,
+      "missed": 1,
+      "precision": 0.4206896551724138,
+      "recall": 0.9090909090909091,
+      "scanner": "trivy",
+      "true_positives": 61,
+      "unknown": 29,
+      "unknown_rate": 0.2
+    },
+    {
+      "caught": 5,
+      "excluded": 0,
+      "expected": 5,
+      "false_positives": 1,
+      "findings": 6,
+      "missed": 0,
+      "precision": 0.8333333333333334,
+      "recall": 1,
+      "scanner": "trufflehog",
+      "true_positives": 5,
+      "unknown": 6,
+      "unknown_rate": 1
+    }
+  ],
+  "schema": "arniko.benchmark/1",
+  "states": {
+    "exploitable": 0,
+    "judged": 18,
+    "other": 0,
+    "present": 3,
+    "reachable": 15,
+    "unknown": 0
+  }
+}

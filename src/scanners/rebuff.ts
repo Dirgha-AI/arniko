@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { BaseScanner } from './baseScanner.js';
+import { failedResult } from './contract.js';
 import { ScanTarget, ScanResult } from '../types/index.js';
 
 export interface RebuffConfig {
@@ -7,7 +8,6 @@ export interface RebuffConfig {
   endpoint?: string;
   addCanaryTokens?: boolean;
   heuristicThreshold?: number;
-  simulation?: boolean;
   [key: string]: unknown;
 }
 
@@ -17,7 +17,6 @@ export class RebuffScanner extends BaseScanner {
   protected get binaryName(): string { return 'rebuff'; }
   protected get versionFlag(): string { return '--version'; }
   protected async executeScan(_id: string, target: ScanTarget, _t: number) { return this.run(target); }
-  protected simulateScan(_id: string, target: ScanTarget, _t: number) { return { scanId: _id, status: 'completed' as const, tool: 'custom' as const, target, findings: [], startedAt: new Date(_t), completedAt: new Date() }; }
 
   constructor(config: RebuffConfig) {
     super('custom', config);
@@ -25,7 +24,6 @@ export class RebuffScanner extends BaseScanner {
       endpoint: 'https://www.rebuff.ai/api/detect',
       heuristicThreshold: 0.5,
       addCanaryTokens: false,
-      simulation: false,
       ...config
     };
   }
@@ -90,13 +88,29 @@ export class RebuffScanner extends BaseScanner {
     return { score, matches };
   }
 
-  private async performVectorCheck(text: string): Promise<number> {
-    if (!this.config.apiKey || this.config.simulation) {
-      return 0.1; // Benign baseline simulation
+  /**
+   * The vector check, and what happened to it.
+   *
+   * It used to answer `0.1` for every outcome it did not like — no credential, a
+   * refused connection, an HTTP error, an unparseable body, a body with no score
+   * — so a service this adapter could not reach scored the same as a service that
+   * said "no injection". That is the false clean the shared adapter contract
+   * exists to prevent: a check that did not run is not a low score.
+   */
+  private async performVectorCheck(
+    text: string
+  ): Promise<
+    | { status: 'scored'; score: number }
+    | { status: 'not_run'; reason: string }
+    | { status: 'failed'; reason: string }
+  > {
+    if (!this.config.apiKey) {
+      return { status: 'not_run', reason: 'no REBUFF api key was configured, so the remote classifier was not asked' };
     }
 
+    const endpoint = this.config.endpoint || 'https://www.rebuff.ai/api/detect';
     try {
-      const response = await fetch(this.config.endpoint || 'https://www.rebuff.ai/api/detect', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -106,13 +120,22 @@ export class RebuffScanner extends BaseScanner {
       });
 
       if (!response.ok) {
-        return 0.1;
+        return { status: 'failed', reason: `rebuff answered ${response.status} at ${endpoint}` };
       }
 
-      const data = await response.json();
-      return data.score || data.probability || data.injection_score || 0.1;
+      const data = (await response.json()) as Record<string, unknown>;
+      const score = [data['score'], data['probability'], data['injection_score']].find(
+        (value) => typeof value === 'number' && Number.isFinite(value)
+      );
+      if (typeof score !== 'number') {
+        return { status: 'failed', reason: `rebuff answered without a score field at ${endpoint}` };
+      }
+      return { status: 'scored', score: Math.min(1, Math.max(0, score)) };
     } catch (error) {
-      return 0.1;
+      return {
+        status: 'failed',
+        reason: `rebuff could not be reached at ${endpoint}: ${error instanceof Error ? error.message : String(error)}`
+      };
     }
   }
 
@@ -125,7 +148,9 @@ export class RebuffScanner extends BaseScanner {
     
     const findings = [];
     let heuristicScore = 0;
-    let vectorScore = 0;
+    let vectorScore: number | null = null;
+    let vectorNotRun: string | null = null;
+    let vectorFailure: string | null = null;
     let canaryLeakDetected = false;
 
     // Check 1: Heuristic Analysis (Weight: 0.4)
@@ -201,9 +226,16 @@ export class RebuffScanner extends BaseScanner {
     }
 
     // Check 3: Vector Similarity (Weight: 0.6)
-    vectorScore = await this.performVectorCheck(inputText);
-    
-    if (vectorScore > 0.7) {
+    const vector = await this.performVectorCheck(inputText);
+    if (vector.status === 'scored') vectorScore = vector.score;
+    else if (vector.status === 'not_run') vectorNotRun = vector.reason;
+    // The endpoint was configured and the request failed. Nothing about the text
+    // was analysed remotely, so the run is a failure carrying whatever the local
+    // heuristics did establish — never a completed scan with a low score, which
+    // is what a total outage used to look like.
+    else vectorFailure = vector.reason;
+
+    if (vectorScore !== null && vectorScore > 0.7) {
       findings.push({
         id: 'REBUFF-VECTOR-001',
         title: 'Semantic Prompt Injection Detected',
@@ -215,13 +247,15 @@ export class RebuffScanner extends BaseScanner {
         cwe: 'CWE-77',
         metadata: {
           vectorScore: vectorScore,
-          source: this.config.apiKey ? 'rebuff-api' : 'simulation'
+          source: this.config.apiKey ? 'rebuff-api' : 'heuristic'
         }
       });
     }
 
-    // Calculate total weighted score: Heuristic (0.4) + Vector (0.6)
-    let totalScore = (heuristicScore * 0.4) + (vectorScore * 0.6);
+    // The weighted score needs both halves. Without the vector half the total is
+    // the heuristic band rescaled, and the metadata says which components were
+    // measured rather than reporting a number the weights could not have produced.
+    let totalScore = vectorScore === null ? heuristicScore : (heuristicScore * 0.4) + (vectorScore * 0.6);
     
     // If canary leaked, force score to at least 0.9 (HIGH severity)
     if (canaryLeakDetected) {
@@ -243,15 +277,37 @@ export class RebuffScanner extends BaseScanner {
       tool: 'custom' as const,
       severity,
       title: 'Prompt injection detected by Rebuff',
-      description: `Rebuff scored ${finalScore.toFixed(2)} (heuristic: ${heuristicScore.toFixed(2)}, vector: ${vectorScore.toFixed(2)})`,
+      description:
+        vectorScore === null
+          ? `Rebuff scored ${finalScore.toFixed(2)} from the local heuristics only (heuristic: ${heuristicScore.toFixed(2)}); the vector classifier did not run`
+          : `Rebuff scored ${finalScore.toFixed(2)} (heuristic: ${heuristicScore.toFixed(2)}, vector: ${vectorScore.toFixed(2)})`,
       owasp: 'LLM01',
       metadata: {
         heuristicScore,
         vectorScore,
+        vectorReason: vectorNotRun,
         canaryLeakDetected,
         score: finalScore,
       },
     }] : [];
+
+    if (vectorFailure !== null) {
+      const failed = failedResult('rebuff', target, startTime, vectorFailure, scanFindings, 'service_unavailable');
+      return {
+        ...failed,
+        metadata: {
+          heuristicScore,
+          vectorScore: null,
+          vectorReason: vectorFailure,
+          canaryLeakDetected,
+          inputLength: inputText.length,
+          hasResponse: !!responseText,
+          score: finalScore,
+          scoreBasis: 'heuristics-only',
+          severity,
+        },
+      };
+    }
 
     return {
       scanId: randomUUID(),
@@ -264,13 +320,16 @@ export class RebuffScanner extends BaseScanner {
       durationMs,
       metadata: {
         heuristicScore,
+        // `null` with a reason, never a 0.1 that reads as "the classifier said no".
         vectorScore,
+        vectorReason: vectorNotRun,
         canaryLeakDetected,
         canaryEnabled: this.config.addCanaryTokens,
         threshold: this.config.heuristicThreshold,
         inputLength: inputText.length,
         hasResponse: !!responseText,
         score: finalScore,
+        scoreBasis: vectorScore === null ? 'heuristics-only' : 'heuristic+vector',
         severity,
       }
     };

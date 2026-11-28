@@ -1,0 +1,81 @@
+# Azure RBAC records: what a role definition grants, and who holds it where.
+#
+# `az role definition list` writes role definitions, and `az role assignment list`
+# writes assignments. They are two shapes and two resource types, because they
+# answer two questions: a definition says what a role grants, and an assignment
+# says which principal holds it and how far up the hierarchy.
+#
+# The reader (`src/iac/cloudPolicy.ts`) derives the facts a single attribute path
+# cannot state — whether an action list is `*` with nothing subtracted, whether a
+# custom role can be assigned at the tenant root, whether an assignment's scope is
+# the whole subscription. Every check here reads `_derived.*`; the reader's
+# docblock explains each key.
+checks:
+  - id: ARNIKO_AZURE_RBAC_WILDCARD_WITHOUT_EXCLUSION
+    name: Role definition grants no unqualified wildcard action
+    framework: iam
+    severity: critical
+    category: IAM
+    resource_types: [RoleDefinition]
+    guideline: "`actions: [\"*\"]` with no `notActions` grants every operation in every provider namespace, including ones released after the role was written."
+    definition:
+      cond_type: attribute
+      attribute: _derived.wildcard_without_exclusion
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_AZURE_RBAC_TENANT_ROOT_SCOPE
+    name: Role definition is not assignable at the tenant root
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [RoleDefinition]
+    guideline: A role whose assignable scope is `/` can be granted over every subscription in the tenant.
+    definition:
+      cond_type: attribute
+      attribute: _derived.tenant_root_scope
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_AZURE_RBAC_OWNER_AT_SUBSCRIPTION
+    name: No owner assignment covers a whole subscription
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [RoleAssignment]
+    guideline: Owner at subscription scope controls every resource and every access grant beneath it.
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.owner_role
+            operator: is_true
+          - cond_type: attribute
+            attribute: _derived.subscription_scope
+            operator: is_true
+
+  - id: ARNIKO_AZURE_RBAC_USER_ACCESS_ADMIN
+    name: No principal holds User Access Administrator
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [RoleAssignment]
+    guideline: User Access Administrator grants access to every other role, so it is equivalent to ownership of the authorization system.
+    definition:
+      cond_type: attribute
+      attribute: _derived.user_access_admin_role
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_AZURE_RBAC_DELEGATED_ASSIGNMENT
+    name: Role assignment is not delegated
+    framework: iam
+    severity: medium
+    category: IAM
+    resource_types: [RoleAssignment]
+    guideline: A delegated assignment lets the principal pass the role on to others, which hides further grants from this list.
+    definition:
+      cond_type: attribute
+      attribute: _derived.delegated
+      operator: is_false
+      when_missing: pass

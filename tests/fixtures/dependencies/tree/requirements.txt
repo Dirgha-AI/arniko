@@ -1,0 +1,6 @@
+# Pinned so the matcher has something to resolve offline.
+requests==2.19.0
+pyyaml==6.0.2
+# Unpinned on purpose: this must be reported, never dropped.
+urllib3>=1.26
+-e git+https://github.com/example/private-lib.git#egg=private-lib

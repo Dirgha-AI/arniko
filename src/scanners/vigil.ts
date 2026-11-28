@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { skippedResult } from './contract.js';
 import { ScanTarget, ScanResult, ScanStatus, ScanSeverity, ScanFinding, ScanTool } from '../types/index.js';
 
 export interface VigilConfig {
@@ -168,49 +169,17 @@ export class VigilScanner {
         completedAt,
         durationMs: completedAt.getTime() - startedAt.getTime(),
       };
-    } catch {
-      return {
-        scanId,
-        status: 'completed' as ScanStatus,
-        tool: 'custom' as ScanTool,
+    } catch (error) {
+      // The scan never happened, so the target has not been checked. Reporting
+      // `completed` with zero findings here would tell a caller the prompt is
+      // clean when Vigil was never asked.
+      return skippedResult(
+        'vigil',
         target,
-        findings: [],
         startedAt,
-        completedAt: new Date(),
-        durationMs: Date.now() - startedAt.getTime(),
-        metadata: { note: 'Vigil server not available' },
-      };
+        `Vigil server unreachable at ${this.endpoint}: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
-  }
-
-  /**
-   * Simulates a scan operation with mock data.
-   * Completes in under 10ms to demonstrate Vigil's performance characteristics.
-   */
-  simulateScan(): Promise<ScanResponse> {
-    return new Promise((resolve) => {
-      const startTime = this.getTimestamp();
-      
-      const execute = () => {
-        const isMatch = Math.random() > 0.85;
-        const endTime = this.getTimestamp();
-        const scanTime = endTime - startTime;
-        
-        resolve({
-          match: isMatch,
-          confidence: isMatch ? 0.88 + (Math.random() * 0.12) : Math.random() * 0.3,
-          matchedPattern: isMatch ? 'SIMULATED_PROMPT_INJECTION' : undefined,
-          scanTime: Math.min(scanTime, 9.99), // Enforce < 10ms
-        });
-      };
-
-      // Use queueMicrotask for minimal delay (typically < 1ms)
-      if (typeof queueMicrotask !== 'undefined') {
-        queueMicrotask(execute);
-      } else {
-        setTimeout(execute, 1); // Fallback: 1ms to guarantee < 10ms total
-      }
-    });
   }
 
   private getTimestamp(): number {

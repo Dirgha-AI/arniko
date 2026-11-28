@@ -1,11 +1,18 @@
 import { spawn } from 'child_process';
+import { failedForReportedErrors, failedResult } from './contract.js';
+import { runTool } from './execution.js';
+import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
+import { skippedResult } from './contract.js';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget } from '../types/index.js';
+import { probeOnce } from './availability.js';
 
 /**
  * Bandit configuration options.
  */
 interface BanditConfig {
+  binary?: string;
+  timeoutMs?: number;
   severity?: ('low' | 'medium' | 'high')[];
   confidence?: ('low' | 'medium' | 'high')[];
   skipTests?: string[];
@@ -17,6 +24,8 @@ interface BanditConfig {
  * Bandit JSON output structure.
  */
 interface BanditResult {
+  /** Bandit's own CWE for the check. Present from 1.7.x onward. */
+  issue_cwe?: { id: number; link: string };
   issue_severity: 'LOW' | 'MEDIUM' | 'HIGH';
   issue_confidence: 'LOW' | 'MEDIUM' | 'HIGH';
   issue_text: string;
@@ -66,6 +75,18 @@ export class BanditScanner {
     };
   }
 
+  private get binary(): string {
+    return this.config.binary ?? 'bandit';
+  }
+
+  /**
+   * Parses a captured `bandit -f json` document into findings.
+   * Exported for tests so the parser can be checked without the binary.
+   */
+  parseOutput(rawOutput: string): ScanFinding[] {
+    return this.parseResults(JSON.parse(rawOutput) as BanditOutput);
+  }
+
   /**
    * Executes a security scan against the provided Python codebase target.
    * 
@@ -77,27 +98,56 @@ export class BanditScanner {
     const scanId = randomUUID();
 
     try {
-      // Validate target
-      if (target.type !== 'codebase') {
-        throw new Error(`Bandit only supports 'codebase' target type, received: ${target.type}`);
+      // Bandit scans Python source trees; the orchestrator sends `codebase`
+      // for a repository scan.
+      if (!['codebase', 'repository', 'repo'].includes(target.type)) {
+        throw new Error(`Bandit only supports code targets, received: ${target.type}`);
       }
 
-      const isInstalled = await this.checkInstalled();
-      
-      if (!isInstalled) {
-        return this.createErrorResult(
-          scanId, 
-          target, 
-          startedAt, 
-          'Bandit is not installed. Install with: pip install bandit'
+      if (!(await this.checkInstalled())) {
+        return skippedResult(
+          'bandit',
+          target,
+          startedAt,
+          `bandit CLI not found (checked \`${this.binary} --version\`); install with: pip install bandit`
         );
       }
 
       const targetPath = target.identifier;
-      const rawOutput = await this.runCLI(targetPath);
-      const banditOutput: BanditOutput = JSON.parse(rawOutput);
-      
+      const run = await runTool(
+        {
+          tool: 'bandit',
+          bin: this.binary,
+          args: this.scanArguments(targetPath),
+          signals: SIGNALS['bandit'],
+          timeoutMs: this.config.timeoutMs ?? this.DEFAULT_TIMEOUT,
+        },
+        (text) => this.readDocument(text)
+      );
+      if (run.outcome === 'failed') {
+        return failedResult('bandit', target, startedAt, run.reason, [], run.failureKind);
+      }
+      const banditOutput = run.report;
+
       const findings = this.parseResults(banditOutput);
+
+      // Bandit records a per-file failure in `errors` and carries on, so a tree it
+      // could not read at all comes back as a report with no results and an error
+      // for every file. Reporting that as "completed, nothing found" is the
+      // false-clean this rule exists to prevent, and the tool's own sentence is
+      // the reason a reader needs.
+      const unread = failedForReportedErrors(
+        'bandit',
+        target,
+        startedAt,
+        banditOutput.errors.map((error) => ({
+          file: error.filename ?? undefined,
+          message: error.reason ?? 'no reason given',
+        })),
+        findings
+      );
+      if (unread) return unread;
+
       const completedAt = new Date();
 
       return {
@@ -143,148 +193,89 @@ export class BanditScanner {
    * @returns {Promise<boolean>} True if Bandit is installed
    */
   async checkInstalled(): Promise<boolean> {
-    return new Promise((resolve) => {
-      const proc = spawn('bandit', ['--version'], { timeout: 10000 });
-      let timedOut = false;
+    return probeOnce(this.binary, ['--version'], 10_000);
+  }
 
-      const timeout = setTimeout(() => {
-        timedOut = true;
-        proc.kill();
-        resolve(false);
-      }, 10000);
+  /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
+  private scanArguments(targetPath: string): string[] {
+    const args: string[] = [
+      // `-q` is bandit's own switch for progress output. Its progress and log
+      // lines can land on stdout — a rich console on a terminal, or a build that
+      // writes there — and a document with a progress bar in front of it is not
+      // JSON, so the scan would come back with an unparseable report instead of
+      // the findings it had already computed.
+      '-q',
+      '-r', // Recursive
+      targetPath,
+      '-f', 'json', // JSON format
+    ];
 
-      proc.on('error', () => {
-        clearTimeout(timeout);
-        resolve(false);
-      });
+    // Configure severity level filtering
+    if (this.config.severity && this.config.severity.length > 0) {
+      const severityMap: Record<string, string> = {
+        low: 'low',
+        medium: 'medium',
+        high: 'high',
+      };
+      // Bandit's threshold is a floor, so the lowest requested level wins:
+      // selecting the highest would drop everything below it before the adapter
+      // ever saw the report.
+      const levels = ['low', 'medium', 'high'];
+      let minLevel: string | null = null;
+      for (const level of levels) {
+        if (this.config.severity!.includes(level as never)) {
+          minLevel = severityMap[level] ?? null;
+          break;
+        }
+      }
+      // `critical` is not a bandit level; a caller asking only for it gets high.
+      if (!minLevel && this.config.severity!.some((value) => String(value) === 'critical')) {
+        minLevel = 'high';
+      }
+      if (minLevel) {
+        args.push('--severity-level', minLevel);
+      }
+    }
 
-      proc.on('close', (code) => {
-        clearTimeout(timeout);
-        if (timedOut) return;
-        resolve(code === 0);
-      });
-    });
+    // Configure confidence level filtering
+    if (this.config.confidence && this.config.confidence.length > 0) {
+      const confidenceMap: Record<string, string> = { low: 'low', medium: 'medium', high: 'high' };
+      const levels = ['low', 'medium', 'high'];
+      let minConfidence: string | null = null;
+      for (const level of levels) {
+        if (this.config.confidence!.includes(level as never)) {
+          minConfidence = confidenceMap[level] ?? null;
+          break;
+        }
+      }
+      if (minConfidence) {
+        args.push('--confidence-level', minConfidence);
+      }
+    }
+
+    if (this.config.skipTests && this.config.skipTests.length > 0) {
+      args.push('-s', this.config.skipTests.join(',')); // --skip
+    }
+    if (this.config.includeTests && this.config.includeTests.length > 0) {
+      args.push('-t', this.config.includeTests.join(',')); // --tests
+    }
+    if (this.config.profile) {
+      args.push('-p', this.config.profile); // --profile
+    }
+
+    return args;
   }
 
   /**
-   * Executes the Bandit CLI command with appropriate arguments.
-   * 
-   * @param {string} targetPath - Path to the Python codebase
-   * @returns {Promise<string>} Raw JSON output from Bandit
+   * The report document, or a thrown error: bandit always writes `results` and
+   * `errors` arrays, and a document without them is not its report.
    */
-  private runCLI(targetPath: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const args: string[] = [
-        '-r', // Recursive
-        targetPath,
-        '-f', 'json', // JSON format
-        '-ii', // Include more info (line numbers, etc.)
-      ];
-
-      // Configure severity level filtering
-      if (this.config.severity && this.config.severity.length > 0) {
-        // Map to bandit's severity levels
-        const severityMap: Record<string, string> = {
-          'low': 'low',
-          'medium': 'medium',
-          'high': 'high'
-        };
-
-        // Find the minimum severity level to report
-        const levels = ['low', 'medium', 'high'];
-        let minLevel: string | null = null;
-        
-        for (const level of levels) {
-          if (this.config.severity!.includes(level as any)) {
-            minLevel = severityMap[level] ?? null;
-            break;
-          }
-        }
-        
-        if (minLevel) {
-          args.push('-l', minLevel); // --level
-        }
-      }
-
-      // Configure confidence level filtering
-      if (this.config.confidence && this.config.confidence.length > 0) {
-        const confidenceMap: Record<string, string> = {
-          'low': 'low',
-          'medium': 'medium',
-          'high': 'high'
-        };
-
-        const levels = ['low', 'medium', 'high'];
-        let minConfidence: string | null = null;
-        
-        for (const level of levels) {
-          if (this.config.confidence!.includes(level as any)) {
-            minConfidence = confidenceMap[level] ?? null;
-            break;
-          }
-        }
-        
-        if (minConfidence) {
-          args.push('-c', minConfidence); // --confidence
-        }
-      }
-
-      // Skip specific tests if configured
-      if (this.config.skipTests && this.config.skipTests.length > 0) {
-        args.push('-s', this.config.skipTests.join(',')); // --skip
-      }
-
-      // Include only specific tests if configured
-      if (this.config.includeTests && this.config.includeTests.length > 0) {
-        args.push('-t', this.config.includeTests.join(',')); // --tests
-      }
-
-      // Use profile if configured
-      if (this.config.profile) {
-        args.push('-p', this.config.profile); // --profile
-      }
-
-      const proc = spawn('bandit', args, {
-        timeout: this.DEFAULT_TIMEOUT,
-        killSignal: 'SIGTERM'
-      });
-
-      let stdout = '';
-      let stderr = '';
-      let timedOut = false;
-
-      proc.stdout.on('data', (data: Buffer) => {
-        stdout += data.toString();
-      });
-
-      proc.stderr.on('data', (data: Buffer) => {
-        stderr += data.toString();
-      });
-
-      proc.on('error', (error) => {
-        reject(new Error(`Failed to execute Bandit: ${error.message}`));
-      });
-
-      proc.on('close', (code, signal) => {
-        if (timedOut) return;
-
-        // Handle timeout
-        if (signal === 'SIGTERM') {
-          reject(new Error('Bandit scan timed out after 2 minutes'));
-          return;
-        }
-
-        // Bandit exit codes:
-        // 0 - No issues found
-        // 1 - Issues found (this is success for us)
-        // Other codes indicate errors
-        if (code !== 0 && code !== 1) {
-          reject(new Error(`Bandit exited with code ${code}: ${stderr || 'Unknown error'}`));
-        } else {
-          resolve(stdout);
-        }
-      });
-    });
+  private readDocument(rawOutput: string): BanditOutput {
+    const parsed = JSON.parse(rawOutput) as BanditOutput;
+    if (!Array.isArray(parsed?.results) || !Array.isArray(parsed?.errors)) {
+      throw new Error('bandit report has no `results` and `errors` arrays');
+    }
+    return parsed;
   }
 
   /**
@@ -300,11 +291,17 @@ export class BanditScanner {
 
     return output.results.map((result) => {
       // Map test ID to CWE where applicable
-      const cwe = this.mapTestToCWE(result.test_id);
+      // Bandit states the CWE itself, and its statement wins over any table:
+      // a duplicate table drifts, and this one did (B609 called OS command
+      // injection where bandit publishes CWE-155).
+      const cwe = result.issue_cwe?.id ? `CWE-${result.issue_cwe.id}` : this.mapTestToCWE(result.test_id);
       
       return {
         id: `${result.test_id}-${randomUUID()}`,
         tool: 'bandit',
+        // The scanner's own rule id, at the top level where every adapter puts
+        // it and where a caller reads it.
+        ruleId: result.test_id,
         severity: this.mapSeverity(result.issue_severity),
         title: `${result.test_name} (${result.test_id})`,
         description: result.issue_text,
@@ -346,83 +343,94 @@ export class BanditScanner {
   }
 
   /**
-   * Maps Bandit test IDs to CWE classifications.
+   * Maps Bandit test IDs to the CWE bandit itself publishes for them.
+   *
+   * Every entry here is read from bandit's own source: the blacklist entries in
+   * `bandit/blacklists/calls.py` carry a `cwe` field and the docstrings in
+   * `bandit/plugins/*.py` carry a `CWE:` line. A test id bandit publishes no
+   * CWE for returns
+   * undefined rather than a plausible one: a guessed weakness class is worse
+   * than an absent one, because every consumer downstream classifies on it.
    */
   private mapTestToCWE(testId: string): string | undefined {
     const cweMap: Record<string, string> = {
+      'B101': 'CWE-703',  // assert_used
       'B102': 'CWE-78',   // exec_used
-      'B103': 'CWE-22',   // set_bad_file_permissions
-      'B104': 'CWE-78',   // hardcoded_bind_all_interfaces
-      'B105': 'CWE-798',  // hardcoded_password_string
-      'B106': 'CWE-798',  // hardcoded_password_funcarg
-      'B107': 'CWE-798',  // hardcoded_password_default
-      'B108': 'CWE-502',  // hardcoded_tmp_directory
-      'B110': 'CWE-730',  // try_except_pass
-      'B112': 'CWE-20',   // try_except_continue
-      'B201': 'CWE-78',   // flask_debug_true
+      'B103': 'CWE-732',  // set_bad_file_permissions
+      'B104': 'CWE-605',  // hardcoded_bind_all_interfaces
+      'B105': 'CWE-259',  // hardcoded_password_string
+      'B106': 'CWE-259',  // hardcoded_password_funcarg
+      'B107': 'CWE-259',  // hardcoded_password_default
+      'B108': 'CWE-377',  // hardcoded_tmp_directory
+      'B110': 'CWE-703',  // try_except_pass
+      'B112': 'CWE-703',  // try_except_continue
+      'B113': 'CWE-400',  // request_without_timeout
+      'B201': 'CWE-94',   // flask_debug_true
+      'B202': 'CWE-22',   // tarfile_unsafe_members
       'B301': 'CWE-502',  // pickle
-      'B302': 'CWE-78',   // marshal
-      'B303': 'CWE-78',   // md5, sha1
-      'B304': 'CWE-89',   // ciphers
+      'B302': 'CWE-502',  // marshal
+      'B303': 'CWE-327',  // md5
+      'B304': 'CWE-327',  // ciphers
       'B305': 'CWE-327',  // cipher_modes
-      'B306': 'CWE-295',  // mktemp_q
+      'B306': 'CWE-377',  // mktemp_q
       'B307': 'CWE-78',   // eval
-      'B308': 'CWE-89',   // mark_safe
-      'B309': 'CWE-78',   // httpsconnection
+      'B308': 'CWE-79',   // mark_safe
       'B310': 'CWE-22',   // urllib_urlopen
-      'B311': 'CWE-338',  // random
-      'B312': 'CWE-78',   // telnetlib
-      'B313': 'CWE-78',   // xml_bad_cElementTree
-      'B314': 'CWE-78',   // xml_bad_ElementTree
-      'B315': 'CWE-78',   // xml_bad_expatreader
-      'B316': 'CWE-78',   // xml_bad_expatbuilder
-      'B317': 'CWE-78',   // xml_bad_sax
-      'B318': 'CWE-78',   // xml_bad_minidom
-      'B319': 'CWE-78',   // xml_bad_pulldom
-      'B320': 'CWE-78',   // xml_bad_etree
-      'B321': 'CWE-78',   // ftplib
-      'B322': 'CWE-78',   // input
+      'B311': 'CWE-330',  // random
+      'B312': 'CWE-319',  // telnetlib
+      'B313': 'CWE-20',   // xml_bad_cElementTree
+      'B314': 'CWE-20',   // xml_bad_ElementTree
+      'B315': 'CWE-20',   // xml_bad_expatreader
+      'B316': 'CWE-20',   // xml_bad_expatbuilder
+      'B317': 'CWE-20',   // xml_bad_sax
+      'B318': 'CWE-20',   // xml_bad_minidom
+      'B319': 'CWE-20',   // xml_bad_pulldom
+      'B321': 'CWE-319',  // ftplib
       'B323': 'CWE-295',  // unverified_context
       'B324': 'CWE-327',  // hashlib_new_insecure_functions
-      'B325': 'CWE-502',  // tempnam
-      'B401': 'CWE-502',  // import_telnetlib
-      'B402': 'CWE-78',   // import_ftplib
+      'B401': 'CWE-319',  // import_telnetlib
+      'B402': 'CWE-319',  // import_ftplib
       'B403': 'CWE-502',  // import_pickle
       'B404': 'CWE-78',   // import_subprocess
-      'B405': 'CWE-78',   // import_xml_etree
-      'B406': 'CWE-78',   // import_xml_sax
-      'B407': 'CWE-78',   // import_xml_expat
-      'B408': 'CWE-78',   // import_xml_minidom
-      'B409': 'CWE-78',   // import_xml_pulldom
-      'B410': 'CWE-78',   // import_lxml
-      'B411': 'CWE-78',   // import_xmlrpclib
-      'B412': 'CWE-918',  // import_httpoxy
+      'B405': 'CWE-20',   // import_xml_etree
+      'B406': 'CWE-20',   // import_xml_sax
+      'B407': 'CWE-20',   // import_xml_expat
+      'B408': 'CWE-20',   // import_xml_minidom
+      'B409': 'CWE-20',   // import_xml_pulldom
+      'B411': 'CWE-20',   // import_xmlrpclib
+      'B412': 'CWE-284',  // import_httpoxy
       'B413': 'CWE-327',  // import_pycrypto
-      'B414': 'CWE-295',  // import_ssl
+      'B415': 'CWE-319',  // import_pyghmi
       'B501': 'CWE-295',  // request_with_no_cert_validation
       'B502': 'CWE-327',  // ssl_with_bad_version
       'B503': 'CWE-327',  // ssl_with_bad_defaults
-      'B504': 'CWE-295',  // ssl_with_no_version
+      'B504': 'CWE-327',  // ssl_with_no_version
       'B505': 'CWE-326',  // weak_cryptographic_key
-      'B506': 'CWE-295',  // yaml_load
+      'B506': 'CWE-20',   // yaml_load
       'B507': 'CWE-295',  // ssh_no_host_key_verification
+      'B508': 'CWE-319',  // snmp_insecure_version
+      'B509': 'CWE-319',  // snmp_weak_cryptography
       'B601': 'CWE-78',   // paramiko_calls
-      'B602': 'CWE-78',   // subprocess_popen_with_shell
+      'B602': 'CWE-78',   // subprocess_popen_with_shell_equals_true
       'B603': 'CWE-78',   // subprocess_without_shell_equals_true
       'B604': 'CWE-78',   // any_other_function_with_shell_equals_true
       'B605': 'CWE-78',   // start_process_with_a_shell
       'B606': 'CWE-78',   // start_process_with_no_shell
       'B607': 'CWE-78',   // start_process_with_partial_path
       'B608': 'CWE-89',   // hardcoded_sql_expressions
-      'B609': 'CWE-78',   // linux_commands_wildcard_injection
-      'B610': 'CWE-91',   // django_extra_used
+      'B609': 'CWE-155',  // linux_commands_wildcard_injection
+      'B610': 'CWE-89',   // django_extra_used
       'B611': 'CWE-89',   // django_rawsql_used
-      'B612': 'CWE-89',   // django_mark_safe
+      'B612': 'CWE-94',   // logging_config_insecure_listen
+      'B613': 'CWE-838',  // trojan_source
+      'B614': 'CWE-502',  // pytorch_load
+      'B615': 'CWE-494',  // hugging_face_unsafe_download
       'B701': 'CWE-94',   // jinja2_autoescape_false
-      'B702': 'CWE-78',   // use_of_mako_templates
-      'B703': 'CWE-79',   // django_autoescape_off
+      'B702': 'CWE-80',   // use_of_mako_templates
+      'B703': 'CWE-80',   // django_mark_safe
+      'B704': 'CWE-79',   // markupsafe_markup_xss
     };
-    
+
     return cweMap[testId];
   }
 
@@ -484,28 +492,6 @@ export class BanditScanner {
     return remediationMap[testId] || `Review Bandit documentation for test ${testId} at https://bandit.readthedocs.io/`;
   }
 
-  /**
-   * Creates a failed scan result with error information.
-   */
-  private createErrorResult(
-    scanId: string,
-    target: ScanTarget,
-    startedAt: Date,
-    errorMessage: string
-  ): ScanResult {
-    const completedAt = new Date();
-    return {
-      scanId,
-      status: 'failed',
-      tool: 'bandit',
-      target,
-      findings: [],
-      startedAt,
-      completedAt,
-      durationMs: completedAt.getTime() - startedAt.getTime(),
-      error: errorMessage,
-    };
-  }
 }
 
 /**

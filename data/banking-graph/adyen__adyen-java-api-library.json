@@ -1,0 +1,115 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "iso-8583",
+  "nacha-ach",
+  "obie",
+  "ofac-sanctions"
+ ],
+ "head_sha": "e0c56f423665f34886da544bf699772923453640",
+ "id": "adyen/adyen-java-api-library",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at e0c56f423665: 2579 of 2579 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/adyen/adyen-java-api-library/blob/e0c56f423665f34886da544bf699772923453640/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "59331713d8ad3ebf0e8fe66c74433c495068bfe9a668147d251453c947bc294d",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "adyen-java-api-library",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: Banking API](https://docs",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/checkout/MerchantRiskIndicator.java",
+   "key": "emv",
+   "occurrences": 30
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/acswebhooks/ChallengeInfo.java",
+   "key": "emv-3ds",
+   "occurrences": 719
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/transfers/NetworkReason.java",
+   "key": "iso-8583",
+   "occurrences": 18
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/balanceplatform/USInternationalAchPriorityRequirement.java",
+   "key": "nacha-ach",
+   "occurrences": 6
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "obie",
+   "occurrences": 94
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/balanceplatform/USInternationalAchPriorityRequirement.java",
+   "key": "ofac-sanctions",
+   "occurrences": 6
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/checkout/CardDetails.java",
+   "key": "pci-dss",
+   "occurrences": 102
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/acswebhooks/AuthenticationInfo.java",
+   "key": "psd2",
+   "occurrences": 55
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/adyen/model/balanceplatform/BankAccountAccountIdentification.java",
+   "key": "sepa",
+   "occurrences": 1038
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/main/java/com/adyen/model/transfers/NetworkReason.java) carries iso-8583 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/adyen/adyen-java-api-library"
+}

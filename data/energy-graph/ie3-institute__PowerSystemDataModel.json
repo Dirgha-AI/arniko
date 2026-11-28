@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "ie3-institute/PowerSystemDataModel",
+ "name": "PowerSystemDataModel",
+ "url": "https://github.com/ie3-institute/PowerSystemDataModel",
+ "layer": "grid-analysis",
+ "role": "Data model for German power system entities",
+ "functions": [
+  "grid-model"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "164d0a64c1bd4df8112fad44e216a6840c5351f4e4f28f23999f82d4ac83ea25",
+  "fetched_from": "https://github.com/ie3-institute/PowerSystemDataModel/blob/b3f4afdb594ac8363392f21f21da391e3b780869/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at b3f4afdb594a: 377 of 378 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the shared model type every ie3 simulation and study reads",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 50,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a flaw in the shared model corrupts the input of every study built on it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "b3f4afdb594ac8363392f21f21da391e3b780869",
+ "read_at": "2026-11-24"
+}

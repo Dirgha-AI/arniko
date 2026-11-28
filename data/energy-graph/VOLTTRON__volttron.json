@@ -1,0 +1,98 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "VOLTTRON/volttron",
+ "name": "volttron",
+ "url": "https://github.com/VOLTTRON/volttron",
+ "layer": "building-facilities",
+ "role": "Building and grid agent platform",
+ "functions": [
+  "agent-platform",
+  "demand-response"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "be9790f2c5178772ddc22f7477b1ead3329783b830fcc1fd237cd0f572f064d9",
+  "fetched_from": "https://github.com/VOLTTRON/volttron/blob/a7af21c61419068e9081c4400d9435d291d84605/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at a7af21c61419: 805 of 845 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "running control agents against building and meter data",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, dnp3, ieee-2030-5, modbus, openadr, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "ieee-2030-5",
+   "occurrences": 398,
+   "example": "services/core/IEEE_2030_5/ieee_2030_5/models/sep.py",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 295,
+   "example": "services/core/PlatformDriverAgent/platform_driver/interfaces/modbus_tk/client.py",
+   "basis": "direct"
+  },
+  {
+   "key": "dnp3",
+   "occurrences": 293,
+   "example": "deprecated/OldPlatformDrivers/OldDnp3/OldDnp3Driver/PlatformDriverAgent/platform_driver/interfaces/dnp3.py",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 261,
+   "example": "volttron/platform/agent/bacnet_proxy_reader.py",
+   "basis": "direct"
+  },
+  {
+   "key": "openadr",
+   "occurrences": 216,
+   "example": "services/unsupported/OpenADRVenAgent/openadrven/agent.py",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 30,
+   "example": "services/core/MQTTHistorian/Tests/test_mqtt_historian.py",
+   "basis": "direct"
+  },
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 3,
+   "example": "services/core/IEEE_2030_5/ieee_2030_5/models/sep.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "services/core/MQTTHistorian/Tests/test_mqtt_historian.py implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "the platform is the trust boundary between the building network and the grid-facing agents",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a7af21c61419068e9081c4400d9435d291d84605",
+ "read_at": "2026-11-24"
+}

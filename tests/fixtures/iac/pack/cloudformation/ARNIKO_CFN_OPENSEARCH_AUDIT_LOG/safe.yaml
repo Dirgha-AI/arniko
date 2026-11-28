@@ -1,0 +1,15 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Search:
+    Type: AWS::OpenSearchService::Domain
+    Properties:
+      DomainName: search
+      EngineVersion: OpenSearch_2.13
+      ClusterConfig:
+        InstanceType: t3.small.search
+        InstanceCount: 1
+      LogPublishingOptions:
+        AUDIT_LOGS:
+          Enabled: true
+          CloudWatchLogsLogGroup:
+            LogGroupArn: arn:aws:logs:eu-west-1:111122223333:log-group:/aws/opensearch/audit

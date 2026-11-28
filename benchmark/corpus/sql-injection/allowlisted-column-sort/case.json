@@ -1,0 +1,15 @@
+{
+  "category": "sql-injection",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "The statement is built with an f-string, but every interpolated part is a name from a fixed map; the caller's value is a bound parameter.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "allowlisted-column-sort"
+}

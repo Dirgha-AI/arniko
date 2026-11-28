@@ -1,0 +1,135 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 94,
+  "file": "go.sum",
+  "sample": [
+   "code.cloudfoundry.org/clock",
+   "github.com/IBM",
+   "github.com/Masterminds",
+   "github.com/Microsoft",
+   "github.com/VictoriaMetrics",
+   "github.com/VividCortex",
+   "github.com/alecthomas",
+   "github.com/allegro",
+   "github.com/beorn7",
+   "github.com/bits-and-blooms",
+   "github.com/cespare",
+   "github.com/cheggaaa",
+   "github.com/chzyer",
+   "github.com/clipperhouse",
+   "github.com/cockroachdb",
+   "github.com/consensys",
+   "github.com/containerd",
+   "github.com/coreos",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/davecgh",
+   "github.com/distribution",
+   "github.com/docker",
+   "github.com/dustin",
+   "github.com/expr-lang",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/gkampitakis",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/go-logr",
+   "github.com/go-task",
+   "github.com/go-viper",
+   "github.com/goccy",
+   "github.com/golang",
+   "github.com/google",
+   "github.com/gorilla",
+   "github.com/grpc-ecosystem",
+   "github.com/hpcloud",
+   "github.com/hyperledger",
+   "github.com/ianlancetaylor",
+   "github.com/inconshreveable",
+   "github.com/joshdk",
+   "github.com/klauspost",
+   "github.com/kr",
+   "github.com/kylelemons",
+   "github.com/leanovate",
+   "github.com/maruel",
+   "github.com/mattn",
+   "github.com/mfridman",
+   "github.com/miekg",
+   "github.com/moby",
+   "github.com/munnerz",
+   "github.com/nxadm",
+   "github.com/onsi",
+   "github.com/opencontainers",
+   "github.com/pelletier",
+   "github.com/pkg"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "fdx",
+  "hsm-pkcs11"
+ ],
+ "head_sha": "97ad1836c5e16c283605a931bfb00b45ff8b291f",
+ "id": "hyperledger/fabric",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 97ad1836c5e1: 4911 of 4915 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/hyperledger/fabric/blob/97ad1836c5e16c283605a931bfb00b45ff8b291f/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "fabric",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "vendor/golang.org/x/sys/unix/syscall_unix.go",
+   "key": "fdx",
+   "occurrences": 8
+  },
+  {
+   "basis": "direct",
+   "example": "integration/nwo/fabricconfig/core.go",
+   "key": "hsm-pkcs11",
+   "occurrences": 706
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the file the build first named (vendor/golang.org/x/sys/unix/syscall_unix.go) carries fdx 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/hyperledger/fabric"
+}

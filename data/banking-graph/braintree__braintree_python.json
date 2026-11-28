@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "sepa"
+ ],
+ "head_sha": "68527e6365c4a0917bf0ba5e402bf14bcf17ddf7",
+ "id": "braintree/braintree_python",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 68527e6365c4: 364 of 364 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/braintree/braintree_python/blob/68527e6365c4a0917bf0ba5e402bf14bcf17ddf7/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "0ce9b87d25f2875f74dbcd31bdf96fd29f2c11325bdcbc717dcb132e458f5fec",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "braintree_python",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "braintree/sepa_direct_debit_account_gateway.py",
+   "key": "sepa",
+   "occurrences": 18
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (braintree/sepa_direct_debit_account_gateway.py) carries sepa 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/braintree/braintree_python"
+}

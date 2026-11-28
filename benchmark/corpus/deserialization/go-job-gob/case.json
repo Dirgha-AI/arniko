@@ -1,0 +1,25 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "A request body is decoded by gob, which builds the value the sender named.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "job.go"
+    ],
+    "lines": {
+      "job.go": [
+        16
+      ]
+    }
+  },
+  "id": "go-job-gob"
+}

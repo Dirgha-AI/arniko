@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can place, amend or suppress an order on a venue"
+ },
+ "functions": [
+  "trading-markets"
+ ],
+ "head_sha": "c871ca49826a6be7ada6957f6fbafcfecf7b1f87",
+ "id": "LMAX-Exchange/disruptor",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at c871ca49826a: 240 of 240 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "trading-markets",
+ "licence": {
+  "fetched_from": "https://github.com/LMAX-Exchange/disruptor/blob/c871ca49826a6be7ada6957f6fbafcfecf7b1f87/LICENCE.txt",
+  "file": "LICENCE.txt",
+  "note": null,
+  "sha256": "ffdbc6d3d15b227e50b3b85a712785067122b04d69ad92d78080278de2be2347",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "disruptor",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the market-connectivity link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (trading-markets) and the protocol tokens the code carries",
+  "source": null,
+  "value": "finding, pricing, routing or reconciling traded instruments"
+ },
+ "read_at": "2026-11-24",
+ "role": "a lock-free inter-thread messaging library used in low-latency trading systems",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project carries orders to a venue or broker, so it sits on the link to the market; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "market-connectivity"
+ },
+ "url": "https://github.com/LMAX-Exchange/disruptor"
+}

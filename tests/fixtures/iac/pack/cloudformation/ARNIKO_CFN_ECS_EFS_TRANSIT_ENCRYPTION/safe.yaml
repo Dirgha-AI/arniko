@@ -1,0 +1,14 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  App:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: app
+      ContainerDefinitions:
+        - Name: app
+          Image: public.ecr.aws/nginx/nginx:1.25
+      Volumes:
+        - Name: shared
+          EFSVolumeConfiguration:
+            FileSystemId: fs-0a1b2c3d4e5f60718
+            TransitEncryption: ENABLED

@@ -1,0 +1,86 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "fledge-iot/fledge",
+ "name": "fledge",
+ "url": "https://github.com/fledge-iot/fledge",
+ "layer": "ot-control",
+ "role": "Industrial data collection and northbound forwarding platform",
+ "functions": [
+  "protocol-gateway",
+  "data-forwarding"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "cfa809f4da7c9488f6d87d72380c217734647ebe164c1bf879a4ce99aa01517c",
+  "fetched_from": "https://github.com/fledge-iot/fledge/blob/37b0d66dd861829ab1e251d4d1906a75f7ac7cb6/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 37b0d66dd861: 312 of 704 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "collecting from plant protocols and forwarding to historians and cloud services",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements dnp3, modbus, opc-ua, sparkplug, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 233,
+   "example": ".ci/image/README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 139,
+   "example": ".ci/image/README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 98,
+   "example": ".ci/image/README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "sparkplug",
+   "occurrences": 10,
+   "example": ".ci/image/README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "dnp3",
+   "occurrences": 4,
+   "example": ".ci/image/README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": ".ci/image/README.md implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised gateway can alter or withhold the plant data an operator decides on",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "37b0d66dd861829ab1e251d4d1906a75f7ac7cb6",
+ "read_at": "2026-11-24"
+}

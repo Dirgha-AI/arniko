@@ -1,0 +1,92 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 10,
+  "file": "go.sum",
+  "sample": [
+   "github.com/davecgh",
+   "github.com/kr",
+   "github.com/mediocregopher",
+   "github.com/pmezard",
+   "github.com/stretchr",
+   "github.com/yerden",
+   "go.yaml.in/yaml",
+   "golang.org/x",
+   "gopkg.in/check.v1",
+   "gopkg.in/yaml.v3"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "emv",
+  "fedwire",
+  "iso-8583"
+ ],
+ "head_sha": "f8c3c5031577f445dd7d0fae6ab61dcd4ab1b18e",
+ "id": "moov-io/iso8583",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at f8c3c5031577: 113 of 114 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/iso8583/blob/f8c3c5031577f445dd7d0fae6ab61dcd4ab1b18e/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "3c96c0da3de9587c2062f25bc7efccba795f81dbf1b08dc71652c856e88b01a8",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "iso8583",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: It's used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "emv",
+   "occurrences": 46
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "fedwire",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "benchmarks_test.go",
+   "key": "iso-8583",
+   "occurrences": 632
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (benchmarks_test.go) carries iso-8583 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/moov-io/iso8583"
+}

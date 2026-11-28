@@ -1,0 +1,331 @@
+# pack: arniko-core-scala
+# version: 1.0.0
+#
+# The shared pack for Scala: the six classes every supported language carries,
+# plus two that Scala's own standard library puts in front of a developer, the
+# process runner and the XML literal loader.
+#
+# Provenance. Four of these rules describe a shape GitLab's sast-rules covers in
+# scala/{inject,crypto,file}, which is MIT (c) GitLab Inc. and was read at
+# 83144bd2ec7d3200cda96347fa923f81c8ad8413 through a checkout of that mirror.
+# The sink vocabulary agrees with it; the ids, sources, tag order and limitation
+# text here are this pack's. The Semgrep registry's `scala/` rules are LGPL-2.1
+# with the Commons Clause and were read for behaviour only.
+#
+# The sources are the Play request a controller receives and the `args` array of
+# a command-line tool. Scala services that read `Enumerator` bodies or Akka
+# messages are not covered by the sources below.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.scala
+    languages: [scala]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A shell command is built from request data. Pass the program and its
+      arguments as a sequence (`Process(Seq("ping", "-c", "1", host))`) so no
+      shell parses the value.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getQueryString(...)
+          - pattern: $REQ.queryString.get(...)
+          - pattern: $REQ.headers.get(...)
+          - pattern: request.getQueryString(...)
+          - pattern: request.queryString.get(...)
+          - pattern: request.body
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Process($CMD).!
+              - pattern: Process($CMD).!!
+              - pattern: Process($CMD).run()
+              - pattern: Process(Seq($SHELL, "-c", $CMD)).!
+              - pattern: Runtime.getRuntime().exec($CMD)
+          # A sequence of arguments is handed to the program with no shell.
+          - pattern-not: Process(Seq(...)).!
+          - pattern-not: Process(Seq(...)).!!
+          - pattern-not: Process(Seq(...)).run()
+          - focus-metavariable: $CMD
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [scala]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        A single command string handed to the process runner is the sink, and so
+        is the `sh -c` form. A `Seq` of arguments with no shell is not reported.
+        The registry's rule names the same sinks and also covers
+        `scala.sys.process.stringToProcess` as an implicit conversion, which this
+        does not: a command built and stored in a `val` and run later is missed.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.scala
+    languages: [scala]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is interpolated into a SQL statement. Bind the value with a
+      `PreparedStatement` or an Anorm `SqlQuery` parameter.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getQueryString(...)
+          - pattern: $REQ.queryString.get(...)
+          - pattern: request.getQueryString(...)
+          - pattern: request.queryString.get(...)
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CONN.createStatement().executeQuery($SQL)
+              - pattern: $CONN.createStatement().execute($SQL)
+              - pattern: $CONN.prepareStatement($SQL)
+              - pattern: $STMT.executeQuery($SQL)
+              - pattern: $STMT.execute($SQL)
+              - pattern: SQL($SQL)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [scala]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        The statement is the sink, so a prepared statement with the value bound
+        to it is not reported. Slick and Doobie query builders are not modelled:
+        a builder call that takes a column and a value is safe and is not
+        reported, and one that takes a fragment built from request data is also
+        not reported, because the fragment is not a statement argument here.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.scala
+    languages: [scala]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A file path is built from request data. Take the name's last segment and
+      resolve it under a directory you chose.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getQueryString(...)
+          - pattern: $REQ.queryString.get(...)
+          - pattern: request.getQueryString(...)
+          - pattern: request.queryString.get(...)
+          - pattern: args
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: Paths.get(...).getFileName
+          - pattern: new File(...).getName
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Source.fromFile($PATH, ...)
+              - pattern: new File($PATH)
+              - pattern: new FileInputStream($PATH)
+              - pattern: Files.readAllBytes(Paths.get($PATH))
+              - pattern: Files.newInputStream(Paths.get($PATH))
+          - focus-metavariable: $PATH
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [scala]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        The last segment clears the taint, because a base name has no directory
+        components. A path normalised with `getCanonicalPath` is not cleared and
+        is reported; that is the conservative direction, and it is where a
+        service that canonicalises and then checks the prefix still gets a
+        finding it will have to triage.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.scala
+    languages: [scala]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      Request data is read by `ObjectInputStream`, which builds the classes the
+      stream names. Read the payload into a declared type with a JSON codec.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.body
+          - pattern: $REQ.body.asBytes()
+          - pattern: $REQ.getInputStream()
+          - pattern: request.body.asBytes()
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new ObjectInputStream($INPUT)
+              - pattern: new ObjectInputStream($INPUT).readObject()
+              - pattern: $OIS.readObject()
+          - focus-metavariable: $INPUT
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [scala]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        The `ObjectInputStream` argument is what the rule follows. A stream
+        unwrapped through a helper in another file is missed, and so is a
+        Jackson databind read with default typing enabled.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.scala
+    languages: [scala]
+    message: >-
+      A credential-shaped value holds a literal secret. Read it from the
+      environment or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: val $NAME = $VALUE
+          - pattern: private val $NAME = $VALUE
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?:[a-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[a-z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"[^"\s]{8,}"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^"(?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '^(?!"[A-Z0-9_]+"$)(?!"[Xx]-[A-Za-z-]+"$).*$'
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [scala]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the value name must contain a credential word and
+        the literal must be eight characters or more. A secret in
+        `application.conf`, which is where a Play application keeps it, is
+        missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.scala
+    languages: [scala]
+    message: >-
+      A withdrawn cipher, digest or signature is requested by name. Use
+      AES-GCM, SHA-256 and an Ed25519 or ECDSA signature.
+    severity: WARNING
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+      - pattern: Cipher.getInstance("DES")
+      - pattern: Cipher.getInstance("DESede")
+      - pattern: Cipher.getInstance("AES/ECB/PKCS5Padding")
+      - pattern: Cipher.getInstance("RC4")
+      - pattern: Signature.getInstance("SHA1withRSA")
+      - pattern: Signature.getInstance("MD5withRSA")
+      - pattern: new SecretKeySpec($KEY, "DES")
+      - pattern: KeyGenerator.getInstance("DES")
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [scala]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        The algorithm name is matched as a literal. A name held in a
+        configuration value and passed through is not reported, which is the
+        common Play shape.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── XML external entities (CWE-611) ───────────────────────────────────────
+  - id: arniko.xxe.scala
+    languages: [scala]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      A document from request data is parsed by `scala.xml`, which resolves
+      external entities. Set
+      `XML.withSAXParser(factory).loadString` on a parser with the doctype
+      feature disabled.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getQueryString(...)
+          - pattern: request.body
+          - pattern: $REQ.body
+          - pattern: args
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: XML.loadString($DOC)
+              - pattern: XML.load($DOC)
+              - pattern: XML.loadFile($DOC)
+          - focus-metavariable: $DOC
+    metadata:
+      cwe: ['CWE-611']
+      owasp: ['A05:2021 - Security Misconfiguration']
+      category: security
+      confidence: MEDIUM
+      technology: [scala]
+      arniko.class: xxe
+      arniko.limitation: >-
+        `XML.loadString` and its relatives are the sinks. A parse through
+        `XML.withSAXParser` is not a sink, which is the point: that is the call
+        a service uses once it has disabled external entities. A document parsed
+        by a Java DOM builder inside the same file is not covered by this rule,
+        and the Java pack's `xxe` shape is where that is reported.
+      references: ['https://cwe.mitre.org/data/definitions/611.html']
+
+  # ── Weak randomness (CWE-330) ─────────────────────────────────────────────
+  - id: arniko.weak-randomness.scala
+    languages: [scala]
+    message: >-
+      A token or reset code is drawn from `scala.util.Random`. Use
+      `java.security.SecureRandom`.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: val $NAME = Random.nextInt(...)
+          - pattern: val $NAME = scala.util.Random.nextInt(...)
+          - pattern: val $NAME = new Random().nextInt(...)
+          - pattern: val $NAME = Random.alphanumeric.take(...)
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(?:token|secret|otp|nonce|salt|session|reset|verif|api_?key|password|csrf).*
+    metadata:
+      cwe: ['CWE-330']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [scala]
+      arniko.class: weak-randomness
+      arniko.limitation: >-
+        The value has to be assigned to a name that says what it is. A weak
+        random number assigned to `value` and used as a token later is missed,
+        and a shuffle or a sampling choice is not reported because the name does
+        not claim a secret.
+      references: ['https://cwe.mitre.org/data/definitions/330.html']

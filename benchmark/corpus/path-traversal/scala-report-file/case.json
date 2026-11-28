@@ -1,0 +1,25 @@
+{
+  "category": "path-traversal",
+  "cwe": "CWE-22",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is concatenated onto a directory and read.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Reports.scala"
+    ],
+    "lines": {
+      "Reports.scala": [
+        9
+      ]
+    }
+  },
+  "id": "scala-report-file"
+}

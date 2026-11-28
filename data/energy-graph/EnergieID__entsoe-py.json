@@ -1,0 +1,85 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "EnergieID/entsoe-py",
+ "name": "entsoe-py",
+ "url": "https://github.com/EnergieID/entsoe-py",
+ "layer": "markets-operations",
+ "role": "Client for the ENTSO-E transparency platform",
+ "functions": [
+  "market-data",
+  "transparency-client"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE.md",
+  "sha256": "a789d05ff612ece44c24c1c00504f1238270123e6643a149974c149c5b8bcb02",
+  "fetched_from": "https://github.com/EnergieID/entsoe-py/blob/add323f6d0145e636501433e5a19a5c53a644022/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at add323f6d014: 18 of 18 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "pulling European market and grid data for analysis and settlement checks",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: # entsoe-py Python client for the ENTSO-E API (european network of transmission system operators",
+  "rationale": "the README names grid or system operators"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a client that misreads or mislabels market data corrupts the analysis built on it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "uv.lock",
+  "kind": "lockfile",
+  "count": 23,
+  "sample": [
+   "beautifulsoup4",
+   "certifi",
+   "charset-normalizer",
+   "colorama",
+   "entsoe-py",
+   "execnet",
+   "idna",
+   "iniconfig",
+   "numpy",
+   "packaging",
+   "pandas",
+   "pluggy",
+   "pygments",
+   "pytest",
+   "pytest-xdist",
+   "python-dateutil",
+   "python-dotenv",
+   "pytz",
+   "requests",
+   "soupsieve",
+   "typing-extensions",
+   "tzdata",
+   "urllib3"
+  ],
+  "truncated": false
+ },
+ "aliases": [],
+ "head_sha": "add323f6d0145e636501433e5a19a5c53a644022",
+ "read_at": "2026-11-24"
+}

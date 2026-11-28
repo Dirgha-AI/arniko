@@ -1,0 +1,266 @@
+{
+  "generated": "2026-11-24",
+  "window": 2,
+  "languages": {
+    "c": {
+      "pack": "rules/first-party/c.yml",
+      "cases": 7,
+      "caught": 7,
+      "recall": 100,
+      "findings": 10,
+      "true_positives": 9,
+      "false_positives": 0,
+      "precision": 100,
+      "missed": [],
+      "by_class": {
+        "buffer-overflow": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "command-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "deserialization": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "path-traversal": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "sql-injection": {
+          "cases": 2,
+          "caught": 2,
+          "recall": 100
+        },
+        "weak-crypto": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        }
+      }
+    },
+    "go": {
+      "pack": "rules/first-party/go.yml",
+      "cases": 7,
+      "caught": 7,
+      "recall": 100,
+      "findings": 7,
+      "true_positives": 7,
+      "false_positives": 0,
+      "precision": 100,
+      "missed": [],
+      "by_class": {
+        "command-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "deserialization": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "path-traversal": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "sql-injection": {
+          "cases": 2,
+          "caught": 2,
+          "recall": 100
+        },
+        "template-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "weak-crypto": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        }
+      }
+    },
+    "kotlin": {
+      "pack": "rules/first-party/kotlin.yml",
+      "cases": 7,
+      "caught": 6,
+      "recall": 85.7,
+      "findings": 8,
+      "true_positives": 7,
+      "false_positives": 0,
+      "precision": 100,
+      "missed": [
+        "kotlin-helper-query (sql-injection)"
+      ],
+      "by_class": {
+        "command-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "deserialization": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "path-traversal": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "sql-injection": {
+          "cases": 2,
+          "caught": 1,
+          "recall": 50
+        },
+        "weak-crypto": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "weak-randomness": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        }
+      }
+    },
+    "php": {
+      "pack": "rules/first-party/php.yml",
+      "cases": 7,
+      "caught": 7,
+      "recall": 100,
+      "findings": 8,
+      "true_positives": 7,
+      "false_positives": 0,
+      "precision": 100,
+      "missed": [],
+      "by_class": {
+        "command-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "deserialization": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "file-inclusion": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "path-traversal": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "sql-injection": {
+          "cases": 2,
+          "caught": 2,
+          "recall": 100
+        },
+        "weak-crypto": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        }
+      }
+    },
+    "ruby": {
+      "pack": "rules/first-party/ruby.yml",
+      "cases": 7,
+      "caught": 7,
+      "recall": 100,
+      "findings": 7,
+      "true_positives": 7,
+      "false_positives": 0,
+      "precision": 100,
+      "missed": [],
+      "by_class": {
+        "code-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "command-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "deserialization": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "path-traversal": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "sql-injection": {
+          "cases": 2,
+          "caught": 2,
+          "recall": 100
+        },
+        "weak-crypto": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        }
+      }
+    },
+    "scala": {
+      "pack": "rules/first-party/scala.yml",
+      "cases": 7,
+      "caught": 7,
+      "recall": 100,
+      "findings": 8,
+      "true_positives": 8,
+      "false_positives": 0,
+      "precision": 100,
+      "missed": [],
+      "by_class": {
+        "command-injection": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "deserialization": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "path-traversal": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "sql-injection": {
+          "cases": 2,
+          "caught": 2,
+          "recall": 100
+        },
+        "weak-crypto": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        },
+        "xxe": {
+          "cases": 1,
+          "caught": 1,
+          "recall": 100
+        }
+      }
+    }
+  }
+}

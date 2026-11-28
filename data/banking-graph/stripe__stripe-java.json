@@ -1,0 +1,103 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "fedwire",
+  "iso-8583",
+  "nacha-ach",
+  "rtgs"
+ ],
+ "head_sha": "b47ad197339a90baffdfb17c0f399633c3da7b7e",
+ "id": "stripe/stripe-java",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at b47ad197339a: 2130 of 2130 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/stripe/stripe-java/blob/b47ad197339a90baffdfb17c0f399633c3da7b7e/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "60b67f69eb24e3ccc8cd93ceca47856b597e1f815a29f2a83d8f3b3270d817ee",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "stripe-java",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/model/Charge.java",
+   "key": "emv",
+   "occurrences": 75
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/model/Charge.java",
+   "key": "emv-3ds",
+   "occurrences": 256
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/events/V2CoreAccountIncludingConfigurationRecipientCapabilityStatusUpdatedEvent.java",
+   "key": "fedwire",
+   "occurrences": 78
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/model/threedsecure/Authentication.java",
+   "key": "iso-8583",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/model/treasury/InboundTransfer.java",
+   "key": "nacha-ach",
+   "occurrences": 20
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/model/SourceTransaction.java",
+   "key": "rtgs",
+   "occurrences": 5
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/stripe/events/V2CoreAccountIncludingConfigurationRecipientCapabilityStatusUpdatedEvent.java",
+   "key": "sepa",
+   "occurrences": 456
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/main/java/com/stripe/model/Charge.java) carries emv 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/stripe/stripe-java"
+}

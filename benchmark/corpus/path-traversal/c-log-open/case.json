@@ -1,0 +1,25 @@
+{
+  "category": "path-traversal",
+  "cwe": "CWE-22",
+  "cve": null,
+  "reachable": true,
+  "justification": "argv is formatted into a file path under a directory the program chose.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "logs.c"
+    ],
+    "lines": {
+      "logs.c": [
+        10
+      ]
+    }
+  },
+  "id": "c-log-open"
+}

@@ -1,0 +1,2 @@
+pyyaml==6.0.1 \
+    --hash=sha256:3adf8fc2d1700caf8905c713d2e769570113b8f3d91d6c33537b2cf7717c94a0

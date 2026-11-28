@@ -1,0 +1,19 @@
+[
+  {
+    "roleName": "Deploy Everything",
+    "roleType": "CustomRole",
+    "assignableScopes": [
+      "/subscriptions/1"
+    ],
+    "permissions": [
+      {
+        "actions": [
+          "*"
+        ],
+        "notActions": [],
+        "dataActions": [],
+        "notDataActions": []
+      }
+    ]
+  }
+]

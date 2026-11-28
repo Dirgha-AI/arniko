@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is substituted by string template into an executed statement.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Invoices.kt"
+    ],
+    "lines": {
+      "Invoices.kt": [
+        8
+      ]
+    }
+  },
+  "id": "kotlin-tenant-query"
+}

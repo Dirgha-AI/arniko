@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "hsm-pkcs11",
+  "pci-dss"
+ ],
+ "head_sha": "a2c6de76bb7ab5fee8d0acabc9e13170d2fd653b",
+ "id": "ComplianceAsCode/content",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at a2c6de76bb7a: 326 of 326 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/ComplianceAsCode/content/blob/a2c6de76bb7ab5fee8d0acabc9e13170d2fd653b/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "ade633d5db670a58ff5f735c3602caafc72657a516416969fff79ff8a0c10298",
+  "spdx": "BSD-3-Clause",
+  "state": "verified"
+ },
+ "name": "content",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "linux_os/guide/system/accounts/accounts-physical/screen_locking/smart_card_login/install_smartcard_packages/oval/shared.xml",
+   "key": "hsm-pkcs11",
+   "occurrences": 314
+  },
+  {
+   "basis": "direct",
+   "example": ".claude/CLAUDE.md",
+   "key": "pci-dss",
+   "occurrences": 67
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/ComplianceAsCode/content"
+}

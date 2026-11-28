@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "WattTime/pyiso",
+ "name": "pyiso",
+ "url": "https://github.com/WattTime/pyiso",
+ "layer": "markets-operations",
+ "role": "Client for ISO data feeds",
+ "functions": [
+  "iso-client"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "36bd3edac74888fa782e3c5e6dc4f4c18ea9290bb7ed243c3b538c97363c6429",
+  "fetched_from": "https://github.com/WattTime/pyiso/blob/c336708daf1ebbd196f5e09e706a7949f28e7fba/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at c336708daf1e: 66 of 66 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "collecting grid carbon and dispatch data",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: io/py/pyiso) pyiso provides Python client libraries for [ISO",
+  "rationale": "the README names an ISO or RTO audience"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "carbon accounting and reporting depend on what this collects",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "c336708daf1ebbd196f5e09e706a7949f28e7fba",
+ "read_at": "2026-11-24"
+}

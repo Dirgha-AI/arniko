@@ -1,0 +1,15 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Handler:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: handler
+      Runtime: nodejs20.x
+      Handler: index.handler
+      Role: arn:aws:iam::111122223333:role/handler
+      Code:
+        ZipFile: exports.handler = async () => 'ok';
+      KmsKeyArn: arn:aws:kms:eu-west-1:111122223333:key/0a1b2c3d
+      Environment:
+        Variables:
+          STAGE: prod

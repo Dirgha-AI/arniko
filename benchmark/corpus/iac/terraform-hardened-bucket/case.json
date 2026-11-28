@@ -1,0 +1,15 @@
+{
+  "category": "iac",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "A bucket with a bucket policy and a KMS key looks like an exposure surface, but the policy denies non-TLS requests and the block refuses public grants.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "terraform-hardened-bucket"
+}

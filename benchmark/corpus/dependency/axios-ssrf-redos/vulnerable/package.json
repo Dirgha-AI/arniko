@@ -1,0 +1,8 @@
+{
+  "name": "gateway-client",
+  "version": "1.0.0",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^0.21.1"
+  }
+}

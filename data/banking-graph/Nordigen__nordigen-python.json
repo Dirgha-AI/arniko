@@ -1,0 +1,110 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 35,
+  "file": "poetry.lock",
+  "sample": [
+   "atomicwrites",
+   "attrs",
+   "backports.entry-points-selectable",
+   "black",
+   "certifi",
+   "cfgv",
+   "charset-normalizer",
+   "click",
+   "colorama",
+   "distlib",
+   "filelock",
+   "identify",
+   "idna",
+   "iniconfig",
+   "isort",
+   "mypy-extensions",
+   "nodeenv",
+   "packaging",
+   "pathspec",
+   "platformdirs",
+   "pluggy",
+   "pre-commit",
+   "py",
+   "pyparsing",
+   "pytest",
+   "python-dotenv",
+   "pyyaml",
+   "regex",
+   "requests",
+   "six",
+   "toml",
+   "tomli",
+   "typing-extensions",
+   "urllib3",
+   "virtualenv"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read account data beyond the consent the customer gave, or move money without it"
+ },
+ "functions": [
+  "psd2",
+  "sepa"
+ ],
+ "head_sha": "c4a42fec004f36eb1666251251a3586079162d05",
+ "id": "Nordigen/nordigen-python",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at c4a42fec004f: 23 of 23 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "open-banking",
+ "licence": {
+  "fetched_from": "https://github.com/Nordigen/nordigen-python/blob/c4a42fec004f36eb1666251251a3586079162d05/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "fd6de55b713449e6cdd75e8d4ffb0e5d39f1f2a430d36ba1cbf0b8bc7b9e791d",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "nordigen-python",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (open-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "serving or consuming consented account access for third parties"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "nordigen/api/accounts.py",
+   "key": "psd2",
+   "occurrences": 6
+  },
+  {
+   "basis": "direct",
+   "example": "nordigen/api/accounts.py",
+   "key": "sepa",
+   "occurrences": 12
+  }
+ ],
+ "trust_boundary": {
+  "basis": "documented",
+  "rationale": "the protocol the code implements establishes the boundary",
+  "source": "nordigen/api/accounts.py carries psd2 (3 matches in that file)",
+  "value": "open-banking-edge"
+ },
+ "url": "https://github.com/Nordigen/nordigen-python"
+}

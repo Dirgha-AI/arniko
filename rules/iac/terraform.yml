@@ -1,0 +1,410 @@
+# pack: arniko-iac-terraform
+# version: 1.0.0
+#
+# Checks over Terraform HCL, one leaf per attribute condition.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). The condition is written here
+# against our own attribute shape; no Checkov code or check file was copied.
+# `_derived.*` attributes are computed in `src/iac/parse.ts`.
+checks:
+  - id: ARNIKO_TF_S3_PUBLIC_ACL
+    checkov: CKV_AWS_20
+    name: S3 bucket does not use a public canned ACL
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_s3_bucket]
+    guideline: https://cwe.mitre.org/data/definitions/284.html
+    definition:
+      cond_type: attribute
+      attribute: acl
+      operator: not_within
+      value: [public-read, public-read-write, authenticated-read]
+      when_missing: pass
+
+  - id: ARNIKO_TF_S3_ENCRYPTION
+    checkov: CKV_AWS_19
+    name: S3 bucket declares default server-side encryption
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_s3_bucket]
+    guideline: https://cwe.mitre.org/data/definitions/311.html
+    # Two providers, one check: encryption stated inside the bucket, which the
+    # provider deprecated, or in a separate
+    # `aws_s3_bucket_server_side_encryption_configuration` resource that points at
+    # it. A check that only read the bucket would report every modern tree as
+    # unencrypted.
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: server_side_encryption_configuration.*.rule.*.apply_server_side_encryption_by_default.*.sse_algorithm
+          operator: exists
+        - cond_type: connection
+          resource_types: [aws_s3_bucket]
+          connected_resource_types: [aws_s3_bucket_server_side_encryption_configuration]
+          operator: exists
+
+  - id: ARNIKO_TF_S3_VERSIONING
+    checkov: CKV_AWS_21
+    name: S3 bucket has versioning enabled
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_s3_bucket]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: versioning.*.enabled
+          operator: is_true
+        - cond_type: attribute
+          attribute: versioning_configuration.*.status
+          operator: equals
+          value: Enabled
+        - cond_type: connection
+          resource_types: [aws_s3_bucket]
+          connected_resource_types: [aws_s3_bucket_versioning]
+          operator: exists
+
+  - id: ARNIKO_TF_S3_VERSIONING_STATUS
+    name: S3 versioning resource is not suspended
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_s3_bucket_versioning]
+    # The bucket check above can only see that a versioning resource exists. This
+    # one reads the status, because a resource can exist and say Suspended.
+    definition:
+      cond_type: attribute
+      attribute: versioning_configuration.*.status
+      operator: equals
+      value: Enabled
+      when_missing: fail
+
+  - id: ARNIKO_TF_S3_LOGGING
+    checkov: CKV_AWS_18
+    name: S3 bucket has access logging enabled
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_s3_bucket]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: logging
+          operator: exists
+        - cond_type: connection
+          resource_types: [aws_s3_bucket]
+          connected_resource_types: [aws_s3_bucket_logging]
+          operator: exists
+
+  - id: ARNIKO_TF_S3_BLOCK_PUBLIC_ACLS
+    checkov: CKV_AWS_53
+    name: S3 public access block blocks public ACLs
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_s3_bucket_public_access_block]
+    # CKV_AWS_53 is a rule about this resource, and the setting lives here. The
+    # check used to judge the bucket and accept the block's mere existence, so a
+    # block that set every flag false passed.
+    definition:
+      cond_type: attribute
+      attribute: block_public_acls
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_S3_HAS_PUBLIC_ACCESS_BLOCK
+    name: S3 bucket is covered by a public access block
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_s3_bucket]
+    definition:
+      cond_type: connection
+      resource_types: [aws_s3_bucket]
+      connected_resource_types: [aws_s3_bucket_public_access_block]
+      operator: exists
+
+  - id: ARNIKO_TF_SG_OPEN_TO_WORLD
+    name: Security group does not open ingress to every address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_security_group, aws_security_group_rule]
+    # Any rule whose source is `0.0.0.0/0` or `::/0`, on any port or protocol.
+    # The check used to read only the `-1` sentinel in `ingress_open_ports`, so
+    # `protocol = "tcp"` from 0 to 65535 passed.
+    definition:
+      not:
+        cond_type: attribute
+        attribute: _derived.unrestricted_ingress
+        operator: is_true
+
+  - id: ARNIKO_TF_SG_OPEN_SSH
+    checkov: CKV_AWS_24
+    name: No security group allows SSH from any address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_security_group, aws_security_group_rule]
+    definition:
+      cond_type: attribute
+      attribute: _derived.ingress_open_ports
+      operator: not_intersects
+      value: [22]
+      when_missing: pass
+
+  - id: ARNIKO_TF_SG_OPEN_RDP
+    checkov: CKV_AWS_25
+    name: No security group allows RDP from any address
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_security_group, aws_security_group_rule]
+    definition:
+      cond_type: attribute
+      attribute: _derived.ingress_open_ports
+      operator: not_intersects
+      value: [3389]
+      when_missing: pass
+
+  - id: ARNIKO_TF_RDS_PUBLIC
+    checkov: CKV_AWS_17
+    name: RDS instance is not publicly accessible
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_db_instance, aws_rds_cluster_instance]
+    definition:
+      cond_type: attribute
+      attribute: publicly_accessible
+      operator: is_false
+      # The provider documents false as the default, so an instance that omits
+      # the attribute is not publicly accessible. `is_false` alone fails on a
+      # missing attribute, which reported every default instance as public.
+      when_missing: pass
+
+  - id: ARNIKO_TF_RDS_ENCRYPTED
+    checkov: CKV_AWS_16
+    name: RDS instance storage is encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_db_instance, aws_rds_cluster]
+    definition:
+      cond_type: attribute
+      attribute: storage_encrypted
+      operator: is_true
+
+  - id: ARNIKO_TF_EBS_ENCRYPTED
+    checkov: CKV_AWS_3
+    name: EBS volume is encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_ebs_volume]
+    definition:
+      cond_type: attribute
+      attribute: encrypted
+      operator: is_true
+
+  - id: ARNIKO_TF_IAM_WILDCARD_ACTION
+    checkov: CKV_AWS_63
+    name: IAM policy does not grant every action
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [aws_iam_policy, aws_iam_role_policy, aws_iam_group_policy, aws_iam_user_policy]
+    definition:
+      cond_type: attribute
+      attribute: policy.*.Statement.*.Action
+      operator: not_within
+      value: ['*']
+      when_missing: pass
+
+  - id: ARNIKO_TF_IAM_WILDCARD_RESOURCE
+    checkov: CKV_AWS_355
+    name: IAM policy statement names a specific resource
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [aws_iam_policy, aws_iam_role_policy, aws_iam_group_policy, aws_iam_user_policy]
+    definition:
+      cond_type: attribute
+      attribute: policy.*.Statement.*.Resource
+      operator: not_within
+      value: ['*']
+      when_missing: pass
+
+  - id: ARNIKO_TF_KMS_ROTATION
+    checkov: CKV_AWS_7
+    name: KMS key enables automatic rotation
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_kms_key]
+    definition:
+      cond_type: attribute
+      attribute: enable_key_rotation
+      operator: is_true
+
+  - id: ARNIKO_TF_CLOUDTRAIL_MULTI_REGION
+    checkov: CKV_AWS_67
+    name: CloudTrail trails every region
+    framework: terraform
+    severity: high
+    category: LOGGING
+    resource_types: [aws_cloudtrail]
+    definition:
+      cond_type: attribute
+      attribute: is_multi_region_trail
+      operator: is_true
+
+  - id: ARNIKO_TF_ECR_SCAN_ON_PUSH
+    checkov: CKV_AWS_163
+    name: ECR repository scans images on push
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_ecr_repository]
+    definition:
+      cond_type: attribute
+      attribute: image_scanning_configuration.*.scan_on_push
+      operator: is_true
+
+  - id: ARNIKO_TF_DYNAMODB_ENCRYPTED
+    name: DynamoDB table declares server-side encryption
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_dynamodb_table]
+    # DynamoDB encrypts with an AWS owned key unless a key is named, so a table
+    # with no `server_side_encryption` block is encrypted. The check fires on a
+    # table that states the block and turns encryption off.
+    definition:
+      cond_type: attribute
+      attribute: server_side_encryption.*.enabled
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_SQS_ENCRYPTED
+    checkov: CKV_AWS_27
+    name: SQS queue declares server-side encryption
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_sqs_queue]
+    # SQS encrypts new queues with an SQS owned key by default, so a queue with
+    # no `kms_master_key_id` is encrypted. The check fires on the attribute
+    # being set to nothing, which is what turns the key off.
+    definition:
+      cond_type: attribute
+      attribute: kms_master_key_id
+      operator: is_not_empty
+      when_missing: pass
+
+  - id: ARNIKO_TF_SNS_ENCRYPTED
+    checkov: CKV_AWS_26
+    name: SNS topic declares server-side encryption
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_sns_topic]
+    definition:
+      cond_type: attribute
+      attribute: kms_master_key_id
+      operator: is_not_empty
+
+  - id: ARNIKO_TF_KINESIS_ENCRYPTED
+    checkov: CKV_AWS_43
+    name: Kinesis stream declares server-side encryption
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_kinesis_stream]
+    definition:
+      cond_type: attribute
+      attribute: encryption_type
+      operator: not_within
+      value: [NONE]
+      when_missing: fail
+
+  - id: ARNIKO_TF_EKS_PRIVATE_ENDPOINT
+    checkov: CKV_AWS_39
+    name: EKS endpoint is not open to the internet
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_eks_cluster]
+    # `endpoint_public_access` defaults to true, so a cluster that does not
+    # state it is public. The negated-is-true branch this check used to carry
+    # passed on exactly that cluster.
+    definition:
+      cond_type: attribute
+      attribute: vpc_config.*.endpoint_public_access
+      operator: is_false
+      when_missing: fail
+
+  - id: ARNIKO_TF_AZURE_STORAGE_HTTPS
+    checkov: CKV_AZURE_3
+    name: Azure storage account requires HTTPS
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [azurerm_storage_account]
+    # `enable_https_traffic_only` was renamed `https_traffic_only_enabled` in
+    # azurerm 4.0, so a check that read only the old name passed every account
+    # written today. Both names are read, and the default is true.
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: enable_https_traffic_only
+            operator: is_false
+          - cond_type: attribute
+            attribute: https_traffic_only_enabled
+            operator: is_false
+
+  - id: ARNIKO_TF_AZURE_STORAGE_PUBLIC_ACCESS
+    checkov: CKV_AZURE_59
+    name: Azure storage account blocks public blob access
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [azurerm_storage_account]
+    # The provider documents false as the default, so an account that omits the
+    # attribute blocks public blob access.
+    definition:
+      cond_type: attribute
+      attribute: allow_nested_items_to_be_public
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_BUCKET_PUBLIC
+    checkov: CKV_GCP_114
+    name: GCS bucket does not use a public ACL
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [google_storage_bucket]
+    definition:
+      cond_type: attribute
+      attribute: predefined_acl
+      operator: not_within
+      value: [publicRead, publicReadWrite]
+      when_missing: pass
+
+  - id: ARNIKO_TF_GCP_FIREWALL_OPEN
+    name: GCP firewall rule does not allow traffic from every address
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [google_compute_firewall]
+    definition:
+      cond_type: attribute
+      attribute: source_ranges
+      operator: not_intersects
+      value: ['0.0.0.0/0']
+      when_missing: fail

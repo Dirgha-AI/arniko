@@ -1,0 +1,62 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read or alter card data the bank is required to protect"
+ },
+ "functions": [
+  "hsm-pkcs11"
+ ],
+ "head_sha": "a8b521fddb1f35d045db6834b542a8201867b7c2",
+ "id": "OpenVPN/openvpn",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at a8b521fddb1f: 172 of 331 counted source files end in .c",
+  "value": "C"
+ },
+ "layer": "card-issuing",
+ "licence": {
+  "fetched_from": "https://github.com/OpenVPN/openvpn/blob/a8b521fddb1f35d045db6834b542a8201867b7c2/COPYING",
+  "file": "COPYING",
+  "note": null,
+  "sha256": "2bb17fe225c16734912c86003329ff44981ddae5f3a55bb2fa55b6938a12241b",
+  "spdx": "GPL-2.0",
+  "state": "verified"
+ },
+ "name": "openvpn",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (card-issuing) and the protocol tokens the code carries",
+  "source": null,
+  "value": "issuing, acquiring or protecting card transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "a TLS virtual private network daemon, used to reach banking infrastructure remotely",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "dev-tools/cppcheck-suppressions.xml",
+   "key": "hsm-pkcs11",
+   "occurrences": 645
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project handles card data, so it sits inside the environment PCI DSS scopes; the file the build first named (dev-tools/cppcheck-suppressions.xml) carries hsm-pkcs11 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "cardholder-data-environment"
+ },
+ "url": "https://github.com/OpenVPN/openvpn"
+}

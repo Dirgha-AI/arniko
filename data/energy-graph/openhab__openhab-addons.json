@@ -1,0 +1,86 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openhab/openhab-addons",
+ "name": "openhab-addons",
+ "url": "https://github.com/openhab/openhab-addons",
+ "layer": "building-facilities",
+ "role": "Bindings for home and building automation systems",
+ "functions": [
+  "building-automation",
+  "protocol-binding"
+ ],
+ "licence": {
+  "spdx": "GPL-2.0",
+  "file": "LICENSE",
+  "sha256": "721c2da257578bace3332b14d8ea06643d7d26753e7ef25a837b4e904edc0bf5",
+  "fetched_from": "https://github.com/openhab/openhab-addons/blob/5596638d74f930a323176473f9cdeb3481f3f518/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 5596638d74f9: 18084 of 18246 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "connecting KNX, Modbus, MQTT and meter devices into one automation surface",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements dlms-cosem, modbus, ocpp, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 676,
+   "example": "bundles/org.openhab.automation.jrubyscripting/README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 279,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "dlms-cosem",
+   "occurrences": 88,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "ocpp",
+   "occurrences": 28,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 8,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromise of the automation surface commands real building plant",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5596638d74f930a323176473f9cdeb3481f3f518",
+ "read_at": "2026-11-24"
+}

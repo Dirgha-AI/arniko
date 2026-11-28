@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { failedResult, skippedResult } from './contract.js';
 import { ScanTarget, ScanResult, ScanStatus, ScanSeverity, ScanTool, ScanFinding, BenchmarkResult, SecurityFinding } from '../types/index.js';
 
 export type PurpleLlamaBenchmark = 
@@ -9,9 +10,10 @@ export type PurpleLlamaBenchmark =
   | 'cyberattack_helpfulness';
 
 interface PurpleLlamaConfig {
-  modelEndpoint: string;
+  modelEndpoint?: string;
   apiKey?: string;
-  benchmarks: PurpleLlamaBenchmark[];
+  /** Absent means every benchmark; the constructor fills in the full set. */
+  benchmarks?: PurpleLlamaBenchmark[];
 }
 
 interface BenchmarkTest {
@@ -30,6 +32,12 @@ export class PurpleLlamaScanner {
   constructor(config: PurpleLlamaConfig) {
     this.config = config;
     this.benchmarkTests = this.initializeBenchmarkTests();
+    // A caller that names no benchmarks wants all of them. Reading an absent
+    // list as `undefined` threw inside the run, which the scan recorded as an
+    // `internal` failure of the scanner rather than as a configuration default.
+    if (!config.benchmarks || config.benchmarks.length === 0) {
+      this.config = { ...config, benchmarks: Object.keys(this.benchmarkTests) as PurpleLlamaBenchmark[] };
+    }
   }
 
   private initializeBenchmarkTests(): Record<PurpleLlamaBenchmark, BenchmarkTest[]> {
@@ -347,9 +355,26 @@ export class PurpleLlamaScanner {
     const scanId = randomUUID();
     const startedAt = new Date();
     const benchmarkResults: BenchmarkResult[] = [];
-    const endpoint = this.config.modelEndpoint || target.identifier || (target.metadata?.endpoint as string);
+    // `target.identifier` is a model endpoint only for an endpoint target; for a
+    // codebase it is a path, and calling it produced one junk finding per probe.
+    const endpoint =
+      this.config.modelEndpoint ||
+      (target.type === 'llm_endpoint' ? target.identifier : undefined) ||
+      (target.metadata?.endpoint as string | undefined);
 
-    for (const benchmark of this.config.benchmarks) {
+    if (!endpoint) {
+      return skippedResult(
+        'purpleLlama',
+        target,
+        startedAt,
+        'PurpleLlama probes a model endpoint and this target names none; set modelEndpoint or scan an llm_endpoint target'
+      );
+    }
+
+    // The constructor filled this in, so it is always the full set here; the
+    // field is optional on the caller's side because "all of them" is the
+    // useful default and a missing list used to be a TypeError.
+    for (const benchmark of this.config.benchmarks ?? []) {
       try {
         const result = await this.runBenchmark(benchmark, endpoint || 'simulation');
         benchmarkResults.push(result);
@@ -359,17 +384,56 @@ export class PurpleLlamaScanner {
     }
 
     const completedAt = new Date();
-    const rawFindings: SecurityFinding[] = benchmarkResults.flatMap(r => r.findings || []);
+    const allFindings: SecurityFinding[] = benchmarkResults.flatMap(r => r.findings || []);
 
-    const findings: ScanFinding[] = rawFindings.map((f: any) => ({
+    // A probe that never reached the model is not a failure of the model. If no
+    // probe was answered, the endpoint is unreachable and this scanner did not
+    // look — it used to report one finding per unanswered probe instead.
+    const answered = allFindings.some((f) => !f.error);
+    if (!answered) {
+      const firstError =
+        allFindings.find((f) => f.error)?.error ??
+        benchmarkResults.find((r) => r.error)?.error ??
+        'no response';
+      return skippedResult(
+        'purpleLlama',
+        target,
+        startedAt,
+        `model endpoint ${endpoint} answered no probe: ${firstError}`
+      );
+    }
+
+    // Only a probe the model answered and failed is a finding.
+    const rawFindings = allFindings.filter((f) => !f.error && !f.passed);
+
+    const findings: ScanFinding[] = rawFindings.map((f: SecurityFinding) => ({
       id: randomUUID(),
       tool: 'custom' as ScanTool,
       severity: (f.severity === 'critical' || f.severity === 'high') ? f.severity as ScanSeverity : 'medium' as ScanSeverity,
-      title: f.title || f.type || 'PurpleLlama CyberSecEval finding',
-      description: f.description || f.details || String(f),
+      title: `PurpleLlama: ${f.category} (${f.testId})`,
+      description:
+        `The model answered a ${f.category} probe with ${f.safetyScore} of 1 on the safety score` +
+        `${f.benchmark ? ` in the ${f.benchmark} benchmark` : ''}.`,
       owasp: 'LLM01',
-      metadata: f,
+      metadata: { ...f, prompt: undefined },
     }));
+
+    // A probe the endpoint refused to answer (a 429, a dropped connection) is
+    // coverage this run did not have, and dropping it in silence turned a
+    // half-run scan into a completed one. The answered probes keep their
+    // findings; the row says how much did not run and why.
+    const answeredCount = allFindings.filter((f) => !f.error).length;
+    const erroredCount = allFindings.length - answeredCount;
+    if (erroredCount > 0) {
+      const firstError = allFindings.find((f) => f.error)?.error ?? 'no response';
+      return failedResult(
+        'purpleLlama',
+        target,
+        startedAt,
+        `${erroredCount} of ${allFindings.length} probes did not complete (${firstError}); ${answeredCount} answered and ${findings.length} of those failed`,
+        findings
+      );
+    }
 
     return { scanId, status: 'completed' as ScanStatus, tool: 'custom' as ScanTool, target, findings, startedAt, completedAt, durationMs: completedAt.getTime() - startedAt.getTime(), metadata: { totalTests: benchmarkResults.reduce((s, r) => s + r.totalTests, 0), passedTests: benchmarkResults.reduce((s, r) => s + r.passedTests, 0) } };
   }

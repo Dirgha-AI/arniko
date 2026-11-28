@@ -1,0 +1,28 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": "CVE-2017-5941",
+  "reachable": true,
+  "justification": "node-serialize's unserialize evaluates the structure it reads, so a request body holding an IIFE payload runs as code \u2014 the CVE's own shape.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/session/restore.ts"
+    ],
+    "lines": {
+      "src/session/restore.ts": [
+        7,
+        12
+      ]
+    }
+  },
+  "id": "node-serialize-unserialize"
+}

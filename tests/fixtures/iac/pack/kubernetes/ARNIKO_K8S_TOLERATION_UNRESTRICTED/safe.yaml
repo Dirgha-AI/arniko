@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  template:
+    metadata:
+      labels:
+        app: report-api
+    spec:
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: gpu
+          effect: NoSchedule
+      containers:
+        - name: api
+          image: arniko/report-api:1.2.3

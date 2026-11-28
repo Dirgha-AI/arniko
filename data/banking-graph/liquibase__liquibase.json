@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "risk-and-compliance"
+ ],
+ "head_sha": "72b5164d379ff8e14cf91d54e30b48c6b9480e96",
+ "id": "liquibase/liquibase",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 72b5164d379f: 1505 of 1505 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/liquibase/liquibase/blob/72b5164d379ff8e14cf91d54e30b48c6b9480e96/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "06a5644579563750de2a41006d75d2fe40149e22f90aea9d5fe919095f43a508",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "liquibase",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/liquibase/liquibase"
+}

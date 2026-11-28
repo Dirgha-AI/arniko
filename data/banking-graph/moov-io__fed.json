@@ -1,0 +1,99 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 24,
+  "file": "go.sum",
+  "sample": [
+   "github.com/VividCortex",
+   "github.com/antihax",
+   "github.com/beorn7",
+   "github.com/cespare",
+   "github.com/davecgh",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/google",
+   "github.com/gorilla",
+   "github.com/klauspost",
+   "github.com/kylelemons",
+   "github.com/moov-io",
+   "github.com/munnerz",
+   "github.com/pmezard",
+   "github.com/prometheus",
+   "github.com/rickar",
+   "github.com/stretchr",
+   "github.com/xrash",
+   "go.uber.org/goleak",
+   "go.yaml.in/yaml",
+   "golang.org/x",
+   "google.golang.org/protobuf",
+   "gopkg.in/check.v1",
+   "gopkg.in/yaml.v3"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "fedwire",
+  "nacha-ach"
+ ],
+ "head_sha": "40c13f99222b0e645898c0bd0d7b74005bd16195",
+ "id": "moov-io/fed",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 40c13f99222b: 43 of 43 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/fed/blob/40c13f99222b0e645898c0bd0d7b74005bd16195/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "fed",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: n) # moov-io/fed Moov's mission is to give developers an easy way to create and integrate bank",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "The data and formats in this repository represent a compilation of FedWire and FedACH data from the Federal Reserve Bank Services site.",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "ACHDictionary.go",
+   "key": "fedwire",
+   "occurrences": 270
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "nacha-ach",
+   "occurrences": 5
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (cmd/server/reader.go) carries nacha-ach 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/moov-io/fed"
+}

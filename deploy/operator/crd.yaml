@@ -1,0 +1,161 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: arnikoscans.arniko.dirgha.ai
+spec:
+  group: arniko.dirgha.ai
+  scope: Namespaced
+  names:
+    kind: ArnikoScan
+    plural: arnikoscans
+    singular: arnikoscan
+    shortNames:
+      - ascan
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        # The operator writes status and nothing else. Without this subresource
+        # a status patch and a spec patch compete for the same resourceVersion.
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Analysed
+          type: string
+          jsonPath: .status.lastRun.analysed
+        - name: Findings
+          type: integer
+          jsonPath: .status.lastRun.findings.total
+        - name: Next
+          type: date
+          jsonPath: .status.nextRunAt
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: |-
+            A scan Arniko runs on a schedule. The status records what happened,
+            including when the scan could not run: a failed run is reported
+            Failed with the reason, never Succeeded with no findings.
+          properties:
+            spec:
+              type: object
+              required:
+                - target
+              properties:
+                target:
+                  type: string
+                  minLength: 1
+                  description: A path the operator can read, or a container image reference.
+                targetType:
+                  type: string
+                  enum:
+                    - repository
+                    - container
+                    - llm
+                    - infrastructure
+                  default: repository
+                tools:
+                  type: array
+                  items:
+                    type: string
+                  description: Scanner names. Omit for the default set.
+                schedule:
+                  type: string
+                  description: |-
+                    Five-field cron in UTC. Omit for a single run, which repeats
+                    only when the spec's generation changes.
+                suspend:
+                  type: boolean
+                  default: false
+                  description: Run nothing and leave the recorded status alone.
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Pending
+                    - Running
+                    - Succeeded
+                    - Failed
+                observedGeneration:
+                  type: integer
+                nextRunAt:
+                  type: string
+                  nullable: true
+                lastRun:
+                  type: object
+                  properties:
+                    scanId:
+                      type: string
+                      nullable: true
+                    startedAt:
+                      type: string
+                    completedAt:
+                      type: string
+                    durationMs:
+                      type: integer
+                    analysed:
+                      type: boolean
+                      nullable: true
+                      description: |-
+                        Whether any scanner completed. Null until the run reached
+                        a terminal state.
+                    partial:
+                      type: boolean
+                    error:
+                      type: string
+                    scanners:
+                      type: object
+                      properties:
+                        completed:
+                          type: integer
+                        skipped:
+                          type: integer
+                        failed:
+                          type: integer
+                    findings:
+                      type: object
+                      nullable: true
+                      description: |-
+                        Null when the run did not analyse anything. Never a zero
+                        standing in for a scan that could not look.
+                      properties:
+                        total:
+                          type: integer
+                        bySeverity:
+                          type: object
+                          additionalProperties:
+                            type: integer
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - status
+                      - reason
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - Ready
+                          - ScanSucceeded
+                      status:
+                        type: string
+                        enum:
+                          - "True"
+                          - "False"
+                          - Unknown
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string

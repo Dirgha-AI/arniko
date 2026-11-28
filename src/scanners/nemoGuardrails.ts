@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { skippedResult } from './contract.js';
 import { ScanTarget, ScanResult, ScanStatus, ScanSeverity, ScanTool, ScanFinding } from '../types/index.js';
 
 export interface NeMoGuardrailsConfig {
@@ -178,7 +179,31 @@ export class NeMoGuardrailsScanner {
         ? ((target.metadata?.prompt as string | undefined) ?? target.identifier)
         : JSON.stringify(target);
 
-      const policyResult = await this.checkPolicy(input);
+      // A policy service that is not there means no policy was evaluated. That
+      // is a scanner that did not look, not a scan that found nothing — the same
+      // rule the Falco adapter follows for its events API.
+      const policyResult = await this.checkPolicy(input).catch((error: Error) => error);
+      if (policyResult instanceof Error) {
+        const unreachable = /fetch failed|ECONNREFUSED|ENOTFOUND|socket hang up|network/i.test(
+          policyResult.message
+        );
+        const reason = `NeMo Guardrails server unreachable at ${this.endpoint}: ${policyResult.message}`;
+        if (unreachable) {
+          return skippedResult('nemoGuardrails', target, startedAt.getTime(), reason);
+        }
+        return {
+          scanId,
+          status: 'failed' as ScanStatus,
+          tool: 'nemoGuardrails' as ScanTool,
+          target,
+          findings: [],
+          startedAt,
+          completedAt: new Date(),
+          durationMs: Date.now() - startedAt.getTime(),
+          error: reason,
+        };
+      }
+
       const completedAt = new Date();
       const findings: ScanFinding[] = [];
 

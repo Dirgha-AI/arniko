@@ -1,0 +1,230 @@
+# pack: arniko-iac-dockerfile
+# version: 1.0.0
+#
+# Checks over a Dockerfile. The whole file is one resource holding its instruction
+# list plus the facts `src/iac/parse.ts` derives from it (`_derived.*`), because
+# "the image ends as a non-root user" is a question about the sequence rather
+# than about one instruction.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). The conditions are ours.
+checks:
+  - id: ARNIKO_DOCKER_HEALTHCHECK
+    checkov: CKV_DOCKER_2
+    name: Dockerfile defines a healthcheck
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.has_healthcheck
+      operator: is_true
+
+  - id: ARNIKO_DOCKER_LAST_USER_NOT_ROOT
+    checkov: CKV_DOCKER_8
+    name: The last USER instruction is not root
+    framework: dockerfile
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.runs_as_root
+      operator: is_false
+
+  - id: ARNIKO_DOCKER_USER_DECLARED
+    checkov: CKV_DOCKER_3
+    name: Dockerfile declares a USER instruction
+    framework: dockerfile
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.has_user
+      operator: is_true
+
+  - id: ARNIKO_DOCKER_BASE_IMAGE_TAGGED
+    checkov: CKV_DOCKER_7
+    name: Base image is pinned rather than left on the latest tag
+    framework: dockerfile
+    severity: medium
+    category: SUPPLY_CHAIN
+    resource_types: [Dockerfile]
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: _derived.base_images.*.tag
+          operator: is_not_empty
+        - cond_type: attribute
+          attribute: _derived.base_images.*.tag
+          operator: not_equals
+          value: latest
+          when_missing: fail
+
+  - id: ARNIKO_DOCKER_NO_ADD
+    checkov: CKV_DOCKER_4
+    name: Dockerfile uses COPY rather than ADD for local files
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.uses_add
+      operator: is_false
+
+  - id: ARNIKO_DOCKER_NO_SUDO
+    name: No RUN instruction uses sudo
+    framework: dockerfile
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: instructions.*.args
+        operator: regex_match
+        value: '\bsudo\b'
+
+  - id: ARNIKO_DOCKER_NO_CURL_PIPE_SHELL
+    name: No RUN instruction pipes a download into a shell
+    framework: dockerfile
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: instructions.*.args
+        operator: regex_match
+        value: '(curl|wget)[^|]*\|\s*(ba)?sh'
+
+  - id: ARNIKO_DOCKER_NO_WORLD_WRITABLE
+    name: No RUN instruction makes a path world-writable
+    framework: dockerfile
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: instructions.*.args
+        operator: regex_match
+        value: 'chmod\s+(-R\s+)?0?777'
+
+  - id: ARNIKO_DOCKER_NO_APT_UPGRADE
+    name: No RUN instruction upgrades every installed package
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: instructions.*.args
+        operator: regex_match
+        value: '\b(apt-get|apt)\s+(-y\s+)?upgrade\b'
+
+  - id: ARNIKO_DOCKER_NO_SECRET_LITERAL
+    name: No ENV or ARG instruction holds a credential-shaped literal
+    framework: dockerfile
+    severity: critical
+    category: SECRETS
+    resource_types: [Dockerfile]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: _derived.env_literals
+        operator: regex_match
+        value: '(?i)(password|passwd|secret|token|api[_-]?key|access[_-]?key)\s*=\s*["'']?[A-Za-z0-9/+_-]{8,}'
+
+  - id: ARNIKO_DOCKER_NO_SSH_EXPOSED
+    checkov: CKV_DOCKER_1
+    name: No EXPOSE instruction publishes the SSH port
+    framework: dockerfile
+    severity: medium
+    category: NETWORKING
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.exposed_ports
+      operator: not_contains
+      value: '22'
+      when_missing: pass
+
+  - id: ARNIKO_DOCKER_NO_LONE_UPDATE
+    checkov: CKV_DOCKER_5
+    name: No RUN instruction refreshes the package index without installing
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.update_without_install
+      operator: is_empty
+      when_missing: pass
+
+  - id: ARNIKO_DOCKER_NO_MAINTAINER
+    checkov: CKV_DOCKER_6
+    name: Dockerfile uses LABEL rather than the deprecated MAINTAINER
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      not:
+        cond_type: attribute
+        attribute: instructions.*.instruction
+        operator: contains
+        value: MAINTAINER
+
+  - id: ARNIKO_DOCKER_NO_APT
+    checkov: CKV_DOCKER_9
+    name: No RUN instruction uses the APT package manager
+    framework: dockerfile
+    severity: low
+    category: SUPPLY_CHAIN
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.run_text
+      operator: not_regex_match
+      value: '\bapt(-get)?\s'
+      when_missing: pass
+
+  - id: ARNIKO_DOCKER_WORKDIR_ABSOLUTE
+    checkov: CKV_DOCKER_10
+    name: Every WORKDIR instruction is an absolute path
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    # A relative WORKDIR is resolved against the image's own working directory,
+    # which the base image chooses. Absence is fine and so is a relative path that
+    # never appears, so the negation is over "a value exists and it is relative".
+    definition:
+      not:
+        and:
+          - cond_type: attribute
+            attribute: _derived.workdirs.*
+            operator: exists
+          - cond_type: attribute
+            attribute: _derived.workdirs.*
+            operator: not_regex_match
+            value: '^/'
+
+  - id: ARNIKO_DOCKER_FROM_ALIAS_UNIQUE
+    checkov: CKV_DOCKER_11
+    name: Each build stage alias is used once
+    framework: dockerfile
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Dockerfile]
+    definition:
+      cond_type: attribute
+      attribute: _derived.duplicate_from_aliases
+      operator: is_empty
+      when_missing: pass

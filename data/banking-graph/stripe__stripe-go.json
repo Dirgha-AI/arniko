@@ -1,0 +1,115 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 6,
+  "file": "go.sum",
+  "sample": [
+   "github.com/davecgh",
+   "github.com/pmezard",
+   "github.com/shopspring",
+   "github.com/stretchr",
+   "gopkg.in/check.v1",
+   "gopkg.in/yaml.v3"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "fedwire",
+  "iso-8583",
+  "nacha-ach",
+  "rtgs"
+ ],
+ "head_sha": "7261a47a55fb24559c1728f43b80ba95a67c4cde",
+ "id": "stripe/stripe-go",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 7261a47a55fb: 752 of 752 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/stripe/stripe-go/blob/7261a47a55fb24559c1728f43b80ba95a67c4cde/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "09db8d93f1ec60eb9f2be32ce2e10e440b35e209ea9fa505e84e788af938670a",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "stripe-go",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the cardholder-data-environment link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "charge.go",
+   "key": "emv",
+   "occurrences": 83
+  },
+  {
+   "basis": "direct",
+   "example": "charge.go",
+   "key": "emv-3ds",
+   "occurrences": 237
+  },
+  {
+   "basis": "direct",
+   "example": "customercashbalancetransaction.go",
+   "key": "fedwire",
+   "occurrences": 39
+  },
+  {
+   "basis": "direct",
+   "example": "threedsecure_authentication.go",
+   "key": "iso-8583",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "paymentmethodconfiguration.go",
+   "key": "nacha-ach",
+   "occurrences": 22
+  },
+  {
+   "basis": "direct",
+   "example": "fundinginstructions.go",
+   "key": "rtgs",
+   "occurrences": 6
+  },
+  {
+   "basis": "direct",
+   "example": "account.go",
+   "key": "sepa",
+   "occurrences": 328
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (charge.go) carries emv 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/stripe/stripe-go"
+}

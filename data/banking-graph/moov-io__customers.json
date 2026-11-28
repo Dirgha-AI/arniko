@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 263,
+  "file": "go.sum",
+  "sample": [
+   "bazil.org/fuse",
+   "cloud.google.com/go",
+   "contrib.go.opencensus.io/exporter",
+   "contrib.go.opencensus.io/integrations",
+   "contrib.go.opencensus.io/resource",
+   "dmitri.shuralyov.com/gpu",
+   "github.com/Azure",
+   "github.com/BurntSushi",
+   "github.com/ClickHouse",
+   "github.com/GoogleCloudPlatform",
+   "github.com/Knetic",
+   "github.com/Microsoft",
+   "github.com/Nvveen",
+   "github.com/OneOfOne",
+   "github.com/PagerDuty",
+   "github.com/Pallinder",
+   "github.com/PuerkitoBio",
+   "github.com/Shopify",
+   "github.com/VividCortex",
+   "github.com/abadojack",
+   "github.com/afex",
+   "github.com/alecthomas",
+   "github.com/andybalholm",
+   "github.com/antihax",
+   "github.com/apache",
+   "github.com/armon",
+   "github.com/aryann",
+   "github.com/asaskevich",
+   "github.com/aws",
+   "github.com/bbalet",
+   "github.com/beorn7",
+   "github.com/bgentry",
+   "github.com/bitly",
+   "github.com/bkaradzic",
+   "github.com/bketelsen",
+   "github.com/bmizerany",
+   "github.com/casbin",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/chzyer",
+   "github.com/clbanning",
+   "github.com/client9",
+   "github.com/cloudflare",
+   "github.com/cncf",
+   "github.com/cockroachdb",
+   "github.com/codahale",
+   "github.com/containerd",
+   "github.com/coreos",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/cznic",
+   "github.com/davecgh",
+   "github.com/denisenkom",
+   "github.com/devigned",
+   "github.com/dgrijalva",
+   "github.com/dgryski",
+   "github.com/dhui",
+   "github.com/dimchansky",
+   "github.com/docker"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "ofac-sanctions"
+ ],
+ "head_sha": "1fcf6e1fe58f47347cacbd545bffae8f37f4d6b0",
+ "id": "moov-io/customers",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 1fcf6e1fe58f: 161 of 161 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/customers/blob/1fcf6e1fe58f47347cacbd545bffae8f37f4d6b0/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "5a979e2cdad3e738fe7f0c99c12dd827e0d4675329682ad400a0fca1eaa42695",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "customers",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "cmd/server/main.go",
+   "key": "ofac-sanctions",
+   "occurrences": 240
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/moov-io/customers"
+}

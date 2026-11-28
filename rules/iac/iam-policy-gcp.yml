@@ -1,0 +1,54 @@
+# GCP IAM policy documents: one binding, one permission question.
+#
+# The reader (`src/iac/cloudPolicy.ts`) turns each binding of a policy document
+# into one resource of type `IamBinding`, and derives the facts a single
+# attribute path cannot state: whether a member is one of the two public aliases,
+# whether the role is a primitive, whether the role lets its holder act as a
+# service account. Every check here reads `_derived.*`; the reader's docblock
+# explains each key.
+#
+# The same type is produced from a Cloud Asset Inventory export taken with
+# `--content-type=iam-policy`, so a policy attached to a bucket and a policy
+# fetched with `gcloud projects get-iam-policy` are judged by these checks.
+#
+# Each `name` states the acceptable condition, the way every check in the pack
+# does: a row that reads `passed` has to read as a property the binding holds.
+checks:
+  - id: ARNIKO_GCP_IAM_PUBLIC_MEMBER
+    name: Binding names no public member
+    framework: iam
+    severity: critical
+    category: IAM
+    resource_types: [IamBinding]
+    guideline: "`allUsers` and `allAuthenticatedUsers` grant the role to every person on the internet, and they are written as members rather than as a wildcard."
+    definition:
+      cond_type: attribute
+      attribute: _derived.public_member
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_GCP_IAM_PRIMITIVE_ROLE
+    name: Binding grants no primitive role
+    framework: iam
+    severity: high
+    category: IAM
+    resource_types: [IamBinding]
+    guideline: "`roles/owner` and `roles/editor` grant every permission in the project, including permissions added after the binding was written."
+    definition:
+      cond_type: attribute
+      attribute: _derived.primitive_role
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_GCP_IAM_SA_IMPERSONATION
+    name: Binding grants no service account impersonation
+    framework: iam
+    severity: medium
+    category: IAM
+    resource_types: [IamBinding]
+    guideline: "A holder of `roles/iam.serviceAccountUser` or `roles/iam.serviceAccountTokenCreator` can mint credentials for the service account and act as it."
+    definition:
+      cond_type: attribute
+      attribute: _derived.impersonation_role
+      operator: is_false
+      when_missing: pass

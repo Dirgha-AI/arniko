@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/reV",
+ "name": "reV",
+ "url": "https://github.com/NREL/reV",
+ "layer": "grid-analysis",
+ "role": "Renewable energy resource assessment",
+ "functions": [
+  "resource-assessment"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "35c692828f3530844f2732d996acabb303f6540e029698287df303a814fefb92",
+  "fetched_from": "https://github.com/NREL/reV/blob/a865fbde598b1ff6226889fb87c48659e3d9fb9c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at a865fbde598b: 136 of 136 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "siting and resource studies for wind and solar",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: See the `reVX Setbacks utility <https://natlabrockies",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "resource estimates shape investment decisions",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a865fbde598b1ff6226889fb87c48659e3d9fb9c",
+ "read_at": "2026-11-24"
+}

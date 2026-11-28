@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv-3ds",
+  "sepa"
+ ],
+ "head_sha": "19640f01de78a536778b535d6e30741be7c94c59",
+ "id": "paypal/paypal-checkout-components",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 19640f01de78: 296 of 296 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/paypal/paypal-checkout-components/blob/19640f01de78a536778b535d6e30741be7c94c59/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "695f9cc5574270d59c15dea17dc3cc3b47e74628caea94e81c0407ccfda905b4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "paypal-checkout-components",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/three-domain-secure/component.test.js",
+   "key": "emv-3ds",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "__sdk__.js",
+   "key": "sepa",
+   "occurrences": 60
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (__sdk__.js) carries sepa 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/paypal/paypal-checkout-components"
+}

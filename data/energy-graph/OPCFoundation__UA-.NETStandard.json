@@ -1,0 +1,86 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "OPCFoundation/UA-.NETStandard",
+ "name": "UA-.NETStandard",
+ "url": "https://github.com/OPCFoundation/UA-.NETStandard",
+ "layer": "ot-control",
+ "role": "Reference OPC UA stack for .NET",
+ "functions": [
+  "opcua-server",
+  "opcua-client"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE.txt",
+  "sha256": "de17cbdcbfa953bf2a6197d58d1d0a41c2efea8c63c33ec0a5685e1f14934f07",
+  "fetched_from": "https://github.com/OPCFoundation/UA-.NETStandard/blob/4e50e15b933aaa3bfa6fc70f47a07764fd62bd4b/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C#",
+  "basis": "direct",
+  "source": "file census at 4e50e15b933a: 9824 of 9833 source files end in .cs",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the OPC UA implementation inside commercial and utility .NET products",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, modbus, opc-ua, sunssf, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 12861,
+   "example": "src/Opc.Ua.Server/Hosting/OpcUaServerBuilderExtensions.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 910,
+   "example": "tests/Opc.Ua.PubSub.Mqtt.Tests/MqttTransportServiceCollectionExtensionsTests.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 349,
+   "example": "tests/Opc.Ua.WotCon.Bindings.Tests/ModbusBindingPlannerTests.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 38,
+   "example": "src/Opc.Ua.WotCon.Bindings/Planners/BacnetBindingPlanner.cs",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 9,
+   "example": "tests/Opc.Ua.Configuration.Tests/ApplicationInstanceCertificatePolicyRegressionTests.cs",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": "src/Opc.Ua.Server/Hosting/OpcUaServerBuilderExtensions.cs implements opc-ua",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a flaw in the reference stack reaches every product built on it, including operator-facing ones",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "4e50e15b933aaa3bfa6fc70f47a07764fd62bd4b",
+ "read_at": "2026-11-24"
+}

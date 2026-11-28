@@ -1,0 +1,56 @@
+# `src/extensions/` — checks a customer writes
+
+## Purpose
+
+Let a customer write a check without forking Arniko: a declarative text document,
+an infrastructure pack in the format the shipped pack already uses, or a plugin
+module. Load them, run them against a tree, prove them with fixtures, and report
+them as one scanner (`custom`) in a normal scan.
+
+## Invariants
+
+- **A clean answer needs a read.** A check that reports nothing after reading no
+  file is `failed`, or `skipped` with the patterns it asked for. It is never
+  `completed` with zero findings.
+- **A finding points at something that exists.** A plugin finding must name a file
+  the run read and a line inside it. The engine checks against the file set's own
+  record, never the number the check wrote.
+- **One vocabulary per job.** Infrastructure checks are read with `src/iac`'s
+  `PackSchema` and judged by `scanIac`. This module adds an `examples` block and an
+  outcome mapping; it does not add a second condition language.
+- **An unknown version is refused, never ignored.** A document that is not
+  `arniko.check/1`, or a plugin whose `sdk` range excludes this build, fails to
+  load with the version named.
+- **A bundle is all or nothing.** One document that does not validate stops the
+  run. Half a policy applied silently is worse than none.
+- **The harness fails on what it cannot prove.** A check with no vulnerable
+  example, no clean example, a fixture it did not fire on, or an example it only
+  partly read is a failure.
+
+## Tests
+
+```bash
+pnpm vitest run tests/extensions
+```
+
+`spec.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`, `runner.test.ts`,
+`harness.test.ts`, `scanner.test.ts`, `compat.test.ts`, `cli.test.ts`. No coverage
+floor is pinned yet; the suites cover every branch that decides clean, skipped or
+failed.
+
+## Owner
+
+Department 1 — Scanners and adapters. The module exists to add scanners the
+organisation did not write, so it is held to the same false-clean rule every
+adapter in `src/scanners/` is held to.
+
+## Never
+
+- Never report a check as `completed` clean when it read nothing, skipped every
+  file it matched, or could not parse one.
+- Never let a check claim a finding state stronger than `present`. Reachability
+  needs a path, and a check has none to offer.
+- Never add an operator or a document field that `src/iac` or the schema in this
+  module does not already define.
+- Never run a bundle that did not validate, and never treat a fixture failure as a
+  warning.

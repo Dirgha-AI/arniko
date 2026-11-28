@@ -1,0 +1,15 @@
+{
+  "category": "deserialization",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "Request data is parsed and passed through a schema check; JSON.parse evaluates nothing, so the f-string and the eval-free path here are only noise.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "json-parse-validated"
+}

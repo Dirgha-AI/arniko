@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/ResStock",
+ "name": "ResStock",
+ "url": "https://github.com/NREL/ResStock",
+ "layer": "building-facilities",
+ "role": "US residential building stock energy model",
+ "functions": [
+  "building-stock-model"
+ ],
+ "licence": {
+  "spdx": "BSD-2-Clause",
+  "file": "LICENSE.md",
+  "sha256": "540de221de303b4ec709acd6d80530bf9da36df7aaa2ab18a638c2ef239a3cad",
+  "fetched_from": "https://github.com/NREL/ResStock/blob/33433157aa52d1a97f35b9640bdf7a2c46f5d908/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 33433157aa52: 159 of 159 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "national-scale residential efficiency analysis",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "the same: programme design rests on the model",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "33433157aa52d1a97f35b9640bdf7a2c46f5d908",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,74 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "mz-automation/lib60870",
+ "name": "lib60870",
+ "url": "https://github.com/mz-automation/lib60870",
+ "layer": "ot-control",
+ "role": "IEC 60870-5-101 and 104 telecontrol library",
+ "functions": [
+  "iec104-master",
+  "iec104-outstation"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "COPYING",
+  "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "fetched_from": "https://github.com/mz-automation/lib60870/blob/7a388e3e133999e1ca77ba7521d55d074b7cd2bc/COPYING",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 7a388e3e1339: 48 of 86 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "SCADA telecontrol to remote substations over serial and TCP",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements iec-60870-5-104, iec-61850, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "iec-60870-5-104",
+   "occurrences": 940,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-61850",
+   "occurrences": 23,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "iec-62351",
+   "occurrences": 16,
+   "example": "README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "README.md implements iec-60870-5-104",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised telecontrol endpoint gives an attacker command of remote substation points",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "7a388e3e133999e1ca77ba7521d55d074b7cd2bc",
+ "read_at": "2026-11-24"
+}

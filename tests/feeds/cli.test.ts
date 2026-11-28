@@ -1,0 +1,85 @@
+/**
+ * `arniko feeds` from the command line.
+ *
+ * The command is what a cron job runs, so its exit code is part of its contract: a
+ * refresh that did not get a feed has to fail, and a status that cannot find one has
+ * to say so rather than printing nothing and exiting 0.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const REPO_ROOT = join(import.meta.dirname, '..', '..');
+const FIXTURES = join(REPO_ROOT, 'tests', 'fixtures', 'feeds');
+
+const dirs: string[] = [];
+function scratch(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'arniko-feeds-cli-'));
+  dirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+interface Run {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+function run(args: string[]): Run {
+  try {
+    const stdout = execFileSync('npx', ['tsx', 'src/cli.ts', ...args], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 180_000 });
+    return { status: 0, stdout, stderr: '' };
+  } catch (error) {
+    const failure = error as { status?: number; stdout?: string; stderr?: string };
+    return { status: failure.status ?? 1, stdout: failure.stdout ?? '', stderr: failure.stderr ?? '' };
+  }
+}
+
+describe('arniko feeds', () => {
+  it('refreshes from fixtures and reports each feed current', () => {
+    const cache = join(scratch(), 'feeds');
+    const refreshed = run(['feeds', 'refresh', '--fixtures', FIXTURES, '--cache', cache, '--cve', 'CVE-2021-44228', '--json']);
+    expect(refreshed.status).toBe(0);
+    const outcome = JSON.parse(refreshed.stdout) as { feeds: Record<string, { state: string }>; failed: boolean };
+    expect(outcome.failed).toBe(false);
+    expect(outcome.feeds['kev']?.state).toBe('current');
+    expect(outcome.feeds['epss']?.state).toBe('current');
+    expect(outcome.feeds['nvd']?.state).toBe('current');
+  });
+
+  it('then reports what it holds, and exits 0', () => {
+    const cache = join(scratch(), 'feeds');
+    run(['feeds', 'refresh', '--fixtures', FIXTURES, '--cache', cache]);
+    const status = run(['feeds', 'status', '--cache', cache, '--json']);
+    expect(status.status).toBe(0);
+    const body = JSON.parse(status.stdout) as { feeds: Array<{ id: string; state: string; reason: string }> };
+    expect(body.feeds.find((feed) => feed.id === 'kev')?.state).toBe('current');
+    expect(body.feeds.find((feed) => feed.id === 'kev')?.reason).toMatch(/fixture/);
+  });
+
+  it('exits 1 on an install that never refreshed, and says what to run', () => {
+    const status = run(['feeds', 'status', '--cache', join(scratch(), 'nothing')]);
+    expect(status.status).toBe(1);
+    expect(status.stdout).toMatch(/arniko feeds refresh/);
+    expect(status.stdout).toMatch(/unknown/);
+  });
+
+  it('exits 1 when a feed could not be read', () => {
+    const refreshed = run(['feeds', 'refresh', '--fixtures', join(FIXTURES, 'absent'), '--cache', join(scratch(), 'feeds')]);
+    expect(refreshed.status).toBe(1);
+    expect(refreshed.stdout).toMatch(/did not end up current/);
+  });
+
+  it('prints help and exits 0', () => {
+    const help = run(['feeds', '--help']);
+    expect(help.status).toBe(0);
+    expect(help.stdout).toMatch(/the CISA KEV, FIRST EPSS and NVD snapshot/);
+  });
+});

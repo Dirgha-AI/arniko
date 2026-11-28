@@ -1,0 +1,130 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "prometheus/prometheus",
+ "name": "prometheus",
+ "url": "https://github.com/prometheus/prometheus",
+ "layer": "telemetry-integration",
+ "role": "Metrics collection and alerting system",
+ "functions": [
+  "monitoring",
+  "alerting",
+  "metrics-store"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "fetched_from": "https://github.com/prometheus/prometheus/blob/a5022ef622b4718c3dda1291c1e641fbed44c607/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at a5022ef622b4: 768 of 881 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "monitoring operational and enterprise services",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 7,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "monitoring silence or false alerts change how an operator responds to an incident",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 159,
+  "sample": [
+   "cloud.google.com/go",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/Code-Hex",
+   "github.com/DataDog",
+   "github.com/KimMachineGun",
+   "github.com/Microsoft",
+   "github.com/alecthomas",
+   "github.com/armon",
+   "github.com/aws",
+   "github.com/bahlo",
+   "github.com/basgys",
+   "github.com/bboreham",
+   "github.com/beorn7",
+   "github.com/bitly",
+   "github.com/buger",
+   "github.com/cenkalti",
+   "github.com/cespare",
+   "github.com/chromedp",
+   "github.com/chzyer",
+   "github.com/circonus-labs",
+   "github.com/cncf",
+   "github.com/containerd",
+   "github.com/coreos",
+   "github.com/davecgh",
+   "github.com/dennwc",
+   "github.com/digitalocean",
+   "github.com/distribution",
+   "github.com/dlclark",
+   "github.com/docker",
+   "github.com/edsrzf",
+   "github.com/emicklei",
+   "github.com/envoyproxy",
+   "github.com/facette",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/fsnotify",
+   "github.com/fxamacker",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/go-logr",
+   "github.com/go-openapi",
+   "github.com/go-resty",
+   "github.com/go-stack",
+   "github.com/go-viper",
+   "github.com/go-zookeeper",
+   "github.com/gobwas",
+   "github.com/gofrs",
+   "github.com/gogo",
+   "github.com/golang",
+   "github.com/golang-jwt",
+   "github.com/google",
+   "github.com/googleapis",
+   "github.com/gophercloud",
+   "github.com/gorilla",
+   "github.com/grafana",
+   "github.com/grpc-ecosystem",
+   "github.com/hashicorp",
+   "github.com/hetznercloud",
+   "github.com/ianlancetaylor"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "a5022ef622b4718c3dda1291c1e641fbed44c607",
+ "read_at": "2026-11-24"
+}

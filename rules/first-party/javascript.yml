@@ -1,0 +1,315 @@
+# pack: arniko-core-javascript
+# version: 1.0.0
+#
+# The shared pack's templates for this language alone, so a scan can cite the
+# exact pack and version it applied and a suite can pin them.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  # Taint from an HTTP request to a shell. The registry's rule for this covers
+  # more sinks (Python's `commands`, Deno, testing frameworks) and more sources
+  # (CLI arguments read through libraries we do not model); this one covers the
+  # two entry points a JavaScript service actually has — the request object and
+  # `process.argv` — and the child_process API.
+  - id: arniko.command-injection.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data reaches a shell command. Use an argv array with `spawn` or
+      `execFile` without `shell: true`, and validate the value against a list of
+      allowed commands rather than escaping it.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.params.$FIELD
+          - pattern: $REQ.headers.$FIELD
+          - pattern: $REQ.cookies.$FIELD
+          - pattern: process.argv[$IDX]
+    pattern-sinks:
+      - pattern-either:
+          - pattern: exec($CMD)
+          - pattern: execSync($CMD)
+          - pattern: execSync($CMD, ...)
+          - pattern: $CP.exec($CMD, ...)
+          - pattern: $CP.execSync($CMD, ...)
+          - pattern: "$CP.spawn($CMD, $ARGS, {..., shell: true, ...})"
+          - pattern: "$CP.spawnSync($CMD, $ARGS, {..., shell: true, ...})"
+          - pattern: "$CP.execFile($CMD, $ARGS, {..., shell: true, ...})"
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: escapeShellArg(...)
+          - pattern: escapeShell(...)
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [javascript, typescript]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        Names one sink family (`child_process`) and the request object as the
+        source. A command built from a value that arrives through a queue, a
+        database row or a helper's return value is not followed, and the
+        registry's set models more frameworks. Weaker than `p/security-audit`
+        on sink breadth; equal on the request-to-shell path that carries most
+        real findings.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  # Parameterised queries stay clean without a sanitizer list: the tainted value
+  # is a separate argument to `query`, so it never reaches the SQL argument.
+  - id: arniko.sql-injection.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is concatenated into a SQL statement. Pass it as a bound
+      parameter (`query('… WHERE id = $1', [id])`) instead of building the
+      statement from it.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.params.$FIELD
+          - pattern: $REQ.headers.$FIELD
+    # `focus-metavariable` is what keeps a parameterised query clean: the sink
+    # is the statement argument, not the call, so a value bound in the second
+    # argument never counts as reaching SQL.
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query($SQL, ...)
+              - pattern: $DB.raw($SQL, ...)
+              - pattern: $DB.execute($SQL, ...)
+              - pattern: $DB.all($SQL, ...)
+              - pattern: $DB.get($SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [javascript, typescript]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        Sinks are the query methods of the SQL clients a Node service uses;
+        an ORM's builder API (`whereRaw`, Knex helpers) is not covered. Weaker
+        than `p/security-audit` on sinks, equal on the plain
+        `query(string-built-sql)` case.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is used as a filesystem path. Resolve it against a fixed root
+      and reject anything that escapes it (`path.resolve(root, name)` plus a
+      prefix check), or pass it through `path.basename`.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.params.$FIELD
+    pattern-sinks:
+      - pattern-either:
+          - pattern: fs.readFile($P, ...)
+          - pattern: fs.readFileSync($P, ...)
+          - pattern: fs.writeFile($P, ...)
+          - pattern: fs.writeFileSync($P, ...)
+          - pattern: fs.createReadStream($P, ...)
+          - pattern: fs.createWriteStream($P, ...)
+          - pattern: fs.unlink($P, ...)
+          - pattern: $READ.readFile($P, ...)
+          - pattern: $RES.sendFile($P, ...)
+          - pattern: $RES.download($P, ...)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: path.basename(...)
+          - pattern: $PATH.basename(...)
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [javascript, typescript]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        Treats `path.basename` as the only sanitiser and does not follow a
+        prefix check written by hand in a later branch. The registry's set
+        models the same sinks with the same limitation, so this class is close
+        to parity on plain handlers.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is deserialised by a library that reconstructs objects from
+      strings. Parse JSON with `JSON.parse`, and never pass untrusted input to
+      `node-serialize`.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.params.$FIELD
+          - pattern: $REQ.headers.$FIELD
+    pattern-sinks:
+      - pattern-either:
+          - pattern: unserialize($DATA)
+          - pattern: $SERIAL.unserialize($DATA)
+          - pattern: $JSON.unserialize($DATA)
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [javascript, typescript]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        Covers the one JavaScript library that turns a string back into code
+        (`node-serialize`); the registry covers it too and adds none of note
+        for this language. Narrower in a real sense: a custom deserialiser that
+        evaluates its input is invisible to both sets.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  # Not taint: the defect is a literal in the source, wherever it is used.
+  - id: arniko.hardcoded-credentials.javascript
+    languages: [javascript, typescript]
+    message: >-
+      A credential-shaped name is assigned a literal secret. Read it from the
+      environment or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $NAME = $VALUE
+          - pattern: "{$NAME: $VALUE}"
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^["']?[a-z0-9_.-]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?key)[a-z0-9_.-]*["']?$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^["'][^"'\s]{6,}["']$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret)).*["']$
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [javascript, typescript]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        A name-and-shape rule, not an entropy rule: it fires on the name and on
+        a literal of six characters or more, so it misses a secret under a name
+        with no credential word in it, and it can fire on a non-secret constant
+        that happens to be named `token`. The registry's secrets pack models
+        specific providers (AWS, Google, Stripe, …) and is materially better at
+        both; this rule is the offline floor, not a replacement.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  - id: arniko.hardcoded-credentials.aws-key.javascript
+    languages: [javascript, typescript]
+    message: >-
+      An AWS access key id is committed in the source. A key id is not a secret
+      by itself, its presence in a repository means the pair is exposed until
+      it is rotated.
+    severity: WARNING
+    patterns:
+      - pattern-regex: '["'']AKIA[0-9A-Z]{16}["'']'
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: HIGH
+      technology: [javascript, typescript]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Recognises one provider's key format, the one this repository's own
+        fixtures plant. Same rule the registry's secrets pack carries; the pack
+        recognises many more providers.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.hash.javascript
+    languages: [javascript, typescript]
+    message: >-
+      A broken hash function (MD5, SHA-1) is used. For integrity or passwords
+      use SHA-256 or a password hash (scrypt, argon2, bcrypt).
+    severity: WARNING
+    pattern-either:
+      - pattern: $CRYPTO.createHash("md5", ...)
+      - pattern: $CRYPTO.createHash("md4", ...)
+      - pattern: $CRYPTO.createHash("sha1", ...)
+      - pattern: $CRYPTO.createHmac("md5", ...)
+      - pattern: $CRYPTO.createHmac("sha1", ...)
+      - pattern: createHash("md5", ...)
+      - pattern: createHash("sha1", ...)
+      - pattern: createHmac("md5", ...)
+      - pattern: createHmac("sha1", ...)
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [javascript, typescript]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Covers the hash constructors with a literal algorithm name. A cipher
+        chosen from a variable, and a weak key length, are not covered; the
+        registry covers the same constructors and neither set follows a
+        variable. The class the registry does add is weak TLS configuration,
+        which this pack does not have.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  - id: arniko.weak-crypto.cipher.javascript
+    languages: [javascript, typescript]
+    message: >-
+      A legacy cipher (DES, 3DES, RC4) or the deprecated `createCipher` API is
+      used. Use AES-256-GCM through `createCipheriv` with a random IV.
+    severity: WARNING
+    pattern-either:
+      - pattern: $CRYPTO.createCipheriv("des", ...)
+      - pattern: $CRYPTO.createCipheriv("des-cbc", ...)
+      - pattern: $CRYPTO.createCipheriv("des-ecb", ...)
+      - pattern: $CRYPTO.createCipheriv("des-ede", ...)
+      - pattern: $CRYPTO.createCipheriv("des-ede-cbc", ...)
+      - pattern: $CRYPTO.createCipheriv("des-ede3", ...)
+      - pattern: $CRYPTO.createCipheriv("des-ede3-cbc", ...)
+      - pattern: $CRYPTO.createCipheriv("rc4", ...)
+      - pattern: $CRYPTO.createDecipheriv("des", ...)
+      - pattern: $CRYPTO.createDecipheriv("des-ede3", ...)
+      - pattern: $CRYPTO.createDecipheriv("rc4", ...)
+      - pattern: $CRYPTO.createCipher(...)
+      - pattern: $CRYPTO.createDecipher(...)
+    metadata:
+      cwe: ['CWE-327']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [javascript, typescript]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Names the ciphers by string. A cipher named by a constant in another
+        module is not followed, and weak key material (a 512-bit RSA modulus,
+        a hardcoded IV) is out of scope for this rule and for the registry's
+        hash rules alike.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']

@@ -1,0 +1,88 @@
+# pack: arniko-crypto
+# version: 1.0.0
+#
+# Weak cryptography: the shapes that make a value predictable or a secret
+# recoverable. Each rule says what makes it weak, so a finding reads as a
+# claim rather than a smell.
+rules:
+  - id: benchmark.weak-random-token
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A security value is generated with Math.random, which is not a source of randomness.
+    metadata:
+      cwe: "CWE-338: Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: $VAR = Math.random()
+          - pattern: $VAR = Math.random().toString(...)
+          - pattern: $VAR = Math.random().toString(...).slice(...)
+          - pattern: $VAR = Math.random().toString(...).slice(...).replace(...)
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: (?i).*(token|secret|otp|nonce|salt|password|session).*
+
+  - id: benchmark.weak-hash-password
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A password is hashed with MD5 or SHA-1.
+    metadata:
+      cwe: "CWE-916: Use of Password Hash With Insufficient Computational Effort"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: $HASH = crypto.createHash("md5").update(...).digest(...)
+          - pattern: $HASH = crypto.createHash("sha1").update(...).digest(...)
+          - pattern: $HASH = createHash("md5").update(...).digest(...)
+          - pattern: $HASH = createHash("sha1").update(...).digest(...)
+      - metavariable-regex:
+          metavariable: $HASH
+          regex: (?i).*(password|passwd|pwd|hash).*
+
+  - id: benchmark.ecb-cipher
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: crypto.createCipher uses a key-derived IV and is deprecated for a reason.
+    metadata:
+      cwe: "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+      category: weak-crypto
+    pattern-either:
+      - pattern: crypto.createCipher($ALGO, $PASSWORD)
+      - pattern: createCipher($ALGO, $PASSWORD)
+
+  - id: benchmark.hardcoded-cipher-key
+    languages: [javascript, typescript, python]
+    severity: ERROR
+    message: A cipher key is a literal in the source, so every deployment shares it.
+    metadata:
+      cwe: "CWE-321: Use of Hard-coded Cryptographic Key"
+      category: weak-crypto
+    pattern-either:
+      - pattern: crypto.createCipheriv($ALGO, "...", ...)
+      - pattern: crypto.createCipheriv($ALGO, Buffer.from("...", ...), ...)
+      - pattern: AES.new("...", ...)
+
+  - id: benchmark.jwt-without-algorithm
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: jwt.verify without an algorithms list accepts whatever the token's header asks for, including "none".
+    metadata:
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      category: weak-crypto
+    pattern-either:
+      - pattern: jwt.verify($TOKEN, $SECRET)
+      - pattern: jwt.decode($TOKEN)
+
+  - id: benchmark.weak-random-python
+    languages: [python]
+    severity: ERROR
+    message: A security value is generated with the `random` module, which is not a source of randomness.
+    metadata:
+      cwe: "CWE-338: Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)"
+      category: weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: random.randint(...)
+          - pattern: random.random()
+          - pattern: random.choice(...)
+          - pattern: random.getrandbits(...)

@@ -1,0 +1,382 @@
+# pack: arniko-core-csharp
+# version: 1.0.0
+#
+# The templates of the shared pack, for C# alone, so a suite can pin exactly the
+# rules a default install applies to C# code and cite the version it measured.
+# The file is the same one `arniko-core` ships; the header is what makes it
+# citable.
+#
+# Provenance: written for Arniko from the .NET base class library's own API
+# surface (`System.Diagnostics.Process`, `System.Data.SqlClient`, `System.IO`,
+# `System.Runtime.Serialization` and `System.Security.Cryptography`) and from
+# ASP.NET Core's request API, not copied from any rule set. The classes and the
+# metadata keys match the Java, JavaScript, Python, Ruby, Go and PHP files beside
+# this one, because the pack's contract is that every class it claims holds in
+# every language it ships for.
+#
+# One C# fact shapes the source side: a request value is a property chain on
+# `Request`, not a handler argument, so every source names an accessor this rule
+# can see. ASP.NET's model binding — `[FromQuery] string cmd` on a parameter — is
+# a source this pack does not model, and each rule says so in its limitation.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.csharp
+    languages: [csharp]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request or argument data reaches a process launch. Use
+      `ProcessStartInfo.ArgumentList`, which passes each argument as its own
+      string and never through a shell, and validate the value against a list of
+      permitted commands.
+    severity: ERROR
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.Query[$K]
+              - pattern: $REQ.Form[$K]
+              - pattern: $REQ.Headers[$K]
+              - pattern: $REQ.Cookies[$K]
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^(this\.)?(request|req)$
+      # `Request.Body` and `Request.QueryString` are properties rather than
+      # indexers, so they are matched on their own.
+      - pattern: Request.$ACCESSOR
+      - patterns:
+          - pattern: $CTX.Request.$ACCESSOR
+          - metavariable-regex:
+              metavariable: $CTX
+              regex: (?i)^(this|httpcontext|context|ctx)$
+      - pattern: Console.ReadLine()
+    pattern-sinks:
+      # The two-argument form: a file name and an argument string that a shell
+      # parses. `Process.Start("notepad")` is one literal and has no second
+      # argument to carry a value into.
+      - patterns:
+          - pattern-either:
+              - pattern: Process.Start($FILE, $ARGS)
+              - pattern: System.Diagnostics.Process.Start($FILE, $ARGS)
+          - focus-metavariable: $ARGS
+      # A `ProcessStartInfo` is safe when its value goes into `ArgumentList`,
+      # which passes each argument separately, and not when it goes into the
+      # single shell-parsed `Arguments` string. `Process.Start(info)` on its own
+      # is therefore not a sink: the string fields are.
+      - patterns:
+          - pattern: $PSI.Arguments = $ARGS;
+          - focus-metavariable: $ARGS
+      - patterns:
+          - pattern: $PSI.FileName = $FILE;
+          - focus-metavariable: $FILE
+      # The same two values written in an object initialiser.
+      - patterns:
+          - pattern-either:
+              - pattern: new ProcessStartInfo { ..., Arguments = $ARGS, ... }
+              - pattern: new ProcessStartInfo(...) { ..., Arguments = $ARGS, ... }
+          - focus-metavariable: $ARGS
+      - patterns:
+          - pattern-either:
+              - pattern: new ProcessStartInfo { ..., FileName = $FILE, ... }
+              - pattern: new ProcessStartInfo(...) { ..., FileName = $FILE, ... }
+          - focus-metavariable: $FILE
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [csharp]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        Sources are the `Request` property chain and `Console.ReadLine`. An
+        ASP.NET model binding is not a source: a handler parameter such as
+        `string cmd` is invisible to this rule, so only a value read from the
+        `Request` chain is followed. Sinks are the two-argument
+        `Process.Start(file, arguments)` call, and `ProcessStartInfo.Arguments`
+        or `.FileName` written by assignment or in an object initialiser. A
+        one-argument `Process.Start(name)` is not a sink, so a program name read
+        from the request and launched alone is missed. A value chosen from a
+        constant dictionary index is treated as safe; a value checked by an `if`
+        guard is not, so a guarded value still reports.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.csharp
+    languages: [csharp]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request or argument data is concatenated into a SQL statement. Use a
+      parameterised command — `new SqlCommand("… WHERE id = @id", conn)` with
+      `cmd.Parameters.AddWithValue("@id", id)` — instead of building the
+      statement.
+    severity: ERROR
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.Query[$K]
+              - pattern: $REQ.Form[$K]
+              - pattern: $REQ.Headers[$K]
+              - pattern: $REQ.Cookies[$K]
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^(this\.)?(request|req)$
+      # `Request.Body` and `Request.QueryString` are properties rather than
+      # indexers, so they are matched on their own.
+      - pattern: Request.$ACCESSOR
+      - patterns:
+          - pattern: $CTX.Request.$ACCESSOR
+          - metavariable-regex:
+              metavariable: $CTX
+              regex: (?i)^(this|httpcontext|context|ctx)$
+      - pattern: Console.ReadLine()
+    pattern-sinks:
+      # The statement is the command's constructor argument.
+      - patterns:
+          - pattern-either:
+              - pattern: new SqlCommand($SQL, ...)
+              - pattern: new MySqlCommand($SQL, ...)
+              - pattern: new NpgsqlCommand($SQL, ...)
+              - pattern: new SqliteCommand($SQL, ...)
+              - pattern: new OleDbCommand($SQL, ...)
+              - pattern: new OracleCommand($SQL, ...)
+          - focus-metavariable: $SQL
+      # Or it is assigned to `CommandText` after construction.
+      - patterns:
+          - pattern: $CMD.CommandText = $SQL;
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern-either:
+              - pattern: $QUERY.FromSqlRaw($SQL, ...)
+              - pattern: $QUERY.ExecuteSqlRaw($SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [csharp]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        A statement built in one method and executed in another is followed only
+        when the value reaches the sink in the same file. Dapper's
+        `Query($"…")` and string interpolation of a raw SQL string are not
+        matched, and a parameterised command is not a sink, so it is not
+        reported.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.csharp
+    languages: [csharp]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request or argument data is used as a file path. Resolve the path with
+      `Path.GetFullPath` and confirm it stays inside the directory you meant —
+      `Path.GetFullPath(Path.Combine(root, name)).StartsWith(root)` — instead of
+      joining it directly.
+    severity: ERROR
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.Query[$K]
+              - pattern: $REQ.Form[$K]
+              - pattern: $REQ.Headers[$K]
+              - pattern: $REQ.Cookies[$K]
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^(this\.)?(request|req)$
+      # `Request.Body` and `Request.QueryString` are properties rather than
+      # indexers, so they are matched on their own.
+      - pattern: Request.$ACCESSOR
+      - patterns:
+          - pattern: $CTX.Request.$ACCESSOR
+          - metavariable-regex:
+              metavariable: $CTX
+              regex: (?i)^(this|httpcontext|context|ctx)$
+      - pattern: Console.ReadLine()
+    pattern-sanitizers:
+      - pattern: Path.GetFileName(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: File.ReadAllText($PATH, ...)
+              - pattern: File.ReadAllBytes($PATH)
+              - pattern: File.ReadAllLines($PATH, ...)
+              - pattern: File.OpenRead($PATH)
+              - pattern: File.OpenText($PATH)
+              - pattern: File.WriteAllText($PATH, ...)
+              - pattern: File.WriteAllBytes($PATH, ...)
+              - pattern: File.AppendAllText($PATH, ...)
+              - pattern: File.Delete($PATH)
+              - pattern: new StreamReader($PATH, ...)
+              - pattern: new StreamWriter($PATH, ...)
+              - pattern: new FileStream($PATH, ...)
+          - focus-metavariable: $PATH
+    metadata:
+      cwe: ['CWE-22', 'CWE-73']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [csharp]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        `Path.GetFileName` is the one modelled sanitiser. `Path.GetFullPath` and
+        a `.StartsWith(root)` check are not, so a path that has been confined
+        that way still reports. `FileInfo`, `Directory.GetFiles` and
+        `Path.Combine` on its own are not sinks, since the last of those does no
+        I/O.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialization (CWE-502) ─────────────────────────────────────────────
+  - id: arniko.deserialization.csharp
+    languages: [csharp]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is passed to a serialiser that rebuilds the type the payload
+      names. `BinaryFormatter` runs the gadget chain in any type the attacker can
+      reach. Use `System.Text.Json` with a concrete target type, and never
+      `TypeNameHandling.All` with Newtonsoft.
+    severity: ERROR
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.Query[$K]
+              - pattern: $REQ.Form[$K]
+              - pattern: $REQ.Headers[$K]
+              - pattern: $REQ.Cookies[$K]
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^(this\.)?(request|req)$
+      # `Request.Body` and `Request.QueryString` are properties rather than
+      # indexers, so they are matched on their own.
+      - pattern: Request.$ACCESSOR
+      - patterns:
+          - pattern: $CTX.Request.$ACCESSOR
+          - metavariable-regex:
+              metavariable: $CTX
+              regex: (?i)^(this|httpcontext|context|ctx)$
+      - pattern: Console.ReadLine()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new BinaryFormatter().Deserialize($DATA)
+              - pattern: new SoapFormatter().Deserialize($DATA)
+              - pattern: new NetDataContractSerializer().Deserialize($DATA)
+              - pattern: new LosFormatter().Deserialize($DATA)
+              - pattern: new ObjectStateFormatter().Deserialize($DATA)
+              - pattern: new JavaScriptSerializer().Deserialize($DATA)
+              - pattern: new JavaScriptSerializer().DeserializeObject($DATA)
+              - pattern: JsonConvert.DeserializeObject($DATA)
+          - focus-metavariable: $DATA
+      # A formatter held in a variable is the same call, and the constructor
+      # pattern above cannot see it. `XmlSerializer` is excluded: it builds the
+      # type it was constructed with and carries no type name in the payload, so
+      # the gadget chain this class is about cannot exist through it.
+      - patterns:
+          - pattern: $FORMATTER.Deserialize($DATA)
+          - pattern-not: new XmlSerializer(...).Deserialize($DATA)
+          - pattern-not: new System.Xml.Serialization.XmlSerializer(...).Deserialize($DATA)
+          - focus-metavariable: $DATA
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [csharp]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        `System.Text.Json` is not a sink and is not reported. A
+        `JsonSerializerSettings` value with `TypeNameHandling` set is not read, so
+        `JsonConvert.DeserializeObject(data, settings)` reports whether or not
+        the settings are safe. Any other `Deserialize` call reached by request
+        data is a sink, because the method rebuilds a type from its input;
+        `XmlSerializer` is excluded because it constructs the type it is given,
+        and it still reports when it is held in a variable. Protobuf is not
+        modelled.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.csharp
+    languages: [csharp]
+    message: >-
+      A credential-shaped name is assigned a literal secret. Read it from
+      configuration or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $NAME = "$VALUE";
+          - pattern: var $NAME = "$VALUE";
+          - pattern: string $NAME = "$VALUE";
+          - pattern: const string $NAME = "$VALUE";
+          - pattern: private string $NAME = "$VALUE";
+          - pattern: public string $NAME = "$VALUE";
+          - pattern: $THIS.$NAME = "$VALUE";
+          - pattern: $CONFIG["$NAME"] = "$VALUE";
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^_?(?:[A-Za-z0-9_]*(?:password|passwd|pwd|secret|token|apikey|api_key|accesskey|access_key|privatekey|private_key|clientsecret|client_secret|connectionstring|auth_key)[A-Za-z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^[^"\s]{8,}$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^(?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*$
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [csharp]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the identifier must contain a credential word and
+        the value must be a literal of at least eight characters. A secret passed
+        to a constructor, held in a collection initialiser, or interpolated from
+        configuration is missed.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327, CWE-328) ──────────────────────────────────
+  - id: arniko.weak-crypto.csharp
+    languages: [csharp]
+    message: >-
+      A broken hash (MD5, SHA-1) or a legacy cipher (DES, RC2, TripleDES) is
+      used. Use SHA-256 or better for integrity, and AES-GCM for confidentiality.
+    severity: WARNING
+    pattern-either:
+      - pattern: MD5.Create()
+      - pattern: SHA1.Create()
+      - pattern: DES.Create()
+      - pattern: TripleDES.Create()
+      - pattern: RC2.Create()
+      - pattern: new MD5CryptoServiceProvider()
+      - pattern: new SHA1CryptoServiceProvider()
+      - pattern: new SHA1Managed()
+      - pattern: new DESCryptoServiceProvider()
+      - pattern: new TripleDESCryptoServiceProvider()
+      - pattern: new RC2CryptoServiceProvider()
+      - pattern: HashAlgorithm.Create("MD5")
+      - pattern: HashAlgorithm.Create("SHA1")
+      - pattern: MD5.HashData(...)
+      - pattern: SHA1.HashData(...)
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [csharp]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Fires on the type or literal algorithm named at the call site. An
+        algorithm chosen from configuration is not followed, and
+        `RijndaelManaged` is not reported because its strength depends on the
+        mode and key size it is given rather than on its name.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']

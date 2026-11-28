@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, } from 'fs';
 import { resolve } from 'path';
 import { homedir } from 'os';
 import { resolveTxt } from 'dns/promises';

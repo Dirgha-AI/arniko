@@ -1,0 +1,15 @@
+{
+  "category": "weak-crypto",
+  "cwe": null,
+  "cve": null,
+  "reachable": false,
+  "justification": "random.random picks a retry delay; predictability costs nothing here because the value guards no secret.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [],
+  "vulnerable": null,
+  "id": "random-retry-jitter"
+}

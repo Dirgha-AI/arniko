@@ -1,0 +1,8 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  AppLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /app/service
+      RetentionInDays: 30
+      KmsKeyId: arn:aws:kms:eu-west-1:111122223333:key/0a1b2c3d

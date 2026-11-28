@@ -1,0 +1,95 @@
+{
+  "name": "arniko",
+  "displayName": "Arniko",
+  "description": "Findings as editor diagnostics, with the state each one carries and the evidence behind it. A run that did not complete is reported as an error, never as an empty result.",
+  "version": "0.3.0",
+  "publisher": "dirgha",
+  "license": "Apache-2.0 OR MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dirgha-AI/arniko.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "keywords": [
+    "security",
+    "sast",
+    "secrets",
+    "reachability",
+    "sarif"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "arniko.analyse",
+        "title": "Arniko: analyse this workspace"
+      },
+      {
+        "command": "arniko.showActions",
+        "title": "Arniko: show the actions for this line"
+      },
+      {
+        "command": "arniko.showStatus",
+        "title": "Arniko: show what the last analysis covered"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "arniko.showActions",
+          "group": "navigation@90",
+          "when": "editorTextFocus"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "arniko.analyse"
+        },
+        {
+          "command": "arniko.showActions",
+          "when": "editorTextFocus"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Arniko",
+      "properties": {
+        "arniko.command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "The command that serves the language server. Empty means `arniko lsp` from `PATH`. Name a path here when the editor's `PATH` does not reach the binary."
+        },
+        "arniko.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Extra `arniko scan` arguments, for example `--tools opengrep,arniko-secrets`. A scanner named here that is not installed is reported as skipped in the coverage diagnostic."
+        },
+        "arniko.analyseOnSave": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run an analysis when a file is saved. Turn it off to analyse only from the command palette."
+        },
+        "arniko.analysisTimeoutSeconds": {
+          "type": "number",
+          "default": 600,
+          "markdownDescription": "Wall clock for one analysis. Past this, the server reports the run as timed out and says so, rather than leaving the last result on screen."
+        }
+      }
+    }
+  }
+}

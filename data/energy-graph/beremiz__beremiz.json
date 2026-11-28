@@ -1,0 +1,80 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "beremiz/beremiz",
+ "name": "beremiz",
+ "url": "https://github.com/beremiz/beremiz",
+ "layer": "ot-control",
+ "role": "PLC programming environment and runtime",
+ "functions": [
+  "plc-ide",
+  "plc-runtime"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "COPYING_for_C_Runtime",
+  "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "fetched_from": "https://github.com/beremiz/beremiz/blob/b857b7f7552de165a3755022aac30c6624feb412/COPYING_for_C_Runtime",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at b857b7f7552d: 271 of 349 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "engineering and running IEC 61131-3 programs on field hardware",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, modbus, opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "bacnet",
+   "occurrences": 237,
+   "example": "bacnet/BacnetSlaveEditor.py",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 198,
+   "example": "modbus/mb_runtime.c",
+   "basis": "direct"
+  },
+  {
+   "key": "opc-ua",
+   "occurrences": 165,
+   "example": "opc_ua/opcua_client_template.c",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 43,
+   "example": "mqtt/mqtt_template.c",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "inside-ot",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project is an operator-facing tool or controller runtime inside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromised engineering environment can ship modified logic to every controller it programmes",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "b857b7f7552de165a3755022aac30c6624feb412",
+ "read_at": "2026-11-24"
+}

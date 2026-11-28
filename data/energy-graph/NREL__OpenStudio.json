@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/OpenStudio",
+ "name": "OpenStudio",
+ "url": "https://github.com/NREL/OpenStudio",
+ "layer": "building-facilities",
+ "role": "Building energy modelling application and SDK",
+ "functions": [
+  "building-simulation",
+  "model-exchange"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.md",
+  "sha256": "25ae267f7da9379802d7b54d0a48c96c49ef0e46580479c737bcb17ef7163482",
+  "fetched_from": "https://github.com/NREL/OpenStudio/blob/34ace6aab972d94ec8ebceb728a21ceeb9718a1d/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at 34ace6aab972: 2400 of 4129 source files end in .cpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "building energy audits and code compliance work",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "audit conclusions and compliance filings rest on the models built here",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "34ace6aab972d94ec8ebceb728a21ceeb9718a1d",
+ "read_at": "2026-11-24"
+}

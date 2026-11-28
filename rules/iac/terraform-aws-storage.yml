@@ -1,0 +1,996 @@
+# pack: arniko-iac-terraform-aws-storage
+# version: 1.1.0
+#
+# AWS storage, database and messaging resources: S3, SQS, SNS, DynamoDB,
+# Kinesis, RDS, DocumentDB, Redshift, ElastiCache, MemoryDB, EFS, FSx, AWS
+# Backup, OpenSearch, MSK, MQ, Secrets Manager, SSM, KMS, Athena, Timestream,
+# QLDB, Keyspaces, DMS and Neptune.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). The condition is written here
+# against our own attribute shape; no Checkov code or check file was copied.
+#
+# `when_missing` is decided by the provider documentation, not by the operator:
+# `fail` where the documented default is the insecure value, `pass` where it is
+# the secure one. A check whose absence case is `absent-safe` in its fixtures
+# carries `when_missing: pass` for exactly that reason, and one whose absence
+# case is `absent` carries `fail` (or an affirmative operator that fails on a
+# missing attribute).
+checks:
+
+  - id: ARNIKO_TF_S3_PAB_BLOCK_PUBLIC_POLICY
+    checkov: CKV_AWS_54
+    name: S3 public access block blocks public bucket policies
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_s3_bucket_public_access_block]
+    definition:
+      cond_type: attribute
+      attribute: block_public_policy
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_S3_PAB_IGNORE_PUBLIC_ACLS
+    checkov: CKV_AWS_55
+    name: S3 public access block ignores public ACLs
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_s3_bucket_public_access_block]
+    definition:
+      cond_type: attribute
+      attribute: ignore_public_acls
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_S3_PAB_RESTRICT_PUBLIC_BUCKETS
+    checkov: CKV_AWS_56
+    name: S3 public access block restricts public buckets
+    framework: terraform
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [aws_s3_bucket_public_access_block]
+    definition:
+      cond_type: attribute
+      attribute: restrict_public_buckets
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_S3_ACL_PUBLIC_WRITE
+    checkov: CKV_AWS_57
+    name: S3 bucket ACL does not allow public write
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_s3_bucket_acl]
+    definition:
+      cond_type: attribute
+      attribute: acl
+      operator: not_within
+      value: ["public-read-write"]
+      when_missing: pass
+
+  - id: ARNIKO_TF_S3_LIFECYCLE_ABORT_INCOMPLETE
+    checkov: CKV_AWS_300
+    name: S3 lifecycle rule aborts incomplete multipart uploads
+    framework: terraform
+    severity: low
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_s3_bucket_lifecycle_configuration]
+    definition:
+      cond_type: attribute
+      attribute: rule.*.abort_incomplete_multipart_upload.*.days_after_initiation
+      operator: exists
+
+  - id: ARNIKO_TF_S3_OWNERSHIP_ACLS_DISABLED
+    checkov: CKV2_AWS_65
+    name: S3 bucket ownership controls disable ACLs
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_s3_bucket_ownership_controls]
+    definition:
+      cond_type: attribute
+      attribute: rule.*.object_ownership
+      operator: equals
+      value: "BucketOwnerEnforced"
+      when_missing: fail
+
+  - id: ARNIKO_TF_SQS_POLICY_PUBLIC
+    checkov: CKV_AWS_168
+    name: SQS queue policy does not grant every principal
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [aws_sqs_queue_policy]
+    definition:
+      cond_type: attribute
+      attribute: policy.*.Statement.*.Principal
+      operator: not_within
+      value: ["*"]
+      when_missing: pass
+
+  - id: ARNIKO_TF_SQS_POLICY_ALL_ACTIONS
+    checkov: CKV_AWS_72
+    name: SQS queue policy does not grant every action
+    framework: terraform
+    severity: high
+    category: IAM
+    resource_types: [aws_sqs_queue_policy]
+    definition:
+      cond_type: attribute
+      attribute: policy.*.Statement.*.Action
+      operator: not_within
+      value: ["*"]
+      when_missing: pass
+
+  - id: ARNIKO_TF_SQS_CMK
+    checkov: CKV2_AWS_73
+    name: SQS queue is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_sqs_queue]
+    definition:
+      cond_type: attribute
+      attribute: kms_master_key_id
+      operator: not_within
+      value: ["alias/aws/sqs"]
+      when_missing: fail
+
+  - id: ARNIKO_TF_SNS_POLICY_PUBLIC
+    checkov: CKV_AWS_169
+    name: SNS topic policy does not grant every principal
+    framework: terraform
+    severity: critical
+    category: IAM
+    resource_types: [aws_sns_topic_policy]
+    definition:
+      cond_type: attribute
+      attribute: policy.*.Statement.*.Principal
+      operator: not_within
+      value: ["*"]
+      when_missing: pass
+
+  - id: ARNIKO_TF_DYNAMODB_CMK
+    checkov: CKV_AWS_119
+    name: DynamoDB table is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_dynamodb_table]
+    definition:
+      cond_type: attribute
+      attribute: server_side_encryption.*.kms_key_arn
+      operator: exists
+
+  - id: ARNIKO_TF_DYNAMODB_REPLICA_CMK
+    checkov: CKV_AWS_271
+    name: DynamoDB table replica is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_dynamodb_table_replica]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_arn
+      operator: exists
+
+  - id: ARNIKO_TF_KINESIS_CMK
+    checkov: CKV_AWS_185
+    name: Kinesis stream is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_kinesis_stream]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_FIREHOSE_ENCRYPTED
+    checkov: CKV_AWS_240
+    name: Kinesis Firehose delivery stream is encrypted at rest
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_kinesis_firehose_delivery_stream]
+    definition:
+      cond_type: attribute
+      attribute: server_side_encryption.*.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_FIREHOSE_CMK
+    checkov: CKV_AWS_241
+    name: Kinesis Firehose delivery stream is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_kinesis_firehose_delivery_stream]
+    definition:
+      cond_type: attribute
+      attribute: server_side_encryption.*.key_type
+      operator: equals
+      value: "CUSTOMER_MANAGED_CMK"
+      when_missing: fail
+
+  - id: ARNIKO_TF_KINESIS_VIDEO_CMK
+    checkov: CKV_AWS_177
+    name: Kinesis video stream is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_kinesis_video_stream]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_RDS_ENHANCED_MONITORING
+    checkov: CKV_AWS_118
+    name: RDS instance publishes enhanced monitoring metrics
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: monitoring_interval
+      operator: greater_than
+      value: 0
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_LOGS_EXPORTED
+    checkov: CKV_AWS_129
+    name: RDS instance exports database logs to CloudWatch
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: enabled_cloudwatch_logs_exports
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_MULTI_AZ
+    checkov: CKV_AWS_157
+    name: RDS instance is deployed across availability zones
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: multi_az
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_IAM_AUTH
+    checkov: CKV_AWS_161
+    name: RDS instance authenticates with IAM database authentication
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: iam_database_authentication_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_CLUSTER_IAM_AUTH
+    checkov: CKV_AWS_162
+    name: RDS cluster authenticates with IAM database authentication
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_rds_cluster]
+    definition:
+      cond_type: attribute
+      attribute: iam_database_authentication_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_AUTO_MINOR_UPGRADE
+    checkov: CKV_AWS_226
+    name: RDS instance applies minor engine upgrades automatically
+    framework: terraform
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: auto_minor_version_upgrade
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_RDS_DELETION_PROTECTION
+    checkov: CKV_AWS_293
+    name: RDS instance has deletion protection enabled
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: deletion_protection
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_CLUSTER_DELETION_PROTECTION
+    checkov: CKV_AWS_139
+    name: RDS cluster has deletion protection enabled
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_rds_cluster]
+    definition:
+      cond_type: attribute
+      attribute: deletion_protection
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_PERFORMANCE_INSIGHTS
+    checkov: CKV_AWS_353
+    name: RDS instance collects performance insights
+    framework: terraform
+    severity: low
+    category: LOGGING
+    resource_types: [aws_db_instance]
+    definition:
+      cond_type: attribute
+      attribute: performance_insights_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_CLUSTER_CMK
+    checkov: CKV_AWS_327
+    name: RDS cluster is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_rds_cluster]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_DOCDB_ENCRYPTED
+    checkov: CKV_AWS_74
+    name: DocumentDB cluster storage is encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_docdb_cluster]
+    definition:
+      cond_type: attribute
+      attribute: storage_encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_DOCDB_CMK
+    checkov: CKV_AWS_182
+    name: DocumentDB cluster is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_docdb_cluster]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_REDSHIFT_ENCRYPTED
+    checkov: CKV_AWS_64
+    name: Redshift cluster storage is encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_redshift_cluster]
+    definition:
+      cond_type: attribute
+      attribute: encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_REDSHIFT_CMK
+    checkov: CKV_AWS_142
+    name: Redshift cluster is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_redshift_cluster]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_REDSHIFT_PRIVATE
+    checkov: CKV_AWS_87
+    name: Redshift cluster is not reachable from a public network
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_redshift_cluster]
+    definition:
+      cond_type: attribute
+      attribute: publicly_accessible
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_REDSHIFT_VPC
+    checkov: CKV_AWS_154
+    name: Redshift cluster is deployed inside a VPC subnet group
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_redshift_cluster]
+    definition:
+      cond_type: attribute
+      attribute: cluster_subnet_group_name
+      operator: exists
+
+  - id: ARNIKO_TF_REDSHIFT_SNAPSHOTS
+    checkov: CKV_AWS_343
+    name: Redshift cluster keeps automated snapshots
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_redshift_cluster]
+    definition:
+      cond_type: attribute
+      attribute: automated_snapshot_retention_period
+      operator: greater_than
+      value: 0
+      when_missing: pass
+
+  - id: ARNIKO_TF_ELASTICACHE_AT_REST
+    checkov: CKV_AWS_29
+    name: ElastiCache replication group is encrypted at rest
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_elasticache_replication_group]
+    definition:
+      cond_type: attribute
+      attribute: at_rest_encryption_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_ELASTICACHE_TRANSIT
+    checkov: CKV_AWS_30
+    name: ElastiCache replication group is encrypted in transit
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_elasticache_replication_group]
+    definition:
+      cond_type: attribute
+      attribute: transit_encryption_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_ELASTICACHE_CMK
+    checkov: CKV_AWS_191
+    name: ElastiCache replication group is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_elasticache_replication_group]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_ELASTICACHE_BACKUP
+    checkov: CKV_AWS_134
+    name: ElastiCache Redis cluster keeps automatic backups
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_elasticache_cluster]
+    definition:
+      cond_type: attribute
+      attribute: snapshot_retention_limit
+      operator: greater_than
+      value: 0
+      when_missing: fail
+
+  - id: ARNIKO_TF_ELASTICACHE_SUBNET_GROUP
+    checkov: CKV_AWS_323
+    name: ElastiCache cluster does not use the default subnet group
+    framework: terraform
+    severity: medium
+    category: NETWORKING
+    resource_types: [aws_elasticache_cluster]
+    definition:
+      cond_type: attribute
+      attribute: subnet_group_name
+      operator: not_equals
+      value: "default"
+      when_missing: fail
+
+  - id: ARNIKO_TF_ELASTICACHE_FAILOVER
+    checkov: CKV2_AWS_50
+    name: ElastiCache replication group fails over automatically
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_elasticache_replication_group]
+    definition:
+      cond_type: attribute
+      attribute: automatic_failover_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_MEMORYDB_CMK
+    checkov: CKV_AWS_201
+    name: MemoryDB cluster is encrypted at rest with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_memorydb_cluster]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_arn
+      operator: exists
+
+  - id: ARNIKO_TF_EFS_ENCRYPTED
+    checkov: CKV_AWS_42
+    name: EFS file system is encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_efs_file_system]
+    definition:
+      cond_type: attribute
+      attribute: encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_EFS_CMK
+    checkov: CKV_AWS_184
+    name: EFS file system is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_efs_file_system]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_EFS_ACCESS_POINT_ROOT
+    checkov: CKV_AWS_329
+    name: EFS access point enforces a root directory
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_efs_access_point]
+    definition:
+      cond_type: attribute
+      attribute: root_directory
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_TF_EFS_ACCESS_POINT_USER
+    checkov: CKV_AWS_330
+    name: EFS access point enforces a POSIX user
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_efs_access_point]
+    definition:
+      cond_type: attribute
+      attribute: posix_user
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_TF_FSX_CMK
+    checkov: CKV_AWS_178
+    name: FSx ONTAP file system is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_fsx_ontap_file_system]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_BACKUP_VAULT_CMK
+    checkov: CKV_AWS_166
+    name: AWS Backup vault is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_backup_vault]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_arn
+      operator: exists
+
+  - id: ARNIKO_TF_OPENSEARCH_AT_REST
+    checkov: CKV_AWS_5
+    name: Search domain storage is encrypted at rest
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: encrypt_at_rest.*.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_OPENSEARCH_NODE_TO_NODE
+    checkov: CKV_AWS_6
+    name: Search domain encrypts node to node traffic
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: node_to_node_encryption.*.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_OPENSEARCH_HTTPS
+    checkov: CKV_AWS_83
+    name: Search domain requires HTTPS
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: domain_endpoint_options.*.enforce_https
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_OPENSEARCH_LOGGING
+    checkov: CKV_AWS_84
+    name: Search domain publishes logs to CloudWatch
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: log_publishing_options
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_TF_OPENSEARCH_VPC
+    checkov: CKV_AWS_137
+    name: Search domain is deployed inside a VPC
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: vpc_options.*.subnet_ids
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_TF_OPENSEARCH_TLS_POLICY
+    checkov: CKV_AWS_228
+    name: Search domain endpoint requires TLS 1.2
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: domain_endpoint_options.*.tls_security_policy
+      operator: not_equals
+      value: "Policy-Min-TLS-1-0-2019-07"
+      when_missing: fail
+
+  - id: ARNIKO_TF_OPENSEARCH_FINE_GRAINED_ACCESS
+    checkov: CKV2_AWS_52
+    name: Search domain enables fine grained access control
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_elasticsearch_domain, aws_opensearch_domain]
+    definition:
+      cond_type: attribute
+      attribute: advanced_security_options.*.enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_MSK_LOGGING
+    checkov: CKV_AWS_80
+    name: MSK cluster publishes broker logs
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_msk_cluster]
+    definition:
+      cond_type: attribute
+      attribute: logging_info.*.broker_logs
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_TF_MSK_ENCRYPTED
+    checkov: CKV_AWS_81
+    name: MSK cluster encrypts data at rest with a customer managed key and in transit
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_msk_cluster]
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: encryption_info.*.encryption_at_rest_kms_key_arn
+          operator: exists
+        - cond_type: attribute
+          attribute: encryption_info.*.encryption_in_transit.*.client_broker
+          operator: equals
+          value: "TLS"
+
+  - id: ARNIKO_TF_MSK_PRIVATE_BROKERS
+    checkov: CKV_AWS_291
+    name: MSK broker nodes are not reachable over public addresses
+    framework: terraform
+    severity: high
+    category: NETWORKING
+    resource_types: [aws_msk_cluster]
+    definition:
+      cond_type: attribute
+      attribute: broker_node_group_info.*.connectivity_info.*.public_access.*.type
+      operator: not_within
+      value: ["SERVICE_PROVIDED_EIPS"]
+      when_missing: pass
+
+  - id: ARNIKO_TF_MQ_AUDIT_LOGGING
+    checkov: CKV_AWS_197
+    name: MQ broker writes audit logs
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_mq_broker]
+    definition:
+      cond_type: attribute
+      attribute: log.*.audit
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_MQ_GENERAL_LOGGING
+    checkov: CKV_AWS_48
+    name: MQ broker writes general logs
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_mq_broker]
+    definition:
+      cond_type: attribute
+      attribute: log.*.general
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_MQ_PRIVATE
+    checkov: CKV_AWS_69
+    name: MQ broker is not publicly accessible
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_mq_broker]
+    definition:
+      cond_type: attribute
+      attribute: publicly_accessible
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_SECRET_CMK
+    checkov: CKV_AWS_149
+    name: Secrets Manager secret is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: SECRETS
+    resource_types: [aws_secretsmanager_secret]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_SSM_SECURE_STRING
+    checkov: CKV2_AWS_34
+    name: SSM parameter is stored as a SecureString
+    framework: terraform
+    severity: high
+    category: SECRETS
+    resource_types: [aws_ssm_parameter]
+    definition:
+      cond_type: attribute
+      attribute: type
+      operator: equals
+      value: "SecureString"
+      when_missing: fail
+
+  - id: ARNIKO_TF_SSM_CMK
+    checkov: CKV_AWS_337
+    name: SSM parameter is encrypted with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_ssm_parameter]
+    definition:
+      cond_type: attribute
+      attribute: key_id
+      operator: exists
+
+  - id: ARNIKO_TF_KMS_KEY_ENABLED
+    checkov: CKV_AWS_227
+    name: KMS key is enabled
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_kms_key]
+    definition:
+      cond_type: attribute
+      attribute: is_enabled
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_ATHENA_WORKGROUP_OVERRIDE
+    checkov: CKV_AWS_82
+    name: Athena workgroup enforces its configuration on clients
+    framework: terraform
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [aws_athena_workgroup]
+    definition:
+      cond_type: attribute
+      attribute: configuration.*.enforce_workgroup_configuration
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_ATHENA_DATABASE_ENCRYPTED
+    checkov: CKV_AWS_77
+    name: Athena database is encrypted at rest
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_athena_database]
+    definition:
+      cond_type: attribute
+      attribute: encryption_configuration.*.encryption_option
+      operator: exists
+      when_missing: fail
+
+  - id: ARNIKO_TF_TIMESTREAM_CMK
+    checkov: CKV_AWS_160
+    name: Timestream database is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_timestreamwrite_database]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: exists
+
+  - id: ARNIKO_TF_QLDB_DELETION_PROTECTION
+    checkov: CKV_AWS_172
+    name: QLDB ledger has deletion protection enabled
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_qldb_ledger]
+    definition:
+      cond_type: attribute
+      attribute: deletion_protection
+      operator: is_true
+      when_missing: pass
+
+  - id: ARNIKO_TF_KEYSPACES_CMK
+    checkov: CKV_AWS_265
+    name: Keyspaces table is encrypted with a customer managed key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_keyspaces_table]
+    definition:
+      cond_type: attribute
+      attribute: encryption_specification.*.type
+      operator: equals
+      value: "CUSTOMER_MANAGED_KMS_KEY"
+      when_missing: fail
+
+  - id: ARNIKO_TF_DMS_ENDPOINT_SSL
+    checkov: CKV2_AWS_49
+    name: DMS endpoint requires SSL for its connections
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_dms_endpoint]
+    definition:
+      cond_type: attribute
+      attribute: ssl_mode
+      operator: within
+      value: ["require","verify-ca","verify-full"]
+      when_missing: fail
+
+  - id: ARNIKO_TF_DMS_ENDPOINT_CMK
+    checkov: CKV_AWS_296
+    name: DMS endpoint encrypts its connection parameters with a customer managed key
+    framework: terraform
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [aws_dms_endpoint]
+    definition:
+      cond_type: attribute
+      attribute: kms_key_arn
+      operator: exists
+
+  - id: ARNIKO_TF_DMS_PRIVATE
+    checkov: CKV_AWS_89
+    name: DMS replication instance is not publicly accessible
+    framework: terraform
+    severity: critical
+    category: NETWORKING
+    resource_types: [aws_dms_replication_instance]
+    definition:
+      cond_type: attribute
+      attribute: publicly_accessible
+      operator: is_false
+      when_missing: pass
+
+  - id: ARNIKO_TF_NEPTUNE_ENCRYPTED
+    checkov: CKV_AWS_44
+    name: Neptune cluster storage is encrypted
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_neptune_cluster]
+    definition:
+      cond_type: attribute
+      attribute: storage_encrypted
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_NEPTUNE_LOGGING
+    checkov: CKV_AWS_101
+    name: Neptune cluster exports audit logs to CloudWatch
+    framework: terraform
+    severity: medium
+    category: LOGGING
+    resource_types: [aws_neptune_cluster]
+    definition:
+      cond_type: attribute
+      attribute: enable_cloudwatch_logs_exports
+      operator: is_not_empty
+      when_missing: fail
+
+  - id: ARNIKO_TF_NEPTUNE_IAM_AUTH
+    checkov: CKV_AWS_359
+    name: Neptune cluster authenticates with IAM database authentication
+    framework: terraform
+    severity: medium
+    category: IAM
+    resource_types: [aws_neptune_cluster]
+    definition:
+      cond_type: attribute
+      attribute: iam_database_authentication_enabled
+      operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_NEPTUNE_DELETION_PROTECTION
+    checkov: CKV2_AWS_58
+    name: Neptune cluster has deletion protection enabled
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_neptune_cluster]
+    definition:
+      cond_type: attribute
+      attribute: deletion_protection
+      operator: is_true
+      when_missing: fail

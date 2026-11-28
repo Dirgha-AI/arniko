@@ -1,0 +1,67 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse/tahu",
+ "name": "tahu",
+ "url": "https://github.com/eclipse/tahu",
+ "layer": "ot-control",
+ "role": "Sparkplug B client libraries for MQTT",
+ "functions": [
+  "sparkplug-client"
+ ],
+ "licence": {
+  "spdx": "GPL-2.0",
+  "file": "LICENCE",
+  "sha256": "721c2da257578bace3332b14d8ea06643d7d26753e7ef25a837b4e904edc0bf5",
+  "fetched_from": "https://github.com/eclipse/tahu/blob/5736e404889d4b95910613040a99ba79589ffb13/LICENCE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 5736e404889d: 128 of 151 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "publishing plant state over MQTT with a defined topic and payload contract",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements sparkplug, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "sparkplug",
+   "occurrences": 3058,
+   "example": "README.md",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 351,
+   "example": "README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "README.md implements sparkplug",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a forged Sparkplug message looks like plant state to every subscriber that consumes it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "5736e404889d4b95910613040a99ba79589ffb13",
+ "read_at": "2026-11-24"
+}

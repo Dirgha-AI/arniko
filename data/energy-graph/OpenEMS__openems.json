@@ -1,0 +1,87 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "OpenEMS/openems",
+ "name": "openems",
+ "url": "https://github.com/OpenEMS/openems",
+ "layer": "markets-operations",
+ "role": "Energy management system for batteries, inverters and site energy flows",
+ "functions": [
+  "ems",
+  "battery-control",
+  "inverter-control"
+ ],
+ "licence": {
+  "spdx": "AGPL-3.0",
+  "file": "LICENSE-AGPL-3.0",
+  "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+  "fetched_from": "https://github.com/OpenEMS/openems/blob/35a85c8d4fd75828b2b9fb82161891a2ec887df6/LICENSE-AGPL-3.0",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 35a85c8d4fd7: 5624 of 6625 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "controlling storage and generation on a site or in a virtual power plant",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: fic institutions from all kinds of areas like hardware manufacturers, software companies, grid operators",
+  "rationale": "the README names grid or system operators"
+ },
+ "standards": [
+  {
+   "key": "modbus",
+   "occurrences": 4391,
+   "example": "io.openems.edge.bridge.modbus/src/io/openems/edge/bridge/modbus/api/AbstractOpenemsModbusComponent.java",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 1486,
+   "example": "io.openems.edge.bridge.modbus/src/io/openems/edge/bridge/modbus/sunspec/DefaultSunSpecModel.java",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 227,
+   "example": "io.openems.edge.bridge.mqtt/test/io/openems/edge/bridge/mqtt/BridgeMqttImplTest.java",
+   "basis": "direct"
+  },
+  {
+   "key": "ocpp",
+   "occurrences": 149,
+   "example": "io.openems.edge.evcs.ocpp.server/src/io/openems/edge/evcs/ocpp/server/CoreEventHandlerImpl.java",
+   "basis": "direct"
+  },
+  {
+   "key": "iso-15118",
+   "occurrences": 5,
+   "example": "io.openems.edge.evse.chargepoint.ambibox/src/io/openems/edge/evse/chargepoint/ambibox/enums/ChargeProtocol.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "io.openems.edge.bridge.modbus/src/io/openems/edge/bridge/modbus/api/AbstractOpenemsModbusComponent.java implements modbus",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised EMS commands the inverters and batteries it manages",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "35a85c8d4fd75828b2b9fb82161891a2ec887df6",
+ "read_at": "2026-11-24"
+}

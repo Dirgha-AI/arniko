@@ -1,0 +1,133 @@
+{
+  "id": "owasp-java",
+  "title": "OWASP Benchmark Java",
+  "version": "1.2",
+  "shape": "whole-tree",
+  "licence": "GPL-2.0",
+  "source": {
+    "kind": "git",
+    "repo": "https://github.com/OWASP-Benchmark/BenchmarkJava.git",
+    "commit": "10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17"
+  },
+  "configurations": [
+    {
+      "id": "shipped-default",
+      "label": "the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, the three packs the package ships",
+      "shipped": true,
+      "note": "Bundled under Apache-2.0 OR MPL-2.0, needs no network, and is what `arniko scan` applies when no rule source is named. All three packs run on every scan, and a rule fires only on the language it declares, . A pack that covers nothing here costs an engine invocation and no findings. The Java web pack adds the five classes this suite does not label, so it changes no number in this row; what it costs is recorded in docs/java-web-pack.md.",
+      "rules": {
+        "kind": "directory",
+        "path": "rules/first-party",
+        "extra": [
+          {
+            "id": "arniko-python-web",
+            "version": "1.1.0",
+            "path": "rules/python-web/python-web.yml"
+          },
+          {
+            "id": "arniko-java-web",
+            "version": "1.0.0",
+            "path": "rules/java-web/java-web.yml"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semgrep-rules",
+      "shipped": false,
+      "label": "the pinned `semgrep-rules` security subdirectories alone",
+      "note": "LGPL-2.1 with Commons Clause, opt-in and never bundled; measures upstream coverage with no rules of ours in the run.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "java/lang/security",
+          "java/servlets/security",
+          "java/spring/security",
+          "java/jax-rs/security"
+        ]
+      }
+    },
+    {
+      "id": "semgrep-rules-with-benchmark-crypto",
+      "shipped": false,
+      "label": "the suite descriptor as committed: the pinned `semgrep-rules` subdirectories plus the crypto pack in `benchmark/rules/crypto-java.yml`",
+      "note": "Opt-in: the base pack is not ours and is not bundled. This is the configuration upstream calls the Java descriptors as committed, and the row that shows what the crypto pack buys beside the pinned registry directories.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "java/lang/security",
+          "java/servlets/security",
+          "java/spring/security",
+          "java/jax-rs/security"
+        ],
+        "extra": [
+          {
+            "id": "arniko-crypto-java",
+            "version": "1.0.0",
+            "path": "benchmark/rules/crypto-java.yml"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semgrep-rules-with-benchmark-crypto-fast",
+      "shipped": false,
+      "label": "the same descriptor with interprocedural taint off (the adapter passes neither `--taint-intrafile` nor `--enable-interfile`, what `arniko scan --fast` runs)",
+      "note": "Not a configuration an install gets by default: it exists to price the interprocedural taint engine, which is on unless `--fast` turns it off.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "java/lang/security",
+          "java/servlets/security",
+          "java/spring/security",
+          "java/jax-rs/security"
+        ],
+        "extra": [
+          {
+            "id": "arniko-crypto-java",
+            "version": "1.0.0",
+            "path": "benchmark/rules/crypto-java.yml"
+          }
+        ]
+      },
+      "options": {
+        "interprocedural": false
+      }
+    },
+    {
+      "id": "p-security-audit",
+      "shipped": false,
+      "label": "Semgrep `p/security-audit` from the registry",
+      "note": "Resolved from the Semgrep registry at scan time, so a rerun can apply different rules; opt-in, not pinned, and not in the package. Runs only after the operator accepts its terms, which the command below shows.",
+      "rules": {
+        "kind": "registry",
+        "locator": "p/security-audit"
+      },
+      "env": {
+        "ARNIKO_ACCEPT_RULE_TERMS": "semgrep-security-audit"
+      }
+    }
+  ],
+  "labels": {
+    "kind": "owasp-expected-results",
+    "path": "expectedresults-1.2.csv",
+    "codeRoot": "src/main/java/org/owasp/benchmark/testcode",
+    "extension": ".java"
+  },
+  "matching": {
+    "rule": "owasp-cwe",
+    "cweTagMode": "any"
+  },
+  "scanners": [
+    "opengrep"
+  ],
+  "languages": [
+    "java"
+  ]
+}

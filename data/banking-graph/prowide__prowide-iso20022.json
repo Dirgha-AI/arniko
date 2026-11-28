@@ -1,0 +1,115 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "hsm-pkcs11",
+  "isda-cdm",
+  "iso-20022",
+  "mifid"
+ ],
+ "head_sha": "18723858561ed3e7e8f3cf4dc26f1e0cdefc3496",
+ "id": "prowide/prowide-iso20022",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 18723858561e: 32549 of 32549 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/prowide/prowide-iso20022/blob/18723858561ed3e7e8f3cf4dc26f1e0cdefc3496/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "prowide-iso20022",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the interbank-messaging link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "model-caam-types/src/generated/java/com/prowidesoftware/swift/model/mx/dic/ATMServiceType10Code.java",
+   "key": "emv",
+   "occurrences": 46
+  },
+  {
+   "basis": "direct",
+   "example": "model-cain-types/src/generated/java/com/prowidesoftware/swift/model/mx/dic/Exemption2.java",
+   "key": "emv-3ds",
+   "occurrences": 11
+  },
+  {
+   "basis": "direct",
+   "example": "model-caam-types/src/generated/java/com/prowidesoftware/swift/model/mx/dic/ATMCommand2Code.java",
+   "key": "hsm-pkcs11",
+   "occurrences": 14
+  },
+  {
+   "basis": "direct",
+   "example": "model-auth-types/src/generated/java/com/prowidesoftware/swift/model/mx/dic/BenchmarkCurveName2Code.java",
+   "key": "isda-cdm",
+   "occurrences": 20
+  },
+  {
+   "basis": "direct",
+   "example": ".idea/compiler.xml",
+   "key": "iso-20022",
+   "occurrences": 102
+  },
+  {
+   "basis": "direct",
+   "example": "model-acmt-types/src/generated/java/com/prowidesoftware/swift/model/mx/dic/MiFIDClassification1.java",
+   "key": "mifid",
+   "occurrences": 129
+  },
+  {
+   "basis": "direct",
+   "example": "iso20022-core/src/main/java/com/prowidesoftware/swift/model/mx/BusinessAppHdrV02.java",
+   "key": "rtgs",
+   "occurrences": 147
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "sepa",
+   "occurrences": 159
+  },
+  {
+   "basis": "direct",
+   "example": "iso20022-core/src/main/java/com/prowidesoftware/swift/model/mx/MxParseUtils.java",
+   "key": "swift-mt",
+   "occurrences": 11
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (.idea/compiler.xml) carries iso-20022 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/prowide/prowide-iso20022"
+}

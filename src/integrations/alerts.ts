@@ -5,7 +5,7 @@
  */
 
 /** Severity levels supported by the alerting system */
-type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 
 /** Configuration options for alert channels */
 interface AlertServiceConfig {

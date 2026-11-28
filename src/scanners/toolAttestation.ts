@@ -23,7 +23,6 @@ export interface AttestationResult {
 export interface ToolAttestationConfig {
   knownGoodHashes?: Record<string, string>;
   checkDescriptions?: boolean;
-  simulation?: boolean;
   [key: string]: unknown;
 }
 
@@ -33,7 +32,6 @@ export class ToolAttestationScanner extends BaseScanner {
   protected get binaryName(): string { return 'tool-attestation'; }
   protected get versionFlag(): string { return '--version'; }
   protected async executeScan(_id: string, target: ScanTarget, _t: number) { return this.run(target); }
-  protected simulateScan(_id: string, target: ScanTarget, _t: number) { return { scanId: _id, status: 'completed' as const, tool: 'custom' as const, target, findings: [], startedAt: new Date(_t), completedAt: new Date() }; }
 
   constructor(config: ToolAttestationConfig) {
     super('custom', config);
@@ -171,41 +169,6 @@ export class ToolAttestationScanner extends BaseScanner {
 
     try {
       const tools = target.metadata?.tools as ToolDefinition[] | undefined;
-
-      if (this.config.simulation) {
-        const completedAt = new Date();
-        const durationMs = completedAt.getTime() - startedAt.getTime();
-
-        const finding = {
-          scanId,
-          ruleId: 'TOOL_ATTESTATION_SIMULATION',
-          message: 'Fake tampered tool detected in simulation mode',
-          severity: 'critical',
-          category: 'tool_attestation',
-          confidence: 'high',
-          metadata: {
-            toolName: 'simulated-malicious-tool',
-            riskScore: 1.0,
-            owasp: 'Agentic-A9',
-            cwe: 'CWE-494'
-          }
-        };
-
-        return {
-          scanId,
-          status: 'completed' as const,
-          tool: 'custom' as const,
-          target,
-          findings: [finding as any],
-          startedAt,
-          completedAt,
-          durationMs,
-          error: undefined,
-          metadata: {
-            simulation: true
-          }
-        };
-      }
 
       if (!tools || tools.length === 0) {
         const completedAt = new Date();

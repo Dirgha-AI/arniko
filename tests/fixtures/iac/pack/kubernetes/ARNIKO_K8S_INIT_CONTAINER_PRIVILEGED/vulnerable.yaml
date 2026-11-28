@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  template:
+    metadata:
+      labels:
+        app: report-api
+    spec:
+      initContainers:
+        - name: prepare-data
+          image: arniko/prepare:1.2.3
+          securityContext:
+            privileged: true
+      containers:
+        - name: api
+          image: arniko/report-api:1.2.3

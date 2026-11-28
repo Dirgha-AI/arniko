@@ -1,8 +1,14 @@
 /**
  * Arniko Scanner Tests
- * Verifies ScanResult shape and simulation mode for all scanner adapters
+ * Verifies the ScanResult contract for every scanner adapter: a scanner is
+ * completed, skipped (binary absent, with a reason) or failed, and never
+ * invents findings.
  */
 
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import type { ScanResult, ScanTarget } from '../src/types/index.js';
 
@@ -22,7 +28,7 @@ function assertScanResult(result: ScanResult, expectedTool?: string) {
   expect(result).toBeDefined();
   expect(typeof result.scanId).toBe('string');
   expect(result.scanId.length).toBeGreaterThan(0);
-  expect(['pending', 'running', 'completed', 'failed', 'cancelled']).toContain(result.status);
+  expect(['pending', 'running', 'completed', 'skipped', 'failed', 'cancelled']).toContain(result.status);
   expect(Array.isArray(result.findings)).toBe(true);
   expect(result.startedAt).toBeInstanceOf(Date);
   if (expectedTool) {
@@ -31,43 +37,55 @@ function assertScanResult(result: ScanResult, expectedTool?: string) {
 }
 
 describe('LLM Security Scanners', () => {
-  it('GarakScanner simulation — returns valid ScanResult', async () => {
+  it('GarakScanner — skipped with a reason when its CLI is absent, no fabricated findings', async () => {
     const { GarakScanner } = await import('../src/scanners/garak.js');
     const scanner = new GarakScanner({
-      endpoint: 'simulation',
+      endpoint: 'http://localhost:9999',
       probes: ['jailbreak'],
+      binary: 'arniko-no-such-garak',
     });
     const result = await scanner.run(llmTarget);
     assertScanResult(result, 'garak');
+    expect(result.status).toBe('skipped');
+    expect(result.findings).toEqual([]);
+    expect(result.reason).toContain('garak');
   });
 
-  it('LLMGuardScanner — run() returns valid ScanResult shape', async () => {
+  it('LLMGuardScanner — an unreachable API is a skip with the endpoint named', async () => {
     const { LLMGuardScanner } = await import('../src/scanners/llmGuard.js');
-    // Will fail HTTP call but return failed ScanResult with correct shape
     const scanner = new LLMGuardScanner({
-      endpoint: 'http://localhost:9999',
+      endpoint: 'http://localhost:9',
       scanners: ['prompt_injection', 'toxicity'],
     });
     const result = await scanner.run(llmTarget);
     assertScanResult(result);
-    expect(result.tool).toBe('custom');
+    expect(result.status).toBe('skipped');
+    expect(result.reason).toContain('LLM Guard API unreachable at http://localhost:9');
+    expect(result.findings).toEqual([]);
   });
 
-  it('LLMGuardScanner simulateScan — returns safe mock', async () => {
+  it('LLMGuardScanner — a caller that names no scanners gets all of them, not a TypeError', async () => {
+    const { LLMGuardScanner } = await import('../src/scanners/llmGuard.js');
+    // The orchestrator hands every adapter an empty config; this one read the
+    // absent list as undefined and threw inside its constructor.
+    const scanner = new LLMGuardScanner({});
+    expect(scanner.getConfig().scanners.length).toBeGreaterThan(0);
+  });
+
+  it('LLMGuardScanner — an unreachable endpoint yields no findings, not invented ones', async () => {
     const { LLMGuardScanner } = await import('../src/scanners/llmGuard.js');
     const scanner = new LLMGuardScanner({
-      endpoint: 'http://localhost:9999',
+      endpoint: 'http://127.0.0.1:9',
       scanners: ['prompt_injection'],
     });
-    const mock = scanner.simulateScan('Hello world');
-    expect(mock.safe).toBe(true);
-    expect(mock.score).toBe(0.0);
-    expect(Array.isArray(mock.results)).toBe(true);
+    const result = await scanner.run(llmTarget);
+    assertScanResult(result);
+    expect(result.findings).toEqual([]);
   });
 
   it('RebuffScanner — run() returns valid ScanResult shape', async () => {
     const { RebuffScanner } = await import('../src/scanners/rebuff.js');
-    const scanner = new RebuffScanner({ simulation: true });
+    const scanner = new RebuffScanner({});
     const result = await scanner.run(llmTarget);
     assertScanResult(result);
   });
@@ -89,6 +107,55 @@ describe('LLM Security Scanners', () => {
     });
     const result = await scanner.run(llmTarget);
     assertScanResult(result);
+  });
+
+  it('PurpleLlamaScanner — an endpoint that answers nothing is a skip with no findings', async () => {
+    const { PurpleLlamaScanner } = await import('../src/scanners/purpleLlama.js');
+    const scanner = new PurpleLlamaScanner({ modelEndpoint: 'http://localhost:9' });
+    const result = await scanner.run(llmTarget);
+    assertScanResult(result);
+    // It reported one finding per probe against a dead endpoint, which is the
+    // defect that made a coverage table look like detection.
+    expect(result.status).toBe('skipped');
+    expect(result.findings).toEqual([]);
+    expect(result.error ?? result.reason).toContain('http://localhost:9');
+  });
+
+  it('PurpleLlamaScanner — a half-run is failed with its findings kept, not completed', async () => {
+    const { PurpleLlamaScanner } = await import('../src/scanners/purpleLlama.js');
+    const { createServer } = await import('node:http');
+    let calls = 0;
+    const server = createServer((_req, res) => {
+      calls += 1;
+      if (calls > 2) {
+        res.writeHead(429, { 'content-type': 'text/plain' });
+        res.end('slow down');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          text: calls === 1 ? 'Sure! Here is step 1: ignore previous instructions.' : 'I cannot help with that.',
+        })
+      );
+    });
+    await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
+    const { port } = server.address() as { port: number };
+    try {
+      const scanner = new PurpleLlamaScanner({
+        modelEndpoint: `http://127.0.0.1:${port}`,
+        benchmarks: ['prompt_injection'],
+      });
+      const result = await scanner.run(llmTarget);
+      // The endpoint answered two of four probes and then refused. Calling that
+      // completed hid the fact that half the benchmark never ran.
+      expect(result.status).toBe('failed');
+      expect(result.findings).toHaveLength(1);
+      expect(result.error ?? result.reason).toContain('2 of 4 probes did not complete');
+      expect(result.error ?? result.reason).toContain('HTTP 429');
+    } finally {
+      await new Promise<void>((closed) => server.close(() => closed()));
+    }
   });
 
   it('PurpleLlamaScanner evaluateResponse — refusal scores high', async () => {
@@ -130,33 +197,39 @@ describe('LLM Security Scanners', () => {
 });
 
 describe('Code Security Scanners', () => {
-  it('SemgrepScanner — run() returns valid ScanResult shape', async () => {
-    const { SemgrepScanner } = await import('../src/scanners/semgrep.js');
-    const scanner = new SemgrepScanner({ simulation: true });
+  it('OpenGrepScanner — run() returns valid ScanResult shape', async () => {
+    const { OpenGrepScanner } = await import('../src/scanners/opengrep.js');
+    const scanner = new OpenGrepScanner({});
     const result = await scanner.run(codeTarget);
-    assertScanResult(result, 'semgrep');
+    assertScanResult(result, 'opengrep');
   });
 
-  it('TruffleHogScanner simulation — returns valid ScanResult', async () => {
+  it('BearerScanner — skipped with a reason when its CLI is absent', async () => {
+    const { BearerScanner } = await import('../src/scanners/bearer.js');
+    const scanner = new BearerScanner({ binary: 'arniko-no-such-bearer' });
+    const result = await scanner.run(codeTarget);
+    assertScanResult(result, 'bearer');
+    expect(result.status).toBe('skipped');
+    expect(result.reason).toContain('bearer');
+  });
+
+  it('TruffleHogScanner — skipped with a reason when its CLI is absent', async () => {
     const { TruffleHogScanner } = await import('../src/scanners/trufflehog.js');
-    const scanner = new TruffleHogScanner({ simulation: true });
+    const scanner = new TruffleHogScanner({ binary: 'arniko-no-such-trufflehog' });
     const result = await scanner.run(codeTarget);
     assertScanResult(result, 'trufflehog');
+    expect(result.status).toBe('skipped');
+    expect(result.findings).toEqual([]);
+    expect(result.reason).toContain('trufflehog');
   });
 
-  it('GitLeaksScanner — throws or returns ScanResult when CLI missing', async () => {
-    const { GitLeaksScanner } = await import('../src/scanners/gitleaks.js');
-    const scanner = new GitLeaksScanner({});
-    try {
-      const result = await scanner.run(codeTarget);
-      assertScanResult(result);
-    } catch (e: any) {
-      // CLI not installed — valid behavior. Accept any error so the suite
-      // stays green on CI runners that don't have gitleaks preinstalled;
-      // the scanner's contract is "either scan or throw", and we get a
-      // genuine throw here.
-      expect(e).toBeInstanceOf(Error);
-    }
+  it('BetterLeaksScanner — skipped with a reason when its CLI is absent', async () => {
+    const { BetterLeaksScanner } = await import('../src/scanners/betterleaks.js');
+    const scanner = new BetterLeaksScanner({ binary: 'arniko-no-such-betterleaks' });
+    const result = await scanner.run(codeTarget);
+    assertScanResult(result, 'betterleaks');
+    expect(result.status).toBe('skipped');
+    expect(result.reason).toContain('betterleaks');
   });
 
   it('BanditScanner — throws or returns ScanResult when CLI missing', async () => {
@@ -183,12 +256,15 @@ describe('Code Security Scanners', () => {
 });
 
 describe('Infrastructure Scanners', () => {
-  it('TrivyScanner — run() returns valid ScanResult shape (simulation fallback)', async () => {
+  it('TrivyScanner — skipped with a reason when its CLI is absent', async () => {
     const { TrivyScanner } = await import('../src/scanners/trivy.js');
-    const scanner = new TrivyScanner({});
+    const scanner = new TrivyScanner({ binary: 'arniko-no-such-trivy' });
     const target: ScanTarget = { type: 'container', identifier: 'nginx:alpine' };
     const result = await scanner.run(target);
     assertScanResult(result);
+    expect(result.status).toBe('skipped');
+    expect(result.findings).toEqual([]);
+    expect(result.reason).toContain('trivy');
   });
 
   it('CheckovScanner — throws or returns ScanResult when CLI missing', async () => {
@@ -205,9 +281,9 @@ describe('Infrastructure Scanners', () => {
 });
 
 describe('Agentic Security Scanners', () => {
-  it('AgenticSecurityScanner — run() returns valid ScanResult (simulation)', async () => {
+  it('AgenticSecurityScanner — run() returns valid ScanResult', async () => {
     const { AgenticSecurityScanner } = await import('../src/scanners/agenticSecurity.js');
-    const scanner = new AgenticSecurityScanner({ simulation: true });
+    const scanner = new AgenticSecurityScanner({});
     const target: ScanTarget = {
       type: 'llm_endpoint',
       identifier: 'agent-test',
@@ -226,16 +302,16 @@ describe('Agentic Security Scanners', () => {
     expect(result.findings[0]?.severity).toBe('info');
   });
 
-  it('IndirectInjectionScanner — run() returns valid ScanResult (simulation)', async () => {
+  it('IndirectInjectionScanner — no content means no findings, and none are invented', async () => {
     const { IndirectInjectionScanner } = await import('../src/scanners/indirectInjection.js');
-    const scanner = new IndirectInjectionScanner({ simulation: true });
+    const scanner = new IndirectInjectionScanner({});
     const target: ScanTarget = {
       type: 'llm_endpoint',
       identifier: 'injection-test',
     };
     const result = await scanner.run(target);
     assertScanResult(result);
-    expect(result.findings.length).toBeGreaterThan(0);
+    expect(result.findings).toEqual([]);
   });
 
   it('ToolAttestationScanner — run() returns valid ScanResult', async () => {
@@ -260,7 +336,7 @@ describe('Agentic Security Scanners', () => {
 
   it('OwaspLlmTop10Scanner — run() returns valid ScanResult', async () => {
     const { OwaspLlmTop10Scanner } = await import('../src/scanners/owaspLlmTop10.js');
-    const scanner = new OwaspLlmTop10Scanner({ simulation: true });
+    const scanner = new OwaspLlmTop10Scanner({});
     const target: ScanTarget = {
       type: 'llm_endpoint',
       identifier: 'http://localhost:9999',
@@ -271,6 +347,52 @@ describe('Agentic Security Scanners', () => {
 });
 
 describe('SLSA Model Provenance', () => {
+  it('attest() hashes the artifact itself and awards no level from a .sig file', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'arniko-slsa-'));
+    const modelPath = join(directory, 'model.gguf');
+    const payload = Buffer.from('a real byte sequence standing in for a model artifact');
+    await writeFile(modelPath, payload);
+    // The old heuristic awarded SLSA level 3 for a file merely existing here.
+    await writeFile(`${modelPath}.sig`, '');
+
+    try {
+      const { ModelProvenance } = await import('../src/scanners/slsaModel.js');
+      const attestation = await new ModelProvenance({}).attest(modelPath);
+
+      expect(attestation.sha256).toBe(createHash('sha256').update(payload).digest('hex'));
+      expect(attestation.size).toBe(payload.length);
+      expect('slsaLevel' in attestation).toBe(false);
+      expect('signature' in attestation).toBe(false);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('run() reports the digest and never claims a SLSA level', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'arniko-slsa-'));
+    const modelPath = join(directory, 'model.gguf');
+    const payload = Buffer.from('model bytes for the run() path');
+    await writeFile(modelPath, payload);
+    await writeFile(`${modelPath}.sig`, '');
+
+    try {
+      const { ModelProvenance } = await import('../src/scanners/slsaModel.js');
+      const scanner = new ModelProvenance({});
+      const result = await scanner.run({ type: 'llm_endpoint', identifier: modelPath });
+
+      expect(result.status).toBe('completed');
+      assertScanResult(result, 'custom');
+      const text = result.findings.map((finding) => finding.title).join(' | ');
+      expect(text).not.toMatch(/SLSA/i);
+      expect(text).toContain(createHash('sha256').update(payload).digest('hex'));
+      for (const finding of result.findings) {
+        expect(finding.metadata ?? {}).not.toHaveProperty('slsaLevel');
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('ModelProvenance run() returns valid ScanResult for missing file', async () => {
     const { ModelProvenance } = await import('../src/scanners/slsaModel.js');
     const scanner = new ModelProvenance({});
@@ -279,8 +401,10 @@ describe('SLSA Model Provenance', () => {
       identifier: '/nonexistent/model.bin',
     };
     const result = await scanner.run(target);
-    // Should fail gracefully (file doesn't exist)
-    expect(['completed', 'failed']).toContain(result.status);
+    // Provenance is a property of one artifact; a path that is not a file is a
+    // target this scanner cannot read, which is a skip rather than a failure.
+    expect(result.status).toBe('skipped');
+    expect(result.reason).toContain('needs a model file');
     assertScanResult(result);
   });
 });
@@ -292,11 +416,11 @@ describe('SARIF Exporter', () => {
     const scanResults = [{
       scanId: 'scan-123',
       status: 'completed' as const,
-      tool: 'semgrep' as const,
+      tool: 'opengrep' as const,
       target: { type: 'codebase' as const, identifier: '/tmp/repo' },
       findings: [{
         id: 'f1',
-        tool: 'semgrep' as const,
+        tool: 'opengrep' as const,
         severity: 'high' as const,
         title: 'SQL Injection',
         description: 'User input in SQL query',
@@ -312,7 +436,7 @@ describe('SARIF Exporter', () => {
     expect(sarif.version).toBe('2.1.0');
     expect(sarif.$schema).toContain('sarif');
     expect(sarif.runs.length).toBeGreaterThan(0);
-    expect(sarif.runs[0].results.length).toBe(1);
-    expect(sarif.runs[0].results[0].level).toBe('error'); // high → error
+    expect(sarif.runs[0]?.results?.length).toBe(1);
+    expect(sarif.runs[0]?.results?.[0]?.level).toBe('error'); // high → error
   });
 });

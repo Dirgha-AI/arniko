@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/OpenOA",
+ "name": "OpenOA",
+ "url": "https://github.com/NREL/OpenOA",
+ "layer": "renewables-storage",
+ "role": "Operational analysis of wind plants from SCADA data",
+ "functions": [
+  "performance-analysis",
+  "scada-analysis"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.txt",
+  "sha256": "b5b5068a26714ca9db1c96ce67d16d39b34c9c64c4dc4f9e3490eca2d4bcd0ce",
+  "fetched_from": "https://github.com/NREL/OpenOA/blob/bf2dacd44e0a54ad818b1a7691988d0b004f4496/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at bf2dacd44e0a: 54 of 54 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "measuring a wind plant's performance against its expected output",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: to provide an open source implementation of common data structures, analysis methods, and utility functions relevant to wind plant OA, while providing a platfor",
+  "rationale": "the README names utilities repeatedly"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "asset performance claims and warranty cases rest on this analysis",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "bf2dacd44e0a54ad818b1a7691988d0b004f4496",
+ "read_at": "2026-11-24"
+}

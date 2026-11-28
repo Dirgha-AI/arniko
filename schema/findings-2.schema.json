@@ -1,0 +1,1907 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arniko:findings:2",
+  "$comment": "Why this identifier and not a URL: arniko.dev is not delegated to Arniko, so a document claiming https://arniko.dev/schema/findings/2.json was claiming a location that does not resolve. A URN names the contract without asserting a dereferenceable address. The canonical bytes are this file, schema/findings-2.schema.json, in the package; a running Arniko serves them at GET /schema/findings/2.json. When a host under Arniko's control serves the canonical document, the identifier becomes that URL. ADR-0013 (docs/decisions/0013-the-contract-identifier-is-a-urn.md) records why the identifier moved inside major 2 and what a consumer must change.",
+  "title": "arniko.findings/2",
+  "description": "One scan as Arniko promises it to a consumer. Written by the normaliser and the graph engine, never by a model. Every surface (CLI, MCP, SARIF, CycloneDX, CSAF, the pull request comment) projects from this document; a surface that needs a field this schema lacks changes the schema first. Findings carry a finite state and the evidence that supports it, every exclusion carries its reason and its date, provenance for the engine and for every judge that ran, and no secret value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema",
+    "engine",
+    "scan",
+    "scanners",
+    "coverage",
+    "summary",
+    "states",
+    "bindings",
+    "findings"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "urn:arniko:findings:2",
+      "description": "The schema URI this document validates against."
+    },
+    "schema": {
+      "const": "arniko.findings/2",
+      "description": "Contract version. A major bump is breaking; within a major, changes are additive only."
+    },
+    "engine": {
+      "$ref": "#/$defs/engine"
+    },
+    "scan": {
+      "$ref": "#/$defs/scan"
+    },
+    "scanners": {
+      "type": "array",
+      "description": "One entry per requested scanner, sorted by id. A scanner that did not run is never omitted.",
+      "items": {
+        "$ref": "#/$defs/scanner"
+      }
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "summary": {
+      "$ref": "#/$defs/severityCounts"
+    },
+    "states": {
+      "$ref": "#/$defs/stateCounts"
+    },
+    "suppressions": {
+      "$ref": "#/$defs/suppressions",
+      "description": "Optional, so a document written before this field existed still validates: within a major version a field may be added, not required. Every document Arniko writes carries it."
+    },
+    "bindings": {
+      "type": "array",
+      "description": "Call edges a binder proposed and the graph then walked. Sorted by id. A path hop that names a binding is a hop no static analysis resolved, and a reader can see exactly which ones.",
+      "items": {
+        "$ref": "#/$defs/binding"
+      }
+    },
+    "risk": {
+      "$ref": "#/$defs/risk"
+    },
+    "policy": {
+      "description": "Post-scan policy applications, when a rules file ran: which rule, what it did, and how many findings it touched. A suppressed finding is not in `findings`, so without this record a filtered scan reads exactly like a narrower one.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "rules",
+        "suppressed",
+        "escalated"
+      ],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ruleId",
+              "action",
+              "matched"
+            ],
+            "properties": {
+              "ruleId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "action": {
+                "enum": [
+                  "suppress",
+                  "escalate"
+                ]
+              },
+              "matched": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "suppressed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escalated": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ruleSets": {
+      "$ref": "#/$defs/ruleSets",
+      "description": "What the detection rested on. Optional within findings/2 because a document written before this field existed still validates: a producer always writes it, and a consumer reads its absence as unrecorded, never as no rule set."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Sorted most severe first, then by state, scanner, rule, file and line, so two runs over one input serialise to the same bytes.",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    }
+  },
+  "$defs": {
+    "instant": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$",
+      "description": "An ISO 8601 instant in UTC. A local time with no zone is rejected: the same exclusion must mean the same moment in every pipeline."
+    },
+    "suppression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "source", "reason", "acceptedBy", "recordedAt", "expires"],
+      "description": "One exclusion and its audit trail. baseline: a person accepted a known finding. inline: a comment in the source at the finding. vex: a VEX statement refuted it, which also changes the state to not_applicable.",
+      "properties": {
+        "kind": { "enum": ["baseline", "inline", "vex"] },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "The exact rule that excluded the finding: <baseline path>#<entry id>, the comment's file:line, or vex:<document id>/<statement index>."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Why the finding was excluded. An exclusion with no reason is not recorded as one."
+        },
+        "acceptedBy": { "type": ["string", "null"], "maxLength": 256 },
+        "recordedAt": { "$ref": "#/$defs/instant" },
+        "expires": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/instant"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "After this instant the entry stops applying and the finding comes back."
+        }
+      }
+    },
+    "suppressionSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "rules"],
+      "properties": {
+        "kind": { "enum": ["baseline", "vex"] },
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "rules": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ignoredSuppression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "source", "findingId", "reason"],
+      "description": "A rule that matched but was not applied, and why. Named so nothing is excluded or skipped quietly.",
+      "properties": {
+        "kind": { "enum": ["baseline", "inline", "vex"] },
+        "source": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "findingId": { "type": ["string", "null"], "maxLength": 64 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 1024 }
+      }
+    },
+    "suppressions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "baseline", "inline", "vex", "sources", "ignored"],
+      "description": "The suppression accounting. total always equals the number of findings that carry a suppression.",
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "baseline": { "type": "integer", "minimum": 0 },
+        "inline": { "type": "integer", "minimum": 0 },
+        "vex": { "type": "integer", "minimum": 0 },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/suppressionSource" } },
+        "ignored": { "type": "array", "items": { "$ref": "#/$defs/ignoredSuppression" } }
+      }
+    },
+    "state": {
+      "title": "FindingState",
+      "description": "exploitable: demonstrated with executable proof. reachable: attacker-controlled input reaches the sink, with a recorded path. present: a scanner reported it and reachability was not determined. unreachable: analysed and no path exists. not_applicable: excluded by the named rule. unknown: could not be analysed, with the reason recorded.",
+      "type": "string",
+      "enum": [
+        "exploitable",
+        "reachable",
+        "present",
+        "unreachable",
+        "not_applicable",
+        "unknown"
+      ]
+    },
+    "severity": {
+      "title": "Severity",
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "confidence": {
+      "title": "Confidence",
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "hash": {
+      "description": "A lowercase hexadecimal digest with its algorithm named, so a verdict can be re-derived later.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+    },
+    "citation": {
+      "title": "Citation",
+      "description": "What a claim rests on. `ref` is a proof id, a graph node id, an analysis id, `file:line`, an excluding rule id, or the reason code for an unanalysed finding.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "executable_proof",
+            "graph_path",
+            "graph_analysis",
+            "graph_node",
+            "file_line",
+            "scanner_output",
+            "presence_without_location",
+            "exclusion_rule",
+            "unanalysed"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      }
+    },
+    "hop": {
+      "title": "PathHop",
+      "description": "One hop of a recorded path: a qualified name, the place it is defined, and whether static analysis resolved the edge into it or a binder proposed it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qualifiedName",
+        "file",
+        "line",
+        "inference",
+        "bindingId"
+      ],
+      "properties": {
+        "qualifiedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "inference": {
+          "type": "string",
+          "description": "static: the graph resolved this edge from the code. inferred: the edge exists because a binder proposed it, and the route depends on that proposal.",
+          "enum": [
+            "static",
+            "inferred"
+          ]
+        },
+        "bindingId": {
+          "description": "The binding this hop depends on. Required for an inferred hop, null for a static one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "inference"
+            ],
+            "properties": {
+              "inference": {
+                "const": "inferred"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bindingId"
+            ],
+            "properties": {
+              "bindingId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "inference"
+            ],
+            "properties": {
+              "inference": {
+                "const": "static"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bindingId": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "path": {
+      "title": "FindingPath",
+      "description": "Ordered hops from the entry point to the sink. A path without a first and last hop is not a path.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hops",
+        "sinkConfirmed",
+        "inferredEdges"
+      ],
+      "properties": {
+        "hops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/hop"
+          }
+        },
+        "sinkConfirmed": {
+          "type": "boolean",
+          "description": "True only when the last hop is the sink the rule names, not a call site that might reach it."
+        },
+        "inferredEdges": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many hops in this path depend on a binder's proposal. A path with any inferred edge is reachable with inference at most, never exploitable."
+        }
+      }
+    },
+    "location": {
+      "title": "FindingLocation",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line",
+        "column"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "ruleProvenance": {
+      "title": "RuleProvenance",
+      "description": "Which rule set a finding's detection came from. A finding is a rule firing, so a legal review asks whose rule and under which licence, per detection. `redistributable` answers whether Arniko may ship those rules with its own package and `commercialUse` whether a customer may use them as part of their own work. Null means the scanner applies no rules, never that the source is unknown.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "origin",
+        "licence",
+        "redistributable",
+        "commercialUse",
+        "ref"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "first-party",
+            "registry",
+            "operator"
+          ]
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "redistributable": {
+          "type": "boolean"
+        },
+        "commercialUse": {
+          "type": "boolean"
+        },
+        "ref": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "The --config locator the rule arrived through."
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "contract",
+        "judges",
+        "binders"
+      ],
+      "properties": {
+        "name": {
+          "const": "arniko"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+"
+        },
+        "contract": {
+          "const": "arniko.findings/2"
+        },
+        "judges": {
+          "type": "array",
+          "description": "Every judge registered for this run, deterministic engine included, sorted by id. Empty is a valid run: the protocol works with no model judges.",
+          "items": {
+            "$ref": "#/$defs/judgeSummary"
+          }
+        },
+        "binders": {
+          "type": "array",
+          "description": "Every binder registered for this run, sorted by id. A binder proposes edges; it never issues a verdict. Empty means every hop in the document was resolved statically.",
+          "items": {
+            "$ref": "#/$defs/binderSummary"
+          }
+        }
+      }
+    },
+    "judgeSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "promptHash"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "deterministic",
+            "model"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "promptHash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "binderSummary": {
+      "title": "BinderSummary",
+      "description": "A model that proposed call edges for unresolved call sites. It is not a judge: it writes edges, never opinions or verdicts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "promptHash"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "model"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "promptHash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "binding": {
+      "title": "Binding",
+      "description": "One edge a binder proposed: the unresolved call site, how many candidates it weighed, the target it selected, and who selected it. The graph must still walk a path through the edge before any finding's state changes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "callSite",
+        "candidatesConsidered",
+        "selected",
+        "proposer",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^bind_[0-9a-f]{16}$"
+        },
+        "callSite": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "qualifiedName",
+            "file",
+            "line"
+          ],
+          "properties": {
+            "qualifiedName": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 512
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "candidatesConsidered": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many bindings the call site could have resolved to. A name match would pick one of these; a binder is asked only when there is more than one."
+        },
+        "selected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "qualifiedName",
+            "file",
+            "line"
+          ],
+          "properties": {
+            "qualifiedName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "proposer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "version",
+            "promptHash",
+            "responseHash"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "promptHash": {
+              "$ref": "#/$defs/hash"
+            },
+            "responseHash": {
+              "$ref": "#/$defs/hash"
+            }
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "proposed: the edge is an assertion. verified: something executed and confirmed the route through it.",
+          "enum": [
+            "proposed",
+            "verified"
+          ]
+        }
+      }
+    },
+    "judgeRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "promptHash",
+        "responseHash",
+        "verdict",
+        "confidence",
+        "evidence",
+        "discarded",
+        "discardedReason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "deterministic",
+            "model"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "promptHash": {
+          "$ref": "#/$defs/hash"
+        },
+        "responseHash": {
+          "$ref": "#/$defs/hash",
+          "description": "Digest of the judge's raw response, so the verdict can be re-derived when the model underneath has changed."
+        },
+        "verdict": {
+          "$ref": "#/$defs/state"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        "discarded": {
+          "type": "boolean",
+          "description": "A judge that gave no citation, claimed more than the evidence supports, or claimed exploitable without executable proof is recorded and discarded, never down-weighted."
+        },
+        "discardedReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "no_citation: the verdict cited nothing. exploitable_without_proof: it claimed demonstrable exploitability the pipeline cannot show. judge_failed: it errored, and is recorded rather than omitted.",
+          "enum": [
+            "no_citation",
+            "exploitable_without_proof",
+            "judge_failed",
+            null
+          ]
+        }
+      }
+    },
+    "modelOpinion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agreement",
+        "verdict",
+        "dissent"
+      ],
+      "properties": {
+        "agreement": {
+          "type": "string",
+          "description": "How the model layer resolved, independently of the state. none: no model judge ran, or every vote was discarded. unanimous: every undiscarded vote agreed and matched the deterministic verdict. majority: the plurality matched it. lowered: the resolution took the lower verdict, below the deterministic one (rule 3). capped: the plurality claimed more than the evidence supports and was capped at the deterministic verdict (rule 2). tie: no plurality, so the model verdict is unknown (rule 4).",
+          "enum": [
+            "none",
+            "unanimous",
+            "majority",
+            "lowered",
+            "capped",
+            "tie"
+          ]
+        },
+        "verdict": {
+          "description": "The model layer's resolved verdict, or null when no model judge ran. It never overrides `state`.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/state"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dissent": {
+          "type": "array",
+          "description": "Judges whose vote differs from the resolved model verdict, sorted by id.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "disagreement": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "judges"
+          ],
+          "properties": {
+            "verdict": {
+              "$ref": "#/$defs/state"
+            },
+            "judges": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "judgement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "confidence",
+        "rule",
+        "evidence",
+        "model",
+        "disagreement",
+        "judges"
+      ],
+      "properties": {
+        "verdict": {
+          "$ref": "#/$defs/state",
+          "description": "Identical to the finding's `state`: one verdict per finding, recorded once."
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "rule": {
+          "type": "string",
+          "description": "The resolution rule that produced the verdict.",
+          "enum": [
+            "executable_proof",
+            "j0_veto",
+            "graph_reachable",
+            "graph_reachable_inferred",
+            "exclusion_rule",
+            "scanner_reported",
+            "unanalysed"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        "model": {
+          "$ref": "#/$defs/modelOpinion"
+        },
+        "disagreement": {
+          "$ref": "#/$defs/disagreement"
+        },
+        "judges": {
+          "type": "array",
+          "description": "Every judge that ran on this finding, deterministic engine first, then models by id.",
+          "items": {
+            "$ref": "#/$defs/judgeRecord"
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scanner",
+        "rule",
+        "severity",
+        "title",
+        "message",
+        "state",
+        "stateSupport",
+        "location",
+        "path",
+        "excerpt",
+        "remediation",
+        "cwe",
+        "owasp",
+        "category",
+        "ruleSource",
+        "judgement"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^fnd_[0-9a-f]{16}$",
+          "description": "Stable identity derived from the scanner, rule, location and message. Two runs over the same input produce the same ids."
+        },
+        "scanner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rule": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 512
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "description": "The scanner's prose about this finding, bounded. Arniko clamps it at 8192 characters with a marker and keeps the rest in `excerpt`, so this field is prose a consumer may display but must not assume fits a terminal, a log line or a database column: truncate for display and read `excerpt` for the full text."
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        },
+        "stateSupport": {
+          "$ref": "#/$defs/citation",
+          "description": "The evidence the state requires: executable proof, a recorded graph path, a completed graph analysis, an excluding rule, scanner output, or the reason a finding could not be analysed."
+        },
+        "location": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excerpt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4096,
+          "description": "Redacted source or output excerpt. A matched secret value never enters the contract."
+        },
+        "remediation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 8192
+        },
+        "cwe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128,
+          "description": "A CWE id with or without its title, as the scanner reported it. semgrep emits `CWE-798: Use of Hard-coded Credentials`, so this is bounded generously and parsed, not rewritten."
+        },
+        "owasp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "ruleSource": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ruleProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ruleSources": {
+          "description": "Every rule source that claimed this finding, sorted by id. Two packs that ship one rule id report the same match twice; the adapter keeps one finding and lists both here, and ruleSource is the first entry. A scanner that names one source has a list of one. Absent in documents written before the field existed, which is why the list is optional rather than required.",
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "$ref": "#/$defs/ruleProvenance"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "judgement": {
+          "$ref": "#/$defs/judgement"
+        },
+        "suppression": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/suppression"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The record that keeps an excluded finding visible: how it was excluded, why, who accepted it and when. A suppressed finding stays in the document rather than being removed from it."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "exploitable"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stateSupport"
+            ],
+            "properties": {
+              "stateSupport": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "executable_proof"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "reachable"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stateSupport",
+              "path"
+            ],
+            "properties": {
+              "stateSupport": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "graph_path"
+                  }
+                }
+              },
+              "path": {
+                "$ref": "#/$defs/path"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "present"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stateSupport"
+            ],
+            "properties": {
+              "stateSupport": {
+                "type": "object",
+                "description": "`scanner_output` when a scanner reported it and reachability was undetermined; `presence_without_location` when the finding has no file and line, so reachability is not applicable rather than unmeasured.",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "scanner_output",
+                      "presence_without_location"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "unreachable"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stateSupport"
+            ],
+            "properties": {
+              "stateSupport": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "graph_analysis"
+                  }
+                }
+              },
+              "path": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "not_applicable"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stateSupport"
+            ],
+            "properties": {
+              "stateSupport": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "exclusion_rule"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stateSupport"
+            ],
+            "properties": {
+              "stateSupport": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "unanalysed"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "scanner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "status",
+        "skipReason",
+        "failureKind",
+        "reason",
+        "durationMs",
+        "findings"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "skipped",
+            "failed"
+          ]
+        },
+        "skipReason": {
+          "description": "Why a skipped scanner never ran. A finite vocabulary, so a consumer can tell a missing binary from a policy exclusion.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "binary_missing",
+                "service_unavailable",
+                "unsupported_target",
+                "policy_excluded"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failureKind": {
+          "description": "How a failed scanner stopped.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "timeout",
+                "exit_nonzero",
+                "parse_error",
+                "crash",
+                "service_unavailable",
+                "internal"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2048,
+          "description": "The scanner's own explanation. Required when the scanner did not complete."
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "findings": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "skipped"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "skipReason",
+              "reason"
+            ],
+            "properties": {
+              "skipReason": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "failureKind": {
+                "type": "null"
+              },
+              "durationMs": {
+                "type": "null"
+              },
+              "findings": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "failureKind",
+              "reason"
+            ],
+            "properties": {
+              "failureKind": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "skipReason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "skipReason": {
+                "type": "null"
+              },
+              "failureKind": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested",
+        "completed",
+        "skipped",
+        "failed",
+        "skippedScanners",
+        "failedScanners",
+        "notLocated",
+        "analysis"
+      ],
+      "properties": {
+        "requested": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedScanners": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Sorted ids, so a surface can name what did not look."
+        },
+        "failedScanners": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "notLocated": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Findings the code analysis was never asked about because they carry no file and line. Reachability is not applicable to them, which is a different statement from \"not analysed\" and is counted apart."
+        },
+        "analysis": {
+          "description": "What the code analysis did with the source files it saw. `indexed` plus every group's `count` equals `seen`, so a report states the subset it covers instead of implying it covered the tree. Null only for a document built without a tree to walk.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seen",
+                "indexed",
+                "notAnalysed",
+                "graph"
+              ],
+              "properties": {
+                "seen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Source files the analysis saw."
+                },
+                "indexed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "graph": {
+                  "description": "What the code analysis itself did, recorded once: ready, failed with the reason, off, or idle because nothing asked it a question. A failed analysis is never reported per finding.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status",
+                    "reason"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "ready",
+                        "failed",
+                        "off",
+                        "idle"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    }
+                  }
+                },
+                "notAnalysed": {
+                  "type": "array",
+                  "description": "Every source file that was not analysed, grouped by why, groups sorted by reason.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "reason",
+                      "files",
+                      "count"
+                    ],
+                    "properties": {
+                      "reason": {
+                        "enum": [
+                          "analysis_not_run",
+                          "language_not_modelled",
+                          "parse_failure",
+                          "excluded"
+                        ]
+                      },
+                      "files": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "Sorted repo-relative paths. An excluded directory appears as one `dir/` entry."
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Files this group accounts for; exceeds files.length when a directory was excluded whole."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "target",
+        "startedAt",
+        "completedAt",
+        "durationMs",
+        "error"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "running",
+            "completed",
+            "failed"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "path",
+                "image",
+                "unknown"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 2048
+            },
+            "digest": {
+              "description": "The resolved identity of a container image target: a tag is mutable, so a result that names only a tag cannot be reproduced. Absent or null when the caller knows no digest, and always null for a path.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 256
+            }
+          }
+        },
+        "startedAt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completedAt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4096
+        }
+      }
+    },
+    "risk": {
+      "description": "Arniko's weighted severity for the scan: a triage aid derived from the findings, never evidence. Optional, because a caller may hold no score.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "level",
+            "counts"
+          ],
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "none",
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ]
+            },
+            "counts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "properties": {
+                "critical": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "high": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "medium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "low": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "info": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "severityCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info",
+        "total"
+      ],
+      "properties": {
+        "critical": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "info": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "stateCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exploitable",
+        "reachable",
+        "present",
+        "unreachable",
+        "not_applicable",
+        "unknown"
+      ],
+      "properties": {
+        "exploitable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reachable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "present": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreachable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "rulePack": {
+      "type": "object",
+      "description": "One rule pack a scan applied, with the version it declares. A finding's ruleSource answers whether the rules may be shipped; this names the pack and version that makes a published detection rate reproducible.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "source",
+        "licence",
+        "redistributable",
+        "rules",
+        "digest",
+        "locator"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "Null for a pack that declares no version: it ran, and it is not citable as a version."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The rule-source registry id the pack arrived through."
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "redistributable": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Rule count read from the pack file. Null when the locator names rules the engine resolves itself and no file exists here to count."
+        },
+        "digest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "The pack file the rules were read from, so a cited digest can be checked."
+        }
+      }
+    },
+    "ruleSets": {
+      "type": "object",
+      "description": "What the detection rested on. Empty packs mean no rule set ran, never unknown: a dependency scanner reports a package, not a rule.",
+      "additionalProperties": false,
+      "required": [
+        "packs",
+        "excluded"
+      ],
+      "properties": {
+        "packs": {
+          "type": "array",
+          "description": "Every pack that ran, sorted by id.",
+          "items": {
+            "$ref": "#/$defs/rulePack"
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "description": "Sources that were asked for and did not run, with the reason a reader gets.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

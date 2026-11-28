@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "GridProtectionAlliance/SIEGate",
+ "name": "SIEGate",
+ "url": "https://github.com/GridProtectionAlliance/SIEGate",
+ "layer": "ot-control",
+ "role": "Secure information exchange gateway between utility networks",
+ "functions": [
+  "data-diode-alternative",
+  "gateway"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "9fb920156b894461a6f9512643b85e7654b5410fe276cb3fe26fe9270875ae6f",
+  "fetched_from": "https://github.com/GridProtectionAlliance/SIEGate/blob/a5eb34ae3c11ecde3ae38ea0772d43c105196f7c/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C#",
+  "basis": "direct",
+  "source": "file census at a5eb34ae3c11: 48 of 48 source files end in .cs",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "moving operational data across utility boundaries under an agreement",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project sits in the ot-control layer, whose consumers are operators, and the repository names no deployment"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project carries data across the operational and enterprise networks, which is where the two meet"
+ },
+ "failure_consequence": {
+  "value": "the gateway is the controlled crossing between two networks, so a flaw there removes the control",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "a5eb34ae3c11ecde3ae38ea0772d43c105196f7c",
+ "read_at": "2026-11-24"
+}

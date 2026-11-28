@@ -1,0 +1,191 @@
+{
+  "id": "owasp-python",
+  "title": "OWASP Benchmark Python",
+  "version": "0.1",
+  "shape": "whole-tree",
+  "licence": "GPL-3.0",
+  "source": {
+    "kind": "git",
+    "repo": "https://github.com/OWASP-Benchmark/BenchmarkPython.git",
+    "commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba"
+  },
+  "configurations": [
+    {
+      "id": "shipped-default",
+      "label": "the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, the three packs the package ships",
+      "shipped": true,
+      "note": "Bundled under Apache-2.0 OR MPL-2.0, needs no network, and is what `arniko scan` applies when no rule source is named. All three packs run on every scan, and a rule fires only on the language it declares. The Java web pack therefore costs this row an engine invocation and no findings. It is named here because a row that claims to be the default install and omits a pack is a number about a configuration nobody runs.",
+      "rules": {
+        "kind": "directory",
+        "path": "rules/first-party",
+        "extra": [
+          {
+            "id": "arniko-python-web",
+            "version": "1.1.0",
+            "path": "rules/python-web/python-web.yml"
+          },
+          {
+            "id": "arniko-java-web",
+            "version": "1.0.0",
+            "path": "rules/java-web/java-web.yml"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semgrep-rules",
+      "shipped": false,
+      "label": "the pinned `semgrep-rules` security subdirectories alone, with no pack of ours beside them",
+      "note": "LGPL-2.1 with Commons Clause, opt-in and never bundled. This is the configuration earlier versions of this page measured before it named its rows, and what upstream calls `p/python` security dirs only. It is somebody else's coverage of Python, and the number moves when their repository does.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "python/lang/security",
+          "python/flask/security",
+          "python/django/security",
+          "python/fastapi/security",
+          "python/jinja2/security",
+          "python/requests/security",
+          "python/sqlalchemy/security",
+          "python/pymongo/security"
+        ]
+      }
+    },
+    {
+      "id": "descriptor-with-first-party-python",
+      "label": "the suite descriptor as committed: the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.2.0 and `arniko-python-web` 1.1.0",
+      "shipped": false,
+      "note": "Still opt-in, because the base pack is: the additions are ours and are in the package, the directories they sit beside are not. It is the row that shows what our Python rules buy on top of somebody else's.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "python/lang/security",
+          "python/flask/security",
+          "python/django/security",
+          "python/fastapi/security",
+          "python/jinja2/security",
+          "python/requests/security",
+          "python/sqlalchemy/security",
+          "python/pymongo/security"
+        ],
+        "extra": [
+          {
+            "id": "arniko-core-python",
+            "version": "1.2.0",
+            "path": "rules/first-party/python.yml"
+          },
+          {
+            "id": "arniko-python-web",
+            "version": "1.1.0",
+            "path": "rules/python-web/python-web.yml"
+          }
+        ]
+      }
+    },
+    {
+      "id": "descriptor-with-first-party-python-fast",
+      "label": "the same descriptor with interprocedural taint off (the adapter passes neither `--taint-intrafile` nor `--enable-interfile`, what `arniko scan --fast` runs)",
+      "shipped": false,
+      "note": "Not a configuration an install gets by default: it exists to price the interprocedural taint engine, which is on unless `--fast` turns it off.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "python/lang/security",
+          "python/flask/security",
+          "python/django/security",
+          "python/fastapi/security",
+          "python/jinja2/security",
+          "python/requests/security",
+          "python/sqlalchemy/security",
+          "python/pymongo/security"
+        ],
+        "extra": [
+          {
+            "id": "arniko-core-python",
+            "version": "1.2.0",
+            "path": "rules/first-party/python.yml"
+          },
+          {
+            "id": "arniko-python-web",
+            "version": "1.1.0",
+            "path": "rules/python-web/python-web.yml"
+          }
+        ]
+      },
+      "options": {
+        "interprocedural": false
+      }
+    },
+    {
+      "id": "descriptor-with-first-party-python-first-tag",
+      "label": "the same descriptor with the CWE tag compared as `first`, the way OWASP's own `SarifReader` reads it",
+      "shipped": false,
+      "note": "Not a shipped setting. It prices the `cweTagMode` choice, which lets a rule's later CWE tags match. That credits a rule whose first tag names a neighbouring CWE.",
+      "rules": {
+        "kind": "git",
+        "repo": "https://github.com/semgrep/semgrep-rules.git",
+        "commit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "subdirs": [
+          "python/lang/security",
+          "python/flask/security",
+          "python/django/security",
+          "python/fastapi/security",
+          "python/jinja2/security",
+          "python/requests/security",
+          "python/sqlalchemy/security",
+          "python/pymongo/security"
+        ],
+        "extra": [
+          {
+            "id": "arniko-core-python",
+            "version": "1.2.0",
+            "path": "rules/first-party/python.yml"
+          },
+          {
+            "id": "arniko-python-web",
+            "version": "1.1.0",
+            "path": "rules/python-web/python-web.yml"
+          }
+        ]
+      },
+      "options": {
+        "cweTagMode": "first"
+      }
+    },
+    {
+      "id": "p-security-audit",
+      "shipped": false,
+      "label": "Semgrep `p/security-audit` from the registry",
+      "note": "Resolved from the Semgrep registry at scan time, so a rerun can apply different rules; opt-in, not pinned, and not in the package. Runs only after the operator accepts its terms, which the command below shows.",
+      "rules": {
+        "kind": "registry",
+        "locator": "p/security-audit"
+      },
+      "env": {
+        "ARNIKO_ACCEPT_RULE_TERMS": "semgrep-security-audit"
+      }
+    }
+  ],
+  "labels": {
+    "kind": "owasp-expected-results",
+    "path": "expectedresults-0.1.csv",
+    "codeRoot": "testcode",
+    "extension": ".py"
+  },
+  "matching": {
+    "rule": "owasp-cwe",
+    "cweTagMode": "any"
+  },
+  "scanners": [
+    "opengrep"
+  ],
+  "languages": [
+    "python"
+  ]
+}

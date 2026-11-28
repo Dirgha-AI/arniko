@@ -1,0 +1,27 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A repository URL taken from the request body is interpolated into a git command, so a URL beginning with --upload-pack runs a program.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep",
+    "bearer"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/admin/import.ts"
+    ],
+    "lines": {
+      "src/admin/import.ts": [
+        8
+      ]
+    }
+  },
+  "id": "git-clone-url"
+}

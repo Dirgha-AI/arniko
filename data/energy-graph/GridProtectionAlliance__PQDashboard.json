@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "GridProtectionAlliance/PQDashboard",
+ "name": "PQDashboard",
+ "url": "https://github.com/GridProtectionAlliance/PQDashboard",
+ "layer": "ot-control",
+ "role": "Power quality data dashboard for utilities",
+ "functions": [
+  "dashboard",
+  "reporting"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.txt",
+  "sha256": "36adb9fb95e7204ce2da606883e38e1cb58dd94d9a1b4653d58ac2519fcf0c2d",
+  "fetched_from": "https://github.com/GridProtectionAlliance/PQDashboard/blob/292435bdd32c2294e5380857069eeb15800c4e30/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "JavaScript",
+  "basis": "direct",
+  "source": "file census at 292435bdd32c: 105 of 188 source files end in .js",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "reading and reporting power quality measurements from the historian",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project sits in the ot-control layer, whose consumers are operators, and the repository names no deployment"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromised reporting surface misleads the engineering judgement about grid disturbances",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "292435bdd32c2294e5380857069eeb15800c4e30",
+ "read_at": "2026-11-24"
+}

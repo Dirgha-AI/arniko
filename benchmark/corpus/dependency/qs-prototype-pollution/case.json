@@ -1,0 +1,23 @@
+{
+  "category": "dependency",
+  "cwe": "CWE-1395",
+  "cve": "CVE-2022-24999",
+  "reachable": false,
+  "justification": "qs 6.5.2 lets a nested query string overwrite Object.prototype, so a request line can change program behaviour.",
+  "added": "2026-11-24",
+  "scanners": [
+    "trivy",
+    "grype"
+  ],
+  "expect": [
+    "trivy",
+    "grype"
+  ],
+  "vulnerable": {
+    "files": [
+      "package.json",
+      "package-lock.json"
+    ]
+  },
+  "id": "qs-prototype-pollution"
+}

@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/OpenStudio-ERI",
+ "name": "OpenStudio-ERI",
+ "url": "https://github.com/NREL/OpenStudio-ERI",
+ "layer": "building-facilities",
+ "role": "Energy Rating Index calculation on OpenStudio",
+ "functions": [
+  "energy-rating"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE.md",
+  "sha256": "c04a98ab4da32db38e0c80b4fa78b3ccf9ea510f36d081c4b002e142ffc54e8f",
+  "fetched_from": "https://github.com/NREL/OpenStudio-ERI/blob/839739e3e955897823680d217652e4f4df7b9734/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 839739e3e955: 5 of 5 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the score a building's energy performance is rated with",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: OpenStudio-ERI is intended to be used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a rating is a documented claim about a real building",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "839739e3e955897823680d217652e4f4df7b9734",
+ "read_at": "2026-11-24"
+}

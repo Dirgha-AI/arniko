@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "NREL/pydss",
+ "name": "pydss",
+ "url": "https://github.com/NREL/pydss",
+ "layer": "grid-analysis",
+ "role": "Python interface to OpenDSS from NREL",
+ "functions": [
+  "distribution-power-flow"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "54509b583acfa9a226f222a951f1b8b35bb615736a877e88ab1cbb407a3adb07",
+  "fetched_from": "https://github.com/NREL/pydss/blob/c58d1fbf564c1677bbac01f0a43ffbd4be518510/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at c58d1fbf564c: 153 of 153 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "distribution analysis inside NREL tooling and research",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "study results are acted on in planning and interconnection work",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "c58d1fbf564c1677bbac01f0a43ffbd4be518510",
+ "read_at": "2026-11-24"
+}

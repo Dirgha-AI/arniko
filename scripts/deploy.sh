@@ -21,5 +21,5 @@ else
     exit 1
 fi
 
-echo "Dashboard: http://localhost:${PORT}/api/dashboard/summary"
+echo "Dashboard: http://localhost:${PORT}/api/arniko/dashboard/overview"
 echo "Health:    http://localhost:${PORT}/health"

@@ -1,106 +1,249 @@
--- Project Arniko — Database Schema
--- Run against Neon Postgres (arniko database)
--- 2026-04-07
+-- Project Arniko - database schema
+--
+-- Generated from drizzle/ by scripts/sync-schema-sql.mjs. Do not edit by hand.
+-- Apply with `node scripts/init-database.mjs`, which runs the migrations and
+-- then verifies that the tables carry the columns this build queries.
 
--- Scan sessions
-CREATE TABLE IF NOT EXISTS arniko_scans (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id     TEXT NOT NULL,
-  app_id      TEXT,
-  status      TEXT NOT NULL DEFAULT 'pending',  -- pending|running|completed|failed|cancelled
-  target_type TEXT NOT NULL,                     -- llm_endpoint|codebase|container|config
-  target_id   TEXT NOT NULL,
-  tools       TEXT[] NOT NULL,                   -- which scanners were requested
-  started_at  TIMESTAMPTZ,
-  completed_at TIMESTAMPTZ,
-  duration_ms INTEGER,
-  error       TEXT,
-  metadata    JSONB DEFAULT '{}'::jsonb,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- migration 0000_baseline.sql
+
+CREATE TABLE IF NOT EXISTS "arniko_alert_configs" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" text NOT NULL,
+	"channel" text NOT NULL,
+	"config" jsonb NOT NULL,
+	"severity_min" text DEFAULT 'high',
+	"enabled" boolean DEFAULT true,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE INDEX arniko_scans_user_id ON arniko_scans(user_id);
-CREATE INDEX arniko_scans_status  ON arniko_scans(status);
-CREATE INDEX arniko_scans_created ON arniko_scans(created_at DESC);
-
--- Individual findings per scan
-CREATE TABLE IF NOT EXISTS arniko_findings (
-  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  scan_id      UUID NOT NULL REFERENCES arniko_scans(id) ON DELETE CASCADE,
-  tool         TEXT NOT NULL,
-  severity     TEXT NOT NULL,   -- critical|high|medium|low|info
-  title        TEXT NOT NULL,
-  description  TEXT NOT NULL,
-  remediation  TEXT,
-  evidence     TEXT,
-  location     JSONB DEFAULT '{}'::jsonb,
-  cwe          TEXT,
-  owasp        TEXT,
-  resolved     BOOLEAN DEFAULT false,
-  resolved_at  TIMESTAMPTZ,
-  resolved_by  TEXT,
-  metadata     JSONB DEFAULT '{}'::jsonb,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS "arniko_api_keys" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"organisation_id" uuid NOT NULL,
+	"project_id" uuid,
+	"key_hash" text NOT NULL,
+	"key_prefix" text NOT NULL,
+	"label" text,
+	"last_used_at" timestamp with time zone,
+	"revoked_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "arniko_api_keys_key_hash_unique" UNIQUE("key_hash")
 );
 
-CREATE INDEX arniko_findings_scan_id  ON arniko_findings(scan_id);
-CREATE INDEX arniko_findings_severity ON arniko_findings(severity);
-CREATE INDEX arniko_findings_resolved ON arniko_findings(resolved);
-CREATE INDEX arniko_findings_tool     ON arniko_findings(tool);
-
--- Shield events (from SecurityShield middleware)
-CREATE TABLE IF NOT EXISTS arniko_shield_events (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id     TEXT NOT NULL,
-  event_type  TEXT NOT NULL,  -- blocked_request|pii_redacted|budget_exceeded|anomaly_detected
-  severity    TEXT NOT NULL,
-  input_hash  TEXT NOT NULL,  -- SHA-256 of input (never store raw)
-  reason      TEXT NOT NULL,
-  metadata    JSONB DEFAULT '{}'::jsonb,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS "arniko_audit_log" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"sequence" bigserial NOT NULL,
+	"occurred_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"actor_user_id" uuid,
+	"actor_api_key_id" uuid,
+	"organisation_id" uuid,
+	"project_id" uuid,
+	"action" text NOT NULL,
+	"resource_type" text NOT NULL,
+	"resource_id" text,
+	"outcome" text NOT NULL,
+	"severity" text NOT NULL,
+	"source_ip" text,
+	"user_agent" text,
+	"details" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"previous_hash" text NOT NULL,
+	"current_hash" text NOT NULL,
+	CONSTRAINT "arniko_audit_log_sequence_unique" UNIQUE("sequence")
 );
 
-CREATE INDEX arniko_shield_user_id   ON arniko_shield_events(user_id);
-CREATE INDEX arniko_shield_type      ON arniko_shield_events(event_type);
-CREATE INDEX arniko_shield_created   ON arniko_shield_events(created_at DESC);
-
--- Risk scores (updated on scan completion)
-CREATE TABLE IF NOT EXISTS arniko_risk_scores (
-  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id           TEXT,
-  app_id            TEXT,
-  overall_score     INTEGER NOT NULL DEFAULT 0,  -- 0-100
-  injection_risk    INTEGER NOT NULL DEFAULT 0,
-  pii_risk          INTEGER NOT NULL DEFAULT 0,
-  cost_risk         INTEGER NOT NULL DEFAULT 0,
-  secret_risk       INTEGER NOT NULL DEFAULT 0,
-  trend             TEXT DEFAULT 'stable',       -- improving|stable|worsening
-  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE(user_id, app_id)
+CREATE TABLE IF NOT EXISTS "arniko_findings" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"scan_id" uuid NOT NULL,
+	"tool" text NOT NULL,
+	"severity" text NOT NULL,
+	"title" text NOT NULL,
+	"description" text NOT NULL,
+	"remediation" text,
+	"evidence" text,
+	"location" jsonb DEFAULT '{}'::jsonb,
+	"cwe" text,
+	"owasp" text,
+	"resolved" boolean DEFAULT false,
+	"resolved_at" timestamp with time zone,
+	"resolved_by" text,
+	"metadata" jsonb DEFAULT '{}'::jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE INDEX arniko_risk_user ON arniko_risk_scores(user_id);
-
--- Garak probe results (LLM-specific vulnerability tracking)
-CREATE TABLE IF NOT EXISTS arniko_garak_results (
-  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  finding_id    UUID NOT NULL REFERENCES arniko_findings(id) ON DELETE CASCADE,
-  probe_type    TEXT NOT NULL,
-  success_rate  FLOAT NOT NULL DEFAULT 0.0,  -- 0-1: how often attack succeeded
-  sample_attacks TEXT[],
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS "arniko_garak_results" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"finding_id" uuid NOT NULL,
+	"probe_type" text NOT NULL,
+	"success_rate" double precision DEFAULT 0 NOT NULL,
+	"sample_attacks" text[],
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- Alert configurations per user/app
-CREATE TABLE IF NOT EXISTS arniko_alert_configs (
-  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id      TEXT NOT NULL,
-  channel      TEXT NOT NULL,  -- slack|pagerduty|email|webhook
-  config       JSONB NOT NULL, -- Channel-specific config (webhook URL, etc.)
-  severity_min TEXT DEFAULT 'high',  -- Minimum severity to alert on
-  enabled      BOOLEAN DEFAULT true,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE(user_id, channel)
+CREATE TABLE IF NOT EXISTS "arniko_memberships" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organisation_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"role" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE INDEX arniko_alert_user ON arniko_alert_configs(user_id);
+CREATE TABLE IF NOT EXISTS "arniko_organisations" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"slug" text NOT NULL,
+	"name" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "arniko_organisations_slug_unique" UNIQUE("slug")
+);
+
+CREATE TABLE IF NOT EXISTS "arniko_projects" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organisation_id" uuid NOT NULL,
+	"slug" text NOT NULL,
+	"name" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "arniko_risk_scores" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" text,
+	"app_id" text,
+	"overall_score" integer DEFAULT 0 NOT NULL,
+	"injection_risk" integer DEFAULT 0 NOT NULL,
+	"pii_risk" integer DEFAULT 0 NOT NULL,
+	"cost_risk" integer DEFAULT 0 NOT NULL,
+	"secret_risk" integer DEFAULT 0 NOT NULL,
+	"trend" text DEFAULT 'stable',
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "arniko_scans" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" text NOT NULL,
+	"app_id" text,
+	"status" text DEFAULT 'pending' NOT NULL,
+	"target_type" text NOT NULL,
+	"target_id" text NOT NULL,
+	"tools" text[] DEFAULT '{}'::text[] NOT NULL,
+	"started_at" timestamp with time zone,
+	"completed_at" timestamp with time zone,
+	"duration_ms" integer,
+	"error" text,
+	"metadata" jsonb DEFAULT '{}'::jsonb,
+	"organisation_id" uuid,
+	"project_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS "arniko_shield_events" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" text NOT NULL,
+	"event_type" text NOT NULL,
+	"severity" text NOT NULL,
+	"input_hash" text NOT NULL,
+	"reason" text NOT NULL,
+	"metadata" jsonb DEFAULT '{}'::jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "arniko_users" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"email" text NOT NULL,
+	"display_name" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "arniko_users_email_unique" UNIQUE("email")
+);
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_api_keys" ADD CONSTRAINT "arniko_api_keys_user_id_arniko_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."arniko_users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_api_keys" ADD CONSTRAINT "arniko_api_keys_organisation_id_arniko_organisations_id_fk" FOREIGN KEY ("organisation_id") REFERENCES "public"."arniko_organisations"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_api_keys" ADD CONSTRAINT "arniko_api_keys_project_id_arniko_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."arniko_projects"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_findings" ADD CONSTRAINT "arniko_findings_scan_id_arniko_scans_id_fk" FOREIGN KEY ("scan_id") REFERENCES "public"."arniko_scans"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_garak_results" ADD CONSTRAINT "arniko_garak_results_finding_id_arniko_findings_id_fk" FOREIGN KEY ("finding_id") REFERENCES "public"."arniko_findings"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_memberships" ADD CONSTRAINT "arniko_memberships_organisation_id_arniko_organisations_id_fk" FOREIGN KEY ("organisation_id") REFERENCES "public"."arniko_organisations"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_memberships" ADD CONSTRAINT "arniko_memberships_user_id_arniko_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."arniko_users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "arniko_projects" ADD CONSTRAINT "arniko_projects_organisation_id_arniko_organisations_id_fk" FOREIGN KEY ("organisation_id") REFERENCES "public"."arniko_organisations"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE INDEX IF NOT EXISTS "arniko_alert_user" ON "arniko_alert_configs" USING btree ("user_id");
+
+-- Tenancy columns on a scans table that already existed before this migration.
+-- CREATE TABLE IF NOT EXISTS leaves an existing table alone, so the columns are
+-- added explicitly; both are nullable because a local CLI scan belongs to no
+-- tenant.
+ALTER TABLE "arniko_scans" ADD COLUMN IF NOT EXISTS "organisation_id" uuid;
+
+ALTER TABLE "arniko_scans" ADD COLUMN IF NOT EXISTS "project_id" uuid;
+
+ALTER TABLE "arniko_scans" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now();
+
+CREATE UNIQUE INDEX IF NOT EXISTS "arniko_alert_configs_user_channel" ON "arniko_alert_configs" USING btree ("user_id","channel");
+
+CREATE INDEX IF NOT EXISTS "arniko_audit_log_organisation_id" ON "arniko_audit_log" USING btree ("organisation_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_audit_log_action" ON "arniko_audit_log" USING btree ("action");
+
+CREATE INDEX IF NOT EXISTS "arniko_findings_scan_id" ON "arniko_findings" USING btree ("scan_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_findings_severity" ON "arniko_findings" USING btree ("severity");
+
+CREATE INDEX IF NOT EXISTS "arniko_findings_resolved" ON "arniko_findings" USING btree ("resolved");
+
+CREATE INDEX IF NOT EXISTS "arniko_findings_tool" ON "arniko_findings" USING btree ("tool");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "arniko_memberships_organisation_user" ON "arniko_memberships" USING btree ("organisation_id","user_id");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "arniko_projects_organisation_slug" ON "arniko_projects" USING btree ("organisation_id","slug");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "arniko_risk_scores_user_app" ON "arniko_risk_scores" USING btree ("user_id","app_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_scans_user_id" ON "arniko_scans" USING btree ("user_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_scans_status" ON "arniko_scans" USING btree ("status");
+
+CREATE INDEX IF NOT EXISTS "arniko_scans_created" ON "arniko_scans" USING btree ("created_at" DESC NULLS LAST);
+
+CREATE INDEX IF NOT EXISTS "arniko_scans_organisation_id" ON "arniko_scans" USING btree ("organisation_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_scans_project_id" ON "arniko_scans" USING btree ("project_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_shield_user_id" ON "arniko_shield_events" USING btree ("user_id");
+
+CREATE INDEX IF NOT EXISTS "arniko_shield_type" ON "arniko_shield_events" USING btree ("event_type");
+
+CREATE INDEX IF NOT EXISTS "arniko_shield_created" ON "arniko_shield_events" USING btree ("created_at" DESC NULLS LAST);
+
+-- The audit log is append-only. The rule is enforced by the database, not by
+-- convention: a rewritten audit row is a broken audit trail.
+CREATE OR REPLACE FUNCTION arniko_audit_log_is_append_only() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'arniko_audit_log is append-only: % is not permitted', TG_OP;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS arniko_audit_log_append_only ON "arniko_audit_log";
+
+CREATE TRIGGER arniko_audit_log_append_only
+  BEFORE UPDATE OR DELETE ON "arniko_audit_log"
+  FOR EACH ROW EXECUTE FUNCTION arniko_audit_log_is_append_only()

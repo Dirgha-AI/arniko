@@ -1,0 +1,344 @@
+/**
+ * tree-sitter loading and file selection.
+ *
+ * The grammars ship prebuilt binaries inside their npm tarballs, so this needs
+ * no compiler at install time. Everything is loaded lazily: a Python-only repo
+ * never loads the TypeScript grammar.
+ */
+
+import path from 'node:path';
+import type { Lang } from './types.js';
+
+export interface TsNode {
+  /** Stable per-tree node identity, used to compare a node with a field node. */
+  id: number;
+  type: string;
+  text: string;
+  startPosition: { row: number; column: number };
+  endPosition: { row: number; column: number };
+  namedChildren: TsNode[];
+  children: TsNode[];
+  /** False for a token the grammar does not name, such as the `*` of a wildcard import. */
+  isNamed: boolean;
+  childCount: number;
+  parent: TsNode | null;
+  childForFieldName(name: string): TsNode | null;
+  /** The field a child sits in, by index: several children can share one field name. */
+  fieldNameForChild(index: number): string | null;
+  descendantForPosition(pos: { row: number; column: number }): TsNode;
+  hasError: boolean;
+}
+
+/** True when any node in the subtree failed to parse. */
+export function hasErrorDeep(node: TsNode): boolean {
+  if (node.hasError) return true;
+  return node.namedChildren.some((child) => hasErrorDeep(child));
+}
+
+export interface TsParser {
+  setLanguage(lang: unknown): void;
+  parse(source: string): { rootNode: TsNode };
+}
+
+interface ParserCtor {
+  new (): TsParser;
+}
+
+let parserCtor: ParserCtor | null = null;
+const grammars = new Map<Lang, unknown>();
+
+async function loadParser(): Promise<ParserCtor> {
+  if (parserCtor) return parserCtor;
+  const mod = await import('tree-sitter');
+  const ctor = (mod as unknown as { default?: ParserCtor }).default ?? (mod as unknown as ParserCtor);
+  parserCtor = ctor;
+  return ctor;
+}
+
+async function loadGrammar(lang: Lang): Promise<unknown> {
+  const cached = grammars.get(lang);
+  if (cached) return cached;
+  let grammar: unknown;
+  if (lang === 'py') {
+    const mod = await import('tree-sitter-python');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'js') {
+    const mod = await import('tree-sitter-javascript');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'go') {
+    const mod = await import('tree-sitter-go');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'java') {
+    const mod = await import('tree-sitter-java');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'rb') {
+    const mod = await import('tree-sitter-ruby');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'c') {
+    // C and C++ are two grammars, not one. The C grammar refuses a class, a
+    // template and a namespace, so it cannot read a C++ file: the parse would
+    // report errors and the file would count as a parse failure rather than as
+    // analysed. The C++ grammar is the superset and reads C, which is why a
+    // header whose language is unknown is tried with it second.
+    const mod = await import('tree-sitter-c');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'cpp') {
+    const mod = await import('tree-sitter-cpp');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'kt') {
+    // The maintained Kotlin grammar, which ships prebuilds for every platform
+    // this product installs on. The older `tree-sitter-kotlin` package compiles
+    // from source at install time.
+    const mod = await import('@tree-sitter-grammars/tree-sitter-kotlin');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'scala') {
+    const mod = await import('tree-sitter-scala');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'cs') {
+    // tree-sitter/tree-sitter-c-sharp, MIT, taken from npm at 0.24.0: the
+    // tarball carries the compiled grammar for every supported platform, so
+    // nothing here is vendored source we would keep in step by hand.
+    const mod = await import('tree-sitter-c-sharp/bindings/node/index.js');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'php') {
+    // The PHP package ships two grammars: `php` for a file that opens with
+    // `<?php`, and `php_only` for a fragment without tags. A repository file
+    // has the tag, so the tagged grammar is the one that reads it.
+    const mod = (await import('tree-sitter-php')) as unknown as Record<string, unknown>;
+    const inner = (mod.default ?? mod) as Record<string, unknown>;
+    grammar = inner.php;
+  } else if (lang === 'swift') {
+    const mod = await import('tree-sitter-swift');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else {
+    const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
+    const inner = (mod.default ?? mod) as Record<string, unknown>;
+    grammar = inner.typescript;
+  }
+  if (!grammar) throw new Error(`tree-sitter grammar unavailable for ${lang}`);
+  grammars.set(lang, grammar);
+  return grammar;
+}
+
+export async function getParser(lang: Lang): Promise<TsParser> {
+  const Ctor = await loadParser();
+  const parser = new Ctor();
+  parser.setLanguage(await loadGrammar(lang));
+  return parser;
+}
+
+const TS_EXT = new Set(['.ts', '.tsx', '.mts', '.cts']);
+const JS_EXT = new Set(['.js', '.jsx', '.mjs', '.cjs']);
+const PY_EXT = new Set(['.py']);
+const CS_EXT = new Set(['.cs']);
+const JAVA_EXT = new Set(['.java']);
+/** Kotlin: a source file, and a script (`.kts`) which the same grammar reads. */
+const KT_EXT = new Set(['.kt', '.kts']);
+/**
+ * Scala source files.
+ *
+ * A `.sc` file is not here: Ammonite scripts use it and so does SuperCollider,
+ * which is a different language, and reading one as the other would claim an
+ * analysis of a file whose syntax we never matched.
+ */
+const SCALA_EXT = new Set(['.scala']);
+const GO_EXT = new Set(['.go']);
+/** Ruby's own executable files: a script, a Rack rackup, a rake task. */
+const RB_EXT = new Set(['.rb', '.rake', '.ru']);
+const PHP_EXT = new Set(['.php']);
+/** Swift's own source files. A `.swiftinterface` is generated API text, not code. */
+const SWIFT_EXT = new Set(['.swift']);
+const C_EXT = new Set(['.c']);
+/**
+ * C++ extensions, and `.h` with them.
+ *
+ * A header's extension does not say which language it is, and the C grammar
+ * cannot answer the question: it reads `class Reader { ... };` as a function
+ * definition named `Reader` with a labelled statement inside, and reports no
+ * error. The C++ grammar reads every C header tried here — `restrict`,
+ * `_Static_assert`, `_Generic`, K&R parameter lists — so a `.h` is read with it
+ * and counted as C++, because that is the grammar that read it.
+ */
+const CPP_EXT = new Set([
+  '.cc',
+  '.cpp',
+  '.cxx',
+  '.c++',
+  '.h',
+  '.hpp',
+  '.hh',
+  '.hxx',
+  '.h++',
+  '.ipp',
+  '.tpp',
+  '.ixx',
+]);
+
+export function langOf(file: string): Lang | null {
+  const ext = path.extname(file).toLowerCase();
+  if (TS_EXT.has(ext)) return 'ts';
+  if (JS_EXT.has(ext)) return 'js';
+  if (PY_EXT.has(ext)) return 'py';
+  if (JAVA_EXT.has(ext)) return 'java';
+  if (KT_EXT.has(ext)) return 'kt';
+  if (SCALA_EXT.has(ext)) return 'scala';
+  if (GO_EXT.has(ext)) return 'go';
+  if (RB_EXT.has(ext)) return 'rb';
+  if (PHP_EXT.has(ext)) return 'php';
+  if (SWIFT_EXT.has(ext)) return 'swift';
+  if (CPP_EXT.has(ext)) return 'cpp';
+  if (C_EXT.has(ext)) return 'c';
+  if (CS_EXT.has(ext)) return 'cs';
+  return null;
+}
+
+/**
+ * Extensions that are source code, whether or not this graph has a grammar for
+ * them. The distinction matters only for coverage: a `.c` file is a file nobody
+ * analysed, while a `.png` was never in the denominator.
+ */
+const SOURCE_EXT = new Set([
+  ...TS_EXT,
+  ...JS_EXT,
+  ...PY_EXT,
+  ...GO_EXT,
+  ...RB_EXT,
+  ...PHP_EXT,
+  ...SWIFT_EXT,
+  ...C_EXT,
+  ...CPP_EXT,
+  ...KT_EXT,
+  ...SCALA_EXT,
+  ...CS_EXT,
+  '.c',
+  '.h',
+  '.cc',
+  '.cpp',
+  '.cxx',
+  '.hpp',
+  '.hh',
+  '.go',
+  '.rs',
+  '.java',
+  '.sc',
+  '.kt',
+  '.kts',
+  '.scala',
+  '.m',
+  '.mm',
+  '.rb',
+  '.php',
+  '.pl',
+  '.pm',
+  '.lua',
+  '.dart',
+  '.ex',
+  '.exs',
+  '.erl',
+  '.hs',
+  '.clj',
+  '.groovy',
+  '.jl',
+  '.r',
+  '.f90',
+  '.sh',
+  '.bash',
+  '.zsh',
+  '.ps1',
+  '.sol',
+  '.vue',
+  '.svelte',
+  '.zig',
+  '.nim',
+  '.cr',
+  '.v',
+  '.sv',
+  '.vhd',
+]);
+
+/**
+ * True when the path is C or C++.
+ *
+ * One predicate, because the answer decides four things that must agree: which
+ * extractor reads the file, whether the resolver applies C linkage, whether the
+ * tracer seeds a source by name, and which grammar a header gets. Written twice
+ * with slightly different patterns, `.hh` and `.ipp` fell through to the
+ * TypeScript prefixes and `req` became attacker input in a C++ file.
+ */
+export function isCFamilyPath(file: string): boolean {
+  return C_EXT.has(path.extname(file).toLowerCase()) || CPP_EXT.has(path.extname(file).toLowerCase());
+}
+
+/** True when the file is source code, modelled or not. */
+export function isSourceFile(file: string): boolean {
+  return SOURCE_EXT.has(path.extname(file).toLowerCase());
+}
+
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  'out',
+  'coverage',
+  'vendor',
+  '__pycache__',
+  '.venv',
+  'venv',
+  'env',
+  '.tox',
+  '.mypy_cache',
+  '.pytest_cache',
+  'target',
+  '.next',
+  '.turbo',
+  '.arniko',
+  'site-packages',
+  'bower_components',
+  // C# build output. `obj/` is where the compiler writes generated source
+  // (`*.AssemblyInfo.cs`, `*.razor.g.cs`, `*.g.cs`), and a generated file is
+  // not code anyone reviewed or can fix.
+  'bin',
+  'obj',
+]);
+
+const SKIP_FILE_SUFFIX = [
+  '.min.js',
+  '.min.mjs',
+  '.bundle.js',
+  '.d.ts',
+  '.pyc',
+  '.test.js',
+  '.test.ts',
+  '.spec.js',
+  '.spec.ts',
+  '.test.tsx',
+  '.spec.tsx',
+  '_test.py',
+  '_test.go',
+  '_tests.py',
+  '_spec.rb',
+  '_test.rb',
+  'test_',
+];
+
+export function shouldSkipDir(name: string): boolean {
+  return SKIP_DIRS.has(name);
+}
+
+/**
+ * Dependencies and tests are skipped by default: a taint path through
+ * `node_modules` is never the answer to "is this finding reachable", and test
+ * code has no attacker-controlled entry.
+ */
+export function shouldSkipFile(rel: string): boolean {
+  const base = path.basename(rel).toLowerCase();
+  if (SKIP_FILE_SUFFIX.some((suffix) => base.endsWith(suffix))) return true;
+  if (base.startsWith('test_')) return true;
+  const segments = rel.split(path.sep);
+  if (segments.some((s) => s === 'tests' || s === 'test' || s === '__tests__' || s === 'spec')) {
+    return true;
+  }
+  return false;
+}

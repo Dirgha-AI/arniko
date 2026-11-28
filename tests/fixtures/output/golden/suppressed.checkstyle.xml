@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report. -->
+<!-- findings: 6; excluded: 3 -->
+<checkstyle version="0.2.0">
+  <file name="app/billing.env">
+    <error line="3" column="1" severity="error" message="AWS access key: A key is committed in plaintext (unknown, low confidence)" source="arniko.betterleaks.aws-access-key"/>
+  </file>
+  <file name="src/db.ts">
+    <error line="12" column="1" severity="error" message="SQL injection: User input concatenated into a query (reachable, medium confidence)" source="arniko.opengrep.python.lang.security.audit.sqli"/>
+  </file>
+  <file name="src/files.ts">
+    <error line="20" column="1" severity="info" message="Path traversal: A request parameter reaches readFile (reachable, medium confidence) Suppressed by baseline accepted.json#0 on 2026-11-20T09:00:00.000Z: the parameter is validated by the router before it reaches readFile" source="arniko.suppressed"/>
+  </file>
+  <file name="pnpm-lock.yaml">
+    <error line="42" column="1" severity="info" message="Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337 (not_applicable, low confidence) Suppressed by vex openvex:https://supplier.example/vex/lodash-2021.json/0 on 2026-11-10T00:00:00.000Z: not_affected; justification: vulnerable_code_not_in_execute_path; &quot;The affected template helper is not imported by this product.&quot;" source="arniko.suppressed"/>
+  </file>
+  <file name="src/inline.ts">
+    <error line="6" column="1" severity="info" message="Hard-coded password: A test fixture uses a fixed password (present, low confidence) Suppressed by inline src/inline.ts:5 on 2026-11-24T10:00:00.000Z: the fixture password never leaves the test" source="arniko.suppressed"/>
+  </file>
+  <file name="src/hash.ts">
+    <error line="4" column="1" severity="info" message="Weak hash: md5 is used to hash a password (unreachable, high confidence)" source="arniko.opengrep.python.lang.security.audit.weak-hash"/>
+  </file>
+</checkstyle>

@@ -1,0 +1,135 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 135,
+  "file": "package-lock.json",
+  "sample": [
+   "@cacheable/memory",
+   "@cacheable/utils",
+   "@isaacs/nonrecursive-glob-match",
+   "@keyv/bigmap",
+   "@keyv/serialize",
+   "@modelcontextprotocol/core",
+   "@modelcontextprotocol/server",
+   "@textlint/ast-node-types",
+   "@textlint/ast-tester",
+   "@textlint/ast-traverse",
+   "@textlint/config-loader",
+   "@textlint/feature-flag",
+   "@textlint/fixer-formatter",
+   "@textlint/kernel",
+   "@textlint/linter-formatter",
+   "@textlint/markdown-to-ast",
+   "@textlint/module-interop",
+   "@textlint/resolver",
+   "@textlint/source-code-fixer",
+   "@textlint/text-to-ast",
+   "@textlint/textlint-plugin-markdown",
+   "@textlint/textlint-plugin-text",
+   "@textlint/types",
+   "@textlint/utils",
+   "@types/debug",
+   "@types/katex",
+   "@types/ms",
+   "@types/unist",
+   "ansi-regex",
+   "argparse",
+   "balanced-match",
+   "boundary",
+   "brace-expansion",
+   "cacheable",
+   "character-entities",
+   "character-entities-legacy",
+   "character-reference-invalid",
+   "commander",
+   "debug",
+   "decode-named-character-reference",
+   "deep-extend",
+   "deep-is",
+   "dequal",
+   "devlop",
+   "diff",
+   "entities",
+   "fast-equals",
+   "fast-levenshtein",
+   "fdir",
+   "file-entry-cache",
+   "flat-cache",
+   "flatted",
+   "get-east-asian-width",
+   "glob",
+   "hashery",
+   "hookified",
+   "ignore",
+   "ini",
+   "is-alphabetical",
+   "is-alphanumerical"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "hsm-pkcs11",
+  "ofac-sanctions"
+ ],
+ "head_sha": "18e6c89f960e10a5b64f7c882c2b9dc17c423d10",
+ "id": "OWASP/CheatSheetSeries",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 18e6c89f960e: 14 of 21 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/OWASP/CheatSheetSeries/blob/18e6c89f960e10a5b64f7c882c2b9dc17c423d10/LICENSE.md",
+  "file": "LICENSE.md",
+  "note": null,
+  "sha256": "2b47ecdd5078e948395bc5980226933854228ff688f10d1dd059208be4956084",
+  "spdx": "CC0-1.0",
+  "state": "verified"
+ },
+ "name": "CheatSheetSeries",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "cheatsheets/Cryptographic_Storage_Cheat_Sheet.md",
+   "key": "hsm-pkcs11",
+   "occurrences": 25
+  },
+  {
+   "basis": "direct",
+   "example": "cheatsheets/AML_Sanctions_AI_Agent_Payments_Cheat_Sheet.md",
+   "key": "ofac-sanctions",
+   "occurrences": 27
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/OWASP/CheatSheetSeries"
+}

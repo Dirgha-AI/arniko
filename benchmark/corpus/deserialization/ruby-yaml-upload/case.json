@@ -1,0 +1,25 @@
+{
+  "category": "deserialization",
+  "cwe": "CWE-502",
+  "cve": null,
+  "reachable": true,
+  "justification": "An uploaded document is loaded by YAML.load, which instantiates classes the document names.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "import.rb"
+    ],
+    "lines": {
+      "import.rb": [
+        6
+      ]
+    }
+  },
+  "id": "ruby-yaml-upload"
+}

@@ -1,0 +1,86 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "home-assistant/core",
+ "name": "core",
+ "url": "https://github.com/home-assistant/core",
+ "layer": "metering-customer",
+ "role": "Home automation platform with energy and metering integrations",
+ "functions": [
+  "home-energy-management",
+  "metering-integration"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE.md",
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "fetched_from": "https://github.com/home-assistant/core/blob/6a7129ad8a69b7300cb1af4cda468f91bbffb2e5/LICENSE.md",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 6a7129ad8a69: 20733 of 20733 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "controlling and metering a building's energy use by the occupant",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, modbus, sunssf, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 861,
+   "example": "homeassistant/components/airzone/__init__.py",
+   "basis": "direct"
+  },
+  {
+   "key": "modbus",
+   "occurrences": 262,
+   "example": "homeassistant/components/aerosmart/__init__.py",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 110,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 29,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "sunssf",
+   "occurrences": 20,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "household energy control and the data behind a flexibility decision",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "6a7129ad8a69b7300cb1af4cda468f91bbffb2e5",
+ "read_at": "2026-11-24"
+}

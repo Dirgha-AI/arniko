@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A helper in the same file formats argv into the statement the program executes.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "items.c"
+    ],
+    "lines": {
+      "items.c": [
+        16
+      ]
+    }
+  },
+  "id": "c-helper-query"
+}

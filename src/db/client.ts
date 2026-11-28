@@ -23,7 +23,8 @@ export interface ArnikoFinding {
   description: string;
   remediation?: string;
   evidence?: string;
-  location?: string;
+  /** JSONB: `{ file, line }`, or a bare path string for legacy callers. */
+  location?: unknown;
   cwe?: string;
   owasp?: string;
   created_at: Date;
@@ -58,7 +59,8 @@ export interface FindingInput {
   description: string;
   remediation?: string;
   evidence?: string;
-  location?: string;
+  /** `{ file, line }` for the JSONB column; a bare path is stored as `{ file }`. */
+  location?: { file?: string; line?: number; column?: number } | string;
   cwe?: string;
   owasp?: string;
 }
@@ -191,7 +193,10 @@ export class ArnikoDb {
       finding.description,
       finding.remediation ?? null,
       finding.evidence ?? null,
-      finding.location ?? null,
+      // `location` is a JSONB column: bind JSON, not a bare path string.
+      JSON.stringify(
+        typeof finding.location === 'string' ? { file: finding.location } : finding.location ?? {}
+      ),
       finding.cwe ?? null,
       finding.owasp ?? null,
     ];

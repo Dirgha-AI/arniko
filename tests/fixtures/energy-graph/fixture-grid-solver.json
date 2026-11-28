@@ -1,0 +1,20 @@
+{
+  "schema": "arniko.energy-repo/1",
+  "id": "fixture/grid-solver",
+  "name": "fixture-grid-solver",
+  "url": "https://example.invalid/fixture/grid-solver",
+  "layer": "grid-analysis",
+  "role": "AC power flow solver used for planning studies",
+  "functions": ["power-flow"],
+  "licence": { "spdx": "Apache-2.0", "file": "LICENSE", "sha256": null, "fetched_from": null, "state": "verified" },
+  "language": { "value": "C++", "basis": "direct", "source": "CMakeLists.txt", "rationale": null },
+  "operator_use": { "value": "planning studies run offline against a network model", "basis": "documented", "source": "README.md:4", "rationale": null },
+  "operator_deployed": { "value": "likely", "basis": "inferred", "source": null, "rationale": "the layer is used by planning teams, the repository does not name a deployment" },
+  "standards": [{ "key": "cim-iec-61970", "occurrences": 6, "example": "src/cim.cpp", "basis": "direct" }],
+  "trust_boundary": { "value": "corporate-to-cloud", "basis": "inferred", "source": null, "rationale": "planning tools read model files off the corporate network" },
+  "failure_consequence": { "value": "a tampered model or solver output misleads a planning decision", "basis": "inferred", "source": null, "rationale": "follows from the layer" },
+  "dependencies": null,
+  "aliases": [],
+  "head_sha": "1111111111111111111111111111111111111111",
+  "read_at": "2026-11-24"
+}

@@ -1,8 +1,16 @@
 import { spawn } from 'child_process';
-import type { ScanFinding, ScanSeverity } from '../types/index.js';
+import { failedForReportedErrors, failedResult } from './contract.js';
+import { runTool } from './execution.js';
+import { SIGNALS } from './signals.js';
+import { randomUUID } from 'crypto';
+import { normaliseSeverity, reportedPath, skippedResult } from './contract.js';
+import type { ToolReportError } from './contract.js';
+import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
+import { probeOnce } from './availability.js';
 
 export interface CheckovConfig {
-  path: string;
+  path?: string;
+  binary?: string;
   framework?: 'terraform' | 'cloudformation' | 'kubernetes' | 'dockerfile' | 'all';
 }
 
@@ -16,15 +24,35 @@ interface CheckovCheck {
   file_path: string;
   file_abs_path: string;
   repo_file_path: string;
+  file_line_range?: [number, number];
   resource: string;
   guidelines?: string;
+  guideline?: string | Record<string, unknown>;
   description?: string;
-  severity?: string;
+  severity?: string | null;
 }
 
-interface CheckovOutput {
-  passed_checks: CheckovCheck[];
-  failed_checks: CheckovCheck[];
+/**
+ * One framework's part of a `checkov --output json` document. Checkov prints an
+ * array of these — one per framework it detected — with the checks nested under
+ * `results`. Older versions printed a single flat object, which is still
+ * accepted.
+ */
+interface CheckovReport {
+  check_type?: string;
+  results?: {
+    passed_checks?: CheckovCheck[];
+    failed_checks?: CheckovCheck[];
+    /**
+     * Files checkov could not parse, by path. It records them and carries on, and
+     * exits 0 unless `CHECKOV_PARSE_ERROR_FAIL` is set — so a framework whose
+     * files are all unreadable arrives as a block with no failed checks.
+     */
+    parsing_errors?: string[];
+  };
+  passed_checks?: CheckovCheck[];
+  failed_checks?: CheckovCheck[];
+  parsing_errors?: string[];
   summary?: {
     passed: number;
     failed: number;
@@ -45,166 +73,204 @@ export class CheckovScanner {
    * Verifies that Checkov is installed and available in PATH
    */
   async checkInstalled(): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      const versionProc = spawn('checkov', ['--version'], {
-        cwd: this.config.path
-      });
-
-      let errorOutput = '';
-
-      versionProc.stderr.on('data', (data: Buffer) => {
-        errorOutput += data.toString();
-      });
-
-      versionProc.on('close', (code: number | null) => {
-        resolve(code === 0);
-      });
-
-      versionProc.on('error', () => {
-        resolve(false);
-      });
-    });
+    // Python, and slow to start: this had no timeout before, and a short one
+    // here reads as "not installed" on a tool that is.
+    return probeOnce(this.config.binary ?? 'checkov', ['--version'], 20_000);
   }
 
   /**
    * Main execution method that runs the scan and returns parsed findings
    */
-  async run(target: string): Promise<ScanFinding[]> {
-    const installed = await this.checkInstalled();
-    if (!installed) {
-      throw new Error('Checkov is not installed. Install with: pip install checkov');
+  async run(target: ScanTarget | string): Promise<ScanResult> {
+    const startedAt = new Date();
+    const scanTarget: ScanTarget =
+      typeof target === 'string' ? { type: 'codebase', identifier: target } : target;
+    const binary = this.config.binary ?? 'checkov';
+
+    if (!(await this.checkInstalled())) {
+      return skippedResult(
+        'checkov',
+        scanTarget,
+        startedAt,
+        `checkov CLI not found on PATH; install with: pip install checkov`
+      );
     }
-    const rawOutput = await this.runCLI(target);
+
+    try {
+      const run = await runTool(
+        {
+          tool: 'checkov',
+          bin: binary,
+          args: this.scanArguments(this.config.path ?? scanTarget.identifier),
+          signals: SIGNALS['checkov'],
+          cwd: this.config.path,
+          env: { ...process.env, PYTHONUNBUFFERED: '1' },
+        },
+        (text) => this.readDocument(text)
+      );
+      if (run.outcome === 'failed') {
+        return failedResult('checkov', scanTarget, startedAt, run.reason, [], run.failureKind);
+      }
+      const findings = this.findingsFrom(run.report, this.config.path ?? scanTarget.identifier);
+      // A report that names files it could not parse is not a clean report: this
+      // branch refuses to call it completed, with the paths main now normalises.
+      const parsingErrors = this.reportedParsingErrors(run.report);
+      const unread = failedForReportedErrors(
+        'checkov',
+        scanTarget,
+        startedAt,
+        parsingErrors,
+        findings
+      );
+      if (unread) return unread;
+
+      const completedAt = new Date();
+      return {
+        scanId: randomUUID(),
+        status: 'completed',
+        tool: 'checkov',
+        target: scanTarget,
+        findings,
+        startedAt,
+        completedAt,
+        durationMs: completedAt.getTime() - startedAt.getTime(),
+        metadata: { parsingErrors: parsingErrors.length, frameworks: run.report.length },
+      };
+    } catch (error) {
+      return {
+        scanId: randomUUID(),
+        status: 'failed',
+        tool: 'checkov',
+        target: scanTarget,
+        findings: [],
+        startedAt,
+        completedAt: new Date(),
+        durationMs: Date.now() - startedAt.getTime(),
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  /** Parses a captured `checkov --output json` document. Exported for tests. */
+  parseOutput(rawOutput: string): ScanFinding[] {
     return this.parseResult(rawOutput);
   }
 
-  /**
-   * Executes Checkov CLI with JSON output format
-   */
-  async runCLI(target: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const args: string[] = [
-        '-d', target,
-        '--output', 'json',
-        '--compact' // Reduce output noise
-      ];
-
-      if (this.config.framework && this.config.framework !== 'all') {
-        args.push('--framework', this.config.framework);
-      }
-
-      // Add soft-fail to ensure we get JSON output even if checks fail
-      args.push('--soft-fail');
-
-      const proc = spawn('checkov', args, {
-        cwd: this.config.path,
-        env: {
-          ...process.env,
-          // Ensure Python output is not buffered
-          PYTHONUNBUFFERED: '1'
-        }
-      });
-
-      let stdout = '';
-      let stderr = '';
-
-      proc.stdout.on('data', (data: Buffer) => {
-        stdout += data.toString();
-      });
-
-      proc.stderr.on('data', (data: Buffer) => {
-        stderr += data.toString();
-      });
-
-      proc.on('close', (code: number | null) => {
-        // Checkov returns exit code 0 with --soft-fail, or 1 without it if findings exist
-        // We accept both 0 and 1 as valid if we have parseable JSON output
-        if (code === 0 || code === 1) {
-          if (stdout.trim().length === 0) {
-            reject(new Error(`Checkov produced no output. Stderr: ${stderr}`));
-          } else {
-            resolve(stdout);
-          }
-        } else {
-          reject(new Error(
-            `Checkov scan failed with exit code ${code}. ` +
-            `Stderr: ${stderr || 'No error output'}`
-          ));
-        }
-      });
-
-      proc.on('error', (error: Error) => {
-        reject(new Error(`Failed to execute Checkov: ${error.message}`));
-      });
-    });
+  /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
+  private scanArguments(target: string): string[] {
+    const args: string[] = ['-d', target, '--output', 'json', '--compact'];
+    if (this.config.framework && this.config.framework !== 'all') {
+      args.push('--framework', this.config.framework);
+    }
+    // `--soft-fail` keeps the JSON coming when checks fail.
+    args.push('--soft-fail');
+    return args;
   }
 
   /**
-   * Parses Checkov JSON output into standardized ScanFinding array
+   * The report, or a thrown error.
+   *
+   * Checkov can prefix its JSON with log lines, so the first document in the
+   * stream is taken; anything that is not a checkov document after that is an
+   * error rather than an empty scan.
+   */
+  private readDocument(jsonOutput: string): CheckovReport[] {
+    const cleanedOutput = jsonOutput.trim();
+    let parsed: CheckovReport | CheckovReport[];
+    try {
+      parsed = JSON.parse(cleanedOutput) as CheckovReport | CheckovReport[];
+    } catch (parseError) {
+      const jsonMatch = cleanedOutput.match(/\[[\s\S]*\]|\{[\s\S]*\}/);
+      if (!jsonMatch) throw parseError;
+      parsed = JSON.parse(jsonMatch[0]) as CheckovReport | CheckovReport[];
+    }
+    return Array.isArray(parsed) ? parsed : [parsed];
+  }
+
+  /**
+   * Parses a captured `checkov --output json` document into findings.
+   *
+   * Checkov prints one object per framework in an array, with the checks under
+   * `results` (`[{check_type: 'terraform', results: {failed_checks: [...]}},
+   * {check_type: 'dockerfile', ...}]`). Reading `passed_checks` off the top
+   * level, as this parser used to, found nothing at all on real output.
+   *
+   * Passed checks are not findings. A run that reports 29 passing checks has
+   * nothing to fix, so only failures become findings.
    */
   parseResult(jsonOutput: string): ScanFinding[] {
-    try {
-      // Checkov might output multiple JSON objects or have leading/trailing whitespace
-      const cleanedOutput = jsonOutput.trim();
-      
-      // Handle case where output might contain multiple JSON objects (rare but possible)
-      // We take the first valid JSON object that looks like Checkov output
-      let parsed: CheckovOutput;
-      
-      try {
-        parsed = JSON.parse(cleanedOutput) as CheckovOutput;
-      } catch (parseError) {
-        // Try to extract JSON from mixed output (in case of logging prefix)
-        const jsonMatch = cleanedOutput.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          parsed = JSON.parse(jsonMatch[0]) as CheckovOutput;
-        } else {
-          throw parseError;
-        }
-      }
-
-      const findings: any[] = [];
-
-      // Process passed checks
-      if (Array.isArray(parsed.passed_checks)) {
-        for (const check of parsed.passed_checks) {
-          findings.push(this.mapCheckToFinding(check, 'passed'));
-        }
-      }
-
-      // Process failed checks
-      if (Array.isArray(parsed.failed_checks)) {
-        for (const check of parsed.failed_checks) {
-          findings.push(this.mapCheckToFinding(check, 'failed'));
-        }
-      }
-
-      return findings;
-    } catch (error) {
-      throw new Error(
-        `Failed to parse Checkov JSON output: ${error instanceof Error ? error.message : 'Unknown parsing error'}. ` +
-        `Raw output preview: ${jsonOutput.substring(0, 200)}...`
-      );
-    }
+    return this.findingsFrom(this.readDocument(jsonOutput));
   }
 
   /**
-   * Maps a single Checkov check result to ScanFinding format
+   * The files checkov said it could not parse, in its own words where it has any.
+   *
+   * `results.parsing_errors` is the list of paths, one per file it failed to read;
+   * older builds carry only the `summary.parsing_errors` count, which is enough to
+   * know a report is not clean but not enough to name a file.
    */
-  private mapCheckToFinding(check: CheckovCheck, status: 'passed' | 'failed'): any {
-    return {
-      check_id: check.check_id,
-      check_type: status,
-      file_path: check.file_path || check.file_abs_path || check.repo_file_path || 'unknown',
-      resource: check.resource || 'unknown',
-      guideline: check.guidelines || check.description || 'No guideline available',
-      severity: this.normalizeSeverity(check.severity, status),
-      description: check.check_name || 'No description available',
-      // Additional metadata that might be useful
-      metadata: {
-        evaluated_keys: check.check_result?.evaluated_keys || [],
-        check_result: check.check_result?.result
+  private reportedParsingErrors(reports: CheckovReport[]): ToolReportError[] {
+    const errors: ToolReportError[] = [];
+    for (const report of reports) {
+      const results = report.results ?? report;
+      const paths = results.parsing_errors;
+      if (Array.isArray(paths) && paths.length > 0) {
+        for (const file of paths) {
+          errors.push({ file: String(file).replace(/^\/+/, ''), message: 'checkov could not parse the file' });
+        }
+        continue;
       }
+      const counted = report.summary?.parsing_errors;
+      if (typeof counted === 'number' && counted > 0) {
+        for (let i = 0; i < counted; i++) {
+          errors.push({ message: `checkov reported ${counted} parsing error(s) without naming the files` });
+        }
+      }
+    }
+    return errors;
+  }
+
+  /** Maps parsed checkov framework blocks onto findings. */
+  private findingsFrom(reports: CheckovReport[], root?: string): ScanFinding[] {
+    const findings: ScanFinding[] = [];
+    for (const report of reports) {
+      const results = report.results ?? report;
+      for (const check of results.failed_checks ?? []) {
+        findings.push(this.mapCheckToFinding(check, report.check_type, root));
+      }
+    }
+    return findings;
+  }
+
+  /**
+   * Maps one failed Checkov check onto Arniko's finding shape.
+   *
+   * Checkov reports paths relative to the scan root with a leading slash
+   * (`/Dockerfile`, `/deploy/main.tf`). The root is prepended so the finding
+   * names a file that exists, the way opengrep's absolute paths do.
+   */
+  private mapCheckToFinding(check: CheckovCheck, framework: string | undefined, root?: string): ScanFinding {
+    const file = reportedPath(check.file_path || check.repo_file_path, root);
+    const line = check.file_line_range?.[0];
+    return {
+      id: `${check.check_id}:${file || 'unknown'}:${line ?? 0}`,
+      tool: 'checkov',
+      severity: check.severity ? normaliseSeverity(check.severity) : 'medium',
+      title: check.check_name || check.check_id,
+      description: `Checkov ${check.check_id} failed on ${check.resource || 'a resource'}`,
+      remediation:
+        typeof check.guideline === 'string'
+          ? check.guideline
+          : typeof check.guidelines === 'string'
+            ? check.guidelines
+            : undefined,
+      location: { file, line },
+      metadata: {
+        ruleId: check.check_id,
+        framework,
+        resource: check.resource,
+        evaluatedKeys: check.check_result?.evaluated_keys ?? [],
+      },
     };
   }
 
@@ -217,82 +283,5 @@ export class CheckovScanner {
     }
     // Default severity based on status
     return status === 'failed' ? 'medium' : 'info';
-  }
-
-  /**
-   * Returns simulated scan results for testing/demo purposes
-   */
-  simulateScan(): any[] {
-    const mockFindings: any[] = [
-      {
-        check_id: 'CKV_AWS_19',
-        check_type: 'failed',
-        file_path: 'terraform/aws/s3.tf',
-        resource: 'aws_s3_bucket.data_bucket',
-        guideline: 'Ensure all data stored in the S3 bucket is securely encrypted at rest. ' +
-                  'Use AES256 or aws:kms for server-side encryption.',
-        severity: 'high',
-        description: 'S3 Bucket does not have server-side encryption enabled',
-        metadata: {
-          evaluated_keys: ['server_side_encryption_configuration'],
-          check_result: 'FAILED'
-        }
-      },
-      {
-        check_id: 'CKV_AWS_18',
-        check_type: 'passed',
-        file_path: 'terraform/aws/s3.tf',
-        resource: 'aws_s3_bucket.data_bucket',
-        guideline: 'Ensure S3 bucket logging is enabled for security auditing purposes.',
-        severity: 'medium',
-        description: 'S3 Bucket has access logging enabled',
-        metadata: {
-          evaluated_keys: ['logging'],
-          check_result: 'PASSED'
-        }
-      },
-      {
-        check_id: 'CKV_AWS_23',
-        check_type: 'failed',
-        file_path: 'terraform/aws/security_groups.tf',
-        resource: 'aws_security_group.allow_ssh',
-        guideline: 'Ensure every security group has a description to improve documentation and auditing.',
-        severity: 'low',
-        description: 'Security group does not have a description',
-        metadata: {
-          evaluated_keys: ['description'],
-          check_result: 'FAILED'
-        }
-      },
-      {
-        check_id: 'CKV_DOCKER_2',
-        check_type: 'failed',
-        file_path: 'Dockerfile',
-        resource: 'FROM',
-        guideline: 'Ensure that HEALTHCHECK instructions have been added to container images. ' +
-                  'This allows Docker to check if the container is still working properly.',
-        severity: 'medium',
-        description: 'Ensure that HEALTHCHECK instructions have been added to container images',
-        metadata: {
-          evaluated_keys: ['HEALTHCHECK'],
-          check_result: 'FAILED'
-        }
-      },
-      {
-        check_id: 'CKV_K8S_21',
-        check_type: 'passed',
-        file_path: 'k8s/deployment.yaml',
-        resource: 'Deployment.app',
-        guideline: 'The default namespace should not be used for production workloads.',
-        severity: 'low',
-        description: 'Default namespace is not used',
-        metadata: {
-          evaluated_keys: ['metadata.namespace'],
-          check_result: 'PASSED'
-        }
-      }
-    ];
-
-    return mockFindings;
   }
 }

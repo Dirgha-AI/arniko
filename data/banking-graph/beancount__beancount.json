@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "core-banking"
+ ],
+ "head_sha": "9747213802acb733ce53acc6e963f5961f47d6cd",
+ "id": "beancount/beancount",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 9747213802ac: 198 of 209 counted source files end in .py",
+  "value": "Python"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/beancount/beancount/blob/9747213802acb733ce53acc6e963f5961f47d6cd/COPYING",
+  "file": "COPYING",
+  "note": null,
+  "sha256": "aeb6c47206ea227aad935eb9ff38a8c518e9a96668b2c9ce685b6c4c80bdc853",
+  "spdx": "LGPL-2.1",
+  "state": "verified"
+ },
+ "name": "beancount",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the core-ledger link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "a double-entry bookkeeping language and its compiler, for journals kept as plain text",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/beancount/beancount"
+}

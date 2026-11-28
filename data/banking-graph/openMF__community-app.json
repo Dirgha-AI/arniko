@@ -1,0 +1,67 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 0,
+  "file": "package-lock.json",
+  "sample": [],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "xbrl"
+ ],
+ "head_sha": "45ec7b82e9b14424a53ce9e8a847811f37f431bd",
+ "id": "openMF/community-app",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 45ec7b82e9b1: 441 of 441 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/openMF/community-app/blob/45ec7b82e9b14424a53ce9e8a847811f37f431bd/LICENSE.txt",
+  "file": "LICENSE.txt",
+  "note": null,
+  "sha256": "af175b9d96ee93c21a036152e1b905b0b95304d4ae8c2c921c7609100ba8df7e",
+  "spdx": "GPL-3.0",
+  "state": "verified"
+ },
+ "name": "community-app",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the core-ledger link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "app/scripts/controllers/main/MainController.js",
+   "key": "xbrl",
+   "occurrences": 3
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/openMF/community-app"
+}

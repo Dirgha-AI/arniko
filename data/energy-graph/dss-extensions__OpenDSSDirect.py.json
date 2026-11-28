@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "dss-extensions/OpenDSSDirect.py",
+ "name": "OpenDSSDirect.py",
+ "url": "https://github.com/dss-extensions/OpenDSSDirect.py",
+ "layer": "grid-analysis",
+ "role": "Direct in-process bindings to OpenDSS",
+ "functions": [
+  "distribution-power-flow"
+ ],
+ "licence": {
+  "spdx": "BSD-2-Clause",
+  "file": "LICENSE",
+  "sha256": "1c188c344bb3154cbd1f371183cd9bd46aa9c30aee2942f22887b08999047429",
+  "fetched_from": "https://github.com/dss-extensions/OpenDSSDirect.py/blob/d654af2055564881f10c343c94e640d0cfa6da4b/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at d654af205556: 59 of 59 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "automating distribution studies inside Python pipelines",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "the same study automation, with the same consequence for a wrong result",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "d654af2055564881f10c343c94e640d0cfa6da4b",
+ "read_at": "2026-11-24"
+}

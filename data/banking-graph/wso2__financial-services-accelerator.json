@@ -1,0 +1,83 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can read account data beyond the consent the customer gave, or move money without it"
+ },
+ "functions": [
+  "fapi",
+  "obie",
+  "psd2",
+  "sepa"
+ ],
+ "head_sha": "31c03936268c506a626bbf14ed772e28b0acb7c8",
+ "id": "wso2/financial-services-accelerator",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 31c03936268c: 467 of 515 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "open-banking",
+ "licence": {
+  "fetched_from": "https://github.com/wso2/financial-services-accelerator/blob/31c03936268c506a626bbf14ed772e28b0acb7c8/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "financial-services-accelerator",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (open-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "serving or consuming consented account access for third parties"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "financial-services-accelerator/components/org.wso2.financial.services.accelerator.consent.mgt.extensions/src/main/java/org/wso2/financial/services/accelerator/consent/mgt/extensions/common/ConsentExtensionConstants.java",
+   "key": "fapi",
+   "occurrences": 27
+  },
+  {
+   "basis": "direct",
+   "example": ".agents/.skills/set-up-wso2-open-banking/SKILL.md",
+   "key": "obie",
+   "occurrences": 93
+  },
+  {
+   "basis": "direct",
+   "example": "financial-services-accelerator/components/org.wso2.financial.services.accelerator.identity.extensions/src/test/resources/common.auth.script.js",
+   "key": "psd2",
+   "occurrences": 4
+  },
+  {
+   "basis": "direct",
+   "example": "financial-services-accelerator/components/org.wso2.financial.services.accelerator.consent.mgt.extensions/src/main/java/org/wso2/financial/services/accelerator/consent/mgt/extensions/manage/utils/ConsentManageUtils.java",
+   "key": "sepa",
+   "occurrences": 6
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "an open banking project serves third-party providers at the edge of the bank, so it sits on that link; the file the build first named (financial-services-accelerator/common-mediation-policies/dynamic-client-registration/dynamic-client-registration-mediator/src/test/java/org/wso2/financial/services/apim/mediation/policies/dynamic/client/registration/DCRUtilsTest.java) carries obie 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "open-banking-edge"
+ },
+ "url": "https://github.com/wso2/financial-services-accelerator"
+}

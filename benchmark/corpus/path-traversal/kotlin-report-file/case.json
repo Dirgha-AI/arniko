@@ -1,0 +1,25 @@
+{
+  "category": "path-traversal",
+  "cwe": "CWE-22",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is substituted into a file path inside a string template.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Reports.kt"
+    ],
+    "lines": {
+      "Reports.kt": [
+        8
+      ]
+    }
+  },
+  "id": "kotlin-report-file"
+}

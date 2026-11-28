@@ -1,0 +1,130 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "mobilityhouse/ocpp",
+ "name": "ocpp",
+ "url": "https://github.com/mobilityhouse/ocpp",
+ "layer": "metering-customer",
+ "role": "OCPP client and server library for charge points",
+ "functions": [
+  "ocpp-client",
+  "ocpp-server"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "745f1f8b5830ee014fac781daa96b72caa260a44b46c61af1b26dc820ca9db4e",
+  "fetched_from": "https://github.com/mobilityhouse/ocpp/blob/dad5896ac92e3dca8f9e7f19ba09d216b0d07fa5/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at dad5896ac92e: 48 of 48 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "speaking the charging protocol between a charge point and a back end",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements ocpp, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "ocpp",
+   "occurrences": 545,
+   "example": ".github/ISSUE_TEMPLATE/question.md",
+   "basis": "direct"
+  },
+  {
+   "key": "iso-15118",
+   "occurrences": 26,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": ".github/ISSUE_TEMPLATE/question.md implements ocpp",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised backend or charge point can start energy delivery or hide it from the operator",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "poetry.lock",
+  "kind": "lockfile",
+  "count": 55,
+  "sample": [
+   "alabaster",
+   "ast-serialize",
+   "attrs",
+   "babel",
+   "black",
+   "certifi",
+   "charset-normalizer",
+   "click",
+   "colorama",
+   "coverage",
+   "docutils",
+   "flake8",
+   "hypothesis",
+   "idna",
+   "imagesize",
+   "iniconfig",
+   "isort",
+   "jinja2",
+   "jsonschema",
+   "jsonschema-specifications",
+   "librt",
+   "markupsafe",
+   "mccabe",
+   "mypy",
+   "mypy-extensions",
+   "packaging",
+   "pathspec",
+   "platformdirs",
+   "pluggy",
+   "pycodestyle",
+   "pyflakes",
+   "pygments",
+   "pytest",
+   "pytest-asyncio",
+   "pytest-cov",
+   "pytokens",
+   "referencing",
+   "requests",
+   "roman-numerals",
+   "roman-numerals-py",
+   "rpds-py",
+   "snowballstemmer",
+   "sortedcontainers",
+   "sphinx",
+   "sphinx-rtd-theme",
+   "sphinxcontrib-applehelp",
+   "sphinxcontrib-devhelp",
+   "sphinxcontrib-htmlhelp",
+   "sphinxcontrib-jquery",
+   "sphinxcontrib-jsmath",
+   "sphinxcontrib-qthelp",
+   "sphinxcontrib-serializinghtml",
+   "types-jsonschema",
+   "typing-extensions",
+   "urllib3"
+  ],
+  "truncated": false
+ },
+ "aliases": [],
+ "head_sha": "dad5896ac92e3dca8f9e7f19ba09d216b0d07fa5",
+ "read_at": "2026-11-24"
+}

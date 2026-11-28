@@ -1,0 +1,12 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Prod:
+    Type: AWS::ApiGateway::Stage
+    Properties:
+      RestApiId: 0a1b2c3d4e
+      StageName: prod
+      DeploymentId: 0a1b2c
+      MethodSettings:
+        - HttpMethod: '*'
+          ResourcePath: '/*'
+          LoggingLevel: INFO

@@ -1,0 +1,476 @@
+{
+  "readDate": "2026-11-24T10:08:32.461Z",
+  "source": "https://api.osv.dev",
+  "queried": [
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "versions": [
+        "4.17.15",
+        "4.17.21"
+      ],
+      "version": "4.17.15",
+      "ids": [
+        "GHSA-29mw-wpgm-hmr9",
+        "GHSA-35jh-r3h4-6jhm",
+        "GHSA-p6mc-m468-83gw",
+        "GHSA-r5fr-rjxr-66jc",
+        "GHSA-xxjr-mmjv-4gpg"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "versions": [
+        "4.17.15",
+        "4.17.21"
+      ],
+      "version": "4.17.21",
+      "ids": [
+        "GHSA-r5fr-rjxr-66jc",
+        "GHSA-xxjr-mmjv-4gpg"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimist",
+      "versions": [
+        "1.2.0",
+        "1.2.8"
+      ],
+      "version": "1.2.0",
+      "ids": [
+        "GHSA-vh95-rmgr-6w4m",
+        "GHSA-xvch-5gv4-984h"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimist",
+      "versions": [
+        "1.2.0",
+        "1.2.8"
+      ],
+      "version": "1.2.8",
+      "ids": []
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "versions": [
+        "2.19.0",
+        "2.32.5"
+      ],
+      "version": "2.19.0",
+      "ids": [
+        "GHSA-9hjg-9r4m-mvj7",
+        "GHSA-9wx4-h78v-vm56",
+        "GHSA-gc5v-m9x4-r6x2",
+        "GHSA-j8r2-6x86-q33q",
+        "GHSA-x84v-xcm2-53pg",
+        "PYSEC-2018-28",
+        "PYSEC-2023-74",
+        "PYSEC-2026-1872",
+        "PYSEC-2026-1873",
+        "PYSEC-2026-2275"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "versions": [
+        "2.19.0",
+        "2.32.5"
+      ],
+      "version": "2.32.5",
+      "ids": [
+        "GHSA-gc5v-m9x4-r6x2",
+        "PYSEC-2026-2275"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "versions": [
+        "5.1",
+        "6.0.2"
+      ],
+      "version": "5.1",
+      "ids": [
+        "GHSA-3pqx-4fqf-j49f",
+        "GHSA-6757-jp84-gxfx",
+        "GHSA-8q59-q68h-6hv4",
+        "PYSEC-2020-176",
+        "PYSEC-2020-96",
+        "PYSEC-2021-142"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "versions": [
+        "5.1",
+        "6.0.2"
+      ],
+      "version": "6.0.2",
+      "ids": []
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "versions": [
+        "v0.3.0",
+        "v0.3.8"
+      ],
+      "version": "v0.3.0",
+      "ids": [
+        "GHSA-5rcv-m4m3-hfh7",
+        "GHSA-69ch-w2m2-3vjp",
+        "GHSA-ppp9-7jff-5vj2",
+        "GO-2020-0015",
+        "GO-2021-0113",
+        "GO-2022-1059",
+        "GO-2026-5970",
+        "GO-2026-6629"
+      ]
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "versions": [
+        "v0.3.0",
+        "v0.3.8"
+      ],
+      "version": "v0.3.8",
+      "ids": [
+        "GO-2026-5970",
+        "GO-2026-6629"
+      ]
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "versions": [
+        "1.6.0",
+        "1.13.2"
+      ],
+      "version": "1.6.0",
+      "ids": [
+        "GHSA-43w2-9j62-hq99",
+        "RUSTSEC-2021-0003"
+      ]
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "versions": [
+        "1.6.0",
+        "1.13.2"
+      ],
+      "version": "1.13.2",
+      "ids": []
+    }
+  ],
+  "records": [
+    {
+      "id": "GHSA-29mw-wpgm-hmr9",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-29mw-wpgm-hmr9",
+      "ecosystems": [
+        "RubyGems",
+        "npm"
+      ],
+      "sha256": "cdfdda15a4a44824671b4b3d2ab1f46e73248333c2f2ee6aaeb457fd72c150aa",
+      "bytes": 6857
+    },
+    {
+      "id": "GHSA-35jh-r3h4-6jhm",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-35jh-r3h4-6jhm",
+      "ecosystems": [
+        "RubyGems",
+        "npm"
+      ],
+      "sha256": "8f0e3db6f1346af4b02f9698a609d3f74553f5dbf21fe10c093942bb3df823f2",
+      "bytes": 6431
+    },
+    {
+      "id": "GHSA-3pqx-4fqf-j49f",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-3pqx-4fqf-j49f",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "942d9b6228e0952c6d01f0f86357bdf53efa9d955967aef6a54abe1b6b112daf",
+      "bytes": 2661
+    },
+    {
+      "id": "GHSA-43w2-9j62-hq99",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-43w2-9j62-hq99",
+      "ecosystems": [
+        "crates.io"
+      ],
+      "sha256": "a22fa52a372334633473f55262e3ec8d402cc16d6026f2feb99596280fa2343e",
+      "bytes": 3076
+    },
+    {
+      "id": "GHSA-5rcv-m4m3-hfh7",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-5rcv-m4m3-hfh7",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "dee77af9cde3ed18f58c594e26936bc10e30513c879cd0b680a94caa501687a0",
+      "bytes": 2881
+    },
+    {
+      "id": "GHSA-6757-jp84-gxfx",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-6757-jp84-gxfx",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "0247d2d3725735866804e461564ba5ef26a4d490877eec645b0fc49002d530ac",
+      "bytes": 4153
+    },
+    {
+      "id": "GHSA-69ch-w2m2-3vjp",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-69ch-w2m2-3vjp",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "7f57e41b2e8d743f5c9610594698501cc68b212bd15e272ccb278bb221cd6610",
+      "bytes": 2869
+    },
+    {
+      "id": "GHSA-8q59-q68h-6hv4",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-8q59-q68h-6hv4",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "efd1ceeac595e34065c515407245f46260164929527484c800b296dd822e131f",
+      "bytes": 3671
+    },
+    {
+      "id": "GHSA-9hjg-9r4m-mvj7",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-9hjg-9r4m-mvj7",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "0b997abb732abe985d66db9f93e5d42e20bf0697ec95790b2ec0fc41c496cd1c",
+      "bytes": 6086
+    },
+    {
+      "id": "GHSA-9wx4-h78v-vm56",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-9wx4-h78v-vm56",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "c21678ed3eda2c415178f29c86fd26fb37e9efe9b8f4177665e928e5d587d6ad",
+      "bytes": 5532
+    },
+    {
+      "id": "GHSA-gc5v-m9x4-r6x2",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-gc5v-m9x4-r6x2",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "2f874dd66cbeb6ef8ceb05f8988a3e8d827ae3086a582d137f19e396995d0261",
+      "bytes": 5420
+    },
+    {
+      "id": "GHSA-j8r2-6x86-q33q",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-j8r2-6x86-q33q",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "f1741d004a01fa1c667db96a8d6d008d31d25bb95f6dbcb0de20383587b521d7",
+      "bytes": 6805
+    },
+    {
+      "id": "GHSA-p6mc-m468-83gw",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-p6mc-m468-83gw",
+      "ecosystems": [
+        "RubyGems",
+        "npm"
+      ],
+      "sha256": "37659d2167fab70e8f6a9fd2ae1cd7179ff5cd2466f5f5f3d353d57f9453bcac",
+      "bytes": 7489
+    },
+    {
+      "id": "GHSA-ppp9-7jff-5vj2",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-ppp9-7jff-5vj2",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "9f9727c95afbcb019ea00a4e67e00e8046bcf6e032d973b53853c111d48a0c4d",
+      "bytes": 2185
+    },
+    {
+      "id": "GHSA-r5fr-rjxr-66jc",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-r5fr-rjxr-66jc",
+      "ecosystems": [
+        "npm"
+      ],
+      "sha256": "73439931078a3c96d1ab8e73ab9a6d1c9adec7999579ca7de028df984b780be9",
+      "bytes": 4936
+    },
+    {
+      "id": "GHSA-vh95-rmgr-6w4m",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-vh95-rmgr-6w4m",
+      "ecosystems": [
+        "npm"
+      ],
+      "sha256": "1f7a756c4daf5f7e6c1347b7cad1c4523424fe2b1cb92ad0307cde16c76d9cc7",
+      "bytes": 3447
+    },
+    {
+      "id": "GHSA-x84v-xcm2-53pg",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-x84v-xcm2-53pg",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "3c090f18105f0bf565a0e6f6113421bda2bbe186d61885c9cf4fb519bbe6ac16",
+      "bytes": 5271
+    },
+    {
+      "id": "GHSA-xvch-5gv4-984h",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-xvch-5gv4-984h",
+      "ecosystems": [
+        "npm"
+      ],
+      "sha256": "ae45a2ee6645ee4506c98b0ee6a7f58ad849e1b42bb3fe36e2e63b3b925c8e92",
+      "bytes": 3603
+    },
+    {
+      "id": "GHSA-xxjr-mmjv-4gpg",
+      "url": "https://api.osv.dev/v1/vulns/GHSA-xxjr-mmjv-4gpg",
+      "ecosystems": [
+        "npm"
+      ],
+      "sha256": "1607d056102096797544b030e31cdea5302d3cab18dd8113cf6e2bf9c9448a90",
+      "bytes": 13482
+    },
+    {
+      "id": "GO-2020-0015",
+      "url": "https://api.osv.dev/v1/vulns/GO-2020-0015",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "7d0f1de1e373324102aeb5668dabdbb09251fb3bd0dae12789232896e7dcd0c5",
+      "bytes": 2189
+    },
+    {
+      "id": "GO-2021-0113",
+      "url": "https://api.osv.dev/v1/vulns/GO-2021-0113",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "179e5e97c3d493ac74676bcbad7074a313a40631b88018bd55b5e780f5cf1439",
+      "bytes": 1809
+    },
+    {
+      "id": "GO-2022-1059",
+      "url": "https://api.osv.dev/v1/vulns/GO-2022-1059",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "526db2064ccef47c96aa1e94e5c0e28cb68f5a5355a696dc369bb4f2e6026289",
+      "bytes": 1784
+    },
+    {
+      "id": "GO-2026-5970",
+      "url": "https://api.osv.dev/v1/vulns/GO-2026-5970",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "b0eabbde66d342556cf558ff2fcb9682f89c8aa04af6897fa6889a3518ec4f94",
+      "bytes": 3320
+    },
+    {
+      "id": "GO-2026-6629",
+      "url": "https://api.osv.dev/v1/vulns/GO-2026-6629",
+      "ecosystems": [
+        "Go"
+      ],
+      "sha256": "a2815ebb9f2c8e477cfb1a43508b28ef5f5b1c0d5be324b1c4f4081d5a522373",
+      "bytes": 2431
+    },
+    {
+      "id": "PYSEC-2018-28",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2018-28",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "57ab3b16daba2a77aad975feca4f71744acd09488bcc7d6ff17dd67802400881",
+      "bytes": 4717
+    },
+    {
+      "id": "PYSEC-2020-176",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2020-176",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "b2a2d80ff68fa7d9d824bdaeba70b994aa7f0d36762b4f8c830787b4aef3f8ba",
+      "bytes": 1756
+    },
+    {
+      "id": "PYSEC-2020-96",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2020-96",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "514be360d4be22ef67348e62e6819683e7186fc14a064de52f41fee37c8f6501",
+      "bytes": 2797
+    },
+    {
+      "id": "PYSEC-2021-142",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2021-142",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "a69e9fda88918b6b5bfe817db8d65d6a27548c071842babd0315707c58baeb75",
+      "bytes": 2027
+    },
+    {
+      "id": "PYSEC-2023-74",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2023-74",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "b95366fec56eebe92e163ce960f3b7b41406d28fe469544f7abf6ceaf0e57b2e",
+      "bytes": 3620
+    },
+    {
+      "id": "PYSEC-2026-1872",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2026-1872",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "3028297b9b5fce6190e03982d442a0a0a067fdcadaea3acb8ddce35792ddcbd6",
+      "bytes": 5683
+    },
+    {
+      "id": "PYSEC-2026-1873",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2026-1873",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "f2b7c324c223653e7775032fd1df0944eb1a3923bc50f2b28244820a356bf8ba",
+      "bytes": 5460
+    },
+    {
+      "id": "PYSEC-2026-2275",
+      "url": "https://api.osv.dev/v1/vulns/PYSEC-2026-2275",
+      "ecosystems": [
+        "PyPI"
+      ],
+      "sha256": "b8080059ec1b66b65077660fde3e57b08899a83c9eee1b7d8712ce874a827236",
+      "bytes": 4879
+    },
+    {
+      "id": "RUSTSEC-2021-0003",
+      "url": "https://api.osv.dev/v1/vulns/RUSTSEC-2021-0003",
+      "ecosystems": [
+        "crates.io"
+      ],
+      "sha256": "82f9ed22ad4c03e6528f2c9cfbfc292727acb0925ecbcae7d3ae16fca3b11b1f",
+      "bytes": 2592
+    }
+  ]
+}

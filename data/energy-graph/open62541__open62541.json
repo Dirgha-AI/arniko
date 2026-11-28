@@ -1,0 +1,80 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "open62541/open62541",
+ "name": "open62541",
+ "url": "https://github.com/open62541/open62541",
+ "layer": "ot-control",
+ "role": "OPC UA server and client implementation in C",
+ "functions": [
+  "opcua-server",
+  "opcua-client"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE",
+  "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+  "fetched_from": "https://github.com/open62541/open62541/blob/59f556e9920d76e8ecc6567b890003b54561d447/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 59f556e9920d: 553 of 715 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the information model a plant exposes to operators and integrators",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements bacnet, opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 213,
+   "example": "FEATURES.md",
+   "basis": "direct"
+  },
+  {
+   "key": "opc-ua",
+   "occurrences": 143,
+   "example": "CHANGES.md",
+   "basis": "direct"
+  },
+  {
+   "key": "nerc-cip",
+   "occurrences": 48,
+   "example": "",
+   "basis": "direct"
+  },
+  {
+   "key": "bacnet",
+   "occurrences": 3,
+   "example": "doc/nodeset_compiler.rst",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": "CHANGES.md implements opc-ua",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised OPC UA server can serve false process values and accept writes to control setpoints",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "59f556e9920d76e8ecc6567b890003b54561d447",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "pvlib/pvlib-python",
+ "name": "pvlib-python",
+ "url": "https://github.com/pvlib/pvlib-python",
+ "layer": "renewables-storage",
+ "role": "Solar resource and photovoltaic performance modelling",
+ "functions": [
+  "solar-model",
+  "performance-forecast"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "a02e12ddaada3cf0d5dbdd8affdd577c2eec640758a95842a304f7513b8c0be4",
+  "fetched_from": "https://github.com/pvlib/pvlib-python/blob/91a21d9dc316ef04c6e585a0a263cf262b1be21f/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 91a21d9dc316: 188 of 189 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "forecasting and verifying the output of solar assets",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "dispatch and settlement decisions rest on the modelled output",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "91a21d9dc316ef04c6e585a0a263cf262b1be21f",
+ "read_at": "2026-11-24"
+}

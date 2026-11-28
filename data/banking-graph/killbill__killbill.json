@@ -1,0 +1,69 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv-3ds",
+  "sepa"
+ ],
+ "head_sha": "8881b6617a7ef2d0bd5e1dd354d37405eb1362d6",
+ "id": "killbill/killbill",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 8881b6617a7e: 1702 of 1728 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/killbill/killbill/blob/8881b6617a7ef2d0bd5e1dd354d37405eb1362d6/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "killbill",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java",
+   "key": "emv-3ds",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "profiles/killbill/src/main/java/org/killbill/billing/server/log/obfuscators/PatternObfuscator.java",
+   "key": "sepa",
+   "occurrences": 3
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/killbill/killbill"
+}

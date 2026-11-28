@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "PyPSA/atlite",
+ "name": "atlite",
+ "url": "https://github.com/PyPSA/atlite",
+ "layer": "grid-analysis",
+ "role": "Conversion of weather data into renewable generation potentials",
+ "functions": [
+  "weather-to-generation"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "55fff4b9d15fa731a2ae2456b05622292781e336fae827976927f0a8e4894380",
+  "fetched_from": "https://github.com/PyPSA/atlite/blob/936ef2823d48181df9b3e194e58c61a8dd45d207/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 936ef2823d48: 45 of 47 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "building generation time series for energy system models",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a corrupted time series changes every scenario built on it",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "936ef2823d48181df9b3e194e58c61a8dd45d207",
+ "read_at": "2026-11-24"
+}

@@ -1,0 +1,8 @@
+--index-url https://pypi.org/simple
+# pinned
+flask==3.0.3 \
+    --hash=sha256:d775cb637d6c6bbe6a6284e12a0b57cfb023399bde3603839cdf51ffa88095e9
+# a range, not a version
+gunicorn>=21.0
+click
+-r extras.txt

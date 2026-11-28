@@ -1,0 +1,8 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Edge:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: edge
+      Type: application
+      Subnets: [subnet-0a1b2c3d, subnet-0a1b2c3e]

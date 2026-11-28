@@ -1,0 +1,1805 @@
+# pack: arniko-iac-kubernetes
+# version: 2.0.0
+#
+# Checks over Kubernetes manifests. Each workload is judged on the pod spec it
+# carries, which is `spec.template.spec` for a controller, `spec` for a bare Pod,
+# and `spec.jobTemplate.spec.template.spec` for a CronJob, so a check names the
+# paths its kinds use in an `or`.
+#
+# Provenance: each check names the Checkov check it reimplements in `checkov`
+# (bridgecrewio/checkov at deeca7d, Apache-2.0). Conditions are written here
+# against our own attribute shape; nothing was copied.
+#
+# Absence. A check whose operator is affirmative — `exists`, `is_true`,
+# `contains`, `within`, `not(is_empty)` — fails on an attribute that is not set,
+# which is right where the Kubernetes default is the insecure value: no
+# readinessProbe, no seccompProfile, no resource request, and no runAsUser all
+# leave the container unconstrained. A check whose operator is negative passes on
+# a missing attribute, which is right where the default is the secure value: a
+# Service with no `spec.type` is ClusterIP, a container with no added capability
+# adds none, and a pod with no hostPort publishes none.
+#
+# One path caveat this pack depends on. `attributeValues` reports `missing: false`
+# for a path that died partway (`spec.template` on a bare Pod), so a leaf on
+# another kind's path yields no values and never a `when_missing` outcome. Every
+# leaf inside an `or` across those paths is therefore an affirmative operator,
+# which reads "no value" as false. A negative operator there would pass on the
+# sibling kind's path and hide a real violation.
+checks:
+  - id: ARNIKO_K8S_PRIVILEGED_CONTAINER
+    checkov: CKV_K8S_16
+    name: Container does not run privileged
+    framework: kubernetes
+    severity: critical
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet, ReplicationController]
+    definition:
+      # Fails only on an explicit `privileged: true`. A container with no
+      # securityContext is judged by the checks that ask for one, not by this one,
+      # because "does not ask for privilege" and "does not say" are different
+      # claims and only the first is true here.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.privileged
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.privileged
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.privileged
+            operator: is_true
+
+  - id: ARNIKO_K8S_HOST_NETWORK
+    checkov: CKV_K8S_19
+    name: Pod does not share the host network namespace
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.hostNetwork
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.hostNetwork
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.hostNetwork
+            operator: is_true
+
+  - id: ARNIKO_K8S_HOST_PID
+    checkov: CKV_K8S_17
+    name: Pod does not share the host PID namespace
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.hostPID
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.hostPID
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.hostPID
+            operator: is_true
+
+  - id: ARNIKO_K8S_HOST_IPC
+    checkov: CKV_K8S_18
+    name: Pod does not share the host IPC namespace
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.hostIPC
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.hostIPC
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.hostIPC
+            operator: is_true
+
+  - id: ARNIKO_K8S_RUN_AS_NON_ROOT
+    checkov: CKV_K8S_23
+    name: Pod requires a non-root user
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.securityContext.runAsNonRoot
+          operator: is_true
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.securityContext.runAsNonRoot
+          operator: is_true
+        - cond_type: attribute
+          attribute: spec.securityContext.runAsNonRoot
+          operator: is_true
+
+  - id: ARNIKO_K8S_PRIVILEGE_ESCALATION
+    checkov: CKV_K8S_20
+    name: Container forbids privilege escalation
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.securityContext.allowPrivilegeEscalation
+          operator: is_false
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.allowPrivilegeEscalation
+          operator: is_false
+        - cond_type: attribute
+          attribute: spec.containers.*.securityContext.allowPrivilegeEscalation
+          operator: is_false
+
+  - id: ARNIKO_K8S_READ_ONLY_ROOT
+    checkov: CKV_K8S_22
+    name: Container uses a read-only root filesystem
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.securityContext.readOnlyRootFilesystem
+          operator: is_true
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.readOnlyRootFilesystem
+          operator: is_true
+        - cond_type: attribute
+          attribute: spec.containers.*.securityContext.readOnlyRootFilesystem
+          operator: is_true
+
+  - id: ARNIKO_K8S_DROP_CAPABILITIES
+    checkov: CKV_K8S_37
+    name: Container drops all Linux capabilities
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.securityContext.capabilities.drop
+          operator: contains
+          value: ALL
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.capabilities.drop
+          operator: contains
+          value: ALL
+        - cond_type: attribute
+          attribute: spec.containers.*.securityContext.capabilities.drop
+          operator: contains
+          value: ALL
+
+  - id: ARNIKO_K8S_RESOURCE_LIMITS
+    checkov: CKV_K8S_11
+    name: Container declares a CPU limit
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.resources.limits.cpu
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.resources.limits.cpu
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.containers.*.resources.limits.cpu
+          operator: exists
+
+  - id: ARNIKO_K8S_IMAGE_LATEST
+    checkov: CKV_K8S_14
+    name: Container image is pinned to a tag other than latest
+    framework: kubernetes
+    severity: medium
+    category: SUPPLY_CHAIN
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # CKV_K8S_14 is "not latest or blank", and the two are one claim: an image
+      # named without a tag is pulled as `latest`. The pattern reads the reference
+      # from the start of the string, so `:latest` cannot be reached from a later
+      # position, and a digest counts as a pin. A container with no image at all
+      # fails it, which is what an admission controller would say about it too.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.image
+          operator: regex_match
+          value: '^(?!.*:latest$).*(:[A-Za-z0-9_][A-Za-z0-9_.-]*|@sha256:[0-9a-f]{64})$'
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.image
+          operator: regex_match
+          value: '^(?!.*:latest$).*(:[A-Za-z0-9_][A-Za-z0-9_.-]*|@sha256:[0-9a-f]{64})$'
+        - cond_type: attribute
+          attribute: spec.containers.*.image
+          operator: regex_match
+          value: '^(?!.*:latest$).*(:[A-Za-z0-9_][A-Za-z0-9_.-]*|@sha256:[0-9a-f]{64})$'
+
+  - id: ARNIKO_K8S_DEFAULT_NAMESPACE
+    checkov: CKV_K8S_21
+    name: Resource is not created in the default namespace
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Service, ConfigMap, Secret, ServiceAccount]
+    definition:
+      and:
+        - cond_type: attribute
+          attribute: metadata.namespace
+          operator: exists
+        - cond_type: attribute
+          attribute: metadata.namespace
+          operator: not_equals
+          value: default
+          when_missing: fail
+
+  - id: ARNIKO_K8S_HOSTPATH_VOLUME
+    name: Pod does not mount a hostPath volume
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.volumes.*.hostPath
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.volumes.*.hostPath
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.volumes.*.hostPath
+            operator: exists
+
+  - id: ARNIKO_K8S_AUTOMOUNT_TOKEN
+    checkov: CKV_K8S_38
+    name: Pod does not mount the service account token
+    framework: kubernetes
+    severity: medium
+    category: IAM
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.automountServiceAccountToken
+          operator: is_false
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          operator: is_false
+        - cond_type: attribute
+          attribute: spec.automountServiceAccountToken
+          operator: is_false
+
+  - id: ARNIKO_K8S_LIVENESS_PROBE
+    checkov: CKV_K8S_8
+    name: Container declares a liveness probe
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet]
+    definition:
+      # `not(is_empty)` rather than `exists`: a probe written as `{}` is a key
+      # that declares no check, no port and no path, and `exists` passes on it.
+      or:
+        - not:
+            cond_type: attribute
+            attribute: spec.template.spec.containers.*.livenessProbe
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.containers.*.livenessProbe
+            operator: is_empty
+
+  - id: ARNIKO_K8S_LOADBALANCER_SERVICE
+    name: Service is not exposed through a cloud load balancer
+    framework: kubernetes
+    severity: low
+    category: NETWORKING
+    resource_types: [Service]
+    definition:
+      cond_type: attribute
+      attribute: spec.type
+      operator: not_equals
+      value: LoadBalancer
+      when_missing: pass
+
+  - id: ARNIKO_K8S_READINESS_PROBE
+    checkov: CKV_K8S_9
+    name: Container declares a readiness probe
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # `not(is_empty)` rather than `exists`, because `exists` passes on a probe
+      # written as `{}` — a key that declares nothing. is_empty reads both "not
+      # set" and "set to an empty document" as a failure, and it is affirmative,
+      # so a path belonging to another kind stays false instead of passing.
+      or:
+        - not:
+            cond_type: attribute
+            attribute: spec.template.spec.containers.*.readinessProbe
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.readinessProbe
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.containers.*.readinessProbe
+            operator: is_empty
+
+  - id: ARNIKO_K8S_CPU_REQUESTS
+    checkov: CKV_K8S_10
+    name: Container requests CPU
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A container with no request is scheduled BestEffort or Burstable and can
+      # be starved by its neighbours; the scheduler has nothing to reserve.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.resources.requests.cpu
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.resources.requests.cpu
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.containers.*.resources.requests.cpu
+          operator: exists
+
+  - id: ARNIKO_K8S_MEMORY_REQUESTS
+    checkov: CKV_K8S_12
+    name: Container requests memory
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.resources.requests.memory
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.resources.requests.memory
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.containers.*.resources.requests.memory
+          operator: exists
+
+  - id: ARNIKO_K8S_MEMORY_LIMITS
+    checkov: CKV_K8S_13
+    name: Container declares a memory limit
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # Without a memory limit the container is OOM-killed by the kernel only when
+      # the node runs out, so one leaking process takes the node's other pods with
+      # it. The legacy ARNIKO_K8S_RESOURCE_LIMITS reads the CPU limit alone.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.resources.limits.memory
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.resources.limits.memory
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.containers.*.resources.limits.memory
+          operator: exists
+
+  - id: ARNIKO_K8S_IMAGE_PULL_POLICY
+    checkov: CKV_K8S_15
+    name: Container pulls its image on every start
+    framework: kubernetes
+    severity: low
+    category: SUPPLY_CHAIN
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # An unset imagePullPolicy is IfNotPresent for a pinned tag, which keeps a
+      # cached copy of a tag that has since been republished. The Kubernetes
+      # default is the insecure value here.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.imagePullPolicy
+          operator: equals
+          value: Always
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.imagePullPolicy
+          operator: equals
+          value: Always
+        - cond_type: attribute
+          attribute: spec.containers.*.imagePullPolicy
+          operator: equals
+          value: Always
+
+  - id: ARNIKO_K8S_ADDED_CAPABILITIES
+    checkov: CKV_K8S_25
+    name: Container adds no Linux capability
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A container with no `add` list adds nothing, so absence is the secure
+      # value and this check passes on it. `add: []` passes for the same reason.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.capabilities.add
+            operator: is_not_empty
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.capabilities.add
+            operator: is_not_empty
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.capabilities.add
+            operator: is_not_empty
+
+  - id: ARNIKO_K8S_HOST_PORT
+    checkov: CKV_K8S_26
+    name: Container publishes no port on the host
+    framework: kubernetes
+    severity: medium
+    category: NETWORKING
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A hostPort binds the node's port for one pod and skips the CNI policy
+      # path, so the port is reachable from the node's network regardless of
+      # NetworkPolicy. No hostPort is set by default.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.ports.*.hostPort
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.ports.*.hostPort
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.containers.*.ports.*.hostPort
+            operator: exists
+
+  - id: ARNIKO_K8S_DOCKER_SOCKET
+    checkov: CKV_K8S_27
+    name: Container does not mount the docker daemon socket
+    framework: kubernetes
+    severity: critical
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # Mounting /var/run (or the socket inside it) hands the container control of
+      # every container on the node. No hostPath volume is mounted by default.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.volumes.*.hostPath.path
+            operator: regex_match
+            value: '(docker\.sock$|^/var/run/?$|^/run/?$)'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.volumes.*.hostPath.path
+            operator: regex_match
+            value: '(docker\.sock$|^/var/run/?$|^/run/?$)'
+          - cond_type: attribute
+            attribute: spec.volumes.*.hostPath.path
+            operator: regex_match
+            value: '(docker\.sock$|^/var/run/?$|^/run/?$)'
+
+  - id: ARNIKO_K8S_POD_SECURITY_CONTEXT
+    checkov: CKV_K8S_29
+    name: Pod declares a pod-level security context
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # `not(is_empty)` reads a `securityContext: {}` as missing, which is what it
+      # is: a key that carries no setting.
+      or:
+        - not:
+            cond_type: attribute
+            attribute: spec.template.spec.securityContext
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.securityContext
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.securityContext
+            operator: is_empty
+
+  - id: ARNIKO_K8S_CONTAINER_SECURITY_CONTEXT
+    checkov: CKV_K8S_30
+    name: Container declares a security context
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      or:
+        - not:
+            cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext
+            operator: is_empty
+        - not:
+            cond_type: attribute
+            attribute: spec.containers.*.securityContext
+            operator: is_empty
+
+  - id: ARNIKO_K8S_SECCOMP_PROFILE
+    checkov: CKV_K8S_31
+    name: Pod sets a seccomp profile
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # RuntimeDefault applies the container runtime's profile; Localhost applies a
+      # profile the cluster supplies, which is stricter. An unset profile is
+      # Unconfined on a cluster that has not enabled the seccomp default.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.securityContext.seccompProfile.type
+          operator: within
+          value: [RuntimeDefault, DockerDefault, Localhost]
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.securityContext.seccompProfile.type
+          operator: within
+          value: [RuntimeDefault, DockerDefault, Localhost]
+        - cond_type: attribute
+          attribute: spec.securityContext.seccompProfile.type
+          operator: within
+          value: [RuntimeDefault, DockerDefault, Localhost]
+
+  - id: ARNIKO_K8S_SECRET_ENV_VARS
+    checkov: CKV_K8S_35
+    name: Pod does not read a Secret into an environment variable
+    framework: kubernetes
+    severity: medium
+    category: SECRETS
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # An environment variable is visible in /proc and in any crash dump or
+      # `kubectl describe`, and a child process inherits it. A Secret mounted as a
+      # file is not.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.env.*.valueFrom.secretKeyRef
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.envFrom.*.secretRef
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.env.*.valueFrom.secretKeyRef
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.envFrom.*.secretRef
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.containers.*.env.*.valueFrom.secretKeyRef
+            operator: exists
+          - cond_type: attribute
+            attribute: spec.containers.*.envFrom.*.secretRef
+            operator: exists
+
+  - id: ARNIKO_K8S_SYS_ADMIN_CAPABILITY
+    checkov: CKV_K8S_39
+    name: Container does not hold CAP_SYS_ADMIN
+    framework: kubernetes
+    severity: critical
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # CAP_SYS_ADMIN is close to root: it covers mount, ptrace and namespace
+      # administration. No capability is added by default.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.capabilities.add
+            operator: contains
+            value: SYS_ADMIN
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.capabilities.add
+            operator: contains
+            value: SYS_ADMIN
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.capabilities.add
+            operator: contains
+            value: SYS_ADMIN
+
+  - id: ARNIKO_K8S_HIGH_UID
+    checkov: CKV_K8S_40
+    name: Pod runs as a high UID
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A UID below 10000 collides with the range a node's own accounts use, so a
+      # container that escapes its namespace lands on an identity the host already
+      # has. An unset runAsUser takes the image's USER, which is root unless the
+      # image says otherwise.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.securityContext.runAsUser
+          operator: greater_than_or_equal
+          value: 10000
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.securityContext.runAsUser
+          operator: greater_than_or_equal
+          value: 10000
+        - cond_type: attribute
+          attribute: spec.securityContext.runAsUser
+          operator: greater_than_or_equal
+          value: 10000
+
+  - id: ARNIKO_K8S_IMAGE_DIGEST
+    checkov: CKV_K8S_43
+    name: Container image is pinned by digest
+    framework: kubernetes
+    severity: medium
+    category: SUPPLY_CHAIN
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A tag can be republished; a digest cannot. This also covers the image with
+      # no tag at all, which resolves to `latest`.
+      or:
+        - cond_type: attribute
+          attribute: spec.template.spec.containers.*.image
+          operator: contains
+          value: '@sha256:'
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.template.spec.containers.*.image
+          operator: contains
+          value: '@sha256:'
+        - cond_type: attribute
+          attribute: spec.containers.*.image
+          operator: contains
+          value: '@sha256:'
+
+  - id: ARNIKO_K8S_DASHBOARD_DEPLOYED
+    checkov: CKV_K8S_33
+    name: Pod does not run the Kubernetes dashboard
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # The dashboard holds a service account with broad read access and has a
+      # history of authentication bypasses. It belongs outside the cluster.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)kubernetesui/dashboard(:|@|$)|(^|/)kubernetes-dashboard(:|@|$)'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)kubernetesui/dashboard(:|@|$)|(^|/)kubernetes-dashboard(:|@|$)'
+          - cond_type: attribute
+            attribute: spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)kubernetesui/dashboard(:|@|$)|(^|/)kubernetes-dashboard(:|@|$)'
+
+  - id: ARNIKO_K8S_TILLER_DEPLOYED
+    checkov: CKV_K8S_34
+    name: Pod does not run Tiller
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # Tiller (Helm v2) runs with cluster-admin and accepts commands from any
+      # client that can reach it.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)tiller(:|@|$)'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)tiller(:|@|$)'
+          - cond_type: attribute
+            attribute: spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)tiller(:|@|$)'
+
+  - id: ARNIKO_K8S_TILLER_SERVICE
+    checkov: CKV_K8S_44
+    name: Service does not expose Tiller
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [Service]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: metadata.name
+            operator: starting_with
+            value: tiller
+          - cond_type: attribute
+            attribute: spec.selector.app
+            operator: equals
+            value: tiller
+          - cond_type: attribute
+            attribute: spec.selector.app
+            operator: equals
+            value: helm
+
+  - id: ARNIKO_K8S_TILLER_ACCESSIBLE
+    checkov: CKV_K8S_45
+    name: Pod labels do not target Tiller
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A Service with a `app: tiller` selector reaches these pods; this is the
+      # label half, and ARNIKO_K8S_TILLER_SERVICE is the selector half.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.metadata.labels.app
+            operator: equals
+            value: tiller
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.metadata.labels.app
+            operator: equals
+            value: tiller
+          - cond_type: attribute
+            attribute: metadata.labels.app
+            operator: equals
+            value: tiller
+
+  - id: ARNIKO_K8S_GIT_SYNC
+    checkov: CKV_K8S_159
+    name: Pod does not run a git-sync sidecar
+    framework: kubernetes
+    severity: low
+    category: SUPPLY_CHAIN
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # git-sync writes a remote repository into a volume the application reads,
+      # so whoever can push to that repository writes into the running pod.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)git-sync(:|@|$)'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)git-sync(:|@|$)'
+          - cond_type: attribute
+            attribute: spec.containers.*.image
+            operator: regex_match
+            value: '(^|/)git-sync(:|@|$)'
+
+  - id: ARNIKO_K8S_DEFAULT_SERVICE_ACCOUNT_OBJECT
+    checkov: CKV_K8S_41
+    name: ServiceAccount is not the namespace default
+    framework: kubernetes
+    severity: medium
+    category: IAM
+    resource_types: [ServiceAccount]
+    definition:
+      # A ServiceAccount with no name is not the default one, so absence is the
+      # secure value for this claim.
+      cond_type: attribute
+      attribute: metadata.name
+      operator: not_equals
+      value: default
+      when_missing: pass
+
+  - id: ARNIKO_K8S_DEFAULT_SERVICE_ACCOUNT_SUBJECT
+    checkov: CKV_K8S_42
+    name: Role binding does not bind the default service account
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [RoleBinding, ClusterRoleBinding]
+    definition:
+      # Reads the subject names only. A binding that names `default` as a User is
+      # caught too, which is the rare case the check reports rather than hides; a
+      # binding with no subjects passes, because it binds nothing.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: subjects.*.name
+            operator: equals
+            value: default
+
+  - id: ARNIKO_K8S_WILDCARD_ROLE
+    checkov: CKV_K8S_49
+    name: Role grants no wildcard permission
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # `verbs: ["*"]` on `resources: ["*"]` is cluster-admin in everything but
+      # name. A role with no rules grants nothing, so absence is the secure value.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.verbs
+            operator: contains
+            value: '*'
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: '*'
+          - cond_type: attribute
+            attribute: rules.*.apiGroups
+            operator: contains
+            value: '*'
+
+  - id: ARNIKO_K8S_WEBHOOK_CONFIGURATION_ACCESS
+    checkov: CKV_K8S_155
+    name: ClusterRole does not grant control of admission webhooks
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [ClusterRole]
+    definition:
+      # Whoever writes a ValidatingWebhookConfiguration can intercept or mutate
+      # every object the API server admits.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: validatingwebhookconfigurations
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: mutatingwebhookconfigurations
+
+  - id: ARNIKO_K8S_CERTIFICATE_SIGNING_APPROVAL
+    checkov: CKV_K8S_156
+    name: ClusterRole does not approve certificate signing requests
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [ClusterRole]
+    definition:
+      # An approved CSR issues a client certificate signed by the cluster CA, which
+      # is an identity the cluster trusts.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: certificatesigningrequests/approval
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: signers.certificates.k8s.io
+
+  - id: ARNIKO_K8S_BINDING_CREATION
+    checkov: CKV_K8S_157
+    name: Role does not allow binding identity to a role
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # Creating or editing a RoleBinding is the same privilege as the role it
+      # binds: a subject that can write bindings can grant itself anything.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: rolebindings
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: clusterrolebindings
+
+  - id: ARNIKO_K8S_ESCALATION_VERBS
+    checkov: CKV_K8S_158
+    name: Role does not grant escalate or bind
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # `escalate` on roles rewrites what a role means; `bind` attaches a role the
+      # holder could not otherwise have.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.verbs
+            operator: contains
+            value: escalate
+          - cond_type: attribute
+            attribute: rules.*.verbs
+            operator: contains
+            value: bind
+
+  - id: ARNIKO_K8S_POD_EXEC_ACCESS
+    checkov: CKV2_K8S_2
+    name: Role does not grant exec or proxy into a pod
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # `create` on pods/exec runs a process inside any pod the role reaches, and
+      # nodes/proxy reaches the kubelet's API, which is a wider version of the same.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: pods/exec
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: pods/attach
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: nodes/proxy
+
+  - id: ARNIKO_K8S_IMPERSONATION
+    checkov: CKV2_K8S_3
+    name: Role does not grant impersonation
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.verbs
+            operator: contains
+            value: impersonate
+
+  - id: ARNIKO_K8S_SERVICE_STATUS_WRITE
+    checkov: CKV2_K8S_4
+    name: Role does not grant write on services/status
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # CVE-2020-8554: a writer of services/status sets status.loadBalancer.ingress
+      # and takes that service's traffic for the whole cluster.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: services/status
+
+  - id: ARNIKO_K8S_SECRETS_ACCESS
+    checkov: CKV2_K8S_5
+    name: Role does not grant access to the secrets resource
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # Read access to `secrets` in a namespace reads every credential in it. The
+      # rule reads the resource name only, because a leaf cannot correlate a verb
+      # with the resource beside it, so it reports create-only grants as well and
+      # names itself after what it reads.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: secrets
+
+  - id: ARNIKO_K8S_INIT_CONTAINER_PRIVILEGED
+    name: Init container does not run privileged
+    framework: kubernetes
+    severity: critical
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # No Checkov check reads initContainers, and an init container runs before
+      # the application with the same access. A pod with no init containers has
+      # none to judge, so the check passes rather than fail on nothing.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.initContainers.*.securityContext.privileged
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.initContainers.*.securityContext.privileged
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.initContainers.*.securityContext.privileged
+            operator: is_true
+
+  - id: ARNIKO_K8S_INIT_CONTAINER_ROOT
+    name: Init container does not run as root
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.initContainers.*.securityContext.runAsUser
+            operator: equals
+            value: 0
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.initContainers.*.securityContext.runAsUser
+            operator: equals
+            value: 0
+          - cond_type: attribute
+            attribute: spec.initContainers.*.securityContext.runAsUser
+            operator: equals
+            value: 0
+
+  - id: ARNIKO_K8S_INIT_CONTAINER_READ_ONLY_ROOT
+    name: Init containers declare a read-only root filesystem
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # Reads "the pod has init containers and none of them asks for a read-only
+      # root". A pod without init containers satisfies it. ARNIKO_K8S_READ_ONLY_ROOT
+      # reads `containers` only, so this is the half it cannot see.
+      not:
+        and:
+          - or:
+              - cond_type: attribute
+                attribute: spec.template.spec.initContainers
+                operator: exists
+              - cond_type: attribute
+                attribute: spec.jobTemplate.spec.template.spec.initContainers
+                operator: exists
+              - cond_type: attribute
+                attribute: spec.initContainers
+                operator: exists
+          - not:
+              or:
+                - cond_type: attribute
+                  attribute: spec.template.spec.initContainers.*.securityContext.readOnlyRootFilesystem
+                  operator: is_true
+                - cond_type: attribute
+                  attribute: spec.jobTemplate.spec.template.spec.initContainers.*.securityContext.readOnlyRootFilesystem
+                  operator: is_true
+                - cond_type: attribute
+                  attribute: spec.initContainers.*.securityContext.readOnlyRootFilesystem
+                  operator: is_true
+
+  - id: ARNIKO_K8S_ENV_CREDENTIAL_LITERAL
+    name: Environment variable does not hold a credential in plain text
+    framework: kubernetes
+    severity: high
+    category: SECRETS
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # Reads the value's shape rather than the variable's name, because a leaf
+      # cannot pair an env entry's name with its value. A literal that reads like
+      # a credential in the manifest is in the manifest, in git, and in every
+      # `kubectl describe`.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.env.*.value
+            operator: regex_match
+            value: '(?i)(aws_secret_access_key|db_password|api[_-]?key|password|passwd|secret|token)\s*[:=]|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.env.*.value
+            operator: regex_match
+            value: '(?i)(aws_secret_access_key|db_password|api[_-]?key|password|passwd|secret|token)\s*[:=]|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+          - cond_type: attribute
+            attribute: spec.containers.*.env.*.value
+            operator: regex_match
+            value: '(?i)(aws_secret_access_key|db_password|api[_-]?key|password|passwd|secret|token)\s*[:=]|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+
+  - id: ARNIKO_K8S_SHARE_PROCESS_NAMESPACE
+    name: Pod does not share one process namespace between containers
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # With a shared process namespace a sidecar can send signals to, and read
+      # the environment of, every other container in the pod. The default is off.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.shareProcessNamespace
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.shareProcessNamespace
+            operator: is_true
+          - cond_type: attribute
+            attribute: spec.shareProcessNamespace
+            operator: is_true
+
+  - id: ARNIKO_K8S_UNSAFE_SYSCTL
+    name: Pod sets no unsafe kernel parameter
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # Kubernetes namespaces a fixed allowlist of sysctls. Anything under
+      # `kernel.*`, and the forwarding and conntrack settings under net.ipv4, is
+      # node-wide, so a pod that sets one changes the host's behaviour.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.securityContext.sysctls.*.name
+            operator: regex_match
+            value: '^(kernel\.|net\.ipv4\.ip_forward$|net\.ipv4\.conf/|net\.ipv4\.route/)'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.securityContext.sysctls.*.name
+            operator: regex_match
+            value: '^(kernel\.|net\.ipv4\.ip_forward$|net\.ipv4\.conf/|net\.ipv4\.route/)'
+          - cond_type: attribute
+            attribute: spec.securityContext.sysctls.*.name
+            operator: regex_match
+            value: '^(kernel\.|net\.ipv4\.ip_forward$|net\.ipv4\.conf/|net\.ipv4\.route/)'
+
+  - id: ARNIKO_K8S_POD_DEFAULT_SERVICE_ACCOUNT
+    name: Pod names a service account other than default
+    framework: kubernetes
+    severity: medium
+    category: IAM
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A pod that names no service account is admitted as `default`, which every
+      # pod in the namespace shares, so any role bound to it is bound to all of
+      # them. CKV_K8S_41 judges the ServiceAccount object; this judges the pod.
+      and:
+        - or:
+            - cond_type: attribute
+              attribute: spec.template.spec.serviceAccountName
+              operator: exists
+            - cond_type: attribute
+              attribute: spec.jobTemplate.spec.template.spec.serviceAccountName
+              operator: exists
+            - cond_type: attribute
+              attribute: spec.serviceAccountName
+              operator: exists
+        - not:
+            or:
+              - cond_type: attribute
+                attribute: spec.template.spec.serviceAccountName
+                operator: equals
+                value: default
+              - cond_type: attribute
+                attribute: spec.jobTemplate.spec.template.spec.serviceAccountName
+                operator: equals
+                value: default
+              - cond_type: attribute
+                attribute: spec.serviceAccountName
+                operator: equals
+                value: default
+
+  - id: ARNIKO_K8S_TOLERATION_UNRESTRICTED
+    name: Pod does not tolerate every taint
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # `operator: Exists` with no key tolerates every taint, including the one
+      # that keeps ordinary workloads off control-plane nodes.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.tolerations.*.operator
+            operator: equals
+            value: Exists
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.tolerations.*.operator
+            operator: equals
+            value: Exists
+          - cond_type: attribute
+            attribute: spec.tolerations.*.operator
+            operator: equals
+            value: Exists
+
+  - id: ARNIKO_K8S_SECRET_VOLUME_MODE
+    name: Secret volume grants nothing to group or other
+    framework: kubernetes
+    severity: medium
+    category: SECRETS
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # The mode is 0644 (420) when the manifest does not say, which is readable by
+      # every account on the node. 0600 (384) is the largest mode whose group and
+      # other bits are clear, so the check asks for at most that. A pod with no
+      # secret volume has nothing to judge, and the `exists` guard says so.
+      not:
+        and:
+          - or:
+              - cond_type: attribute
+                attribute: spec.template.spec.volumes.*.secret
+                operator: exists
+              - cond_type: attribute
+                attribute: spec.jobTemplate.spec.template.spec.volumes.*.secret
+                operator: exists
+              - cond_type: attribute
+                attribute: spec.volumes.*.secret
+                operator: exists
+          - not:
+              or:
+                - cond_type: attribute
+                  attribute: spec.template.spec.volumes.*.secret.defaultMode
+                  operator: less_than_or_equal
+                  value: 384
+                - cond_type: attribute
+                  attribute: spec.jobTemplate.spec.template.spec.volumes.*.secret.defaultMode
+                  operator: less_than_or_equal
+                  value: 384
+                - cond_type: attribute
+                  attribute: spec.volumes.*.secret.defaultMode
+                  operator: less_than_or_equal
+                  value: 384
+
+  - id: ARNIKO_K8S_CONTAINER_RUN_AS_ROOT
+    name: Container does not run as UID 0
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A container that overrides the pod's runAsUser with 0 runs as root inside
+      # its namespace, whatever the pod-level field says.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.runAsUser
+            operator: equals
+            value: 0
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.runAsUser
+            operator: equals
+            value: 0
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.runAsUser
+            operator: equals
+            value: 0
+
+  - id: ARNIKO_K8S_CONTAINER_PROC_MOUNT_UNMASKED
+    name: Container does not unmask the proc filesystem
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # `procMount: Unmasked` removes the default /proc mask, which makes the
+      # kernel's own interfaces writable from inside the container.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.procMount
+            operator: equals
+            value: Unmasked
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.procMount
+            operator: equals
+            value: Unmasked
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.procMount
+            operator: equals
+            value: Unmasked
+
+  - id: ARNIKO_K8S_CONTAINER_SECCOMP_UNCONFINED
+    name: Container does not disable its seccomp profile
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # A container-level profile overrides the pod's, so a pod with
+      # `RuntimeDefault` still runs this container unconfined. No container-level
+      # profile inherits the pod's, so absence is the secure value here.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.seccompProfile.type
+            operator: equals
+            value: Unconfined
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.seccompProfile.type
+            operator: equals
+            value: Unconfined
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.seccompProfile.type
+            operator: equals
+            value: Unconfined
+
+  - id: ARNIKO_K8S_CONTAINER_RUN_AS_NON_ROOT_DISABLED
+    name: Container does not override runAsNonRoot to false
+    framework: kubernetes
+    severity: high
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # ARNIKO_K8S_RUN_AS_NON_ROOT reads the pod-level field, which a container can
+      # set back to false for itself.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.containers.*.securityContext.runAsNonRoot
+            operator: is_false
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.containers.*.securityContext.runAsNonRoot
+            operator: is_false
+          - cond_type: attribute
+            attribute: spec.containers.*.securityContext.runAsNonRoot
+            operator: is_false
+
+  - id: ARNIKO_K8S_CLUSTER_CRITICAL_PRIORITY
+    name: Pod does not claim a cluster-critical priority class
+    framework: kubernetes
+    severity: medium
+    category: GENERAL_SECURITY
+    resource_types: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+    definition:
+      # The system-* priority classes outrank node-critical pods, so a workload
+      # that names one can evict the components that keep the node running.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.template.spec.priorityClassName
+            operator: regex_match
+            value: '^system-(cluster|node)-critical$'
+          - cond_type: attribute
+            attribute: spec.jobTemplate.spec.template.spec.priorityClassName
+            operator: regex_match
+            value: '^system-(cluster|node)-critical$'
+          - cond_type: attribute
+            attribute: spec.priorityClassName
+            operator: regex_match
+            value: '^system-(cluster|node)-critical$'
+
+  - id: ARNIKO_K8S_SERVICE_NODEPORT
+    name: Service is not published on every node
+    framework: kubernetes
+    severity: medium
+    category: NETWORKING
+    resource_types: [Service]
+    definition:
+      # A NodePort opens the port on every node's address, outside the load
+      # balancer's controls. A Service with no type is ClusterIP, so absence is
+      # the secure value.
+      cond_type: attribute
+      attribute: spec.type
+      operator: not_equals
+      value: NodePort
+      when_missing: pass
+
+  - id: ARNIKO_K8S_SERVICE_EXTERNAL_IPS
+    name: Service is not reachable at arbitrary host addresses
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [Service]
+    definition:
+      # `externalIPs` makes the kernel route an address the operator does not
+      # own into this Service, which is a traffic-interception primitive.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.externalIPs
+            operator: exists
+
+  - id: ARNIKO_K8S_SERVICE_EXTERNAL_NAME
+    name: Service is not an ExternalName alias
+    framework: kubernetes
+    severity: low
+    category: NETWORKING
+    resource_types: [Service]
+    definition:
+      # An ExternalName Service is a DNS rewrite: the client pod resolves the
+      # cluster-internal name and reaches an external host, which no NetworkPolicy
+      # on the cluster's own CIDRs sees.
+      cond_type: attribute
+      attribute: spec.type
+      operator: not_equals
+      value: ExternalName
+      when_missing: pass
+
+  - id: ARNIKO_K8S_INGRESS_NO_TLS
+    name: Ingress serves its hosts over TLS
+    framework: kubernetes
+    severity: medium
+    category: ENCRYPTION
+    resource_types: [Ingress]
+    definition:
+      # `tls: []` is the same statement as no `tls` key: the hosts are served in
+      # clear text. `not(is_empty)` reads both.
+      not:
+        cond_type: attribute
+        attribute: spec.tls
+        operator: is_empty
+
+  - id: ARNIKO_K8S_INGRESS_WILDCARD_HOST
+    name: Ingress rule names the host it serves
+    framework: kubernetes
+    severity: medium
+    category: NETWORKING
+    resource_types: [Ingress]
+    definition:
+      # A rule with `host: "*"`, or with no host at all, matches every name that
+      # resolves to the ingress controller.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.rules.*.host
+            operator: equals
+            value: '*'
+          - cond_type: attribute
+            attribute: spec.rules.*.host
+            operator: is_empty
+
+  - id: ARNIKO_K8S_INGRESS_TLS_WITHOUT_SECRET
+    name: Ingress TLS entry names its certificate
+    framework: kubernetes
+    severity: low
+    category: ENCRYPTION
+    resource_types: [Ingress]
+    definition:
+      # An Ingress with no `tls` block is judged by ARNIKO_K8S_INGRESS_NO_TLS. This
+      # one asks about the block itself: a TLS entry with no `secretName` names no
+      # certificate, so the controller serves its default one.
+      not:
+        and:
+          - cond_type: attribute
+            attribute: spec.tls
+            operator: exists
+          - or:
+              - cond_type: attribute
+                attribute: spec.tls.*.secretName
+                operator: is_empty
+
+  - id: ARNIKO_K8S_NETWORK_POLICY_EGRESS_TYPE
+    name: NetworkPolicy that lists egress rules declares the Egress policy type
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [NetworkPolicy]
+    definition:
+      # A policy type the policy does not declare is not enforced. `egress: []`
+      # under `policyTypes: [Ingress]` reads like a deny-all egress, and the API
+      # server ignores it, so the pod keeps its unrestricted egress.
+      not:
+        and:
+          - cond_type: attribute
+            attribute: spec.egress
+            operator: exists
+          - not:
+              or:
+                - cond_type: attribute
+                  attribute: spec.policyTypes
+                  operator: contains
+                  value: Egress
+
+  - id: ARNIKO_K8S_SECRET_STRING_DATA
+    name: Secret does not carry plaintext stringData
+    framework: kubernetes
+    severity: high
+    category: SECRETS
+    resource_types: [Secret]
+    definition:
+      # `stringData` is the readable form of a Secret value: it is in the manifest,
+      # in the repository, and in every rendered copy. `data` is base64, which is
+      # not encryption either, but it does not read as a credential at a glance and
+      # is what a manifest managed by a secret tool carries.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: stringData
+            operator: exists
+
+  - id: ARNIKO_K8S_SERVICE_ACCOUNT_AUTOMOUNT
+    name: ServiceAccount does not mount its token by default
+    framework: kubernetes
+    severity: medium
+    category: IAM
+    resource_types: [ServiceAccount]
+    definition:
+      # With no `automountServiceAccountToken` on the ServiceAccount and none on
+      # the pod, every pod that uses the account carries its token. The check asks
+      # for the explicit false because the default is the token.
+      or:
+        - cond_type: attribute
+          attribute: automountServiceAccountToken
+          operator: is_false
+
+  - id: ARNIKO_K8S_SERVICE_ACCOUNT_STATIC_TOKEN
+    name: ServiceAccount does not carry a static token secret
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [ServiceAccount]
+    definition:
+      # A token listed under `secrets` is the pre-1.24 form: it never expires and
+      # cannot be bound to an audience or a lifetime. A ServiceAccount with no
+      # listed secret gets projected tokens instead.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: secrets.*.name
+            operator: exists
+
+  - id: ARNIKO_K8S_NETWORK_POLICY_ALLOW_ALL_INGRESS
+    name: NetworkPolicy does not admit ingress from every source
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [NetworkPolicy]
+    definition:
+      # `ingress: []` denies everything and `ingress: [{}]` admits everything, and
+      # a dotted path reads both as an empty list. `_derived.ingress_admits_all`
+      # answers the question the list cannot: whether any rule names no source.
+      cond_type: attribute
+      attribute: _derived.ingress_admits_all
+      operator: is_false
+
+  - id: ARNIKO_K8S_NETWORK_POLICY_ALLOW_ALL_EGRESS
+    name: NetworkPolicy does not admit egress to every destination
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [NetworkPolicy]
+    # An empty egress rule lets the pod's traffic out to any address, including a
+    # metadata endpoint and an exfiltration host. An empty list denies egress and
+    # is the safe shape, which is why this reads the derived fact rather than the
+    # list.
+    definition:
+      cond_type: attribute
+      attribute: _derived.egress_admits_all
+      operator: is_false
+
+  - id: ARNIKO_K8S_NETWORK_POLICY_ALL_NAMESPACES
+    name: NetworkPolicy does not admit every namespace
+    framework: kubernetes
+    severity: medium
+    category: NETWORKING
+    resource_types: [NetworkPolicy]
+    definition:
+      # `namespaceSelector: {}` selects every namespace, which is the same hole as
+      # an empty rule with one more step. A `from` entry with a podSelector only
+      # stays inside the policy's own namespace and passes.
+      not:
+        and:
+          - cond_type: attribute
+            attribute: spec.ingress.*.from
+            operator: exists
+          - and:
+              - cond_type: attribute
+                attribute: spec.ingress.*.from.*.namespaceSelector
+                operator: exists
+              - cond_type: attribute
+                attribute: spec.ingress.*.from.*.namespaceSelector
+                operator: is_empty
+
+  - id: ARNIKO_K8S_NETWORK_POLICY_OPEN_IPBLOCK
+    name: NetworkPolicy does not admit every address
+    framework: kubernetes
+    severity: high
+    category: NETWORKING
+    resource_types: [NetworkPolicy]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: spec.ingress.*.from.*.ipBlock.cidr
+            operator: equals
+            value: '0.0.0.0/0'
+          - cond_type: attribute
+            attribute: spec.ingress.*.from.*.ipBlock.cidr
+            operator: equals
+            value: '::/0'
+          - cond_type: attribute
+            attribute: spec.egress.*.to.*.ipBlock.cidr
+            operator: equals
+            value: '0.0.0.0/0'
+          - cond_type: attribute
+            attribute: spec.egress.*.to.*.ipBlock.cidr
+            operator: equals
+            value: '::/0'
+
+  - id: ARNIKO_K8S_BINDING_CLUSTER_ADMIN
+    name: Role binding does not grant cluster-admin
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [RoleBinding, ClusterRoleBinding]
+    definition:
+      # A ClusterRoleBinding to cluster-admin is the whole cluster. A RoleBinding
+      # to it grants the same permissions inside one namespace.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: roleRef.name
+            operator: equals
+            value: cluster-admin
+          - cond_type: attribute
+            attribute: roleRef.name
+            operator: equals
+            value: admin
+          - cond_type: attribute
+            attribute: roleRef.name
+            operator: equals
+            value: edit
+
+  - id: ARNIKO_K8S_BINDING_SYSTEM_MASTERS
+    name: Role binding does not use the system:masters group
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [RoleBinding, ClusterRoleBinding]
+    definition:
+      # `system:masters` bypasses authorization entirely; the RBAC layer never
+      # evaluates a member's permissions.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: subjects.*.name
+            operator: equals
+            value: 'system:masters'
+
+  - id: ARNIKO_K8S_BINDING_ANONYMOUS
+    name: Role binding does not bind an unauthenticated subject
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [RoleBinding, ClusterRoleBinding]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: subjects.*.name
+            operator: equals
+            value: 'system:unauthenticated'
+
+  - id: ARNIKO_K8S_BINDING_AUTHENTICATED
+    name: Role binding does not bind every authenticated user
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [RoleBinding, ClusterRoleBinding]
+    definition:
+      # Every account in the cluster is in `system:authenticated`, including a
+      # compromised workload's service account.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: subjects.*.name
+            operator: equals
+            value: 'system:authenticated'
+
+  - id: ARNIKO_K8S_BINDING_WILDCARD_SUBJECT
+    name: Role binding does not bind every subject
+    framework: kubernetes
+    severity: critical
+    category: IAM
+    resource_types: [RoleBinding, ClusterRoleBinding]
+    definition:
+      not:
+        or:
+          - cond_type: attribute
+            attribute: subjects.*.name
+            operator: equals
+            value: '*'
+
+  - id: ARNIKO_K8S_ROLE_GRANTS_NODES
+    name: Role does not grant access to the nodes resource
+    framework: kubernetes
+    severity: high
+    category: IAM
+    resource_types: [Role, ClusterRole]
+    definition:
+      # Reading nodes exposes the kubelet's address and certificate; writing them
+      # changes what the scheduler sees. Either way the permission is cluster-wide.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: rules.*.resources
+            operator: contains
+            value: nodes
+
+  - id: ARNIKO_K8S_CLUSTERROLE_AGGREGATION
+    name: ClusterRole does not aggregate other ClusterRoles
+    framework: kubernetes
+    severity: medium
+    category: IAM
+    resource_types: [ClusterRole]
+    definition:
+      # An aggregation rule grants whatever matches its label selector, so the
+      # permissions of this role change when anyone labels a new ClusterRole. A
+      # ClusterRole with no aggregationRule grants only what it lists.
+      not:
+        or:
+          - cond_type: attribute
+            attribute: aggregationRule
+            operator: exists
+
+  - id: ARNIKO_K8S_JOB_RUN_TIME_LIMIT
+    name: Job declares a run-time deadline
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Job, CronJob]
+    definition:
+      # A Job with no deadline runs until it succeeds, so a loop that never
+      # completes holds its pods indefinitely. On a CronJob the field lives in
+      # the job template, and each kind reads the path the other does not have.
+      or:
+        - cond_type: attribute
+          attribute: spec.activeDeadlineSeconds
+          operator: exists
+        - cond_type: attribute
+          attribute: spec.jobTemplate.spec.activeDeadlineSeconds
+          operator: exists
+
+  - id: ARNIKO_K8S_CRONJOB_CONCURRENCY
+    name: CronJob does not start overlapping runs
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [CronJob]
+    definition:
+      # `Allow` is the default: a run that overruns its schedule keeps starting
+      # more, and each one adds load without a bound.
+      or:
+        - cond_type: attribute
+          attribute: spec.concurrencyPolicy
+          operator: within
+          value: [Forbid, Replace]
+
+  - id: ARNIKO_K8S_JOB_TTL
+    name: Job deletes itself when it finishes
+    framework: kubernetes
+    severity: low
+    category: GENERAL_SECURITY
+    resource_types: [Job]
+    definition:
+      # Without `ttlSecondsAfterFinished` the Job and its pods stay after the work
+      # is done, and a namespace of finished pods hides the live ones.
+      or:
+        - cond_type: attribute
+          attribute: spec.ttlSecondsAfterFinished
+          operator: exists

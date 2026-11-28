@@ -1,0 +1,12 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  podSelector:
+    matchLabels:
+      app: report-api
+  egress: []
+  policyTypes:
+    - Ingress

@@ -1,0 +1,27 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-338",
+  "cve": null,
+  "reachable": true,
+  "justification": "A one-time code is drawn from the Mersenne Twister, whose state can be recovered from enough outputs, so a code is forgeable.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bandit"
+  ],
+  "expect": [
+    "opengrep",
+    "bandit"
+  ],
+  "vulnerable": {
+    "files": [
+      "app/otp.py"
+    ],
+    "lines": {
+      "app/otp.py": [
+        9
+      ]
+    }
+  },
+  "id": "python-random-otp"
+}

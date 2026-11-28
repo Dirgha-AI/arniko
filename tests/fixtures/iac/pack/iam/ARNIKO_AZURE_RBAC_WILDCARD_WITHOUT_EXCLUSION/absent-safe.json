@@ -1,0 +1,10 @@
+[
+  {
+    "roleName": "Empty Role",
+    "roleType": "CustomRole",
+    "assignableScopes": [
+      "/subscriptions/1"
+    ],
+    "permissions": []
+  }
+]

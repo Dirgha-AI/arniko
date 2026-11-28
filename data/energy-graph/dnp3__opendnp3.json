@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "dnp3/opendnp3",
+ "name": "opendnp3",
+ "url": "https://github.com/dnp3/opendnp3",
+ "layer": "ot-control",
+ "role": "DNP3 outstation and master implementation in C++",
+ "functions": [
+  "dnp3-master",
+  "dnp3-outstation"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "fetched_from": "https://github.com/dnp3/opendnp3/blob/c1dc7165a79cc08edbf4b55d2ff4162efb176f92/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at c1dc7165a79c: 602 of 1360 source files end in .h",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "telemetry between substations and a utility control centre",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements dnp3, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "dnp3",
+   "occurrences": 1101,
+   "example": "java/cpp/jni/JNIDatabase.cpp",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "java/cpp/jni/JNIDatabase.cpp implements dnp3",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "an exploited master or outstation can issue or accept control operations on substation equipment",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "c1dc7165a79cc08edbf4b55d2ff4162efb176f92",
+ "read_at": "2026-11-24"
+}

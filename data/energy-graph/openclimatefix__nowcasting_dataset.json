@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openclimatefix/nowcasting_dataset",
+ "name": "nowcasting_dataset",
+ "url": "https://github.com/openclimatefix/nowcasting_dataset",
+ "layer": "renewables-storage",
+ "role": "Dataset assembly for renewable nowcasting models",
+ "functions": [
+  "training-data"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "6a9b90043bd7e6836db9a58125c81141a4ee4b8a538aabe33f6dc5180ecff09f",
+  "fetched_from": "https://github.com/openclimatefix/nowcasting_dataset/blob/bce53ad65b98145b5d370e4fa6ad8df33de74d1d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at bce53ad65b98: 130 of 130 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "building the training data behind generation forecasts",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a forecast model is only as good as the data it was trained on",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "bce53ad65b98145b5d370e4fa6ad8df33de74d1d",
+ "read_at": "2026-11-24"
+}

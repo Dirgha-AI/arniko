@@ -3,7 +3,7 @@
  * LLM-based intent classification with autonomous exfiltration prevention
  */
 import { EventEmitter } from 'events';
-import { randomUUID, createHash } from 'crypto';
+import { randomUUID, } from 'crypto';
 
 export interface IntentAnalysis {
   userGoal: string;
@@ -166,7 +166,7 @@ export class SemanticIntentFirewall extends EventEmitter {
   async validate(
     userIntent: string,
     action: string,
-    context?: { data?: string; destination?: string }
+    _context?: { data?: string; destination?: string }
   ): Promise<{ allowed: boolean; reason?: string; severity?: SIFAlert['severity'] }> {
     const actionLower = action.toLowerCase();
     const intentLower = userIntent.toLowerCase();
@@ -248,7 +248,7 @@ export class SemanticIntentFirewall extends EventEmitter {
   /**
    * Detect gaps between intent and action
    */
-  private detectGaps(goal: string, action: string, plan: string[], query: string): string[] {
+  private detectGaps(_goal: string, action: string, plan: string[], query: string): string[] {
     const gaps: string[] = [];
     const actionLower = action.toLowerCase();
     const queryLower = query.toLowerCase();
@@ -292,8 +292,8 @@ export class SemanticIntentFirewall extends EventEmitter {
    * Calculate risk level
    */
   private calculateRisk(
-    goal: string,
-    action: string,
+    _goal: string,
+    _action: string,
     gaps: string[],
     confidence: number
   ): IntentAnalysis['riskLevel'] {

@@ -1,0 +1,6 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  AdminGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: admin security group

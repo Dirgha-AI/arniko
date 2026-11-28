@@ -1,0 +1,25 @@
+{
+  "category": "path-traversal",
+  "cwe": "CWE-22",
+  "cve": null,
+  "reachable": true,
+  "justification": "A parameter is joined to a directory and read, with no reduction to a base name.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "export.rb"
+    ],
+    "lines": {
+      "export.rb": [
+        7
+      ]
+    }
+  },
+  "id": "ruby-export-file"
+}

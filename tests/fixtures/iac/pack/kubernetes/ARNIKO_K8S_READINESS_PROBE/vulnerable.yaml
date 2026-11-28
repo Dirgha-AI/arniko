@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report-refresh
+  namespace: reporting
+spec:
+  schedule: 0 * * * *
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: report-refresh
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: refresh
+              image: arniko/report-refresh:1.2.3
+              readinessProbe: {}

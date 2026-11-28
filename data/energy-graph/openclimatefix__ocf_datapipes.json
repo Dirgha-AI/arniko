@@ -1,0 +1,54 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openclimatefix/ocf_datapipes",
+ "name": "ocf_datapipes",
+ "url": "https://github.com/openclimatefix/ocf_datapipes",
+ "layer": "renewables-storage",
+ "role": "Data pipelines for weather and energy nowcasting",
+ "functions": [
+  "data-pipeline"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "a0f70f328d4aecd549889bf1625a0d8995b85801ffab7274c82a4dea480c1cdb",
+  "fetched_from": "https://github.com/openclimatefix/ocf_datapipes/blob/55b0fe435e264c11253ba3fd6508f7e717ccd64e/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at 55b0fe435e26: 220 of 220 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the production data path feeding forecasting services",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "the forecast an operator sees starts here",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "55b0fe435e264c11253ba3fd6508f7e717ccd64e",
+ "read_at": "2026-11-24"
+}

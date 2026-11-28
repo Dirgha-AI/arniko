@@ -1,0 +1,32 @@
+version = 3
+
+[[package]]
+name = "rule-engine"
+version = "0.3.1"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "serde"
+version = "1.0.203"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6558b2f2e6a5a671066b915b6cb251e9cea7ddd01a6ede9838ad356cdfacd3f4"
+
+[[package]]
+name = "serde_derive"
+version = "1.0.203"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a14d25aec6952c1970c26a38b178889a0262060cc145c0eb1e2a0ee68e481bb1"
+
+[[package]]
+name = "criterion"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c06a59973d47186f07aa2a7a8608d5ce99e654e631f86f9cbcf5ffa40ca23ed8"
+
+[[package]]
+name = "serde"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1caa0ea5f04ac8ee840b4242f18a3837cd78033cda54e706eec74f399ef46467"

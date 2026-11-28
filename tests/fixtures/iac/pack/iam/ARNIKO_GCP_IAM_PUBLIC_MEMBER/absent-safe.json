@@ -1,0 +1,9 @@
+{
+  "bindings": [
+    {
+      "role": "roles/storage.objectViewer"
+    }
+  ],
+  "etag": "BwX",
+  "version": 1
+}

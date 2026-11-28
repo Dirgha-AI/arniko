@@ -1,0 +1,130 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "alliander-opensource/power-grid-model",
+ "name": "power-grid-model",
+ "url": "https://github.com/alliander-opensource/power-grid-model",
+ "layer": "grid-analysis",
+ "role": "Distribution grid calculation engine in C++ and Python",
+ "functions": [
+  "power-flow",
+  "state-estimation",
+  "short-circuit"
+ ],
+ "licence": {
+  "spdx": "LGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "ecf9b67d61451c7506e650c779dd6f9790a3cf139b21742096762c11db63a3f9",
+  "fetched_from": "https://github.com/alliander-opensource/power-grid-model/blob/e4ccbedfec5dc74bf26cfa84d4bff8705fe284ce/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at e4ccbedfec5d: 158 of 351 source files end in .hpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "operational and planning calculations for distribution operators",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 5,
+   "example": "docs/user_manual/non-native-components.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "documented",
+  "source": "docs/user_manual/non-native-components.md implements cim-iec-61970",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "distribution operators calculate against this engine, so a wrong answer is a wrong operational decision",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "uv.lock",
+  "kind": "lockfile",
+  "count": 124,
+  "sample": [
+   "alabaster",
+   "appnope",
+   "ast-serialize",
+   "astroid",
+   "asttokens",
+   "attrs",
+   "babel",
+   "boolean-py",
+   "breathe",
+   "certifi",
+   "cffi",
+   "cfgv",
+   "chardet",
+   "charset-normalizer",
+   "clang-format",
+   "click",
+   "colorama",
+   "comm",
+   "coverage",
+   "dataclasses-json",
+   "debugpy",
+   "dill",
+   "distlib",
+   "docutils",
+   "executing",
+   "fastjsonschema",
+   "filelock",
+   "gersemi",
+   "gitdb",
+   "gitpython",
+   "identify",
+   "idna",
+   "imagesize",
+   "importlib-metadata",
+   "iniconfig",
+   "ipykernel",
+   "ipython",
+   "ipython-pygments-lexers",
+   "isort",
+   "jedi",
+   "jinja2",
+   "jsonschema",
+   "jsonschema-specifications",
+   "jupyter-cache",
+   "jupyter-client",
+   "jupyter-core",
+   "librt",
+   "license-expression",
+   "markdown-it-py",
+   "markupsafe",
+   "marshmallow",
+   "matplotlib-inline",
+   "mccabe",
+   "mdit-py-plugins",
+   "mdurl",
+   "msgpack",
+   "mypy",
+   "mypy-extensions",
+   "myst-nb",
+   "myst-parser"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "e4ccbedfec5dc74bf26cfa84d4bff8705fe284ce",
+ "read_at": "2026-11-24"
+}

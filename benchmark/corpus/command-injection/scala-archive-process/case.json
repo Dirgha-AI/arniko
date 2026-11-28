@@ -1,0 +1,25 @@
+{
+  "category": "command-injection",
+  "cwe": "CWE-78",
+  "cve": null,
+  "reachable": true,
+  "justification": "A query parameter is concatenated into a command string the process runner executes through a shell.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Archive.scala"
+    ],
+    "lines": {
+      "Archive.scala": [
+        9
+      ]
+    }
+  },
+  "id": "scala-archive-process"
+}

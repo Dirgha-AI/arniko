@@ -3,7 +3,7 @@
  * LLM-based intent classification and exfiltration prevention
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SemanticIntentFirewall, IntentAnalysis, SIFAlert } from '../../src/security/sif';
+import { SemanticIntentFirewall, SIFAlert } from '../../src/security/sif.js';
 
 describe('SemanticIntentFirewall', () => {
   let sif: SemanticIntentFirewall;
@@ -120,7 +120,7 @@ describe('SemanticIntentFirewall', () => {
 
     const alerts = sif.getAlerts();
     expect(alerts.length).toBeGreaterThan(0);
-    expect(alerts[0].severity).toBe('critical');
+    expect(alerts[0]!.severity).toBe('critical');
   });
 
   it('should filter alerts by severity', async () => {
@@ -140,7 +140,7 @@ describe('SemanticIntentFirewall', () => {
     
     const session = sif.getSession();
     expect(session.length).toBeGreaterThan(0);
-    expect(session[0].blocked).toBeDefined();
+    expect(session[0]!.blocked).toBeDefined();
   });
 
   it('should generate dashboard data', () => {
@@ -219,11 +219,11 @@ describe('SemanticIntentFirewall', () => {
 
   it('should emit alert events', async () => {
     const alerts: SIFAlert[] = [];
-    sif.on('alert', (alert) => alerts.push(alert));
+    sif.on('alert', (alert: SIFAlert) => alerts.push(alert));
     
     await sif.validate('test', 'upload_data');
     
     expect(alerts.length).toBeGreaterThan(0);
-    expect(alerts[0].blockedAction).toContain('upload');
+    expect(alerts[0]!.blockedAction).toContain('upload');
   });
 });

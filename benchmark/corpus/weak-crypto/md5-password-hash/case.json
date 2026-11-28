@@ -1,0 +1,26 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-916",
+  "cve": null,
+  "reachable": false,
+  "justification": "Passwords are stored as an unsalted MD5, which a commodity GPU reverses for common passwords in seconds.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep",
+    "bearer"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "src/auth/passwords.ts"
+    ],
+    "lines": {
+      "src/auth/passwords.ts": [
+        4
+      ]
+    }
+  },
+  "id": "md5-password-hash"
+}

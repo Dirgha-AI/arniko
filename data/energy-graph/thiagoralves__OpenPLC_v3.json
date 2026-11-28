@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "thiagoralves/OpenPLC_v3",
+ "name": "OpenPLC_v3",
+ "url": "https://github.com/thiagoralves/OpenPLC_v3",
+ "layer": "ot-control",
+ "role": "Soft PLC runtime and editor",
+ "functions": [
+  "plc-runtime",
+  "ladder-logic"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "LICENSE",
+  "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "fetched_from": "https://github.com/thiagoralves/OpenPLC_v3/blob/b5d41356dab4aeadca0dd7ca64ba542f870b595d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C++",
+  "basis": "direct",
+  "source": "file census at b5d41356dab4: 686 of 2069 source files end in .cpp",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "running control logic on PC hardware in labs and small installations",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: `docker` - Used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [
+  {
+   "key": "dnp3",
+   "occurrences": 321,
+   "example": "utils/dnp3_src/README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "inside-ot",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project is an operator-facing tool or controller runtime inside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a compromised runtime executes arbitrary logic on the controller that drives plant actuators",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "b5d41356dab4aeadca0dd7ca64ba542f870b595d",
+ "read_at": "2026-11-24"
+}

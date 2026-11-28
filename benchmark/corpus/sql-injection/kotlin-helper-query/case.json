@@ -1,0 +1,25 @@
+{
+  "category": "sql-injection",
+  "cwe": "CWE-89",
+  "cve": null,
+  "reachable": true,
+  "justification": "A private function in the same file builds the statement from the query parameter, and the handler executes it.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Items.kt"
+    ],
+    "lines": {
+      "Items.kt": [
+        10
+      ]
+    }
+  },
+  "id": "kotlin-helper-query"
+}

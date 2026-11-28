@@ -1,0 +1,25 @@
+{
+  "category": "weak-crypto",
+  "cwe": "CWE-327",
+  "cve": null,
+  "reachable": true,
+  "justification": "ECB mode encrypts each block independently, so equal plaintext blocks are equal ciphertext blocks.",
+  "added": "2026-11-24",
+  "scanners": [
+    "opengrep"
+  ],
+  "expect": [
+    "opengrep"
+  ],
+  "vulnerable": {
+    "files": [
+      "Seal.kt"
+    ],
+    "lines": {
+      "Seal.kt": [
+        10
+      ]
+    }
+  },
+  "id": "kotlin-legacy-cipher"
+}

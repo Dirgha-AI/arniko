@@ -1,0 +1,11 @@
+STATE          | SEVERITY          | CONFIDENCE        | FILE:LINE         | FIRST HOP      | LAST HOP    | SCANNER     | EXCLUDED
+---------------+-------------------+-------------------+-------------------+----------------+-------------+-------------+---------
+Unknown        | critical severity | low confidence    | app/billing.env:3 | -              | -           | betterleaks | -
+Reachable      | high severity     | medium confidence | src/db.ts:12      | handle_request | build_query | opengrep    | -
+Reachable      | medium severity   | medium confidence | src/files.ts:20   | handle_request | build_query | opengrep    | baseline
+Not applicable | medium severity   | low confidence    | pnpm-lock.yaml:42 | -              | -           | trivy       | vex
+Present        | low severity      | low confidence    | src/inline.ts:6   | -              | -           | opengrep    | inline
+Unreachable    | low severity      | high confidence   | src/hash.ts:4     | -              | -           | opengrep    | -
+
+6 findings in the analysed subset: 2 reachable, 1 present, 1 unreachable, 1 not applicable, 1 unknown. 3 of 5 scanners completed.
+Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.

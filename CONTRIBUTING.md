@@ -5,8 +5,13 @@ tooling — the more eyes on it, the safer it gets.
 
 ## Before your first PR
 
+0. **Read [AGENTS.md](AGENTS.md).** It is the entry point: the vocabulary, the
+   decisions already made, the test policy, the ownership map, and the definition
+   of done — documentation, changelog and tests in the same commit as the code.
+   The module you are changing has its own `AGENTS.md` under `src/`.
+
 1. **Read the [CLA](CLA.md).** Every contributor signs it. Contributions are
-   assigned to Dirgha LLC so we can keep the project coherent and offer
+   assigned to Salik Shah | Dirgha AI so we can keep the project coherent and offer
    enterprise support long-term. Standard for a commercial open-source
    security product.
 
@@ -28,7 +33,8 @@ tooling — the more eyes on it, the safer it gets.
 - Performance / parallelism improvements
 - CI/CD integrations (GitHub Actions, GitLab CI, Jenkins, CircleCI)
 - API surface: new endpoints on the Hono server, new dashboard metrics
-- Compliance mappings (SOC 2, ISO 27001, PCI-DSS controls → Arniko findings)
+- Compliance mappings (SOC 2, ISO 27001, PCI-DSS controls → Arniko findings) in
+  `src/compliance/control-mappings.ts`
 
 **Does not belong here:**
 - Closed-source proprietary attack packs (those stay in the commercial
@@ -53,8 +59,8 @@ with details. Do NOT open a public issue for active vulns. We respond within
 
 - Branch from `main`
 - Keep changes focused — one PR per concern
-- Run `pnpm test` before pushing — all tests must stay green
-- Run `pnpm typecheck` — zero TypeScript errors
+- Run `pnpm gate` before pushing — lint, typecheck, typecheck of tests, a
+  build and the full suite on the tree you are shipping
 - New scanners: include a test that mocks the external CLI and asserts the
   output parser handles success, missing-CLI, and malformed-output cases
 - Include a short description of what the change does and why
@@ -75,4 +81,4 @@ with details. Do NOT open a public issue for active vulns. We respond within
 - Security issues: security@dirgha.ai
 - General: team@dirgha.ai
 
-Made with care by Dirgha LLC.
+Made with care by Salik Shah.

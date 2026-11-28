@@ -1,0 +1,129 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "openmeterio/openmeter",
+ "name": "openmeter",
+ "url": "https://github.com/openmeterio/openmeter",
+ "layer": "metering-customer",
+ "role": "Usage metering and billing engine",
+ "functions": [
+  "usage-metering",
+  "billing"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "fetched_from": "https://github.com/openmeterio/openmeter/blob/3cacd55fdaf9a8a8f860a22f72cf4a9ad01639ad/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Go",
+  "basis": "direct",
+  "source": "file census at 3cacd55fdaf9: 3706 of 3961 source files end in .go",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "turning meter events into billable quantities",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project sits in the metering-customer layer, whose consumers are operators, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 117,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "an altered usage record is an altered bill",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "go.sum",
+  "kind": "lockfile",
+  "count": 171,
+  "sample": [
+   "ariga.io/atlas",
+   "cirello.io/pglock",
+   "cloud.google.com/go",
+   "entgo.io/ent",
+   "github.com/AppsFlyer",
+   "github.com/Azure",
+   "github.com/ClickHouse",
+   "github.com/DATA-DOG",
+   "github.com/IBM",
+   "github.com/Masterminds",
+   "github.com/Microsoft",
+   "github.com/RaveNoX",
+   "github.com/ThreeDotsLabs",
+   "github.com/XSAM",
+   "github.com/agext",
+   "github.com/ajg",
+   "github.com/alpacahq",
+   "github.com/andybalholm",
+   "github.com/apapsch",
+   "github.com/apparentlymart",
+   "github.com/asaskevich",
+   "github.com/avast",
+   "github.com/awalterschulze",
+   "github.com/bahlo",
+   "github.com/beorn7",
+   "github.com/bhmj",
+   "github.com/bitfield",
+   "github.com/bmatcuk",
+   "github.com/brianvoe",
+   "github.com/brunoga",
+   "github.com/bsm",
+   "github.com/buger",
+   "github.com/cenkalti",
+   "github.com/cespare",
+   "github.com/chzyer",
+   "github.com/cloudevents",
+   "github.com/confluentinc",
+   "github.com/containerd",
+   "github.com/cpuguy83",
+   "github.com/dave",
+   "github.com/davecgh",
+   "github.com/dhui",
+   "github.com/distribution",
+   "github.com/dlclark",
+   "github.com/dnephin",
+   "github.com/dnwe",
+   "github.com/docker",
+   "github.com/dprotaso",
+   "github.com/eapache",
+   "github.com/expr-lang",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/forscht",
+   "github.com/fortytw2",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/getkin",
+   "github.com/go-chi",
+   "github.com/go-co-op",
+   "github.com/go-faster"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "3cacd55fdaf9a8a8f860a22f72cf4a9ad01639ad",
+ "read_at": "2026-11-24"
+}

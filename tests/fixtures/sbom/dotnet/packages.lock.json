@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "Serilog": {
+        "type": "Direct",
+        "requested": "[3.1.1, )",
+        "resolved": "3.1.1",
+        "contentHash": "RempllJYNT9hfknujxSAYPVOTr67rAVfXmYZ2qMwSWSdnrqAdCNlG+DAnxAIBUQZrrIY8yJCX/VtSTKEMTKWGA==",
+        "dependencies": {
+          "Serilog.Sinks.Console": "^5.0.0"
+        }
+      },
+      "Serilog.Sinks.Console": {
+        "type": "Transitive",
+        "resolved": "5.0.1",
+        "contentHash": "9qivoW4nskIPk1tHQDmWwweAjwG4+/OlAPbdQtFySvKxPpl4mVMVzKzwpEMW6TFgLk3bQAA1LajIb+Mklrixrw=="
+      }
+    }
+  }
+}

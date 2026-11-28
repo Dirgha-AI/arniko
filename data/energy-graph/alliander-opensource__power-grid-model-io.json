@@ -1,0 +1,128 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "alliander-opensource/power-grid-model-io",
+ "name": "power-grid-model-io",
+ "url": "https://github.com/alliander-opensource/power-grid-model-io",
+ "layer": "grid-analysis",
+ "role": "Input and output converters for power-grid-model",
+ "functions": [
+  "grid-model-import"
+ ],
+ "licence": {
+  "spdx": "LGPL-3.0",
+  "file": "LICENSE",
+  "sha256": "ecf9b67d61451c7506e650c779dd6f9790a3cf139b21742096762c11db63a3f9",
+  "fetched_from": "https://github.com/alliander-opensource/power-grid-model-io/blob/e04e4d8cae9cdfc441d18acd87ea3438e9e981ea/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at e04e4d8cae9c: 104 of 104 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "loading network models from CIM and other exchange formats",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "cim-iec-61970",
+   "occurrences": 6,
+   "example": "docs/converters/community/cgmes2pgm_converter.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "documented",
+  "source": "docs/converters/community/cgmes2pgm_converter.md implements cim-iec-61970",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a corrupted import silently changes the network the engine calculates on",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "uv.lock",
+  "kind": "lockfile",
+  "count": 131,
+  "sample": [
+   "alabaster",
+   "annotated-types",
+   "appnope",
+   "ast-serialize",
+   "asttokens",
+   "attrs",
+   "babel",
+   "boolean-py",
+   "cachebox",
+   "certifi",
+   "cffi",
+   "cfgv",
+   "chardet",
+   "charset-normalizer",
+   "click",
+   "colorama",
+   "comm",
+   "coverage",
+   "debugpy",
+   "deepdiff",
+   "distlib",
+   "docutils",
+   "et-xmlfile",
+   "executing",
+   "fastjsonschema",
+   "filelock",
+   "geojson",
+   "identify",
+   "idna",
+   "imagesize",
+   "importlib-metadata",
+   "iniconfig",
+   "ipykernel",
+   "ipython",
+   "ipython-pygments-lexers",
+   "jedi",
+   "jinja2",
+   "jsonschema",
+   "jsonschema-specifications",
+   "jupyter-cache",
+   "jupyter-client",
+   "jupyter-core",
+   "lazy-importer",
+   "librt",
+   "license-expression",
+   "lxml",
+   "markdown-it-py",
+   "markupsafe",
+   "matplotlib-inline",
+   "mdit-py-plugins",
+   "mdurl",
+   "mypy",
+   "mypy-extensions",
+   "myst-nb",
+   "myst-parser",
+   "nbclient",
+   "nbformat",
+   "nest-asyncio2",
+   "networkx",
+   "nodeenv"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "e04e4d8cae9cdfc441d18acd87ea3438e9e981ea",
+ "read_at": "2026-11-24"
+}

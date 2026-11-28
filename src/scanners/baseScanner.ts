@@ -1,9 +1,9 @@
 import { spawn, ChildProcess } from 'child_process';
 import { randomUUID } from 'crypto';
+import { skippedResult } from './contract.js';
 import type { ScanTarget, ScanResult, ScanStatus, ScanTool, ScanFinding } from '../types/index.js';
 
 interface BaseScannerConfig {
-  simulation?: boolean;
   [key: string]: unknown;
 }
 
@@ -11,6 +11,9 @@ interface BaseScannerConfig {
  * Abstract base class for all Arniko security scanners.
  * Provides common functionality for tool installation checks, process spawning,
  * and result formatting. All concrete scanners must extend this class.
+ *
+ * A scanner that cannot run is `skipped` with a reason, never `completed` with
+ * fabricated findings.
  */
 export abstract class BaseScanner {
   protected tool: ScanTool;
@@ -36,7 +39,14 @@ export abstract class BaseScanner {
     const scanId = randomUUID();
     try {
       const isInstalled = await this.checkInstalled();
-      if (!isInstalled || this.config.simulation) return this.simulateScan(scanId, target, startTime);
+      if (!isInstalled) {
+        return skippedResult(
+          this.tool,
+          target,
+          startTime,
+          `${this.binaryName} is not installed (checked with \`${this.binaryName} ${this.versionFlag}\`)`
+        );
+      }
       return await this.executeScan(scanId, target, startTime);
     } catch (error) {
       return this.errorResult(scanId, target, startTime, error);
@@ -60,14 +70,6 @@ export abstract class BaseScanner {
    * @param startTime - Scan start timestamp
    */
   protected abstract executeScan(scanId: string, target: ScanTarget, startTime: number): Promise<ScanResult>;
-
-  /**
-   * Simulate a scan for testing or when tool is unavailable.
-   * @param scanId - Unique scan identifier
-   * @param target - Scan target
-   * @param startTime - Scan start timestamp
-   */
-  protected abstract simulateScan(scanId: string, target: ScanTarget, startTime: number): ScanResult;
 
   /**
    * Checks if the scanner binary is installed and accessible.

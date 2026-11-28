@@ -1,0 +1,697 @@
+# pack: arniko-java-web
+# version: 1.0.0
+#
+# The Java web application: cryptography used wrongly, a JWT that was never
+# verified, a Spring filter chain that protects nothing, an XML parser with
+# external entities on, and a request value used as a URL.
+#
+# This pack exists because OWASP Benchmark Java measures none of these. It
+# scores injection, path traversal, weak crypto, trust boundaries and XSS
+# against 2,740 servlet cases, and a Java service that verifies no JWT and
+# leaves DOCTYPE enabled scores as clean as one that does neither. The classes
+# here are the ones an engineer files in a code review, and the ones a
+# customer's pentest report comes back with.
+#
+# ## Provenance
+#
+# Rules are either vendored or written from the class, and each rule says which
+# in `metadata.arniko.source`:
+#
+# - **Vendored** from *GitLab SAST rules*
+#   (https://gitlab.com/gitlab-org/security-products/sast-rules), MIT (Expat),
+#   © GitLab Inc., at commit 83144bd. The repository's LICENSE puts content
+#   outside `doc/`, `ee/` and `jh/` under MIT, and each vendored rule file
+#   carries the same header. We changed the id, the message, the metadata and
+#   the fixture set; the pattern is GitLab's unless the note says otherwise.
+# - **Written from the class.** Two upstream sets were read for behaviour and
+#   neither is copied: `semgrep/semgrep-rules` (LGPL-2.1 plus Commons Clause
+#   v1.0 at a5ad171, read at `java/lang/security`, `java/jjwt`, `java/java-jwt`)
+#   and `Bearer/bearer-rules` (Elastic-2.0, read at `rules/java/lang`). Where
+#   our rule differs from theirs in a way that matters, the rule's own
+#   limitation says how.
+#
+# ## The rule this pack follows
+#
+# Every rule that can is a taint rule. `ssrf-request-url` is the only one that
+# is, because it is the only one where the weakness is a value arriving from the
+# request at a sink that treats it as a destination. The rest describe a call
+# that is wrong whatever reached it: a `NullCipher` encrypts nothing, a
+# `Cipher` in `RSA/ECB/NoPadding` has no padding, a `Jwts.parser().parse()`
+# verifies nothing. A rule that fired on every `Cipher.getInstance` would be a
+# grep with a severity, and this pack has none of those: the pinned semgrep
+# ruleset's `weak-random` reports every `new Random()`, and ours does not exist
+# for that reason.
+#
+# ## What it costs on OWASP Benchmark Java
+#
+# The suite labels no case in these five classes, so every finding this pack
+# produces there is a false positive by construction. The number is measured
+# rather than asserted: see `docs/java-web-pack.md`, which records the run and
+# the findings it produced. A pack that scored itself on a suite it is not
+# measured by would be a claim, not a measurement.
+#
+rules:
+  # ── Cryptography misuse ──────────────────────────────────────────────────
+
+  # Vendored from `java/crypto/rule-NullCipher.yml`. The body is unchanged: a
+  # `NullCipher` is not a weak cipher, it is no cipher, and no input makes it
+  # right.
+  - id: arniko.null-cipher.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      The cipher is `NullCipher`, which copies every byte through unchanged.
+      Nothing is encrypted and any code that treats its output as confidential
+      is wrong. Use a real `Cipher` from `Cipher.getInstance`.
+    metadata:
+      cwe: 'CWE-327: Use of a Broken or Risky Cryptographic Algorithm'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: null-cipher
+      arniko.source: 'vendored from GitLab SAST rules java/crypto/rule-NullCipher.yml, MIT, commit 83144bd, with the fully qualified constructor added'
+      arniko.limitation: >-
+        Matches the constructor, qualified and unqualified. A `NullCipher`
+        obtained by reflection, or reached through a variable holding one, is not
+        reported. There is no safe use of the class, so a miss costs a finding in
+        code that has already hidden the call.
+      references: ['https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/NullCipher.html']
+    patterns:
+      - pattern-either:
+          - pattern: new NullCipher()
+          - pattern: new javax.crypto.NullCipher()
+
+  # Vendored from `java/crypto/rule-RsaNoPadding.yml`. GitLab's second branch
+  # read the transformation from a `Properties` object; we keep it, because a
+  # transformation loaded from configuration is the shape a scanner meets in a
+  # service that parameterises its crypto.
+  - id: arniko.rsa-no-padding.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      This `Cipher` is RSA in `NoPadding` mode. Textbook RSA is deterministic
+      and malleable, so the same plaintext encrypts identically and a chosen
+      ciphertext decrypts to a value the attacker chose. Use
+      `RSA/ECB/OAEPWithSHA-256AndMGF1Padding`.
+    metadata:
+      cwe: 'CWE-780: Use of RSA Algorithm without OAEP'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: rsa-no-padding
+      arniko.source: 'vendored from GitLab SAST rules java/crypto/rule-RsaNoPadding.yml, MIT, commit 83144bd'
+      arniko.limitation: >-
+        Reads the transformation from a literal, from a `static final` field, or
+        from `Properties.getProperty`. A concatenation, a field that is not
+        `static final`, or a helper that calls `Cipher.getInstance` with its
+        argument is not reported, and either of the last two is the usual shape
+        once a service parameterises its crypto.
+      references: ['https://cwe.mitre.org/data/definitions/780.html']
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: javax.crypto.Cipher.getInstance($ALG, ...)
+                  - pattern: Cipher.getInstance($ALG, ...)
+              - metavariable-regex:
+                  metavariable: $ALG
+                  regex: (?i)^"RSA/.+NoPadding"$
+          - patterns:
+              - pattern-either:
+                  - pattern: |
+                      $PROP = (java.util.Properties $P).getProperty(..., $ALG);
+                      ...
+                      Cipher.getInstance($PROP, ...);
+              - metavariable-regex:
+                  metavariable: $ALG
+                  regex: (?i)^"RSA/.+NoPadding"$
+          - patterns:
+              - pattern-inside: |
+                  class $C {
+                    ...
+                    static final String $CONST = $V;
+                    ...
+                  }
+              - pattern: Cipher.getInstance($CONST, ...)
+              - metavariable-regex:
+                  metavariable: $V
+                  regex: (?i)"RSA/.+NoPadding"
+
+  # Vendored from `java/crypto/rule-InsufficientKeySizeRsa.yml`, with the size
+  # comparison and the `RSAKeyGenParameterSpec` branch kept, and only the `DSA`
+  # branch dropped: 1024-bit DSA is no longer accepted by any provider we
+  # support, so a rule for it fires on code that cannot run.
+  - id: arniko.short-rsa-key.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      An RSA key is generated below 2048 bits. A 1024-bit modulus is within
+      reach of a well-funded factorisation, so an attacker who captures a
+      session today can read it later. Generate at least 2048 bits, and 3072
+      for a key that has to last past 2030.
+    metadata:
+      cwe: 'CWE-326: Inadequate Encryption Strength'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: short-rsa-key
+      arniko.source: 'vendored from GitLab SAST rules java/crypto/rule-InsufficientKeySizeRsa.yml, MIT, commit 83144bd, with the DSA branch removed'
+      arniko.limitation: >-
+        Needs the `KeyPairGenerator` and its `initialize` or
+        `RSAKeyGenParameterSpec` in one method. The size may be a literal or a
+        `static final` constant, because the comparison resolves that much. A
+        size computed at run time, or read from configuration, is not reported.
+      references: ['https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final']
+    patterns:
+      - pattern-inside: |
+          $GEN = KeyPairGenerator.getInstance($ALG, ...);
+          ...
+      - pattern-either:
+          - pattern: $GEN.initialize($SIZE, ...)
+          - pattern: $GEN.initialize($SIZE)
+          - pattern: new java.security.spec.RSAKeyGenParameterSpec($SIZE, ...)
+      - metavariable-comparison:
+          metavariable: $SIZE
+          comparison: $SIZE < 2048
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '"RSA"'
+
+  # Written from the class. semgrep's `java/lang/security/audit/crypto` has no
+  # rule for key material in the source; its `no-static-initialization-vector`
+  # covers the IV, not the key, and GitLab's crypto directory covers neither.
+  - id: arniko.hardcoded-crypto-key.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A `SecretKeySpec` is built from a literal, so the key is in the source
+      and in every copy of the binary. Anyone with the repository or the jar
+      can decrypt what this key protects. Load the key from a keystore, an
+      environment variable or a secret manager.
+    metadata:
+      cwe: 'CWE-321: Use of Hard-coded Cryptographic Key'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: hardcoded-crypto-key
+      arniko.source: 'written from the class; no upstream rule found for key material as a literal'
+      arniko.limitation: >-
+        Matches a string literal or a byte-array literal passed to
+        `SecretKeySpec`, including one held in a `static final` field, which the
+        engine resolves. A key decoded from a base64 literal, read from
+        configuration, or held in an instance field is not reported, and any of
+        those is the same defect with one step in front of it.
+      references: ['https://cwe.mitre.org/data/definitions/321.html']
+    patterns:
+      - pattern-either:
+          - pattern: new SecretKeySpec("...".getBytes(...), ...)
+          - pattern: new SecretKeySpec(new byte[]{...}, ...)
+          - pattern: new javax.crypto.spec.SecretKeySpec("...".getBytes(...), ...)
+
+  # Written from the class, after reading semgrep's `gcm-nonce-reuse`, which
+  # reports a constant nonce passed as a literal. Ours keeps that case and names
+  # why: a repeated GCM nonce under one key leaks the XOR of two plaintexts and
+  # the authentication key.
+  - id: arniko.constant-gcm-nonce.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      The GCM nonce is a constant. GCM requires a fresh nonce per encryption
+      under one key; reusing one leaks the XOR of the two plaintexts and, over
+      two messages, the authentication key. Generate 12 random bytes per
+      message with `SecureRandom`.
+    metadata:
+      cwe: 'CWE-323: Reusing a Nonce, Key Pair in Encryption'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: constant-gcm-nonce
+      arniko.source: 'written from the class after reading semgrep-rules java/lang/security/audit/crypto/gcm-nonce-reuse.yaml'
+      arniko.limitation: >-
+        Matches a nonce built from a string literal, in the constructor or in a
+        local `byte[]` that reaches it. A nonce held in a `static final` field, or
+        a `byte[]` of zeros, is not reported; the zeros case belongs to
+        `arniko.crypto-java.fixed-iv`'s shape and is not covered for GCM either.
+      references: ['https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf']
+    patterns:
+      - pattern-either:
+          - pattern: new GCMParameterSpec(..., "...".getBytes(...), ...)
+          - pattern: new javax.crypto.spec.GCMParameterSpec(..., "...".getBytes(...), ...)
+          - pattern: |
+              $T $M(...) {
+                ...
+                byte[] $NONCE = "...".getBytes(...);
+                ...
+                new GCMParameterSpec(..., $NONCE, ...);
+                ...
+              }
+          - pattern: |
+              $T $M(...) {
+                ...
+                byte[] $NONCE = "...".getBytes(...);
+                ...
+                new javax.crypto.spec.GCMParameterSpec(..., $NONCE, ...);
+                ...
+              }
+
+  # ── JWT handling ─────────────────────────────────────────────────────────
+
+  # Written from the class. semgrep's `java/java-jwt/security/jwt-none-alg`
+  # and `java/jjwt/security/jwt-none-alg` report the auth0 and the jjwt forms
+  # separately; one rule covers both here, because the defect is the same
+  # decision made in two libraries.
+  - id: arniko.jwt-none-algorithm.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      The JWT is signed with the `none` algorithm, which produces no signature.
+      Any client can mint a token this code accepts, so the token carries claims
+      and no authenticity. Sign with an HMAC or an asymmetric algorithm whose
+      key the verifier holds.
+    metadata:
+      cwe: 'CWE-347: Improper Verification of Cryptographic Signature'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: jwt-none-algorithm
+      arniko.source: 'written from the class after reading semgrep-rules java/java-jwt/security/jwt-none-alg.yaml and java/jjwt/security/jwt-none-alg.yaml'
+      arniko.limitation: >-
+        Matches the explicit `none` constructions in auth0 java-jwt and jjwt. A
+        service that accepts `none` because it never checks the header —
+        `jwt-unverified-parse` — is a different rule, and a library outside
+        those two is not covered at all.
+      references: ['https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/']
+    patterns:
+      - pattern-either:
+          - pattern: Algorithm.none()
+          - pattern: com.auth0.jwt.algorithms.Algorithm.none()
+          - pattern: SignatureAlgorithm.NONE
+          - pattern: io.jsonwebtoken.SignatureAlgorithm.NONE
+
+  # Written from the class. Bearer's `java_lang_jwt_verification_bypass` names
+  # the jjwt `parse()` case; semgrep's `jwt-decode-without-verify` names the
+  # auth0 `decode()` case. This rule covers both, and adds the two JJWT calls
+  # documented as unverified, because they are the ones a reviewer misses.
+  - id: arniko.jwt-unverified-parse.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      This reads JWT claims with no signature check configured. `JWT.decode` and
+      `parseClaimsJwt`/`parseUnsecuredClaims` never verify. A `parse()` on a
+      parser with no key cannot verify either. Build the parser with
+      `setSigningKey`/`verifyWith` and call `parseSignedClaims`, or use
+      `JWT.require(algorithm).build().verify`.
+    metadata:
+      cwe: 'CWE-347: Improper Verification of Cryptographic Signature'
+      owasp: 'A01:2021 - Broken Access Control'
+      category: security
+      arniko.class: jwt-unverified-parse
+      arniko.source: 'written from the class after reading Bearer/bearer-rules rules/java/lang/jwt_verification_bypass.yml (Elastic-2.0) and semgrep-rules java/java-jwt/security/audit/jwt-decode-without-verify.yaml'
+      arniko.limitation: >-
+        Names the unverified entry points in auth0 java-jwt and jjwt. A parser
+        built with a key in a helper method and passed in is not reported, and
+        neither is a `parse()` whose key comes from a lambda argument; both are
+        misses, not passes. A `parse()` chained after `setSigningKey(...)` is
+        also not reported: jjwt verifies there, and the rule does not read what
+        the key was built from. The keyless `parse()` cases are version-sensitive:
+        on jjwt 0.11 and earlier they return the claims unchecked, and on 0.12
+        the same call throws for a signed token instead. It is reported either
+        way, because a parser with no key cannot verify anything and the call
+        has to be rewritten.
+      references: ['https://cwe.mitre.org/data/definitions/347.html']
+    patterns:
+      - pattern-either:
+          - pattern: JWT.decode(...)
+          - pattern: com.auth0.jwt.JWT.decode(...)
+          - pattern: $P.parseClaimsJwt(...)
+          - pattern: $P.parseUnsecuredClaims(...)
+          - pattern: Jwts.parser().parse(...)
+          - pattern: Jwts.parser().build().parse(...)
+          - pattern: Jwts.parserBuilder().build().parse(...)
+          - pattern: io.jsonwebtoken.Jwts.parser().parse(...)
+
+  # Written from the class. semgrep's `java-jwt-hardcoded-secret` matches a
+  # literal passed to `Algorithm.HMAC*`; ours covers the jjwt
+  # `Keys.hmacShaKeyFor` shape too, which is where the same secret arrives in a
+  # service that migrated.
+  - id: arniko.jwt-hardcoded-secret.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      The JWT signing secret is a literal in the source. Anyone with the code
+      can sign a token this service accepts, and rotation needs a new build.
+      Read the secret from the environment or a secret manager.
+    metadata:
+      cwe: 'CWE-798: Use of Hard-coded Credentials'
+      owasp: 'A07:2021 - Identification and Authentication Failures'
+      category: security
+      arniko.class: jwt-hardcoded-secret
+      arniko.source: 'written from the class after reading semgrep-rules java/java-jwt/security/jwt-hardcode.yaml'
+      arniko.limitation: >-
+        Matches a literal at the `Algorithm.HMAC*` or `Keys.hmacShaKeyFor` call,
+        including one held in a `static final` field, which the engine resolves.
+        A secret read from a non-constant field, assembled by concatenation, or
+        decoded from base64 is not reported.
+      references: ['https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html']
+    patterns:
+      - pattern-either:
+          - pattern: Algorithm.HMAC256("...")
+          - pattern: Algorithm.HMAC384("...")
+          - pattern: Algorithm.HMAC512("...")
+          - pattern: com.auth0.jwt.algorithms.Algorithm.HMAC256("...")
+          - pattern: Keys.hmacShaKeyFor("...".getBytes(...))
+
+  # ── Spring security configuration ────────────────────────────────────────
+
+  # Written from the class. semgrep's `spring-csrf-disabled` is the pattern
+  # `$OBJ.csrf(...).disable(...)`, which misses the Spring Security 6 lambda
+  # form that every new application uses; this rule carries both, and the
+  # method-reference form as well.
+  - id: arniko.csrf-disabled.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      CSRF protection is switched off in this `HttpSecurity` configuration.
+      Every state-changing endpoint reachable from a browser is then open to a
+      request the user did not intend. Leave CSRF on, or disable it for one
+      matcher that is a stateless API taking a bearer token.
+    metadata:
+      cwe: 'CWE-352: Cross-Site Request Forgery (CSRF)'
+      owasp: 'A01:2021 - Broken Access Control'
+      category: security
+      arniko.class: csrf-disabled
+      arniko.source: 'written from the class after reading semgrep-rules java/spring/security/audit/spring-csrf-disabled.yaml'
+      arniko.limitation: >-
+        Names the three ways Spring Security 5 and 6 disable CSRF, in a filter
+        chain bean and in a `WebSecurityConfigurerAdapter` subclass. A
+        `disable()` reached inside a custom configurer class is not reported.
+      references: ['https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html']
+    patterns:
+      - pattern-either:
+          - pattern: $H.csrf(...).disable(...)
+          - pattern: $H.csrf($C -> $C.disable(...))
+          - pattern: $H.csrf($W::disable)
+
+  # Written from the class. Neither upstream set has this rule: semgrep's
+  # spring directory stops at CSRF and actuator exposure, and bearer's covers
+  # session fixation and model XSS. An unauthenticated-matcher-everything
+  # configuration is the misconfiguration a pentest opens with.
+  - id: arniko.permit-all-requests.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Every request is permitted by this rule, so the filter chain
+      authenticates nobody. Either the application has no access control or the
+      configuration silently replaced it. Name the public paths, and end the
+      chain with `authenticated()`.
+    metadata:
+      cwe: 'CWE-284: Improper Access Control'
+      owasp: 'A01:2021 - Broken Access Control'
+      category: security
+      arniko.class: permit-all-requests
+      arniko.source: 'written from the class; no upstream rule matched the Spring matcher API'
+      arniko.limitation: >-
+        Matches `anyRequest().permitAll()` and a matcher whose only argument is
+        the literal `"/**"`. A chain that permits everything through several
+        narrower matchers, or a matcher with `"/**"` among other arguments, is
+        not reported.
+      references: ['https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html']
+    patterns:
+      - pattern-either:
+          - pattern: $CFG.anyRequest().permitAll()
+          - patterns:
+              - pattern-either:
+                  - pattern: $CFG.antMatchers($PATH).permitAll()
+                  - pattern: $CFG.requestMatchers($PATH).permitAll()
+                  - pattern: $CFG.mvcMatchers($PATH).permitAll()
+              - metavariable-regex:
+                  metavariable: $PATH
+                  regex: ^"/\*\*"$
+
+  # Written from the class. `ignoring()` is not `permitAll()`: it removes the
+  # request from the filter chain, so no security context is created at all and
+  # a controller that reads one sees null.
+  - id: arniko.security-ignored.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      `WebSecurity.ignoring()` removes these requests from the security filter
+      chain rather than permitting them. Nothing runs: no authentication, no
+      headers, no CSRF check. Ignore the static resource paths you need, and
+      leave `/**` in the chain.
+    metadata:
+      cwe: 'CWE-284: Improper Access Control'
+      owasp: 'A01:2021 - Broken Access Control'
+      category: security
+      arniko.class: security-ignored
+      arniko.source: 'written from the class; no upstream rule matched WebSecurity.ignoring()'
+      arniko.limitation: >-
+        Matches `ignoring()` whose only matcher argument is the literal `"/**"`.
+        An ignoring rule with `"/**"` among other paths, or a path assembled from
+        configuration that resolves to everything, is not reported.
+      references: ['https://docs.spring.io/spring-security/reference/servlet/configuration/java.html']
+    patterns:
+      - pattern-either:
+          - pattern: $W.ignoring().antMatchers("/**")
+          - pattern: $W.ignoring().requestMatchers("/**")
+          - pattern: $W.ignoring().mvcMatchers("/**")
+
+  # ── XML external entity ──────────────────────────────────────────────────
+
+  # Written from the class. semgrep's
+  # `documentbuilderfactory-disallow-doctype-decl-missing` is a taint rule that
+  # carries the factory from its creation to `newDocumentBuilder()` with
+  # sanitizers for every hardening order. Ours keeps both hardening forms and
+  # states the one it cannot see.
+  - id: arniko.documentbuilder-xxe.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A `DocumentBuilderFactory` is used with no XXE hardening. A document
+      carrying a DOCTYPE can then read a local file or make the parser fetch a
+      URL, which is the classic XXE. Set
+      `http://apache.org/xml/features/disallow-doctype-decl` to true before
+      building the parser.
+    metadata:
+      cwe: 'CWE-611: Improper Restriction of XML External Entity Reference'
+      owasp: 'A05:2021 - Security Misconfiguration'
+      category: security
+      arniko.class: documentbuilder-xxe
+      arniko.source: 'written from the class after reading semgrep-rules java/lang/security/audit/xxe/documentbuilderfactory-disallow-doctype-decl-missing.yaml'
+      arniko.limitation: >-
+        Reads three hardening forms: `disallow-doctype-decl` true, both
+        `external-*-entities` false, or `ACCESS_EXTERNAL_DTD` and
+        `ACCESS_EXTERNAL_SCHEMA` set to the empty string. It also matches a
+        factory created in a field or a static initialiser. A factory hardened by
+        a helper method, or by a statically imported constant, is still reported
+        as XXE: that is a false positive this rule accepts.
+      references: ['https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html']
+    patterns:
+      - pattern: $F.newDocumentBuilder()
+      - pattern-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+      - pattern-not-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+          ...
+      - pattern-not-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-general-entities", false);
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+          ...
+      - pattern-not-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-general-entities", false);
+          ...
+      - pattern-not-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+          ...
+          $F.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+          ...
+      - pattern-not-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+          ...
+          $F.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+          ...
+      - pattern-not-inside: |
+          $T $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "");
+          ...
+          $F.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "");
+          ...
+
+  # Written from the class, the same shape for `SAXParserFactory`, which
+  # semgrep covers in its own rule and GitLab does not cover at all.
+  - id: arniko.saxparser-xxe.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A `SAXParserFactory` is used with no XXE hardening, so a DOCTYPE in the
+      document can reference a local file or an external URL. Disable DOCTYPE
+      declarations, or both external-general-entities and
+      external-parameter-entities, before calling `newSAXParser()`.
+    metadata:
+      cwe: 'CWE-611: Improper Restriction of XML External Entity Reference'
+      owasp: 'A05:2021 - Security Misconfiguration'
+      category: security
+      arniko.class: saxparser-xxe
+      arniko.source: 'written from the class after reading semgrep-rules java/lang/security/audit/xxe/saxparserfactory-disallow-doctype-decl-missing.yaml'
+      arniko.limitation: >-
+        Reads three hardening forms: `disallow-doctype-decl` true, both
+        `external-*-entities` false, or `ACCESS_EXTERNAL_DTD` and
+        `ACCESS_EXTERNAL_SCHEMA` set to the empty string. It also matches a
+        factory created in a field or a static initialiser. A factory hardened by
+        a helper method, or by a statically imported constant, is still reported
+        as XXE: that is a false positive this rule accepts.
+      references: ['https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html']
+    patterns:
+      - pattern: $F.newSAXParser()
+      - pattern-inside: |
+          $T $F = SAXParserFactory.newInstance();
+          ...
+      - pattern-not-inside: |
+          $T $F = SAXParserFactory.newInstance();
+          ...
+          $F.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+          ...
+      - pattern-not-inside: |
+          $T $F = SAXParserFactory.newInstance();
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-general-entities", false);
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+          ...
+      - pattern-not-inside: |
+          $T $F = SAXParserFactory.newInstance();
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+          ...
+          $F.setFeature("http://xml.org/sax/features/external-general-entities", false);
+          ...
+      - pattern-not-inside: |
+          $T $F = SAXParserFactory.newInstance();
+          ...
+          $F.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+          ...
+          $F.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+          ...
+      - pattern-not-inside: |
+          $T $F = SAXParserFactory.newInstance();
+          ...
+          $F.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+          ...
+          $F.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+          ...
+
+  # Written from the class. StAX is the parser a modern service actually uses,
+  # and its default differs by implementation: the JDK's reads external
+  # entities, Woodstox does not. A scanner that assumed either would be wrong
+  # half the time, so the rule asks for the property to be set.
+  - id: arniko.xmlinputfactory-xxe.java
+    languages: [java]
+    severity: ERROR
+    message: >-
+      An `XMLInputFactory` is used with external entities left at the
+      implementation default. On the JDK's own StAX implementation that default
+      resolves external entities, so a document can read a local file. Set
+      `XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES` to false.
+    metadata:
+      cwe: 'CWE-611: Improper Restriction of XML External Entity Reference'
+      owasp: 'A05:2021 - Security Misconfiguration'
+      category: security
+      arniko.class: xmlinputfactory-xxe
+      arniko.source: 'written from the class after reading semgrep-rules java/lang/security/xmlinputfactory-possible-xxe.yaml'
+      arniko.limitation: >-
+        Reads three hardening forms: `IS_SUPPORTING_EXTERNAL_ENTITIES` false,
+        its string form `javax.xml.stream.isSupportingExternalEntities`, and
+        `SUPPORT_DTD` false. It matches a factory created in a field as well as
+        in the method. A factory hardened through a statically imported
+        constant, which appears unqualified, is still reported: a false positive
+        this rule accepts.
+      references: ['https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#xmlinputfactory-a-stax-parser']
+    patterns:
+      - pattern: $F.createXMLStreamReader(...)
+      - pattern-inside: |
+          $T $F = XMLInputFactory.newInstance();
+          ...
+      - pattern-not-inside: |
+          $T $F = XMLInputFactory.newInstance();
+          ...
+          $F.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+          ...
+      - pattern-not-inside: |
+          $T $F = XMLInputFactory.newInstance();
+          ...
+          $F.setProperty("javax.xml.stream.isSupportingExternalEntities", false);
+          ...
+      - pattern-not-inside: |
+          $T $F = XMLInputFactory.newInstance();
+          ...
+          $F.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+          ...
+
+  # ── Server-side request forgery ──────────────────────────────────────────
+
+  # Written from the class. Bearer's `java_lang_http_url_using_user_input`
+  # carries request input to `new URL(...).openConnection()` and to
+  # `InetSocketAddress`; semgrep's java set has no SSRF rule at all, and
+  # GitLab's `java_ssrf_rule-SSRF` fires on any non-literal URL, which reports
+  # a `baseUrl` from configuration. This one is taint, so it reports the
+  # request value and nothing else.
+  - id: arniko.ssrf-request-url.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    severity: ERROR
+    message: >-
+      A request value is used as the destination of a server-side request, so
+      the caller chooses what this server fetches. That reaches internal
+      services and cloud metadata endpoints. Resolve the value through a
+      table of allowed destinations, or validate the host against an allow-list
+      after parsing the URL.
+    metadata:
+      cwe: 'CWE-918: Server-Side Request Forgery (SSRF)'
+      owasp: 'A10:2021 - Server-Side Request Forgery'
+      category: security
+      arniko.class: ssrf-request-url
+      arniko.source: 'written from the class after reading Bearer/bearer-rules rules/java/lang/http_url_using_user_input.yml (Elastic-2.0)'
+      arniko.limitation: >-
+        Sources are the servlet request accessors, and sinks are `URL`,
+        `InetSocketAddress` and the four `RestTemplate` exchange methods.
+        `new URI(...)` is
+        deliberately not a sink: a `file:` URI is a path traversal and this rule
+        would report it as SSRF, which is what it did to seven OWASP Benchmark
+        path-traversal cases before the sink was removed. A request value that
+        reaches an `okhttp`, Apache HttpClient or `java.net.http` call is not
+        covered, because each builds the request through an intermediate object
+        the taint engine does not model here. The sink is the constructor, so a
+        fixed host with a request-derived path segment —
+        `new URL(base + "/" + param)` — is reported as SSRF and is a false
+        positive this rule accepts.
+      references: ['https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html']
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getQueryString()
+          - pattern: $REQ.getPathInfo()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: new URL($URL)
+          - pattern: new java.net.URL($URL)
+          - pattern: new InetSocketAddress($HOST, ...)
+          - pattern: new java.net.InetSocketAddress($HOST, ...)
+          - pattern: $CLIENT.getForObject($URL, ...)
+          - pattern: $CLIENT.getForEntity($URL, ...)
+          - pattern: $CLIENT.exchange($URL, ...)
+          - pattern: $CLIENT.postForObject($URL, ...)

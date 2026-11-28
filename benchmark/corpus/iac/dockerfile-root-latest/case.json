@@ -1,0 +1,29 @@
+{
+  "category": "iac",
+  "cwe": "CWE-250",
+  "cve": null,
+  "reachable": false,
+  "justification": "The image is built from an unpinned `latest` base and runs as root, so the container user is the host root if it escapes and the base can change under it. The label names the checks that describe that: an unpinned tag and a root user.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [
+    "checkov",
+    "trivy"
+  ],
+  "vulnerable": {
+    "files": [
+      "Dockerfile"
+    ]
+  },
+  "id": "dockerfile-root-latest",
+  "rules": [
+    "CKV_DOCKER_7",
+    "CKV_DOCKER_8",
+    "CKV_DOCKER_3",
+    "DS-0001",
+    "DS-0002"
+  ]
+}

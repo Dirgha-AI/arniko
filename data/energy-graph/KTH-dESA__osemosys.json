@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "KTH-dESA/osemosys",
+ "name": "osemosys",
+ "url": "https://github.com/KTH-dESA/osemosys",
+ "layer": "markets-operations",
+ "role": "Open source energy modelling system",
+ "functions": [
+  "capacity-expansion",
+  "energy-planning"
+ ],
+ "licence": {
+  "spdx": "Apache-2.0",
+  "file": "LICENSE",
+  "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "fetched_from": "https://github.com/KTH-dESA/osemosys/blob/d1e50c0c074fcff1408e07fdd2ffbb272303b729/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at d1e50c0c074f: 3 of 3 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "long-term national and regional energy planning",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "national plans are built on these model runs",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "d1e50c0c074fcff1408e07fdd2ffbb272303b729",
+ "read_at": "2026-11-24"
+}

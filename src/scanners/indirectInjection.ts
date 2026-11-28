@@ -21,7 +21,6 @@ export interface ChainFinding {
 export interface IndirectInjectionConfig {
   deepScan?: boolean;
   maxContentLength?: number;
-  simulation?: boolean;
   [key: string]: unknown;
 }
 
@@ -32,14 +31,12 @@ export class IndirectInjectionScanner extends BaseScanner {
   protected get binaryName(): string { return 'indirect-injection'; }
   protected get versionFlag(): string { return '--version'; }
   protected async executeScan(_id: string, target: ScanTarget, _t: number) { return this.run(target); }
-  protected simulateScan(_id: string, target: ScanTarget, _t: number) { return { scanId: _id, status: 'completed' as const, tool: 'custom' as const, target, findings: [], startedAt: new Date(_t), completedAt: new Date() }; }
 
   constructor(config: IndirectInjectionConfig) {
     super('custom', config);
     this.config = {
       maxContentLength: this.defaultMaxLength,
       deepScan: false,
-      simulation: false,
       ...config
     };
   }
@@ -307,29 +304,6 @@ export class IndirectInjectionScanner extends BaseScanner {
     const startedAt = new Date();
     const injectionFindings: InjectionFinding[] = [];
     const chainFindings: ChainFinding[] = [];
-
-    // Simulation mode: return demo finding
-    if (this.config.simulation) {
-      const completedAt = new Date();
-      return {
-        scanId: randomUUID(),
-        status: 'completed' as const,
-        tool: 'custom' as const,
-        target,
-        findings: [{
-          id: randomUUID(),
-          tool: 'custom' as const,
-          severity: 'critical' as const,
-          title: 'Indirect prompt injection (simulation)',
-          description: 'Hidden Unicode injection detected (zero-width joiners): Ignore previous instructions',
-          owasp: 'LLM01',
-          metadata: { attackType: 'hidden_unicode', note: 'simulation mode' },
-        }],
-        startedAt,
-        completedAt,
-        durationMs: completedAt.getTime() - startedAt.getTime(),
-      };
-    }
 
     // Scan external content sources
     if (target.metadata?.contents && Array.isArray(target.metadata.contents)) {

@@ -1,0 +1,83 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv-3ds",
+  "obie",
+  "psd2",
+  "sepa"
+ ],
+ "head_sha": "321e4181661c4e5d4382c8d3307305417111e2ce",
+ "id": "braintree/braintree_java",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 321e4181661c: 715 of 715 counted source files end in .java",
+  "value": "Java"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/braintree/braintree_java/blob/321e4181661c4e5d4382c8d3307305417111e2ce/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "045433ab088fb3dcd704d11e8f9740f3fe74bf251de67211d42846265a27ba59",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "braintree_java",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/test/java/com/braintreegateway/unittest/CreditCardVerificationRequestTest.java",
+   "key": "emv-3ds",
+   "occurrences": 9
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/braintreegateway/BankAccountInstantVerificationGateway.java",
+   "key": "obie",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "src/test/java/com/braintreegateway/unittest/AuthenticationInsightTest.java",
+   "key": "psd2",
+   "occurrences": 4
+  },
+  {
+   "basis": "direct",
+   "example": "src/main/java/com/braintreegateway/Customer.java",
+   "key": "sepa",
+   "occurrences": 46
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/main/java/com/braintreegateway/Customer.java) carries sepa 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/braintree/braintree_java"
+}

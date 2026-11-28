@@ -1,0 +1,8 @@
+2026-11-24T09:59:46Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-24T09:59:46Z	FATAL	Fatal error	run error: image scan error: scan error: unable to initialize a scan service: unable to initialize artifact: unable to initialize container image: unable to find the specified image "alpine:doesnotexist-9.9" in ["docker" "containerd" "podman" "remote"]: 4 errors occurred:
+	* docker error: unable to inspect the image (alpine:doesnotexist-9.9): Error response from daemon: No such image: alpine:doesnotexist-9.9
+	* containerd error: failed to list images from containerd client: connection error: desc = "transport: Error while dialing: dial unix /run/containerd/containerd.sock: connect: permission denied"
+	* podman error: unable to initialize Podman client: no podman socket found: stat podman/podman.sock: no such file or directory
+	* remote error: GET https://index.docker.io/v2/library/alpine/manifests/doesnotexist-9.9: MANIFEST_UNKNOWN: manifest unknown; unknown tag=doesnotexist-9.9
+
+

@@ -1,0 +1,14 @@
+2026-11-24T09:59:39Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-24T09:59:39Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-11-24T09:59:39Z	INFO	[checks-client] Need to update the checks bundle
+2026-11-24T09:59:39Z	INFO	[checks-client] Downloading the checks bundle...
+234.57 KiB / 234.57 KiB [--------------------------------------------------------->] 100.00% ? p/s ?234.57 KiB / 234.57 KiB [-----------------------------------------------] 100.00% 3.76 MiB p/s 300ms2026-11-24T09:59:41Z	INFO	[secret] Secret scanning is enabled
+2026-11-24T09:59:41Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln,misconfig' to disable secret scanning
+2026-11-24T09:59:41Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-24T09:59:41Z	INFO	Detected OS	family="alpine" version="3.19.9"
+2026-11-24T09:59:41Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.19" repository="3.19" pkg_num=15
+2026-11-24T09:59:41Z	INFO	Number of language-specific files	num=0
+2026-11-24T09:59:41Z	INFO	Detected config files	num=0
+2026-11-24T09:59:41Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-24T09:59:41Z	WARN	This OS version is no longer supported by the distribution	family="alpine" version="3.19.9"
+2026-11-24T09:59:41Z	WARN	The vulnerability detection may be insufficient because security updates are not provided

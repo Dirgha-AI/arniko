@@ -1,0 +1,55 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "oemof/oemof-solph",
+ "name": "oemof-solph",
+ "url": "https://github.com/oemof/oemof-solph",
+ "layer": "grid-analysis",
+ "role": "Linear optimisation for energy system models",
+ "functions": [
+  "optimisation",
+  "capacity-expansion"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "pyproject.toml",
+  "sha256": null,
+  "fetched_from": "https://github.com/oemof/oemof-solph/blob/ec2218ba514c089b282f58a0d5d984c9ad1055ab/pyproject.toml",
+  "state": "manifest",
+  "note": "no licence file at the root; this is the licence the package manifest declares"
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at ec2218ba514c: 166 of 167 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "capacity and dispatch optimisation studies",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "optimisation output is the advice; a wrong optimum is wrong advice",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "ec2218ba514c089b282f58a0d5d984c9ad1055ab",
+ "read_at": "2026-11-24"
+}

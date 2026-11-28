@@ -1,0 +1,129 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "node-opcua/node-opcua",
+ "name": "node-opcua",
+ "url": "https://github.com/node-opcua/node-opcua",
+ "layer": "ot-control",
+ "role": "OPC UA stack in TypeScript for Node.js",
+ "functions": [
+  "opcua-client",
+  "opcua-server"
+ ],
+ "licence": {
+  "spdx": "MIT",
+  "file": "LICENSE",
+  "sha256": "034b1c8dc9ca64317fce9cb33cd9bdf941584c9061b3a691b40302f07920ddb8",
+  "fetched_from": "https://github.com/node-opcua/node-opcua/blob/86c0da2bc582a06e6a8f8531905b6da1ea376c8f/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "TypeScript",
+  "basis": "direct",
+  "source": "file census at 86c0da2bc582: 3648 of 3775 source files end in .ts",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "HMI, MES and dashboard back ends on the plant network",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements opc-ua, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "opc-ua",
+   "occurrences": 1157,
+   "example": ".github/CONTRIBUTING.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "control-to-supervisory",
+  "basis": "documented",
+  "source": ".github/CONTRIBUTING.md implements opc-ua",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a compromised dashboard back end can write setpoints and misreport plant state to operators",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": {
+  "file": "pnpm-lock.yaml",
+  "kind": "lockfile",
+  "count": 275,
+  "sample": [
+   "ansi-escapes",
+   "ansi-regex",
+   "ansi-styles",
+   "any-promise",
+   "app-module-path",
+   "argparse",
+   "array-back",
+   "array-flatten",
+   "asn1",
+   "asn1js",
+   "assert-plus",
+   "async",
+   "available-typed-arrays",
+   "backoff",
+   "balanced-match",
+   "base64-js",
+   "bcrypt-pbkdf",
+   "bcryptjs",
+   "bignumber.js",
+   "bomstrip",
+   "brace-expansion",
+   "browser-stdout",
+   "buffer",
+   "buffer-from",
+   "byline",
+   "c8",
+   "call-bind",
+   "call-bind-apply-helpers",
+   "call-bound",
+   "case-anything",
+   "chalk",
+   "chalk-template",
+   "char-regex",
+   "chardet",
+   "chokidar",
+   "cjs-module-lexer",
+   "cli-highlight",
+   "cli-table3",
+   "cli-truncate",
+   "cli-width",
+   "cliui",
+   "clone",
+   "code-block-writer",
+   "color",
+   "color-convert",
+   "color-name",
+   "color-string",
+   "command-line-args",
+   "command-line-usage",
+   "commander",
+   "convert-source-map",
+   "cross-spawn",
+   "csv",
+   "csv-generate",
+   "csv-parse",
+   "csv-stringify",
+   "dashdash",
+   "debug",
+   "defaults",
+   "define-data-property"
+  ],
+  "truncated": true
+ },
+ "aliases": [],
+ "head_sha": "86c0da2bc582a06e6a8f8531905b6da1ea376c8f",
+ "read_at": "2026-11-24"
+}

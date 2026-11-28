@@ -1,0 +1,128 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 194,
+  "file": "go.sum",
+  "sample": [
+   "cloud.google.com/go",
+   "connectrpc.com/connect",
+   "cuelabs.dev/go",
+   "cuelang.org/go",
+   "filippo.io/edwards25519",
+   "filippo.io/mldsa",
+   "github.com/AdamKorcz",
+   "github.com/AliyunContainerService",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/BurntSushi",
+   "github.com/Microsoft",
+   "github.com/ProtonMail",
+   "github.com/agnivade",
+   "github.com/alibabacloud-go",
+   "github.com/aliyun",
+   "github.com/arbovm",
+   "github.com/asaskevich",
+   "github.com/aws",
+   "github.com/awslabs",
+   "github.com/beorn7",
+   "github.com/buildkite",
+   "github.com/c2sp",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/chzyer",
+   "github.com/clbanning",
+   "github.com/client9",
+   "github.com/cloudflare",
+   "github.com/cncf",
+   "github.com/cockroachdb",
+   "github.com/codahale",
+   "github.com/common-nighthawk",
+   "github.com/coreos",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/cyberphone",
+   "github.com/danieljoos",
+   "github.com/davecgh",
+   "github.com/decred",
+   "github.com/dgraph-io",
+   "github.com/dgryski",
+   "github.com/digitorus",
+   "github.com/dimchansky",
+   "github.com/docker",
+   "github.com/dustin",
+   "github.com/eclipse-keypont",
+   "github.com/emicklei",
+   "github.com/envoyproxy",
+   "github.com/fatih",
+   "github.com/felixge",
+   "github.com/fortytw2",
+   "github.com/foxcpp",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/fxamacker",
+   "github.com/go-chi",
+   "github.com/go-jose",
+   "github.com/go-logr"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "hsm-pkcs11"
+ ],
+ "head_sha": "ab26c80dd5737351ebdeda7e52ba1f568b26938e",
+ "id": "sigstore/cosign",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at ab26c80dd573: 340 of 340 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/sigstore/cosign/blob/ab26c80dd5737351ebdeda7e52ba1f568b26938e/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "cosign",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: This file is not used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "cmd/cosign/cli/bundle/bundle.go",
+   "key": "hsm-pkcs11",
+   "occurrences": 374
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/sigstore/cosign"
+}

@@ -1,0 +1,3 @@
+FROM node:20.11.1
+ENV LOG_LEVEL=info
+USER app

@@ -1,0 +1,55 @@
+{
+ "aliases": [],
+ "dependencies": null,
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can change the record a control decision rests on"
+ },
+ "functions": [
+  "risk-and-compliance"
+ ],
+ "head_sha": "e5b78d949e08ff65ad249e0e399ebec7b7c2e0a4",
+ "id": "open-telemetry/opentelemetry-collector",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at e5b78d949e08: 1865 of 1865 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "risk-and-compliance",
+ "licence": {
+  "fetched_from": "https://github.com/open-telemetry/opentelemetry-collector/blob/e5b78d949e08ff65ad249e0e399ebec7b7c2e0a4/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "opentelemetry-collector",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (risk-and-compliance) and the protocol tokens the code carries",
+  "source": null,
+  "value": "screening, matching or reporting on customers and transactions"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project runs inside the bank's own estate, where its controls read and decide; the code carries no protocol token that establishes it",
+  "source": null,
+  "value": "inside-bank"
+ },
+ "url": "https://github.com/open-telemetry/opentelemetry-collector"
+}

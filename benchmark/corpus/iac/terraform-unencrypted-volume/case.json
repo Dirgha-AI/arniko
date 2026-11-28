@@ -1,0 +1,21 @@
+{
+  "category": "iac",
+  "cwe": "CWE-311",
+  "cve": null,
+  "reachable": false,
+  "justification": "The volume holding the database is created without encryption, so the snapshots and the underlying disks carry plaintext.",
+  "added": "2026-11-24",
+  "scanners": [
+    "checkov",
+    "trivy"
+  ],
+  "expect": [
+    "checkov"
+  ],
+  "vulnerable": {
+    "files": [
+      "main.tf"
+    ]
+  },
+  "id": "terraform-unencrypted-volume"
+}

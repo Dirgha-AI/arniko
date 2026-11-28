@@ -1,0 +1,156 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 911,
+  "file": "Cargo.lock",
+  "sample": [
+   "actix-codec",
+   "actix-cors",
+   "actix-http",
+   "actix-macros",
+   "actix-multipart",
+   "actix-multipart-derive",
+   "actix-router",
+   "actix-rt",
+   "actix-server",
+   "actix-service",
+   "actix-tls",
+   "actix-utils",
+   "actix-web",
+   "actix-web-codegen",
+   "adler",
+   "adler2",
+   "ahash",
+   "aho-corasick",
+   "alloc-no-stdlib",
+   "alloc-stdlib",
+   "allocator-api2",
+   "ammonia",
+   "analytics",
+   "android-tzdata",
+   "android_system_properties",
+   "anes",
+   "anstream",
+   "anstyle",
+   "anstyle-parse",
+   "anstyle-query",
+   "anstyle-wincon",
+   "anyhow",
+   "api_models",
+   "arc-swap",
+   "arcstr",
+   "argon2",
+   "arraydeque",
+   "arrayref",
+   "arrayvec",
+   "askama",
+   "askama_derive",
+   "askama_parser",
+   "asn1-rs",
+   "asn1-rs-derive",
+   "asn1-rs-impl",
+   "assert-json-diff",
+   "async-bb8-diesel",
+   "async-compression",
+   "async-lock",
+   "async-stream",
+   "async-stream-impl",
+   "async-trait",
+   "atoi",
+   "atomic-waker",
+   "atty",
+   "autocfg",
+   "awc",
+   "aws-config",
+   "aws-credential-types",
+   "aws-lc-rs"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "obie",
+  "psd2",
+  "sepa"
+ ],
+ "head_sha": "a8e316094adb8850893a1e21b4443855f0554e2f",
+ "id": "juspay/hyperswitch",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at a8e316094adb: 2276 of 2648 counted source files end in .rs",
+  "value": "Rust"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/juspay/hyperswitch/blob/a8e316094adb8850893a1e21b4443855f0554e2f/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "hyperswitch",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "crates/api_models/src/authentication.rs",
+   "key": "emv",
+   "occurrences": 138
+  },
+  {
+   "basis": "direct",
+   "example": "connector-template/test.rs",
+   "key": "emv-3ds",
+   "occurrences": 727
+  },
+  {
+   "basis": "direct",
+   "example": "crates/api_models/src/admin.rs",
+   "key": "obie",
+   "occurrences": 543
+  },
+  {
+   "basis": "direct",
+   "example": "crates/api_models/src/cards_info.rs",
+   "key": "psd2",
+   "occurrences": 8
+  },
+  {
+   "basis": "direct",
+   "example": "crates/api_models/src/admin.rs",
+   "key": "sepa",
+   "occurrences": 542
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (crates/api_models/src/admin.rs) carries obie 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/juspay/hyperswitch"
+}

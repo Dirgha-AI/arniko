@@ -42,7 +42,7 @@ export class BaselineStore {
       this.db = new Database(dbPath)
       this.initTable()
       this.useFallback = false
-    } catch (err) {
+    } catch (_err) {
       console.warn('better-sqlite3 not available, falling back to in-memory Map')
       this.useFallback = true
     }

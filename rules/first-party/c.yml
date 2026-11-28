@@ -1,0 +1,331 @@
+# pack: arniko-core-c
+# version: 1.0.0
+#
+# The shared pack for C: the six classes every supported language carries, plus
+# the two that C's own memory model makes its own, an unbounded copy and a
+# format string taken from data.
+#
+# Provenance. GitLab's sast-rules tree for C is GPL-2.0, derived from
+# flawfinder, so it is not redistributable under our licence and none of it is
+# copied. It was read for the check names the weakness class is known by. The
+# rules below are written for this pack, against the C library calls that
+# actually appear in vulnerable code.
+#
+# Deserialisation is the class C does differently, and the rule here says so in
+# its own limitation: C has no reflective deserialiser, so what can go wrong is
+# a decoded message supplying the destination and the length of a copy. That is
+# the shape the rule keys on.
+#
+# The sources are `argv`, `getenv` and stdin, which is where a C program
+# receives data. A buffer filled by a socket read is a source only where the
+# rule names `recv` or `read`.
+rules:
+  # ── Command injection (CWE-78) ────────────────────────────────────────────
+  - id: arniko.command-injection.c
+    languages: [c]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A shell command is built from data the program did not choose. Run the
+      programme with `execv` and an argument vector, so no shell parses the
+      value.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: argv[$I]
+          - pattern: getenv(...)
+          - pattern: fgets($BUF, $N, stdin)
+          - pattern: recv($FD, $BUF, $N, $F)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: system($CMD)
+              - pattern: popen($CMD, $MODE)
+              - pattern: execl($SH, $A0, "-c", $CMD, $NULL)
+          - focus-metavariable: $CMD
+    pattern-propagators:
+      - pattern: snprintf($BUF, $N, $FMT, $ARG)
+        from: $ARG
+        to: $BUF
+      - pattern: sprintf($BUF, $FMT, $ARG)
+        from: $ARG
+        to: $BUF
+    metadata:
+      cwe: ['CWE-78']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [c]
+      arniko.class: command-injection
+      arniko.limitation: >-
+        The sinks are `system`, `popen` and the `sh -c` form of `execl`. An
+        `execv` with an argument vector is not reported, because the shell never
+        sees the value. A command assembled by a helper in the same file is
+        followed, because the taint crosses a call inside one file. A value that
+        arrives from a socket into a buffer no rule names, or that is assembled
+        in another file, is missed.
+      references: ['https://cwe.mitre.org/data/definitions/78.html']
+
+  # ── SQL injection (CWE-89) ────────────────────────────────────────────────
+  - id: arniko.sql-injection.c
+    languages: [c]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A SQL statement is built from data the program did not choose. Prepare the
+      statement and bind the value with the client library's bind call.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: argv[$I]
+          - pattern: getenv(...)
+          - pattern: fgets($BUF, $N, stdin)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: mysql_query($LINK, $SQL)
+              - pattern: mysql_real_query($LINK, $SQL, $N)
+              - pattern: PQexec($CONN, $SQL)
+              - pattern: sqlite3_exec($DB, $SQL, ...)
+              - pattern: sqlite3_prepare_v2($DB, $SQL, ...)
+          - focus-metavariable: $SQL
+    pattern-propagators:
+      - pattern: snprintf($BUF, $N, $FMT, $ARG)
+        from: $ARG
+        to: $BUF
+      - pattern: sprintf($BUF, $FMT, $ARG)
+        from: $ARG
+        to: $BUF
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [c]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        `mysql`, `libpq` and `sqlite3` are the sinks. A statement passed as a
+        literal with the value bound to a placeholder is not reported. There is
+        no model of `mysql_real_escape_string`: a value it escapes and assigns
+        straight into the statement is still reported, and an escape that writes
+        into an output buffer and is used afterwards is not followed at all, so
+        that program reads as clean.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Path traversal (CWE-22) ───────────────────────────────────────────────
+  - id: arniko.path-traversal.c
+    languages: [c]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      A file path is built from data the program did not choose. Take the last
+      path segment with `basename`, and open it relative to a directory you
+      chose.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: argv[$I]
+          - pattern: getenv(...)
+          - pattern: fgets($BUF, $N, stdin)
+          - pattern: recv($FD, $BUF, $N, $F)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: basename(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fopen($PATH, $MODE)
+              - pattern: open($PATH, $FLAGS, ...)
+              - pattern: stat($PATH, $ST)
+              - pattern: unlink($PATH)
+              - pattern: remove($PATH)
+          - focus-metavariable: $PATH
+    pattern-propagators:
+      - pattern: snprintf($BUF, $N, $FMT, $ARG)
+        from: $ARG
+        to: $BUF
+      - pattern: sprintf($BUF, $FMT, $ARG)
+        from: $ARG
+        to: $BUF
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [c]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        `basename` clears the taint because the last segment of a path has no
+        directory components. A path reduced by hand, with a loop that strips
+        `../`, is not cleared and is reported. `realpath` does not clear it
+        either, because the rule cannot tell whether the result was compared
+        against the root.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── Deserialisation of untrusted data (CWE-502) ───────────────────────────
+  - id: arniko.deserialization.c
+    languages: [c]
+    message: >-
+      A copy takes both its destination and its length from a decoded message.
+      Validate the length against the destination's size before the copy, and
+      never use a pointer the message supplied.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: memcpy($DST, $SRC, $MSG->$LEN)
+          - pattern: memcpy($DST, $SRC, $MSG->$LEN, ...)
+    metadata:
+      cwe: ['CWE-502', 'CWE-805']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: MEDIUM
+      technology: [c]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        C has no reflective deserialiser, so this keys on the shape a decoded
+        message produces: a copy whose length argument is a field of the message
+        struct. The rule does not read whether that length was checked first, so
+        a program that validates `msg->length` and then copies with it is
+        reported and will need triage. A length read into a local, checked, and
+        then used is not matched, because the copy no longer names a field. A
+        length read through a pointer, such as `$MSG->hdr->len`, is not matched
+        either.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
+  - id: arniko.hardcoded-credentials.c
+    languages: [c]
+    message: >-
+      A credential-shaped string holds a literal secret. Read it from the
+      environment or a secret store, and rotate the value if it is real.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: char *$NAME = $VALUE;
+          - pattern: static const char *$NAME = $VALUE;
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?:[a-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[a-z0-9_]*)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"[^"\s]{8,}"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^"(?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '^(?!"[A-Z0-9_]+"$)(?!"[Xx]-[A-Za-z-]+"$).*$'
+    metadata:
+      cwe: ['CWE-798']
+      owasp: ['A07:2021 - Identification and Authentication Failures']
+      category: security
+      confidence: LOW
+      technology: [c]
+      arniko.class: hardcoded-credentials
+      arniko.limitation: >-
+        Name and shape only: the identifier must contain a credential word and
+        the value must be a quoted literal of eight characters or more. A
+        `#define`d secret is missed, because the engine cannot pattern-match a
+        preprocessor directive, and so is a secret in an array of strings.
+      references: ['https://cwe.mitre.org/data/definitions/798.html']
+
+  # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
+  - id: arniko.weak-crypto.c
+    languages: [c]
+    message: >-
+      A withdrawn digest, cipher or mode is used. Use SHA-256 for integrity and
+      AES-GCM through `EVP_` for confidentiality.
+    severity: WARNING
+    pattern-either:
+      - pattern: MD5_Init(...)
+      - pattern: MD5_Update(...)
+      - pattern: SHA1_Init(...)
+      - pattern: SHA1_Update(...)
+      - pattern: EVP_md5()
+      - pattern: EVP_sha1()
+      - pattern: EVP_des_ecb()
+      - pattern: EVP_des_cbc()
+      - pattern: EVP_rc4()
+      - pattern: DES_set_key(...)
+      - pattern: crypt($PASSWORD, "$1$...")
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [c]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        The digest or cipher is matched by the call that selects it. A cipher
+        chosen by name at run time through `EVP_get_cipherbyname` is not
+        reported, and `MD5` used for a cache key is reported even though the
+        weakness does not matter there.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── Unbounded copy (CWE-120) ──────────────────────────────────────────────
+  - id: arniko.buffer-overflow.c
+    languages: [c]
+    message: >-
+      A copy into a fixed-size buffer has no bound. Use `snprintf` with the
+      buffer's size, or check the source length before the copy.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: strcpy($DST, $SRC)
+          - pattern: strcat($DST, $SRC)
+          - pattern: sprintf($DST, ...)
+          - pattern: gets($DST)
+      - pattern-inside: |
+          char $DST[$SIZE];
+          ...
+    metadata:
+      cwe: ['CWE-120', 'CWE-787']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [c]
+      arniko.class: buffer-overflow
+      arniko.limitation: >-
+        The destination must be a fixed-size array declared in the same
+        function, which is what makes the copy unbounded. A copy into a pointer
+        from `malloc` is not reported, and neither is one into an array declared
+        in an enclosing scope. `memcpy` with a computed length is not covered
+        here.
+      references:
+        - https://cwe.mitre.org/data/definitions/120.html
+        - https://cwe.mitre.org/data/definitions/787.html
+
+  # ── Format string (CWE-134) ───────────────────────────────────────────────
+  - id: arniko.format-string.c
+    languages: [c]
+    message: >-
+      Data is passed as the format string. Write the format yourself and pass
+      the value as an argument (`printf("%s", value)`).
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: printf($FORMAT)
+          - pattern: fprintf($STREAM, $FORMAT)
+          - pattern: syslog($PRIORITY, $FORMAT)
+      - pattern-not: printf("...")
+      - pattern-not: fprintf($STREAM, "...")
+      - pattern-not: syslog($PRIORITY, "...")
+    metadata:
+      cwe: ['CWE-134']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: HIGH
+      technology: [c]
+      arniko.class: format-string
+      arniko.limitation: >-
+        A format string that is not a literal is the sink, and a call with a
+        literal and further arguments is not. A format built in one function and
+        printed in another is missed, and so is a literal format that is
+        concatenated before the call.
+      references: ['https://cwe.mitre.org/data/definitions/134.html']

@@ -1,0 +1,163 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 366,
+  "file": "yarn.lock",
+  "sample": [
+   "@babel/code-frame",
+   "@babel/compat-data",
+   "@babel/core",
+   "@babel/generator",
+   "@babel/helper-compilation-targets",
+   "@babel/helper-globals",
+   "@babel/helper-module-imports",
+   "@babel/helper-module-transforms",
+   "@babel/helper-string-parser",
+   "@babel/helper-validator-identifier",
+   "@babel/helper-validator-option",
+   "@babel/helpers",
+   "@babel/highlight",
+   "@babel/parser",
+   "@babel/template",
+   "@babel/traverse",
+   "@babel/types",
+   "@cspotcode/source-map-support",
+   "@eslint/eslintrc",
+   "@humanwhocodes/config-array",
+   "@humanwhocodes/object-schema",
+   "@istanbuljs/load-nyc-config",
+   "@istanbuljs/schema",
+   "@jridgewell/gen-mapping",
+   "@jridgewell/remapping",
+   "@jridgewell/resolve-uri",
+   "@jridgewell/sourcemap-codec",
+   "@jridgewell/trace-mapping",
+   "@mswjs/interceptors",
+   "@nodelib/fs.scandir",
+   "@nodelib/fs.stat",
+   "@nodelib/fs.walk",
+   "@open-draft/deferred-promise",
+   "@open-draft/logger",
+   "@open-draft/until",
+   "@tsconfig/node10",
+   "@tsconfig/node12",
+   "@tsconfig/node14",
+   "@tsconfig/node16",
+   "@types/chai",
+   "@types/chai-as-promised",
+   "@types/json-schema",
+   "@types/json5",
+   "@types/mocha",
+   "@types/node",
+   "@typescript-eslint/eslint-plugin",
+   "@typescript-eslint/experimental-utils",
+   "@typescript-eslint/parser",
+   "@typescript-eslint/scope-manager",
+   "@typescript-eslint/types",
+   "@typescript-eslint/typescript-estree",
+   "@typescript-eslint/visitor-keys",
+   "@ungap/promise-all-settled",
+   "acorn",
+   "acorn-jsx",
+   "acorn-walk",
+   "aggregate-error",
+   "ajv",
+   "ansi-colors",
+   "ansi-regex"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "fedwire",
+  "nacha-ach",
+  "rtgs",
+  "sepa"
+ ],
+ "head_sha": "dd924299e2517e2b4e3b571aa7f20f295289ea71",
+ "id": "stripe/stripe-node",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at dd924299e251: 331 of 359 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/stripe/stripe-node/blob/dd924299e2517e2b4e3b571aa7f20f295289ea71/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "b36d54d51ac6f20b867c24264b9433f54372c3370d4984cf1c9884c5c6de1f7a",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "stripe-node",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: | | `httpAgent` | `null` | [Proxy](#configuring-a-proxy) agent to be used by",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/resources/Charges.ts",
+   "key": "emv",
+   "occurrences": 71
+  },
+  {
+   "basis": "direct",
+   "example": "src/resources/Charges.ts",
+   "key": "emv-3ds",
+   "occurrences": 109
+  },
+  {
+   "basis": "direct",
+   "example": "src/resources/CustomerCashBalanceTransactions.ts",
+   "key": "fedwire",
+   "occurrences": 46
+  },
+  {
+   "basis": "direct",
+   "example": "src/resources/PaymentMethodConfigurations.ts",
+   "key": "nacha-ach",
+   "occurrences": 13
+  },
+  {
+   "basis": "direct",
+   "example": "src/resources/FundingInstructions.ts",
+   "key": "rtgs",
+   "occurrences": 7
+  },
+  {
+   "basis": "direct",
+   "example": "src/Error.ts",
+   "key": "sepa",
+   "occurrences": 241
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/resources/Charges.ts) carries emv 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/stripe/stripe-node"
+}

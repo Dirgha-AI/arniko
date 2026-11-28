@@ -1,0 +1,61 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "eclipse-paho/paho.mqtt.python",
+ "name": "paho.mqtt.python",
+ "url": "https://github.com/eclipse-paho/paho.mqtt.python",
+ "layer": "telemetry-integration",
+ "role": "MQTT client library for Python",
+ "functions": [
+  "mqtt-client"
+ ],
+ "licence": {
+  "spdx": "EPL-2.0",
+  "file": "LICENSE.txt",
+  "sha256": "66408b049249c3bdb0ba1ed285f5422ce67e371d40151bebd4d806af454ffe7c",
+  "fetched_from": "https://github.com/eclipse-paho/paho.mqtt.python/blob/e3eab734a576e68c224f71b06e96368b17c205ff/LICENSE.txt",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at e3eab734a576: 123 of 123 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "publishing and subscribing to plant and meter telemetry",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "mqtt",
+   "occurrences": 435,
+   "example": "src/paho/mqtt/client.py",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "ot-to-it",
+  "basis": "documented",
+  "source": "src/paho/mqtt/client.py implements mqtt",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "whoever controls the broker or the message can present false plant state",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "e3eab734a576e68c224f71b06e96368b17c205ff",
+ "read_at": "2026-11-24"
+}

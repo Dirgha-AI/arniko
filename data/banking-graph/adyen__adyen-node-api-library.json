@@ -1,0 +1,169 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 445,
+  "file": "package-lock.json",
+  "sample": [
+   "@babel/code-frame",
+   "@babel/compat-data",
+   "@babel/core",
+   "@babel/generator",
+   "@babel/helper-compilation-targets",
+   "@babel/helper-globals",
+   "@babel/helper-module-imports",
+   "@babel/helper-module-transforms",
+   "@babel/helper-plugin-utils",
+   "@babel/helper-string-parser",
+   "@babel/helper-validator-identifier",
+   "@babel/helper-validator-option",
+   "@babel/helpers",
+   "@babel/parser",
+   "@babel/plugin-syntax-async-generators",
+   "@babel/plugin-syntax-bigint",
+   "@babel/plugin-syntax-class-properties",
+   "@babel/plugin-syntax-class-static-block",
+   "@babel/plugin-syntax-import-attributes",
+   "@babel/plugin-syntax-import-meta",
+   "@babel/plugin-syntax-json-strings",
+   "@babel/plugin-syntax-jsx",
+   "@babel/plugin-syntax-logical-assignment-operators",
+   "@babel/plugin-syntax-nullish-coalescing-operator",
+   "@babel/plugin-syntax-numeric-separator",
+   "@babel/plugin-syntax-object-rest-spread",
+   "@babel/plugin-syntax-optional-catch-binding",
+   "@babel/plugin-syntax-optional-chaining",
+   "@babel/plugin-syntax-private-property-in-object",
+   "@babel/plugin-syntax-top-level-await",
+   "@babel/plugin-syntax-typescript",
+   "@babel/template",
+   "@babel/traverse",
+   "@babel/types",
+   "@bcoe/v8-coverage",
+   "@colors/colors",
+   "@cspotcode/source-map-support",
+   "@dabh/diagnostics",
+   "@eslint-community/eslint-utils",
+   "@eslint-community/regexpp",
+   "@eslint/eslintrc",
+   "@eslint/js",
+   "@humanwhocodes/config-array",
+   "@humanwhocodes/module-importer",
+   "@humanwhocodes/object-schema",
+   "@istanbuljs/load-nyc-config",
+   "@istanbuljs/schema",
+   "@jest/console",
+   "@jest/core",
+   "@jest/environment",
+   "@jest/expect",
+   "@jest/expect-utils",
+   "@jest/fake-timers",
+   "@jest/globals",
+   "@jest/reporters",
+   "@jest/schemas",
+   "@jest/source-map",
+   "@jest/test-result",
+   "@jest/test-sequencer",
+   "@jest/transform"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "emv",
+  "emv-3ds",
+  "iso-8583",
+  "obie",
+  "pci-dss",
+  "psd2"
+ ],
+ "head_sha": "1c3c3bfeaf83bbbeb0c58e6dab03fc75f62439ec",
+ "id": "adyen/adyen-node-api-library",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 1c3c3bfeaf83: 2552 of 2557 counted source files end in .ts",
+  "value": "TypeScript"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/adyen/adyen-node-api-library/blob/1c3c3bfeaf83bbbeb0c58e6dab03fc75f62439ec/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "09e3e05c128eb601cd977e5e2a99edcd076f4ddda16d56980ed503bdf6500ab9",
+  "spdx": "MIT",
+  "state": "verified"
+ },
+ "name": "adyen-node-api-library",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "src/__mocks__/platforms/documentContent.ts",
+   "key": "emv",
+   "occurrences": 14
+  },
+  {
+   "basis": "direct",
+   "example": "src/__tests__/binLookup.spec.ts",
+   "key": "emv-3ds",
+   "occurrences": 121
+  },
+  {
+   "basis": "direct",
+   "example": "src/typings/transferWebhooks/networkReason.ts",
+   "key": "iso-8583",
+   "occurrences": 6
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "obie",
+   "occurrences": 24
+  },
+  {
+   "basis": "direct",
+   "example": "src/typings/checkout/cardDetails.ts",
+   "key": "pci-dss",
+   "occurrences": 19
+  },
+  {
+   "basis": "direct",
+   "example": "src/typings/acsWebhooks/authenticationInfo.ts",
+   "key": "psd2",
+   "occurrences": 9
+  },
+  {
+   "basis": "direct",
+   "example": "src/__mocks__/checkout/paymentMethodsSuccess.ts",
+   "key": "sepa",
+   "occurrences": 276
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (src/typings/transferWebhooks/networkReason.ts) carries iso-8583 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/adyen/adyen-node-api-library"
+}

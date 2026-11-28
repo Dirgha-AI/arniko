@@ -1,0 +1,114 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 0,
+  "file": "composer.lock",
+  "sample": [],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can post or reverse balances the bank cannot tell from genuine postings"
+ },
+ "functions": [
+  "emir",
+  "emv",
+  "emv-3ds",
+  "fdx",
+  "hsm-pkcs11",
+  "nacha-ach"
+ ],
+ "head_sha": "15ea35ea63f367eba33c04b7acd9ab1227853537",
+ "id": "invoiceninja/invoiceninja",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 15ea35ea63f3: 226 of 315 counted source files end in .js",
+  "value": "JavaScript"
+ },
+ "layer": "core-banking",
+ "licence": {
+  "fetched_from": "https://github.com/invoiceninja/invoiceninja/blob/15ea35ea63f367eba33c04b7acd9ab1227853537/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "608def7d683e7b536c4dd53e844897d2f659e2460cf448cb05052d7163519024",
+  "spdx": "Elastic-2.0",
+  "state": "verified"
+ },
+ "name": "invoiceninja",
+ "operator_deployed": {
+  "basis": "inferred",
+  "rationale": "a component on the open-banking-edge link is deployed by the institution that sits on it, and the README names no deployment",
+  "source": null,
+  "value": "likely"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (core-banking) and the protocol tokens the code carries",
+  "source": null,
+  "value": "holding balances and postings for accounts"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "public/main.dart.js",
+   "key": "emir",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "public/main.dart.js",
+   "key": "emv",
+   "occurrences": 76
+  },
+  {
+   "basis": "direct",
+   "example": "app/DataProviders/Domains.php",
+   "key": "emv-3ds",
+   "occurrences": 16
+  },
+  {
+   "basis": "direct",
+   "example": "public/main.dart.js",
+   "key": "fdx",
+   "occurrences": 40
+  },
+  {
+   "basis": "direct",
+   "example": "public/main.dart.js",
+   "key": "hsm-pkcs11",
+   "occurrences": 16
+  },
+  {
+   "basis": "direct",
+   "example": "app/PaymentDrivers/StripePaymentDriver.php",
+   "key": "nacha-ach",
+   "occurrences": 60
+  },
+  {
+   "basis": "direct",
+   "example": "public/vendor/livewire/livewire.esm.js",
+   "key": "rtgs",
+   "occurrences": 16
+  },
+  {
+   "basis": "direct",
+   "example": "app/Console/Commands/CreatePeppolTestData.php",
+   "key": "sepa",
+   "occurrences": 1414
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project writes account balances, which is the ledger a bank's other systems read from; the file the build first named (public/main.dart.js) carries fdx 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "core-ledger"
+ },
+ "url": "https://github.com/invoiceninja/invoiceninja"
+}

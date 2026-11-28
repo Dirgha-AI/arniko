@@ -1,0 +1,15 @@
+apiVersion: arniko.dirgha.ai/v1alpha1
+kind: ArnikoScan
+metadata:
+  name: payments-api
+  namespace: security
+spec:
+  # A path inside the operator's /srv/sources mount.
+  target: /srv/sources/payments-api
+  targetType: repository
+  tools:
+    - opengrep
+    - trivy
+    - betterleaks
+  # Every night at 03:00 UTC. Omit for a single run.
+  schedule: "0 3 * * *"

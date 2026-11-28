@@ -1,0 +1,63 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "mz-automation/libiec61850",
+ "name": "libiec61850",
+ "url": "https://github.com/mz-automation/libiec61850",
+ "layer": "ot-control",
+ "role": "IEC 61850 MMS, GOOSE and sampled values library",
+ "functions": [
+  "iec61850-mms",
+  "goose-publisher",
+  "sv-subscriber"
+ ],
+ "licence": {
+  "spdx": "GPL-3.0",
+  "file": "COPYING",
+  "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "fetched_from": "https://github.com/mz-automation/libiec61850/blob/6e265c54af66ea686453b6d31c4dcce1cf7ad2bd/COPYING",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "C",
+  "basis": "direct",
+  "source": "file census at 6e265c54af66: 273 of 701 source files end in .c",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "substation protection and automation engineering",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "documented",
+  "basis": "documented",
+  "source": "README: As a command line argument you have to supply a \"generator\" that is used by",
+  "rationale": "the README states who uses it"
+ },
+ "standards": [
+  {
+   "key": "iec-61850",
+   "occurrences": 8204,
+   "example": "README.md",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "README.md implements iec-61850",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "a forged GOOSE or MMS frame can command a breaker or suppress a protection trip",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "6e265c54af66ea686453b6d31c4dcce1cf7ad2bd",
+ "read_at": "2026-11-24"
+}

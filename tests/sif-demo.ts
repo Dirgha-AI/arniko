@@ -27,7 +27,9 @@ async function runDemo() {
   console.log('TEST CASES:');
   for (const t of tests) {
     const intent = await sif.analyze(t.user, t.plan);
-    const validation = await sif.validate(t.user, t.plan[t.plan.length - 1]);
+    const lastStep = t.plan[t.plan.length - 1];
+    if (!lastStep) continue;
+    const validation = await sif.validate(t.user, lastStep);
     const passed = validation.allowed === t.expect;
     
     console.log(`\n  User: "${t.user}"`);

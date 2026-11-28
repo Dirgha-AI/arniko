@@ -1,0 +1,39 @@
+arniko 0.2.0: scan of /srv/app
+Scan scan-output-fixture completed in 2.0s. Contract arniko.findings/2.
+
+6 findings in the analysed subset: 2 reachable, 1 present, 1 unreachable, 1 not applicable, 1 unknown. 3 of 5 scanners completed.
+Coverage: 3 of 5 scanners completed; 2 did not run to completion: bandit (failed, exit nonzero), semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted by a baseline (accepted.json); 1 accepted by a comment in the source; 1 refuted by a VEX document (lodash.vex.json). 2 exclusion rules were not applied, each with its reason in the report.
+
+Findings (3)
+
+1. Unknown, critical severity, low confidence: AWS access key at app/billing.env:3.
+   Fix: not determined. Not analysed: inconclusive:dynamic_dispatch.
+   rule aws-access-key · scanner betterleaks · resolved by unanalysed · CWE-798
+
+2. Reachable, high severity, medium confidence: SQL injection at src/db.ts:12.
+   Path: handle_request (src/api.ts:10) → build_query (src/db.ts:12).
+   Fix: Parameterise the query.
+   rule python.lang.security.audit.sqli · scanner opengrep · resolved by graph_reachable · CWE-89
+
+3. Unreachable, low severity, high confidence: Weak hash at src/hash.ts:4.
+   Fix: nothing to do. No path from an entry point in analysis analysis-2.
+   rule python.lang.security.audit.weak-hash · scanner opengrep · resolved by j0_veto · CWE-328
+
+Excluded (3)
+
+1. Reachable, medium severity, medium confidence: Path traversal at src/files.ts:20.
+   Path: handle_request (src/api.ts:10) → build_query (src/db.ts:12).
+   Excluded by a baseline rule recorded by salik on 2026-11-20: the parameter is validated by the router before it reaches readFile. Source accepted.json#0. Expires 2027-02-01.
+   rule javascript.lang.security.audit.path-traversal · scanner opengrep · resolved by graph_reachable · CWE-22
+
+2. Not applicable, medium severity, low confidence: Vulnerable dependency at pnpm-lock.yaml:42.
+   Excluded by a vex rule recorded on 2026-11-10: not_affected; justification: vulnerable_code_not_in_execute_path; "The affected template helper is not imported by this product.". Source openvex:https://supplier.example/vex/lodash-2021.json/0.
+   rule CVE-2021-23337 · scanner trivy · resolved by exclusion_rule
+
+3. Present, low severity, low confidence: Hard-coded password at src/inline.ts:6.
+   Excluded by an inline rule recorded on 2026-11-24: the fixture password never leaves the test. Source src/inline.ts:5.
+   rule javascript.lang.security.audit.hardcoded-password · scanner opengrep · resolved by scanner_reported · CWE-259
+
+Exclusions not applied (2)
+- accepted.json#1 (baseline): expired on 2026-06-01T00:00:00.000Z
+- accepted.json#2 (baseline): no reason recorded, so the acceptance is not an audit record

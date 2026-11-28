@@ -1,0 +1,8 @@
+# This site is its own pnpm workspace. Docusaurus pulls in a large dependency
+# tree that nothing else in the repository uses, and a separate lockfile keeps
+# the root install — and the CI legs that run it on every pull request — exactly
+# as it was.
+allowBuilds:
+  # Its postinstall writes a browser-polyfill banner. The site never ships that
+  # bundle, so the script has nothing to produce here.
+  core-js: false

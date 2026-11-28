@@ -1,0 +1,56 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "matpower/matpower",
+ "name": "matpower",
+ "url": "https://github.com/matpower/matpower",
+ "layer": "grid-analysis",
+ "role": "Power flow, optimal power flow and unit commitment for MATLAB and Octave",
+ "functions": [
+  "power-flow",
+  "optimal-power-flow",
+  "unit-commitment"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "5d14c09b3e4f2adf62c0373e6320163697aa4603186f8925c07c6b84201e1750",
+  "fetched_from": "https://github.com/matpower/matpower/blob/b6c85b0323d20fb801cab3377c803a285d730847/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Python",
+  "basis": "direct",
+  "source": "file census at b6c85b0323d2: 5 of 5 source files end in .py",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "the reference tool for research and utility study work",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "a wrong optimal dispatch or power flow result is acted on by planners and traders",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "b6c85b0323d20fb801cab3377c803a285d730847",
+ "read_at": "2026-11-24"
+}

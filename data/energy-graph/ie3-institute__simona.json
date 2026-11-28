@@ -1,0 +1,62 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "ie3-institute/simona",
+ "name": "simona",
+ "url": "https://github.com/ie3-institute/simona",
+ "layer": "grid-analysis",
+ "role": "Agent-based simulation of energy systems and grid operation",
+ "functions": [
+  "grid-simulation",
+  "agent-simulation"
+ ],
+ "licence": {
+  "spdx": "BSD-3-Clause",
+  "file": "LICENSE",
+  "sha256": "5f346f8b39fc6c49a91e377f3cf87ddfe0a2ff471eeb110e731530230f7ba7bc",
+  "fetched_from": "https://github.com/ie3-institute/simona/blob/637d0f47b444cd9bc0d293068a81d0d786762e9d/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at 637d0f47b444: 2 of 3 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "research and planning on distributed energy resource behaviour",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "unknown",
+  "basis": "unknown",
+  "source": null,
+  "rationale": "no deployment claim in the repository and nothing in it places the project in an operator's stack"
+ },
+ "standards": [
+  {
+   "key": "nerc-cip",
+   "occurrences": 6,
+   "example": "",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "corporate-to-cloud",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the project works on planning, market or customer data outside the operational network"
+ },
+ "failure_consequence": {
+  "value": "simulation output feeds planning assumptions, so a tampered run misleads the decision",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "637d0f47b444cd9bc0d293068a81d0d786762e9d",
+ "read_at": "2026-11-24"
+}

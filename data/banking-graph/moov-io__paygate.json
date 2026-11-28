@@ -1,0 +1,135 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 292,
+  "file": "go.sum",
+  "sample": [
+   "bazil.org/fuse",
+   "cel.dev/expr",
+   "cloud.google.com/go",
+   "contrib.go.opencensus.io/exporter",
+   "contrib.go.opencensus.io/integrations",
+   "contrib.go.opencensus.io/resource",
+   "dario.cat/mergo",
+   "dmitri.shuralyov.com/gpu",
+   "filippo.io/edwards25519",
+   "github.com/Azure",
+   "github.com/AzureAD",
+   "github.com/BurntSushi",
+   "github.com/ClickHouse",
+   "github.com/GoogleCloudPlatform",
+   "github.com/HdrHistogram",
+   "github.com/IBM",
+   "github.com/Knetic",
+   "github.com/Microsoft",
+   "github.com/Nvveen",
+   "github.com/OneOfOne",
+   "github.com/PagerDuty",
+   "github.com/Pallinder",
+   "github.com/PuerkitoBio",
+   "github.com/Shopify",
+   "github.com/VividCortex",
+   "github.com/abadojack",
+   "github.com/afex",
+   "github.com/alecthomas",
+   "github.com/andybalholm",
+   "github.com/antihax",
+   "github.com/apache",
+   "github.com/armon",
+   "github.com/aryann",
+   "github.com/asaskevich",
+   "github.com/aws",
+   "github.com/bbalet",
+   "github.com/beorn7",
+   "github.com/bgentry",
+   "github.com/bitly",
+   "github.com/bkaradzic",
+   "github.com/bketelsen",
+   "github.com/bmizerany",
+   "github.com/casbin",
+   "github.com/cenkalti",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/chzyer",
+   "github.com/clbanning",
+   "github.com/client9",
+   "github.com/cloudflare",
+   "github.com/cncf",
+   "github.com/cockroachdb",
+   "github.com/codahale",
+   "github.com/containerd",
+   "github.com/coreos",
+   "github.com/cpuguy83",
+   "github.com/creack",
+   "github.com/cznic",
+   "github.com/davecgh",
+   "github.com/denisenkom"
+  ],
+  "truncated": true
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can authorise a payment the customer did not make, or refuse one they did"
+ },
+ "functions": [
+  "nacha-ach",
+  "ofac-sanctions"
+ ],
+ "head_sha": "cbaa953f12523afc038a3c313e415bfb6d3c8c5d",
+ "id": "moov-io/paygate",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at cbaa953f1252: 212 of 212 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "payments-rails",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/paygate/blob/cbaa953f12523afc038a3c313e415bfb6d3c8c5d/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "paygate",
+ "operator_deployed": {
+  "basis": "unknown",
+  "rationale": null,
+  "source": null,
+  "value": "unknown"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (payments-rails) and the protocol tokens the code carries",
+  "source": null,
+  "value": "moving payments between channels, schemes and account holders"
+ },
+ "read_at": "2026-11-24",
+ "role": "We publish a public Docker image moov/paygate from Docker Hub or use this repository.",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "examples/getting-started/main.go",
+   "key": "nacha-ach",
+   "occurrences": 122
+  },
+  {
+   "basis": "direct",
+   "example": "pkg/customers/client.go",
+   "key": "ofac-sanctions",
+   "occurrences": 18
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project sits in the path a payment authorisation travels, between the channel and the scheme; the file the build first named (examples/getting-started/main.go) carries nacha-ach 0 times under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "authorisation-path"
+ },
+ "url": "https://github.com/moov-io/paygate"
+}

@@ -1,0 +1,155 @@
+{
+ "aliases": [],
+ "dependencies": {
+  "count": 59,
+  "file": "go.sum",
+  "sample": [
+   "cloud.google.com/go",
+   "dmitri.shuralyov.com/gpu",
+   "github.com/BurntSushi",
+   "github.com/antihax",
+   "github.com/beorn7",
+   "github.com/census-instrumentation",
+   "github.com/cespare",
+   "github.com/chzyer",
+   "github.com/client9",
+   "github.com/cncf",
+   "github.com/cpuguy83",
+   "github.com/davecgh",
+   "github.com/envoyproxy",
+   "github.com/frankban",
+   "github.com/fsnotify",
+   "github.com/go-gl",
+   "github.com/go-kit",
+   "github.com/go-logfmt",
+   "github.com/gobuffalo",
+   "github.com/golang",
+   "github.com/google",
+   "github.com/googleapis",
+   "github.com/gorilla",
+   "github.com/hashicorp",
+   "github.com/ianlancetaylor",
+   "github.com/inconshreveable",
+   "github.com/jstemmer",
+   "github.com/kisielk",
+   "github.com/kr",
+   "github.com/magiconair",
+   "github.com/markbates",
+   "github.com/matttproud",
+   "github.com/mitchellh",
+   "github.com/moov-io",
+   "github.com/pelletier",
+   "github.com/pkg",
+   "github.com/pmezard",
+   "github.com/prometheus",
+   "github.com/rogpeppe",
+   "github.com/russross",
+   "github.com/spf13",
+   "github.com/stretchr",
+   "github.com/subosito",
+   "github.com/yuin",
+   "golang.org/x",
+   "google.golang.org/api",
+   "google.golang.org/appengine",
+   "google.golang.org/genproto",
+   "google.golang.org/grpc",
+   "google.golang.org/protobuf",
+   "gopkg.in/check.v1",
+   "gopkg.in/errgo.v2",
+   "gopkg.in/ini.v1",
+   "gopkg.in/yaml.v2",
+   "gopkg.in/yaml.v3",
+   "honnef.co/go",
+   "rsc.io/binaryregexp",
+   "rsc.io/quote",
+   "rsc.io/sampler"
+  ],
+  "truncated": false
+ },
+ "failure_consequence": {
+  "basis": "inferred",
+  "rationale": "follows from the boundary this record states; the repository does not state its failure consequence",
+  "source": null,
+  "value": "a compromised process can send a message a counterparty acts on, or suppress one that should have arrived"
+ },
+ "functions": [
+  "fedwire",
+  "isda-cdm",
+  "iso-20022",
+  "rtgs",
+  "sepa"
+ ],
+ "head_sha": "05aa282eb151466fd6b80c431e1cf9b2fada9cdd",
+ "id": "moov-io/iso20022",
+ "language": {
+  "basis": "direct",
+  "rationale": null,
+  "source": "file census at 05aa282eb151: 132 of 132 counted source files end in .go",
+  "value": "Go"
+ },
+ "layer": "financial-messaging",
+ "licence": {
+  "fetched_from": "https://github.com/moov-io/iso20022/blob/05aa282eb151466fd6b80c431e1cf9b2fada9cdd/LICENSE",
+  "file": "LICENSE",
+  "note": null,
+  "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "spdx": "Apache-2.0",
+  "state": "verified"
+ },
+ "name": "iso20022",
+ "operator_deployed": {
+  "basis": "documented",
+  "rationale": null,
+  "source": "README: moov-io/iso20022 Moov's mission is to give developers an easy way to create and integrate bank",
+  "value": "documented"
+ },
+ "operator_use": {
+  "basis": "inferred",
+  "rationale": "summarised from the layer (financial-messaging) and the protocol tokens the code carries",
+  "source": null,
+  "value": "building, parsing or mapping the messages institutions exchange"
+ },
+ "read_at": "2026-11-24",
+ "role": "the README does not open with a description of the project",
+ "schema": "arniko.banking-repo/1",
+ "sector": "banking",
+ "standards": [
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "fedwire",
+   "occurrences": 3
+  },
+  {
+   "basis": "direct",
+   "example": "docs/specifications/crossborder_transaction_currency_control_reporting_2/auth.018.001.02.xsd",
+   "key": "isda-cdm",
+   "occurrences": 6
+  },
+  {
+   "basis": "direct",
+   "example": "README.md",
+   "key": "iso-20022",
+   "occurrences": 541
+  },
+  {
+   "basis": "direct",
+   "example": "docs/specifications/cash_management_1/camt.006.001.08.xsd",
+   "key": "rtgs",
+   "occurrences": 65
+  },
+  {
+   "basis": "direct",
+   "example": "docs/specifications/account_switching_3/acmt.027.001.03.xsd",
+   "key": "sepa",
+   "occurrences": 154
+  }
+ ],
+ "trust_boundary": {
+  "basis": "inferred",
+  "rationale": "the project builds or parses the messages institutions send each other, so it sits on that link; the file the build first named (cmd/iso20022/cmd_test.go) carries iso-20022 1 time under the strict pattern, so the token was treated as coincidental",
+  "source": null,
+  "value": "interbank-messaging"
+ },
+ "url": "https://github.com/moov-io/iso20022"
+}

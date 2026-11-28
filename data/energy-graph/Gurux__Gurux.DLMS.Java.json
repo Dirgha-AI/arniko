@@ -1,0 +1,68 @@
+{
+ "schema": "arniko.energy-repo/1",
+ "id": "Gurux/Gurux.DLMS.Java",
+ "name": "Gurux.DLMS.Java",
+ "url": "https://github.com/Gurux/Gurux.DLMS.Java",
+ "layer": "metering-customer",
+ "role": "DLMS/COSEM client for smart meters in Java",
+ "functions": [
+  "dlms-client",
+  "meter-reading"
+ ],
+ "licence": {
+  "spdx": "LGPL-2.1",
+  "file": "LICENSE",
+  "sha256": "db296f2f7f35bca3a174efb0eb392b3b17bd94b341851429a3dff411b1c2fc73",
+  "fetched_from": "https://github.com/Gurux/Gurux.DLMS.Java/blob/b8e68b1509e1b3f1849e14ab0ec3cba972bcea6a/LICENSE",
+  "state": "verified",
+  "note": null
+ },
+ "language": {
+  "value": "Java",
+  "basis": "direct",
+  "source": "file census at b8e68b1509e1: 462 of 462 source files end in .java",
+  "rationale": null
+ },
+ "operator_use": {
+  "value": "head-end and meter data management integration",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "summarised from the project's README and the protocol tokens its code carries"
+ },
+ "operator_deployed": {
+  "value": "likely",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "the code implements dlms-cosem, which an operator's stack speaks, and the repository names no deployment"
+ },
+ "standards": [
+  {
+   "key": "dlms-cosem",
+   "occurrences": 3522,
+   "example": "gurux.dlms.client.example.java/src/gurux/dlms/client/GXDLMSReader.java",
+   "basis": "direct"
+  },
+  {
+   "key": "mqtt",
+   "occurrences": 15,
+   "example": "gurux.dlms.client.example.java/src/gurux/dlms/client/Settings.java",
+   "basis": "direct"
+  }
+ ],
+ "trust_boundary": {
+  "value": "field-device-to-control",
+  "basis": "documented",
+  "source": "gurux.dlms.client.example.java/src/gurux/dlms/client/GXDLMSReader.java implements dlms-cosem",
+  "rationale": "the protocol the code implements establishes this boundary"
+ },
+ "failure_consequence": {
+  "value": "what a head-end system believes about a meter comes from this protocol path",
+  "basis": "inferred",
+  "source": null,
+  "rationale": "follows from the layer and the boundary this record states; the repository does not state its failure consequence"
+ },
+ "dependencies": null,
+ "aliases": [],
+ "head_sha": "b8e68b1509e1b3f1849e14ab0ec3cba972bcea6a",
+ "read_at": "2026-11-24"
+}
