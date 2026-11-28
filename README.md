@@ -6,17 +6,11 @@
 
 **Pre-release code, infrastructure, and supply-chain security verification for AI-generated and production software.**
 
-Arniko runs security scanners over a codebase and records what each one actually checked. Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`LOKAHI`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
+Arniko runs local security scanners over your repository, traces call-graph reachability, and records explicitly which scanners ran. Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`LOKAHI`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
 
-A scanner returns a list of findings and nothing else. It does not say whether a
-request can reach the code it flagged. It does not say whether it ran at all. An
-empty list from a scanner that was never installed and an empty list from a
-scanner that examined everything and found nothing look identical.
+Standard static scanners return a flat list of alerts without showing whether a request can reach the flagged code or whether every requested scanner actually ran. A missing scanner binary and a clean repository often produce the same empty output.
 
-Arniko separates those cases. Every finding carries a state and the evidence
-behind it. Every scanner that was requested appears in the output with what
-happened to it. When no scanner completed, the run says so and exits non-zero
-rather than reporting a clean codebase.
+Arniko separates those cases clearly. Every finding includes a verified state and supporting evidence, and every requested scanner appears in the coverage summary. When no scanner completes, Arniko reports the reason and exits non-zero instead of returning a clean pass.
 
 ```
 STATE       | SEVERITY      | CONFIDENCE        | FILE:LINE      | FIRST HOP    | SCANNER
