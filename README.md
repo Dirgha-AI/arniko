@@ -1,14 +1,14 @@
-<p align="center">
+<div align="center">
   <img src="assets/banner.png" alt="Arniko — Pre-Release Code and Supply-Chain Security Verification" width="100%">
-</p>
 
-# Arniko
+  <h1>Arniko</h1>
 
-**Security, payment, and control harness for autonomous agents and robots.**
+  <p><strong>Security, payment, and control harness for autonomous agents and robots.</strong></p>
+</div>
 
 Arniko is the code-verification layer of that harness. It runs local security scanners over your repository, traces call-graph reachability, and records explicitly which scanners ran.
 
-Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`LOKAHI`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
+Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`Lokahi`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
 
 Standard static scanners return a flat list of alerts without showing whether a request can reach the flagged code or whether every requested scanner actually ran. A missing scanner binary and a clean repository often produce the same empty output.
 
