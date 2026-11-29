@@ -312,10 +312,15 @@ not analysed (the graph cannot say).`);
       }
       const tracer = new Tracer(graph);
       const results: TraceResult[] = [];
+      // A spec the tracer never ran is not an empty trace. Remember it so the
+      // exit code says the run failed, even when other specs did trace. A
+      // pipeline reading `[]` from stdout must not read it as "no findings".
+      let badSpec = false;
       for (const spec of specs) {
         const match = /^(.*):(\d+)$/.exec(spec);
         if (!match) {
           console.error(`bad --finding "${spec}", expected file:line`);
+          badSpec = true;
           continue;
         }
         const file = match[1] ?? '';
@@ -324,7 +329,7 @@ not analysed (the graph cannot say).`);
       }
       if (json) console.log(JSON.stringify(results.length === 1 ? results[0] : results, null, 2));
       else for (const result of results) printTrace(result, root);
-      return 0;
+      return badSpec ? 1 : 0;
     } finally {
       store.close();
     }
