@@ -4,9 +4,11 @@
 
 # Arniko
 
-**Pre-release code, infrastructure, and supply-chain security verification for AI-generated and production software.**
+**Security, payment, and control harness for autonomous agents and robots.**
 
-Arniko runs local security scanners over your repository, traces call-graph reachability, and records explicitly which scanners ran. Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`LOKAHI`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
+Arniko is the code-verification layer of that harness. It runs local security scanners over your repository, traces call-graph reachability, and records explicitly which scanners ran.
+
+Part of the [Dirgha Suite](https://github.com/Dirgha-AI) alongside [`Dirgha`](https://github.com/Dirgha-AI/dirgha), [`LOKAHI`](https://github.com/Dirgha-AI/lokahi), and [`Abundance`](https://github.com/Dirgha-AI/abundance). Licensed under `Apache-2.0 OR MPL-2.0`. Contact: [`hello@dirgha.ai`](mailto:hello@dirgha.ai).
 
 Standard static scanners return a flat list of alerts without showing whether a request can reach the flagged code or whether every requested scanner actually ran. A missing scanner binary and a clean repository often produce the same empty output.
 
@@ -60,6 +62,19 @@ same line of text.
   does not pin is listed as unresolved rather than written at a guessed version.
 - **Orders the queue.** Severity, reachability, exposure, exploitability and
   asset value multiply into a triage order, with an SLA class per finding.
+
+## Compliance & Audit Roadmap
+
+Arniko maps scan results to SOC 2, ISO 27001:2022, PCI DSS 4.0.1, NIS2 Article 21, IEC 62443-4-2 and NIST SP 800-53 Rev. 5 controls. That mapping is evidence for your own review. It is not a claim that the project holds a certification or report.
+
+| Item | Status | Next milestone |
+|---|---|---|
+| **SOC 2 Type I & II** | Roadmap — scheduled post-pilot | Agree the control scope with a design partner, then appoint an auditor. |
+| **ISO 27001** | Roadmap | Complete a gap assessment and set the certification boundary. |
+| **Independent Penetration Test** | Roadmap | Scope an engagement across the runtime, policy engine and on-prem console. |
+| **External Smart-Contract Audit** | Pre-mainnet roadmap gate | Commission an independent review of Abundance before mainnet funds. |
+
+The same status is published in the [DPA](https://dirgha.ai/dpa) and on the [security page](https://dirgha.ai/security).
 
 ## What it does not do
 
@@ -406,6 +421,6 @@ Copyright Salik Shah | Dirgha AI. The "Dirgha" name, logo and product family are
 
 Nominal use, as in "a fork of Arniko", is fine.
 
-- Security issues: `security@dirgha.ai`, never a public issue. See [`SECURITY.md`](SECURITY.md).
+- Security issues: [`hello@dirgha.ai`](mailto:hello@dirgha.ai), never a public issue. See [`SECURITY.md`](SECURITY.md).
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [`CLA`](CLA.md).
 - Repository: https://github.com/Dirgha-AI/arniko
