@@ -19,6 +19,7 @@ allowBuilds:
   tree-sitter-php: false
   tree-sitter-python: false
   tree-sitter-go: false
+  tree-sitter-rust: false
   tree-sitter-ruby: false
   tree-sitter-typescript: false
   tree-sitter-c: false

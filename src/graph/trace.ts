@@ -90,6 +90,14 @@ const CS_SOURCE_PREFIXES = ['Request', 'req', 'HttpContext', 'context.Request', 
  */
 const SWIFT_SOURCE_PREFIXES = ['CommandLine', 'readLine'];
 
+/**
+ * Rust seeds the request value a handler was handed and the process arguments a
+ * binary was started with. `std::env::args` is a call the extractor records as
+ * a source, so the exact key is seeded; `req` and `request` cover the accessors
+ * Actix, Axum and Rocket hand back from a handler's parameters.
+ */
+const RUST_SOURCE_PREFIXES = ['std::env::args', 'env::args', 'req', 'request'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -274,7 +282,9 @@ export class Tracer {
             ? PHP_SOURCE_PREFIXES
             : fn.file.endsWith('.swift')
               ? SWIFT_SOURCE_PREFIXES
-              : isCFamilyPath(fn.file)
+              : fn.file.endsWith('.rs')
+                ? RUST_SOURCE_PREFIXES
+                : isCFamilyPath(fn.file)
                 ? C_SOURCE_PREFIXES
                 : fn.file.endsWith('.cs')
                   ? CS_SOURCE_PREFIXES
@@ -350,7 +360,7 @@ export class Tracer {
       'Flask and FastAPI decorators, Django views and urls.py routes, click commands, process input, ' +
       'JavaScript/TypeScript route registrations, Go route registrations and `func main`, ' +
       'Ruby route registrations and Rails controller actions, PHP route registrations and a script body ' +
-      'that reads a superglobal, and the ways a Python program starts: asyncio.run/main blocks, uvicorn ' +
+      'that reads a superglobal, Rust `fn main`, a `pub extern "C" fn`, an Actix/Rocket route attribute, an Axum `Router::route`, a Warp `.map` handler and a Tonic trait method, and the ways a Python program starts: asyncio.run/main blocks, uvicorn ' +
       'and other ASGI servers, argparse func= dispatch, and decorator-registered tasks — a handler ' +
       'registered some other way is not an entry point here'
     );

@@ -21,6 +21,7 @@ import { parsePhpFile } from './parse/php.js';
 import { parseCFile, parseCHeaderFile, parseCppFile } from './parse/c.js';
 import { parseCSharpFile } from './parse/csharp.js';
 import { parseSwiftFile } from './parse/swift.js';
+import { parseRustFile } from './parse/rust.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -118,8 +119,14 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * functions give. An index built before it has no Swift records at all, so
  * every Swift file the walk now counts would keep the answer of a graph that
  * could not read it.
+ *
+ * 13 adds Rust: `crate::module::fn` and `Type::method` call bindings, `self`
+ * method calls in an `impl`, and the entries an attribute, a router, a Warp
+ * map, a Tonic trait method, `fn main` and a `pub extern "C" fn` give. An index
+ * built before it has no Rust records at all, so every Rust file the walk now
+ * counts would keep the answer of a graph that never read it.
  */
-const RESOLVER_VERSION = 12;
+const RESOLVER_VERSION = 13;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -140,8 +147,10 @@ const RESOLVER_VERSION = 12;
  * from the command line. A parser that reused 7's records keeps reporting the
  * program's own entry point as unreached. 9 adds the Swift extractor, for the
  * same reason as the C and C++ one, on top of the same number taken twice.
+ * 10 adds the Rust extractor, for the same reason: a `.rs` file the walk now
+ * counts was previously left unmodelled and has no parsed row to reuse.
  */
-const PARSER_VERSION = 9;
+const PARSER_VERSION = 10;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -419,7 +428,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                               ? await parseCSharpFile(file.path, source)
                               : file.lang === 'swift'
                                 ? await parseSwiftFile(file.path, source)
-                                : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                : file.lang === 'rs'
+                                  ? await parseRustFile(file.path, source)
+                                  : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

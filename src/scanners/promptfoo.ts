@@ -1,4 +1,5 @@
-import { spawn } from 'child_process';
+import type { ChildProcess } from 'node:child_process';
+import { spawnTool } from './toolProcess.js';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
@@ -119,9 +120,9 @@ export class PromptfooScanner {
         clearTimeout(timer);
         resolve(answer);
       };
-      let p: ReturnType<typeof spawn>;
+      let p: ChildProcess;
       try {
-        p = spawn(candidate, ['--version'], { stdio: 'ignore' });
+        p = spawnTool(candidate, ['--version'], { stdio: 'ignore' });
       } catch {
         resolve(false);
         return;

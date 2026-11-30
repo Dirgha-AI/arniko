@@ -22,7 +22,8 @@
  * that does not see the machine as it is.
  */
 
-import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { spawnTool } from './toolProcess.js';
 
 const answers = new Map<string, Promise<boolean>>();
 
@@ -58,9 +59,9 @@ function runProbe(command: string, args: readonly string[], timeoutMs: number): 
       resolve(result);
     };
 
-    let child: ReturnType<typeof spawn>;
+    let child: ChildProcess;
     try {
-      child = spawn(command, [...args], { stdio: 'ignore', windowsHide: true });
+      child = spawnTool(command, args, { stdio: 'ignore', windowsHide: true });
     } catch {
       // Some failures are thrown before a child exists — Windows refuses a
       // batch file that way — so the spawn itself has to be guarded.

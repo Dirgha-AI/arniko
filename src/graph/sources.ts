@@ -123,6 +123,23 @@ const SWIFT_PREFIXES = ['req.', 'request.', 'CommandLine.arguments'];
 const SWIFT_EXACT = new Set(['readLine', 'readLine()']);
 
 /**
+ * Rust's outside input. `std::env::args` is the process boundary; the rest are
+ * the request values an Actix, Axum or Rocket handler reads back off its
+ * request/extractor. The environment is absent as it is in every other table:
+ * an operator sets it, an attacker does not.
+ */
+const RS_PROCESS_PREFIXES = ['std::env::args', 'env::args'];
+const RS_REQUEST_PREFIXES = ['req.', 'request.', 'Path(', 'Query(', 'Form('];
+const RS_EXACT = new Set([
+  'std::env::args',
+  'env::args',
+  'std::io::stdin',
+  'stdin',
+  'req::query_string',
+  'query_string',
+]);
+
+/**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
  * function that happens to call `req.get(...)` is not an entry point.
@@ -167,6 +184,11 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     // Vapor request's accessors are attacker input but only inside a route.
     return calleeText.startsWith('CommandLine.arguments') || calleeText === 'readLine' || calleeText === 'readLine()';
   }
+  if (lang === 'rs') {
+    // Only argv and stdin make a function an entry point. A handler's request
+    // accessors are attacker input but the attribute or router names the entry.
+    return RS_PROCESS_PREFIXES.some((prefix) => calleeText.startsWith(prefix)) || RS_EXACT.has(calleeText);
+  }
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -199,6 +221,10 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'py') {
     if (PY_EXACT.has(calleeText)) return true;
     return PY_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
+  }
+  if (lang === 'rs') {
+    if (RS_EXACT.has(calleeText)) return true;
+    return [...RS_PROCESS_PREFIXES, ...RS_REQUEST_PREFIXES].some((prefix) => calleeText.startsWith(prefix));
   }
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

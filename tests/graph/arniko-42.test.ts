@@ -17,10 +17,9 @@
  * route, a shell sink one relative import away, a launch file with a shared
  * device password, and an MCU frame handler.
  *
- * The frame handler is Rust. C and C++ are modelled languages as of the
- * extractor in `parse/c.ts`, so a `.c` file here would be indexed and this case
- * — "a file nobody read is named, and a finding in it is `unknown`" — would
- * stop testing anything.
+ * The frame handler is Rust, which `parse/rust.ts` now reads like the C and C++
+ * trees before it. The case below still checks the census, but the firmware
+ * file is indexed rather than named as unmodelled.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -36,7 +35,6 @@ import type {
   NotApplicableFinding,
   PresentFinding,
   ReachableFinding,
-  UnknownFinding,
 } from '../../src/contract/types.js';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -250,7 +248,7 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: a scan states what it analysed', () => {
     expect(secret?.judgement.evidence.some((citation) => citation.ref.startsWith('not_modelled:'))).toBe(true);
   }, 240_000);
 
-  it('names the source files it did not analyse, and at what rate it analysed the rest', async () => {
+  it('counts every source file it analysed, and states what the Rust sink class cannot tell it', async () => {
     const bin = await standInOpenGrep();
     const scan = runScan(['scan', '--tools', 'opengrep', '--format', 'json', '--target', root], bin);
 
@@ -260,21 +258,16 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: a scan states what it analysed', () => {
     const analysis = document.coverage.analysis;
     expect(analysis).not.toBeNull();
     if (!analysis) throw new Error('no analysis coverage');
-    // Four Python files were parsed — including the empty package marker — and
-    // the Rust firmware was not.
-    expect(analysis.indexed).toBe(4);
+    // Four Python files and the Rust firmware were all parsed.
+    expect(analysis.indexed).toBe(5);
     expect(analysis.seen).toBe(5);
-    const unmodelled = analysis.notAnalysed.find((group) => group.reason === 'language_not_modelled');
-    expect(unmodelled?.files).toEqual(['firmware/motor_link.rs']);
-    expect(unmodelled?.count).toBe(1);
+    expect(analysis.notAnalysed.find((group) => group.reason === 'language_not_modelled')).toBeUndefined();
 
-    // A finding in the file nobody read is unknown, and the coverage record says
-    // which file and why — the two halves of the same admission.
-    const firmware = document.findings.find(
-      (finding): finding is UnknownFinding => finding.location?.file === 'firmware/motor_link.rs',
-    );
-    expect(firmware?.state).toBe('unknown');
-    expect(firmware?.stateSupport.ref).toContain('unknown:');
+    // The graph read the file but has no sink kind for `copy_from_slice`, so it
+    // says `not_modelled` instead of claiming the path was excluded.
+    const firmware = document.findings.find((finding) => finding.location?.file === 'firmware/motor_link.rs');
+    expect(firmware?.state).toBe('not_modelled');
+    expect(firmware?.stateSupport.ref).toContain('not_modelled:');
   }, 240_000);
 
   it('says nothing was analysed when the graph is off, instead of implying full cover', async () => {
@@ -286,8 +279,10 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: a scan states what it analysed', () => {
     const analysis = document.coverage.analysis;
     expect(analysis?.indexed).toBe(0);
     const notRun = analysis?.notAnalysed.find((group) => group.reason === 'analysis_not_run');
-    expect(notRun?.count).toBe(4);
-    expect(notRun?.files).toEqual(['svc/__init__.py', 'svc/api.py', 'svc/router.py', 'launch/hermes.launch.py'].sort());
+    expect(notRun?.count).toBe(5);
+    expect(notRun?.files).toEqual(
+      ['svc/__init__.py', 'svc/api.py', 'svc/router.py', 'launch/hermes.launch.py', 'firmware/motor_link.rs'].sort(),
+    );
   }, 240_000);
 
   it('records a policy-suppressed finding as not_applicable, naming the rule', async () => {

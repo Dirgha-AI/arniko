@@ -520,19 +520,19 @@ object Broken {
 });
 
 describe('the walk counts Scala files as modelled', () => {
-  it('files `.scala` under nothing that says unanalysed, and names `.sc` and Rust as unmodelled', () => {
+  it('files `.scala` and `.rs` under nothing that says unanalysed, and names `.sc` as unmodelled', () => {
     writeRepo({
       'src/A.scala': 'package demo\n\nclass A\n',
       // `.sc` is a SuperCollider file as often as an Ammonite script, so it is
       // source in a language this graph does not model rather than Scala.
       'scripts/tone.sc': 'SinOsc.ar(440)\n',
+      // Rust has its own extractor, so a `.rs` file is modelled like any other.
       'src/main.rs': 'fn main() {}\n',
     });
     const walk = walkRepository(root);
-    expect(walk.modelled.map((file) => file.path)).toEqual(['src/A.scala']);
+    expect(walk.modelled.map((file) => file.path).sort()).toEqual(['src/A.scala', 'src/main.rs']);
     expect(walk.unanalysed.filter((entry) => entry.reason === 'language_not_modelled').map((entry) => entry.path).sort()).toEqual([
       'scripts/tone.sc',
-      'src/main.rs',
     ]);
   });
 });

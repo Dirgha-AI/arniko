@@ -327,7 +327,68 @@ export function createSinkMatcher(
   if (ctx.lang === 'c' || ctx.lang === 'cpp') return cMatcher();
   if (ctx.lang === 'cs') return csharpMatcher();
   if (ctx.lang === 'swift') return swiftMatcher(ctx.imports);
+  if (ctx.lang === 'rs') return rustMatcher();
   return tsMatcher(ctx.imports);
+}
+
+/**
+ * Rust's effects, named the way the std library and the two widely used web
+ * stacks spell them. `Command::new` is a process spawn whatever it is bound to;
+ * `sqlx::query` and `diesel::sql_query` carry a statement to a driver; and a
+ * `std::fs` call whose path came from a value is a path traversal or a write
+ * outside the tree. `unsafe {}` is recorded by the extractor itself, because a
+ * block is not a call and would never reach a matcher keyed on a callee name.
+ */
+const RUST_COMMAND = new Set(['Command::new', 'std::process::Command::new', 'process::Command::new']);
+const RUST_SQL = new Set([
+  'sqlx::query',
+  'sqlx::query_as',
+  'sqlx::query_scalar',
+  'sqlx::query_as_unchecked',
+  'diesel::sql_query',
+  'sql_query',
+]);
+const RUST_SQL_METHODS = new Set(['execute', 'exec', 'query', 'query_raw', 'exec_drop']);
+const RUST_FS_READ = new Set(['fs::read', 'fs::read_to_string', 'std::fs::read', 'std::fs::read_to_string']);
+const RUST_FS_WRITE = new Set([
+  'fs::write',
+  'fs::remove_dir_all',
+  'fs::remove_file',
+  'fs::create_dir',
+  'fs::create_dir_all',
+  'fs::copy',
+  'fs::rename',
+  'std::fs::write',
+  'std::fs::remove_dir_all',
+  'std::fs::remove_file',
+  'std::fs::create_dir',
+  'std::fs::create_dir_all',
+]);
+const RUST_DB_RECEIVER = /(?:db|pool|conn|database|client|tx|transaction)$/i;
+
+function rustMatcher() {
+  return (calleeText: string, root: string, prop: string | null): SinkMatch | null => {
+    const dotted = prop ? `${root}.${prop}` : calleeText;
+    if (RUST_COMMAND.has(calleeText) || RUST_COMMAND.has(dotted)) {
+      return { kind: 'command_exec', cwe: SINK_CWE.command_exec, valueArgs: [0] };
+    }
+    if (RUST_SQL.has(calleeText) || RUST_SQL.has(dotted)) {
+      return { kind: 'sql_injection', cwe: SINK_CWE.sql_injection };
+    }
+    if (prop && RUST_SQL_METHODS.has(prop) && RUST_DB_RECEIVER.test(root)) {
+      return { kind: 'sql_injection', cwe: SINK_CWE.sql_injection };
+    }
+    if (RUST_FS_READ.has(calleeText) || RUST_FS_READ.has(dotted)) {
+      return { kind: 'fs_read', cwe: SINK_CWE.fs_read, valueArgs: [0] };
+    }
+    if (RUST_FS_WRITE.has(calleeText) || RUST_FS_WRITE.has(dotted)) {
+      // `copy` writes to its second argument and reads the first; the other
+      // calls in this set take the affected path first.
+      const valueArgs = dotted.endsWith('copy') ? [1] : [0];
+      return { kind: 'fs_write', cwe: SINK_CWE.fs_write, valueArgs };
+    }
+    return null;
+  };
 }
 
 const PY_DB_IMPORTS = ['sqlite3', 'psycopg2', 'psycopg', 'pymysql', 'MySQLdb', 'sqlalchemy', 'pymongo', 'asyncpg', 'aiosqlite', 'duckdb', 'clickhouse_driver', 'django.db'];

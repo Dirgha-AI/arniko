@@ -859,19 +859,17 @@ describe('the census reports what was read', () => {
 });
 
 describe('the walk counts Kotlin files as modelled', () => {
-  it('files `.kt` and `.kts` under nothing that says unanalysed, and names the language it does not model', () => {
+  it('files `.kt`, `.kts` and `.rs` under nothing that says unanalysed', () => {
     writeRepo({
       'src/A.kt': 'package demo\n\nclass A\n',
       'build.gradle.kts': 'plugins { }\n',
-      // Rust is a language this graph reads no parse tree for, so a `.rs` file
-      // is reported as unmodelled rather than silently skipped.
+      // Rust has an extractor of its own, so the walk reads it rather than
+      // reporting it as a language this graph does not model.
       'src/main.rs': 'fn main() {}\n',
     });
     const walk = walkRepository(root);
     const modelled = walk.modelled.map((file) => file.path).sort();
-    expect(modelled).toEqual(['build.gradle.kts', 'src/A.kt']);
-    expect(walk.unanalysed.filter((entry) => entry.reason === 'language_not_modelled').map((entry) => entry.path)).toEqual([
-      'src/main.rs',
-    ]);
+    expect(modelled).toEqual(['build.gradle.kts', 'src/A.kt', 'src/main.rs']);
+    expect(walk.unanalysed.filter((entry) => entry.reason === 'language_not_modelled').map((entry) => entry.path)).toEqual([]);
   });
 });

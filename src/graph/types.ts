@@ -11,17 +11,19 @@
 /**
  * A language the graph has a grammar and an extractor for.
  *
- * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs` and `swift` are here for
- * the same reason `java` is: a repository in one of them gets the six-state
+ * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift` and `rs` are here
+ * for the same reason `java` is: a repository in one of them gets the six-state
  * treatment rather than a `language_not_modelled` line.
  *
  * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
  * Jakarta annotations, servlet and Play controller bases — through
- * `parse/jvm.ts`, and keep their own AST walks.
+ * `parse/jvm.ts`, and keep their own AST walks. Rust has its own module model:
+ * `crate::module::fn` calls, `impl` methods, and handler attributes are read by
+ * `parse/rust.ts` and bound by the resolver's Rust branch.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
-  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift';
+  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
@@ -301,8 +303,8 @@ export interface RouteRec {
  */
 export interface ConsoleEntryRec {
   line: number;
-  /** `script` (`__main__`), `server` (`uvicorn.run(app)`), `argv` (argparse `func=`), `worker` (decorator). */
-  kind: 'script' | 'server' | 'argv' | 'worker';
+  /** `script` (`__main__`), `server` (`uvicorn.run(app)`), `argv` (argparse `func=`), `worker` (decorator), `ffi` (`pub extern "C" fn`). */
+  kind: 'script' | 'server' | 'argv' | 'worker' | 'ffi';
   /** The function that runs, as written, when the start names one. */
   handlerName?: string;
   /** The function in this file, when the parser could place it. */

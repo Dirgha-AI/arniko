@@ -16,11 +16,13 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cmdCommandLine, quoteForCmd } from '../src/scanners/toolProcess.js';
+import { fakeOpenGrep, scannerPathEnv } from './support/fake-opengrep.js';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const cli = join(repoRoot, 'dist', 'cli.js');
@@ -64,18 +66,8 @@ function cleanRepository(): string {
  * it asserts is one this test provides rather than one the host happens to.
  */
 function fakeCleanScanner(): string {
-  const directory = mkdtempSync(join(tmpdir(), 'arniko-flags-bin-'));
+  const directory = fakeOpenGrep({ results: [], errors: [], paths: { scanned: ['src/clean/sum.ts'] } });
   dirs.push(directory);
-  const executable = join(directory, 'opengrep');
-  writeFileSync(
-    executable,
-    `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.186.0"; exit 0; fi
-echo '{"results":[],"errors":[],"paths":{"scanned":["src/clean/sum.ts"]}}'
-exit 0
-`
-  );
-  chmodSync(executable, 0o755);
   return directory;
 }
 
@@ -102,7 +94,7 @@ describe('an unknown option is refused before anything runs', () => {
     const root = cleanRepository();
     const bin = fakeCleanScanner();
     const clean = run(['scan', '--target', './src/clean', '--no-graph', '--tools', 'opengrep'], root, {
-      PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+      ...scannerPathEnv(bin),
     });
     expect(clean.status, clean.stderr).toBe(0);
   });
@@ -121,7 +113,7 @@ describe('an unknown option is refused before anything runs', () => {
     const root = cleanRepository();
     const bin = fakeCleanScanner();
     const result = run(['scan', '--target', './src/clean', '--no-graph', '--tools', 'opengrep', '--'], root, {
-      PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+      ...scannerPathEnv(bin),
     });
 
     expect(result.stderr).not.toContain('Unknown option');
@@ -133,5 +125,20 @@ describe('an unknown option is refused before anything runs', () => {
     const helped = run(['scan', '--targt', './src', '--help'], root);
     expect(helped.status).toBe(0);
     expect(helped.stdout).toContain('USAGE');
+  });
+});
+
+describe('the Windows shim the scanner stubs rely on', () => {
+  it('keeps shell metacharacters literal in every argument', () => {
+    // `&`, `|`, `<`, `>` and quotes are syntax to cmd.exe unless the argument is
+    // quoted; `%NAME%` is expanded even inside quotes. Each is neutralised here
+    // so a target path chosen by the caller cannot become another command.
+    expect(quoteForCmd('a & b < c > d | e')).toBe('"a & b < c > d | e"');
+    expect(quoteForCmd('say "hi"')).toBe('"say ""hi"""');
+    expect(quoteForCmd('%PATH%')).toBe('""^%"PATH"^%""');
+    expect(cmdCommandLine('C:\\bin\\opengrep.cmd', ['--config', 'a&b', 'x%PATH%'])).toBe(
+      '""C:\\bin\\opengrep.cmd" "--config" "a&b" "x"^%"PATH"^%"""',
+    );
+    expect(() => quoteForCmd('line\nbreak')).toThrow('line break');
   });
 });

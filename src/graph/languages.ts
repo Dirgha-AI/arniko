@@ -111,6 +111,9 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   } else if (lang === 'swift') {
     const mod = await import('tree-sitter-swift');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'rs') {
+    const mod = await import('tree-sitter-rust');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -149,6 +152,8 @@ const RB_EXT = new Set(['.rb', '.rake', '.ru']);
 const PHP_EXT = new Set(['.php']);
 /** Swift's own source files. A `.swiftinterface` is generated API text, not code. */
 const SWIFT_EXT = new Set(['.swift']);
+/** Rust source files. Generated code lives under `target/`, which the walk skips. */
+const RS_EXT = new Set(['.rs']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -187,6 +192,7 @@ export function langOf(file: string): Lang | null {
   if (RB_EXT.has(ext)) return 'rb';
   if (PHP_EXT.has(ext)) return 'php';
   if (SWIFT_EXT.has(ext)) return 'swift';
+  if (RS_EXT.has(ext)) return 'rs';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -206,6 +212,7 @@ const SOURCE_EXT = new Set([
   ...RB_EXT,
   ...PHP_EXT,
   ...SWIFT_EXT,
+  ...RS_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

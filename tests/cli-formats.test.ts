@@ -11,11 +11,12 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { fakeOpenGrep, scannerPathEnv } from './support/fake-opengrep.js';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const cli = join(repoRoot, 'dist', 'cli.js');
@@ -41,42 +42,24 @@ function runCli(args: string[], env: NodeJS.ProcessEnv = {}): CliRun {
   return { status: result.status, stdout, stderr, output: `${stdout}${stderr}` };
 }
 
-/** A stand-in opengrep that reports one critical AWS key, so a run has a finding. */
-function fakeOpenGrep(): string {
-  const directory = mkdtempSync(join(tmpdir(), 'arniko-formats-bin-'));
-  const report = {
-    version: '1.186.0',
-    results: [
-      {
-        check_id: 'generic.secrets.security.detected-aws-access-key-id-value',
-        path: 'src/config.ts',
-        start: { line: 3, col: 12 },
-        end: { line: 3, col: 32 },
-        extra: {
-          severity: 'ERROR',
-          message: 'AWS Access Key ID detected',
-          lines: "  awsKey: '[redacted]',",
-          metadata: { cwe: 'CWE-798: Use of Hard-coded Credentials' },
-        },
+/** A stand-in opengrep that reports one high-severity AWS key, so a run has a finding. */
+const bin = fakeOpenGrep({
+  version: '1.186.0',
+  results: [
+    {
+      check_id: 'generic.secrets.security.detected-aws-access-key-id-value',
+      path: 'src/config.ts',
+      start: { line: 3, col: 12 },
+      end: { line: 3, col: 32 },
+      extra: {
+        severity: 'ERROR',
+        message: 'AWS Access Key ID detected',
+        lines: "  awsKey: '[redacted]',",
+        metadata: { cwe: 'CWE-798: Use of Hard-coded Credentials' },
       },
-    ],
-  };
-  const executable = join(directory, 'opengrep');
-  writeFileSync(
-    executable,
-    `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.186.0"; exit 0; fi
-cat <<'JSON'
-${JSON.stringify(report)}
-JSON
-exit 0
-`,
-  );
-  chmodSync(executable, 0o755);
-  return directory;
-}
-
-const bin = fakeOpenGrep();
+    },
+  ],
+});
 const scanOnce = ['--tools', 'opengrep', '--no-graph', '--target', fixture];
 
 beforeAll(() => {
@@ -89,7 +72,7 @@ describe('--format reaches the renderer', () => {
   it('writes JUnit XML to stdout and nothing else', () => {
     // The fixture's finding is high severity, and the default threshold is
     // critical, so the run fails only when the threshold is lowered.
-    const run = runCli([...scanOnce, '--format', 'junit', '--fail-on', 'high'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--format', 'junit', '--fail-on', 'high'], scannerPathEnv(bin));
     expect(run.status).toBe(1);
     expect(run.stdout.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(run.stdout).toContain('<failure type="');
@@ -105,10 +88,10 @@ describe('--format reaches the renderer', () => {
     // test exists for, and a hardcoded count would also freeze whatever the
     // scan path happens to produce. `main` currently reports this one fixture
     // finding twice, attributed to two rule packs (ARNI-86 report, defect 1).
-    const json = runCli([...scanOnce, '--format', 'json'], { PATH: `${bin}:${process.env.PATH}` });
+    const json = runCli([...scanOnce, '--format', 'json'], scannerPathEnv(bin));
     const total = (JSON.parse(json.stdout) as { findings: unknown[] }).findings.length;
     expect(total).toBeGreaterThan(0);
-    const gitlab = runCli([...scanOnce, '--format', 'gitlab'], { PATH: `${bin}:${process.env.PATH}` });
+    const gitlab = runCli([...scanOnce, '--format', 'gitlab'], scannerPathEnv(bin));
     const entries = JSON.parse(gitlab.stdout) as Array<{ fingerprint: string; severity: string }>;
     // The adapter runs once per rule source and the stand-in scanner answers
     // every source alike, so a run can report the same finding under two packs.
@@ -117,13 +100,13 @@ describe('--format reaches the renderer', () => {
     expect(entries).toHaveLength(total);
     expect(entries[0]?.severity).toBe('major');
 
-    const csv = runCli([...scanOnce, '--format', 'csv'], { PATH: `${bin}:${process.env.PATH}` });
+    const csv = runCli([...scanOnce, '--format', 'csv'], scannerPathEnv(bin));
     expect(csv.stdout.startsWith('state,severity,confidence,scanner,rule')).toBe(true);
     expect(csv.stdout).toContain(',false,,,,,');
   });
 
   it('writes GitHub annotations, one command per finding', () => {
-    const run = runCli([...scanOnce, '--format', 'github'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--format', 'github'], scannerPathEnv(bin));
     const lines = run.stdout.trimEnd().split('\n');
     expect(lines[0]).toMatch(/^::error file=src\/config\.ts,line=3/);
     expect(lines.at(-1)).toMatch(/^::notice title=arniko::Coverage:/);
@@ -133,13 +116,13 @@ describe('--format reaches the renderer', () => {
     // `--format` serves two subcommands. Before this guard a scan asked for
     // spdx-json rendered a table, so a pipeline that wanted an SBOM got a report
     // it could not parse and an exit code of 0.
-    const run = runCli([...scanOnce, '--format', 'spdx-json'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--format', 'spdx-json'], scannerPathEnv(bin));
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('arniko sbom --format spdx-json');
   });
 
   it('refuses a format Arniko does not write, instead of quietly rendering the table', () => {
-    const run = runCli([...scanOnce, '--format', 'rdjson'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--format', 'rdjson'], scannerPathEnv(bin));
     expect(run.status).toBe(2);
     expect(run.output).toContain('--format rdjson is not a format Arniko writes');
     expect(run.output).toContain('junit');
@@ -164,7 +147,7 @@ describe('baselines and gates', () => {
         '--baseline-reason',
         'a test fixture key, not a live credential',
       ],
-      { PATH: `${bin}:${process.env.PATH}` },
+      scannerPathEnv(bin),
     );
     expect(run.status).toBe(1);
     const written = JSON.parse(readFileSync(baselinePath, 'utf8')) as {
@@ -180,7 +163,7 @@ describe('baselines and gates', () => {
 
   it('passes the gate on the next run, and says the finding was excluded', () => {
     const run = runCli([...scanOnce, '--baseline', baselinePath, '--fail-on', 'none'], {
-      PATH: `${bin}:${process.env.PATH}`,
+      ...scannerPathEnv(bin),
     });
     expect(run.status).toBe(0);
     // The table carries the coverage line on stdout, so the exclusion is read
@@ -192,7 +175,7 @@ describe('baselines and gates', () => {
   });
 
   it('still fails a run with no baseline, so the exclusion is what passed it', () => {
-    const run = runCli([...scanOnce, '--fail-on', 'high'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--fail-on', 'high'], scannerPathEnv(bin));
     expect(run.status).toBe(1);
     expect(run.output).toContain('Gate: failed');
   });
@@ -200,7 +183,7 @@ describe('baselines and gates', () => {
   it('fails on a new finding under --fail-on-new even with an empty baseline', () => {
     const empty = join(directory, 'empty.json');
     writeFileSync(empty, JSON.stringify({ schema: 'arniko.baseline/1', entries: [] }));
-    const run = runCli([...scanOnce, '--baseline', empty, '--fail-on-new'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--baseline', empty, '--fail-on-new'], scannerPathEnv(bin));
     expect(run.status).toBe(1);
     // No rule matched, so nothing is excluded and the new finding fails the run.
     expect(run.output).toContain('Gate: failed');
@@ -208,12 +191,12 @@ describe('baselines and gates', () => {
   });
 
   it('refuses --fail-on-new without a baseline, and --write-baseline without a reason', () => {
-    const withoutBaseline = runCli([...scanOnce, '--fail-on-new'], { PATH: `${bin}:${process.env.PATH}` });
+    const withoutBaseline = runCli([...scanOnce, '--fail-on-new'], scannerPathEnv(bin));
     expect(withoutBaseline.status).toBe(2);
     expect(withoutBaseline.output).toContain('--fail-on-new needs --baseline');
 
     const withoutReason = runCli([...scanOnce, '--write-baseline', join(directory, 'x.json')], {
-      PATH: `${bin}:${process.env.PATH}`,
+      ...scannerPathEnv(bin),
     });
     expect(withoutReason.status).toBe(2);
     expect(withoutReason.output).toContain('--write-baseline needs --baseline-reason');
@@ -223,7 +206,7 @@ describe('baselines and gates', () => {
     // An empty shell variable expands to nothing. Defaulting there would gate on
     // whatever the default threshold is and let the pipeline read exit 0.
     const run = runCli(['--tools', 'opengrep', '--no-graph', '--target', fixture, '--fail-on'], {
-      PATH: `${bin}:${process.env.PATH}`,
+      ...scannerPathEnv(bin),
     });
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('--fail-on needs a value');
@@ -234,7 +217,7 @@ describe('baselines and gates', () => {
     // exit 1 is the contradiction a reader acts on wrongly, and reporting
     // nothing at all leaves the last thing on screen unresolved.
     const run = runCli([...scanOnce], {
-      PATH: `${bin}:${process.env.PATH}`,
+      ...scannerPathEnv(bin),
       ARNIKO_POLICY_RULES: join(directory, 'no-such-rules.json'),
     });
     expect(run.status).toBe(1);
@@ -247,7 +230,7 @@ describe('baselines and gates', () => {
   it('refuses a baseline file it cannot use, with exit 2 rather than a report', () => {
     const broken = join(directory, 'broken.json');
     writeFileSync(broken, '{"schema":"wrong","entries":[]}');
-    const run = runCli([...scanOnce, '--baseline', broken], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--baseline', broken], scannerPathEnv(bin));
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('cannot be used');
     expect(run.stderr).toContain('schema');
@@ -274,7 +257,7 @@ describe('inline comments', () => {
 
     const honoured = runCli(
       ['--tools', 'opengrep', '--no-graph', '--target', target, '--format', 'json', '--fail-on', 'high'],
-      { PATH: `${bin}:${process.env.PATH}` },
+      scannerPathEnv(bin),
     );
     const document = JSON.parse(honoured.stdout) as {
       suppressions: { inline: number };
@@ -286,7 +269,7 @@ describe('inline comments', () => {
 
     const ignored = runCli(
       ['--tools', 'opengrep', '--no-graph', '--target', target, '--format', 'json', '--fail-on', 'high', '--no-inline'],
-      { PATH: `${bin}:${process.env.PATH}` },
+      scannerPathEnv(bin),
     );
     const unsuppressed = JSON.parse(ignored.stdout) as { suppressions: { total: number } };
     expect(unsuppressed.suppressions.total).toBe(0);
@@ -302,7 +285,7 @@ describe('VEX', () => {
   it('writes an OpenVEX document for the findings this run reports', () => {
     const run = runCli(
       [...scanOnce, '--fail-on', 'high', '--emit-vex', vexPath, '--vex-product', 'pkg:npm/cli-smoke@1.0.0'],
-      { PATH: `${bin}:${process.env.PATH}` },
+      scannerPathEnv(bin),
     );
     expect(run.status).toBe(1);
     const vex = JSON.parse(readFileSync(vexPath, 'utf8')) as {
@@ -338,7 +321,7 @@ describe('VEX', () => {
         ],
       }),
     );
-    const readBack = runCli([...scanOnce, '--vex', refuted, '--fail-on', 'high'], { PATH: `${bin}:${process.env.PATH}` });
+    const readBack = runCli([...scanOnce, '--vex', refuted, '--fail-on', 'high'], scannerPathEnv(bin));
     expect(readBack.status).toBe(0);
     expect(readBack.output).toContain('by a VEX document');
   });
@@ -363,7 +346,7 @@ describe('VEX', () => {
         ],
       }),
     );
-    const run = runCli([...scanOnce, '--vex', refuting, '--fail-on', 'high'], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--vex', refuting, '--fail-on', 'high'], scannerPathEnv(bin));
     expect(run.status).toBe(0);
     expect(run.output).toContain('by a VEX document');
     expect(run.output).toContain('Gate: passed');
@@ -372,7 +355,7 @@ describe('VEX', () => {
   it('refuses a VEX file it cannot read, with exit 2', () => {
     const broken = join(directory, 'broken.vex.json');
     writeFileSync(broken, '{"csaf_version":"2.0","document":{},"vulnerabilities":[]}');
-    const run = runCli([...scanOnce, '--vex', broken], { PATH: `${bin}:${process.env.PATH}` });
+    const run = runCli([...scanOnce, '--vex', broken], scannerPathEnv(bin));
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('CSAF 2.0 advisory');
   });

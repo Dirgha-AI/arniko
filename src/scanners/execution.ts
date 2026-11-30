@@ -43,8 +43,9 @@
  * solve here, not an exemption to grant.
  */
 
-import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import type { FailureKind } from '../contract/types.js';
+import { spawnTool } from './toolProcess.js';
 
 /** Where a report that "found something" is separated from one that did not. */
 export interface ToolSignals<T = unknown> {
@@ -311,9 +312,9 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
 
     // Some failures are thrown by native code before a child exists — Windows
     // refuses a batch file that way — so the spawn itself has to be guarded.
-    let child: ReturnType<typeof spawn>;
+    let child: ChildProcess;
     try {
-      child = spawn(invocation.bin, [...invocation.args], {
+      child = spawnTool(invocation.bin, invocation.args, {
         shell: false,
         windowsHide: true,
         cwd: invocation.cwd,

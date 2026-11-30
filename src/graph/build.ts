@@ -76,6 +76,14 @@ const STATIC_PHP_CALLEE = /^\$?[A-Za-z_][A-Za-z0-9_\\]*(?:(?:->|::)\??[A-Za-z_][
 const STATIC_CS_CALLEE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\.\.\.\])?(?:\.(?:[A-Za-z_][A-Za-z0-9_]*(?:\[\.\.\.\])?))+$/;
 
 /**
+ * A Rust call written with module separators: `crate::util::run`,
+ * `std::fs::read`, `Service::helper`, `self.helper`. The dots-only pattern above
+ * reads every one of them as a call through a value, which would leave every
+ * absence claim in a Rust tree undecidable.
+ */
+const STATIC_RS_CALLEE = /^[A-Za-z_][A-Za-z0-9_]*((?:::[A-Za-z_][A-Za-z0-9_]*)|(?:\.[A-Za-z_][A-Za-z0-9_]*))*$/;
+
+/**
  * True when a non-static callee is a function literal whose body the graph can
  * read, wrapped in any number of parentheses: `(() => x)()`, `(function(){})()`,
  * `(lambda x: x)()`.
@@ -586,7 +594,11 @@ export class Resolver {
       const target = call.prop ?? call.calleeText;
       if (!this.nameIndex.has(target)) return false;
     }
-    if (!STATIC_CALLEE.test(call.calleeText) && !STATIC_PHP_CALLEE.test(call.calleeText)) {
+    if (
+      !STATIC_CALLEE.test(call.calleeText) &&
+      !STATIC_PHP_CALLEE.test(call.calleeText) &&
+      !STATIC_RS_CALLEE.test(call.calleeText)
+    ) {
       return !isFunctionLiteral(call.calleeText);
     }
     if (call.prop) return false;
@@ -760,9 +772,53 @@ export class Resolver {
     return this.methodAcross(classFile, className.split('\\').pop() ?? className, pair[2] ?? '');
   }
 
+  /**
+   * A Rust call written as a module path: `crate::util::run(x)`,
+   * `Service::helper(x)`, `mod::free(x)`.
+   *
+   * The last segment is a function, and everything before it is the module or
+   * type that owns it. A bare same-named function elsewhere is not the target:
+   * the path has to match the qualified name of an `impl`, or the directory an
+   * import names. When two files could own the call it stays unresolved, which
+   * is what lets the tracer answer `unknown` instead of inventing an edge.
+   */
+  private rustCall(call: CallRec, caller: FuncRec): FuncRec | null {
+    void caller;
+    const text = call.calleeText;
+    if (!text.includes('::')) return null;
+    const segments = text
+      .split('::')
+      .filter((part) => part !== '' && part !== 'crate' && part !== 'self' && part !== 'super');
+    const name = segments[segments.length - 1];
+    if (!name) return null;
+    const moduleTail = segments.slice(0, -1).join('/');
+    const imports = this.importsByFile.get(call.file) ?? [];
+    const importedFromModule =
+      moduleTail.length > 0 &&
+      imports.some((imp) => imp.source.replace(/^crate::/, '').replace(/^self::/, '').split('::').join('/').endsWith(moduleTail));
+    const candidates: FuncRec[] = [];
+    for (const file of this.files.values()) {
+      if (file.lang !== 'rs') continue;
+      const fileTail = moduleTail.length > 0 && file.path.replace(/\.rs$/, '').endsWith(moduleTail);
+      for (const fn of file.functions) {
+        if (fn.kind === 'module') continue;
+        const qparts = fn.qname.split('::');
+        const exact = segments.length <= qparts.length && segments.every((part, index) => qparts[qparts.length - segments.length + index] === part);
+        const byModule = qparts.length === 1 && fn.name === name && (fileTail || importedFromModule);
+        if (exact || byModule) candidates.push(fn);
+      }
+    }
+    return candidates.length === 1 ? (candidates[0] ?? null) : null;
+  }
+
   resolveCall(call: CallRec, caller: FuncRec): FuncRec | null {
     const file = call.file;
     const { root, prop, calleeText } = call;
+
+    if (file.endsWith('.rs')) {
+      const bound = this.rustCall(call, caller);
+      if (bound) return bound;
+    }
 
     if (file.endsWith('.go')) {
       const bound = this.goCall(call, caller);
@@ -946,7 +1002,13 @@ export class Resolver {
     if (!fns) return null;
     for (const fn of fns) {
       if (fn.kind !== 'method' || fn.name !== name) continue;
-      if (!className || fn.qname === `${className}.${name}` || fn.qname.endsWith(`.${className}.${name}`)) return fn;
+      if (
+        !className ||
+        fn.qname === `${className}.${name}` ||
+        fn.qname === `${className}::${name}` ||
+        fn.qname.endsWith(`.${className}.${name}`) ||
+        fn.qname.endsWith(`::${className}::${name}`)
+      ) return fn;
     }
     return null;
   }

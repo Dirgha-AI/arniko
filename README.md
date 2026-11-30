@@ -84,9 +84,10 @@ The same status is published in the [DPA](https://dirgha.ai/dpa) and on the [sec
   shared queue, no replicas.
 - **No hosted tier.** Nothing is published at a public address, and the licence
   gate that would govern a hosted service has no service to govern.
-- **Reachability covers thirteen languages.** TypeScript, JavaScript, Python,
-  Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C# and Swift, with JSX partial. A
-  finding in Rust is reported without an answer.
+- **Reachability covers fourteen languages.** TypeScript, JavaScript, Python,
+  Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust, with JSX
+  partial. Rust call graphs read `crate::` paths, `impl` methods and the handler
+  declarations of Actix, Axum, Rocket, Warp and Tonic.
 - **No comparison against another engine.** Arniko wraps engines that already
   exist. `arniko benchmark` scores a corpus of 52 cases against labels this
   project wrote, never against a rival tool: 97.6% of vulnerable cases caught,
