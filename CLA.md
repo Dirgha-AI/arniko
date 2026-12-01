@@ -98,4 +98,4 @@ authority to bind it.
 
 ---
 
-Questions about this CLA? Email legal@dirgha.ai.
+Questions about this CLA? Email hello@dirgha.ai.

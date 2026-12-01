@@ -47,7 +47,7 @@ there today, and the sitemap names the pages that would be.
 
 ## Reporting a problem
 
-A security issue goes to `security@dirgha.ai` and not to a public issue. The
+A security issue goes to `hello@dirgha.ai` and not to a public issue. The
 disclosure policy is in [`SECURITY.md`](https://github.com/Dirgha-AI/arniko/blob/main/SECURITY.md).
 
 A defect in the documentation is a defect. If a page claims something the code

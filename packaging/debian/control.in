@@ -1,7 +1,7 @@
 Package: arniko
 Version: @VERSION@-1
 Architecture: amd64
-Maintainer: Dirgha AI <support@dirgha.ai>
+Maintainer: Dirgha AI <hello@dirgha.ai>
 Installed-Size: @INSTALLED_SIZE@
 Depends: nodejs (>= 20)
 Recommends: git

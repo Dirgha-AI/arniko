@@ -38,7 +38,7 @@ tooling — the more eyes on it, the safer it gets.
 
 **Does not belong here:**
 - Closed-source proprietary attack packs (those stay in the commercial
-  product — email sales@dirgha.ai if you want to contribute one under
+  product — email hello@dirgha.ai if you want to contribute one under
   a different agreement)
 - Web front-end chrome / marketing pages
 - Billing, licensing, quota enforcement
@@ -51,7 +51,7 @@ Open a GitHub issue with:
 - Arniko version (`arniko --version`), OS, Node version
 - Relevant output with `ARNIKO_DEBUG=1` if it's a runtime issue
 
-**Security vulnerabilities in Arniko itself:** email `security@dirgha.ai`
+**Security vulnerabilities in Arniko itself:** email `hello@dirgha.ai`
 with details. Do NOT open a public issue for active vulns. We respond within
 48 hours.
 
@@ -78,7 +78,7 @@ with details. Do NOT open a public issue for active vulns. We respond within
 ## Questions
 
 - Issues: https://github.com/Dirgha-AI/arniko/issues
-- Security issues: security@dirgha.ai
-- General: team@dirgha.ai
+- Security issues: hello@dirgha.ai
+- General: hello@dirgha.ai
 
 Made with care by Salik Shah.
