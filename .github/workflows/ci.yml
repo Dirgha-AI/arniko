@@ -338,7 +338,7 @@ jobs:
 
       - name: Build the testbed image (slim)
         if: needs.testbed-scope.outputs.mode == 'slim'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.testbed
@@ -352,7 +352,7 @@ jobs:
 
       - name: Build the testbed image (full)
         if: needs.testbed-scope.outputs.mode != 'slim'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.testbed
