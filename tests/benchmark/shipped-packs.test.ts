@@ -167,8 +167,10 @@ describe('the packs a default install ships', () => {
     for (const rule of loadSecretPack().rules) {
       claimed.add(`${loadSecretPack().id}/${rule.id.split('.').pop() ?? rule.id}`);
     }
+    // Directories only: `arniko-secrets.tar.gz` sits beside the tree it holds,
+    // and reading it as a directory is an ENOTDIR crash rather than a finding.
     const orphans = readdirSync(FIXTURES)
-      .filter((stem) => stem.startsWith('arniko-'))
+      .filter((stem) => stem.startsWith('arniko-') && statSync(join(FIXTURES, stem)).isDirectory())
       .flatMap((stem) =>
         readdirSync(join(FIXTURES, stem))
           .filter((directory) => !claimed.has(`${stem}/${directory}`))

@@ -29,10 +29,11 @@ That gate exists for a deployment that does not exist yet.
 
 ## Analysis
 
-**Reachability covers thirteen languages.** TypeScript, JavaScript, Python 3,
-Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C# and Swift.
-`src/graph/languages.ts` lists them and nothing else selects a parser. A finding
-in Rust is reported `present`, and no reachability answer is claimed for it.
+**Reachability covers fourteen languages.** TypeScript, JavaScript, Python 3,
+Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust, with JSX partial.
+`src/graph/languages.ts` lists them and nothing else selects a parser. Rust call
+graphs read `crate::` paths, `impl` methods, and the handler declarations of
+Actix, Axum, Rocket, Warp and Tonic.
 
 **C and C++ reachability stops at three places.** A lifetime defect has no sink
 kind. That covers use after free and double free. A name match cannot supply an
