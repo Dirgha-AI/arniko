@@ -6,7 +6,7 @@ Thanks for helping keep Arniko and its users safe.
 
 Please **do not** file a public GitHub issue for security problems.
 
-- Preferred: [private vulnerability report](https://github.com/dirghaai/arniko/security/advisories/new) through GitHub's Security Advisories.
+- Preferred: [private vulnerability report](https://github.com/Dirgha-AI/arniko/security/advisories/new) through GitHub's Security Advisories.
 - Alternative: email `security@dirgha.ai` with the word `SECURITY` in the subject and `arniko` in the body.
 
 We will acknowledge within **24 hours** (business days) and aim to triage within **72 hours**. We will keep you informed through remediation and credit you in the advisory unless you prefer to remain anonymous.

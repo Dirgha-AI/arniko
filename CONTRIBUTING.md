@@ -77,7 +77,7 @@ with details. Do NOT open a public issue for active vulns. We respond within
 
 ## Questions
 
-- Issues: https://github.com/dirghaai/arniko/issues
+- Issues: https://github.com/Dirgha-AI/arniko/issues
 - Security issues: security@dirgha.ai
 - General: team@dirgha.ai
 
