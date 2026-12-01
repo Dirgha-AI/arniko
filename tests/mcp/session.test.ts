@@ -2,9 +2,12 @@
  * A real MCP session against `arniko mcp`: handshake, tool listing, one scan,
  * its follow-up reads, the shield check, and the failure path.
  *
- * No external scanner binary is required. The scan runs `opengrep` (absent on a
- * bare machine, so it must report itself skipped) beside `owasp-llm-top10`,
- * which needs no binary and completes against an unreachable local endpoint.
+ * No external scanner binary is required. The happy-path scan uses
+ * `arniko-secrets`, which is first-party and runs in-process, so it completes
+ * without a binary or a service. (`owasp-llm-top10` used to play this role, but
+ * it now fails closed with `service_unavailable` when its endpoint is
+ * unreachable — DIRG-13 — so a scan that requests only it is a tool error.) The
+ * skip path is exercised by the missing-binary case below.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -14,8 +17,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpClient } from './client.js';
 
-/** Needs no external binary: it probes an endpoint and reports what it saw. */
-const SCANNER_WITHOUT_BINARY = 'owasp-llm-top10';
+/** Needs no external binary and no reachable service: it runs in-process. */
+const SCANNER_WITHOUT_BINARY = 'arniko-secrets';
 
 const hasBinary = (name: string): boolean => {
   try {
@@ -99,7 +102,12 @@ describe('arniko mcp', () => {
     }
   });
 
-  it('scans a path, reports a skipped scanner as skipped, and reads the scan back', async () => {
+  it('scans a path with an in-process scanner and reads the scan back', async () => {
+    // The scanner is first-party and in-process, so this completes on a bare
+    // machine. The name used to say "reports a skipped scanner as skipped":
+    // `owasp-llm-top10` completed against an unreachable endpoint then, and now
+    // fails closed instead (DIRG-13). A scan that requests only a scanner which
+    // did not complete is a tool error, which the case below covers.
     const scan = await client.request<{ isError?: boolean; structuredContent: Record<string, unknown> }>(
       'tools/call',
       {

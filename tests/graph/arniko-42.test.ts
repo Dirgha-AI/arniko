@@ -263,11 +263,18 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: a scan states what it analysed', () => {
     expect(analysis.seen).toBe(5);
     expect(analysis.notAnalysed.find((group) => group.reason === 'language_not_modelled')).toBeUndefined();
 
-    // The graph read the file but has no sink kind for `copy_from_slice`, so it
-    // says `not_modelled` instead of claiming the path was excluded.
+    // The graph read the file — Rust is a modelled language, so there is no
+    // `language_not_modelled` gap above — but its Rust sink table has no
+    // `copy_from_slice` entry (`buffer_overflow` is a C/C++ sink kind), so no
+    // sink matches this line and no path was analysed. `not_modelled` is the
+    // graph's own vocabulary; the contract has no such state. A weakness class
+    // the analysis did not model is recorded as `present` on the scanner's word
+    // with `scanner_output`, and the graph's reason travels in the judgement
+    // evidence, so the absence is named rather than left bare.
     const firmware = document.findings.find((finding) => finding.location?.file === 'firmware/motor_link.rs');
-    expect(firmware?.state).toBe('not_modelled');
-    expect(firmware?.stateSupport.ref).toContain('not_modelled:');
+    expect(firmware?.state).toBe('present');
+    expect(firmware?.stateSupport.kind).toBe('scanner_output');
+    expect(firmware?.judgement.evidence.some((citation) => citation.ref.startsWith('not_modelled:'))).toBe(true);
   }, 240_000);
 
   it('says nothing was analysed when the graph is off, instead of implying full cover', async () => {

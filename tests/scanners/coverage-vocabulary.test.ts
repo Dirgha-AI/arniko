@@ -176,9 +176,16 @@ describe.skipIf(!anyBinary)('coverage vocabulary on a real 25-adapter scan', () 
     const located = result.findings.filter((f) => f.file);
     expect(located.length).toBeGreaterThan(0);
     for (const finding of located) {
-      const abs = resolve(target, finding.file ?? '');
-      expect(abs).not.toBe(resolve(target));
-      expect(statSync(abs).isFile()).toBe(true);
+      const file = finding.file ?? '';
+      // A scanner that reads inside an archive reports `<archive>!<entry>` —
+      // gitleaks' convention, which betterleaks keeps and this adapter passes
+      // through. The archive is the file on disk; the entry is inside it. Either
+      // way the location is a specific file, which is what this pins, never the
+      // scanned tree.
+      const onDisk = file.includes('!') ? file.slice(0, file.indexOf('!')) : file;
+      const abs = resolve(target, onDisk);
+      expect(abs, `${finding.tool} pinned a finding to the scanned directory itself: ${file}`).not.toBe(resolve(target));
+      expect(statSync(abs).isFile(), `${finding.tool} pinned a finding to ${file}, which is not a file`).toBe(true);
     }
   });
 

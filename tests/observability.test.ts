@@ -439,6 +439,14 @@ describe('scan lifecycle and graceful drain', () => {
     // reports a clean drain while the scan is still about to start.
     const slowDb = {
       insert: () => ({ values: async () => sleep(150) }),
+      // A scan admitted during the drain is interrupted by the admission branch,
+      // and `persistInterrupted` records the terminal row through
+      // `store.db.update(...)`. That method exists on every real client
+      // (`DatabaseClient` is a drizzle `NodePgDatabase`), so the double has to
+      // carry the write side too: with only `insert`, the product logged
+      // `store.db.update is not a function` and silently skipped the write it
+      // is supposed to perform here.
+      update: () => ({ set: () => ({ where: async () => undefined }) }),
     };
     const orchestrator = new StubOrchestrator(1, slowDb);
 

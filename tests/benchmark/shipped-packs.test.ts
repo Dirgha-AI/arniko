@@ -167,12 +167,18 @@ describe('the packs a default install ships', () => {
     for (const rule of loadSecretPack().rules) {
       claimed.add(`${loadSecretPack().id}/${rule.id.split('.').pop() ?? rule.id}`);
     }
-    // Directories only: `arniko-secrets.tar.gz` sits beside the tree it holds,
-    // and reading it as a directory is an ENOTDIR crash rather than a finding.
-    const orphans = readdirSync(FIXTURES)
-      .filter((stem) => stem.startsWith('arniko-') && statSync(join(FIXTURES, stem)).isDirectory())
+    // Directories only, at both levels: a captured tree is committed as a
+    // `.tar.gz` beside the directory the extractor writes, so
+    // `arniko-secrets.tar.gz` and `arniko-core-javascript/hardcoded-credentials
+    // .aws-key.tar.gz` are the git-safe storage form of a claimed fixture
+    // directory, not fixtures without a rule. Reading a tarball is an ENOTDIR
+    // crash at best and a false orphan at worst.
+    const subdirectories = (directory: string): string[] =>
+      readdirSync(directory).filter((name) => statSync(join(directory, name)).isDirectory());
+    const orphans = subdirectories(FIXTURES)
+      .filter((stem) => stem.startsWith('arniko-'))
       .flatMap((stem) =>
-        readdirSync(join(FIXTURES, stem))
+        subdirectories(join(FIXTURES, stem))
           .filter((directory) => !claimed.has(`${stem}/${directory}`))
           .map((directory) => `${stem}/${directory}`)
       );

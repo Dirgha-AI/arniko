@@ -30,8 +30,16 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const cli = join(repoRoot, 'dist', 'cli.js');
 const fixture = join(repoRoot, 'tests', 'fixtures', 'cli-smoke');
 
-/** In-process scanners only: the budget is about our overhead, not a binary's. */
-const TOOLS = 'indirect-injection,agentic-security,owasp-llm-top10,rebuff,tool-attestation';
+/**
+ * In-process scanners only: the budget is about our overhead, not a binary's or
+ * a service's. `owasp-llm-top10` used to sit here — it returned `completed`
+ * against an unreachable endpoint — but it now fails closed with
+ * `service_unavailable` (DIRG-13), which left only 4 of 5 completing wherever
+ * no local model service was listening and made this file's `5 of 5` check
+ * environment-sensitive. `arniko-secrets` is first-party and in-process, so it
+ * completes anywhere.
+ */
+const TOOLS = 'indirect-injection,agentic-security,arniko-secrets,rebuff,tool-attestation';
 
 /**
  * Budgets as multiples of a unit measured in the same minute on the same box.

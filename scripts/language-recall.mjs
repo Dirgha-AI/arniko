@@ -21,7 +21,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,6 +78,11 @@ function casesFor(extension) {
   const found = [];
   for (const category of readdirSync(CORPUS).sort()) {
     const categoryPath = join(CORPUS, category);
+    // A captured corpus tree is committed as a `.tar.gz` beside the directory
+    // the extractor writes (`benchmark/corpus/secrets.tar.gz`), so not every
+    // entry here is a category directory. Reading a tarball is an ENOTDIR
+    // crash, not a smaller corpus.
+    if (!statSync(categoryPath).isDirectory()) continue;
     for (const name of readdirSync(categoryPath).sort()) {
       const directory = join(categoryPath, name);
       const labelPath = join(directory, 'case.json');
