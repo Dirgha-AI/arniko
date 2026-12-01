@@ -48,3 +48,17 @@ website/.docusaurus/
 # tree by scripts/package.sh and never committed. The formula's sha256 pin is
 # committed, and that is the only value from this directory that is.
 dist-pkg/
+
+# The extracted form of the tarred fixtures. The `.tar.gz` is the committed
+# artifact; tests read the unpacked tree, and
+# scripts/ensure-captured-fixtures.mjs recreates it (as vitest `globalSetup`) on
+# every run that needs it. Keeping the unpacked tree out of git keeps the
+# synthetic provider-shaped tokens off the public push, which is why they are
+# tarred in the first place.
+tests/fixtures/output/opengrep/
+tests/fixtures/output/trufflehog/
+tests/fixtures/scan/app/
+tests/fixtures/polyglot/app/
+benchmark/rules/fixtures/arniko-secrets/
+benchmark/rules/fixtures/arniko-core-javascript/hardcoded-credentials.aws-key/
+benchmark/corpus/secrets/

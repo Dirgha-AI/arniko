@@ -12,6 +12,11 @@ export default defineConfig({
     // fixture trees are scanner input rather than suite members.
     exclude: [...TEST_EXCLUDE],
     testTimeout: 30000,
+    // Three captured trees are committed as tarballs (they carry synthetic
+    // provider-shaped tokens), so they are extracted here, before any test file
+    // is imported: `tests/scanners/*.test.ts` read `tests/fixtures/output/**` at
+    // module scope. See `scripts/ensure-captured-fixtures.mjs`.
+    globalSetup: ['./tests/global-setup.mjs'],
     // Vite's builtin list predates `node:sqlite`; treat it as an external so
     // Node resolves it instead of Vite trying to bundle it.
     server: { deps: { external: [/^node:sqlite$/] } },

@@ -30,6 +30,10 @@ export default defineConfig({
     // dependency tests exactly as `pnpm test` did.
     exclude: [...TEST_EXCLUDE],
     testTimeout: 30000,
+    // Same reason as `vitest.config.ts`: the tarred captured trees are restored
+    // before collection so the audit run measures the same suite the merge check
+    // does. See `scripts/ensure-captured-fixtures.mjs`.
+    globalSetup: ['./tests/global-setup.mjs'],
     server: { deps: { external: [/^node:sqlite$/] } },
     coverage: {
       provider: 'v8',
