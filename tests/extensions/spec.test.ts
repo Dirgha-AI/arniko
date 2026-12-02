@@ -74,6 +74,14 @@ describe('parsing a check document', () => {
     expect(result.issues[0]?.message).toMatch(/does not parse/);
   });
 
+  it('refuses a deeply nested JSON document before validation', () => {
+    let document: unknown = { version: 'arniko.check/1' };
+    for (let i = 0; i < 200; i++) document = { nested: document };
+    const result = parseCheckDocument(JSON.stringify(document), 'deep.check.json');
+    expect(result.check).toBeNull();
+    expect(result.issues[0]?.message).toMatch(/depth/);
+  });
+
   it('dispatches an opengrep-style multiline pattern without complaint', () => {
     const document = valid.replace(
       "      pattern: 'Action\\s*=\\s*\"\\*\"'",

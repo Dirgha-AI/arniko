@@ -45,6 +45,7 @@
 
 import { spawnSync, type ChildProcess } from 'node:child_process';
 import type { FailureKind } from '../contract/types.js';
+import { assertInputSize, assertJsonDepth, InputLimitError } from '../safety/input-limits.js';
 import { spawnTool } from './toolProcess.js';
 
 /** Where a report that "found something" is separated from one that did not. */
@@ -92,6 +93,8 @@ interface RunShape {
   durationMs: number;
   /** The process never started; the message says why. */
   spawnError?: string;
+  /** The process was stopped because its output crossed the cap. */
+  outputLimit?: string;
 }
 
 export type ToolRun<T> =
@@ -118,6 +121,9 @@ export type ToolRun<T> =
 
 const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const KILL_GRACE_MS = 2_000;
+
+/** A scanner report is data, not an unbounded stream. */
+export const MAX_TOOL_OUTPUT_BYTES = 8 * 1024 * 1024;
 
 /** The last non-blank line of stderr, which is the one an operator would quote. */
 export function lastStderrLine(stderr: string): string | undefined {
@@ -193,6 +199,10 @@ export async function runTool<T>(
     return failed(`${tool} could not be started: ${shape.spawnError}`, 'internal');
   }
 
+  if (shape.outputLimit) {
+    return failed(shape.outputLimit, 'internal');
+  }
+
   if (shape.timedOut) {
     return failed(
       `${tool} timed out after ${seconds(invocation.timeoutMs ?? DEFAULT_TIMEOUT_MS)}${stderrSuffix(shape.stderr)}`,
@@ -253,6 +263,21 @@ export async function runTool<T>(
       `${tool} exited ${shape.exitCode} having written no report to ${where}${stderrSuffix(shape.stderr)}`,
       'internal'
     );
+  }
+
+  try {
+    assertInputSize(text, `${tool} report`);
+    // Full JSON documents get a depth check here. JSON-lines reports fail this
+    // parse and are left to the adapter, which parses line by line.
+    if (text.trimStart().startsWith('{') || text.trimStart().startsWith('[')) {
+      try {
+        assertJsonDepth(JSON.parse(text) as unknown, `${tool} report`);
+      } catch (error) {
+        if (error instanceof InputLimitError) throw error;
+      }
+    }
+  } catch (error) {
+    return failed(error instanceof Error ? error.message : String(error), 'internal');
   }
 
   let report: T;
@@ -331,6 +356,11 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
     let graceTimer: NodeJS.Timeout | undefined;
     let timer: NodeJS.Timeout | undefined;
 
+    let outputLimit: string | undefined;
+    // Assigned after spawnTool; appendOutput is only called once the child
+    // exists.
+    let child: ChildProcess;
+
     const settle = (
       exitCode: number | null,
       signal: NodeJS.Signals | null,
@@ -340,12 +370,31 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
       settled = true;
       if (timer) clearTimeout(timer);
       if (graceTimer) clearTimeout(graceTimer);
-      resolve({ stdout, stderr, exitCode, signal, timedOut, durationMs: Date.now() - startedAt, spawnError });
+      resolve({
+        stdout,
+        stderr,
+        exitCode,
+        signal,
+        timedOut,
+        durationMs: Date.now() - startedAt,
+        spawnError,
+        outputLimit,
+      });
+    };
+
+    const appendOutput = (current: string, chunk: Buffer, stream: 'stdout' | 'stderr'): string => {
+      if (outputLimit) return current;
+      const next = current + chunk.toString();
+      if (Buffer.byteLength(next, 'utf8') > MAX_TOOL_OUTPUT_BYTES) {
+        outputLimit = `${invocation.bin} wrote more than ${MAX_TOOL_OUTPUT_BYTES} bytes to ${stream}; refusing the report`;
+        killProcessTree(child, 'SIGKILL');
+        return current;
+      }
+      return next;
     };
 
     // Some failures are thrown by native code before a child exists — Windows
     // refuses a batch file that way — so the spawn itself has to be guarded.
-    let child: ChildProcess;
     try {
       child = spawnTool(invocation.bin, invocation.args, {
         shell: false,
@@ -377,10 +426,10 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
     timer.unref?.();
 
     child.stdout?.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString();
+      stdout = appendOutput(stdout, chunk, 'stdout');
     });
     child.stderr?.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString();
+      stderr = appendOutput(stderr, chunk, 'stderr');
     });
     child.on('error', (error: Error) => {
       // An `error` event means no usable child: ENOENT, EACCES, or the native

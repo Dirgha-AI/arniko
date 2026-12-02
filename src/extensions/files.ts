@@ -97,13 +97,16 @@ export class FileSet {
   /** Reads one file as UTF-8. Records the read only when the read succeeded. */
   async read(relativePath: string): Promise<string> {
     const absolute = this.resolve(relativePath);
-    let stat: Awaited<ReturnType<typeof fs.stat>>;
+    let stat: Awaited<ReturnType<typeof fs.lstat>>;
     try {
-      stat = await fs.stat(absolute);
+      stat = await fs.lstat(absolute);
     } catch (error) {
       throw new UnreadableFileError(
         `${relativePath} could not be read: ${error instanceof Error ? error.message : String(error)}`
       );
+    }
+    if (stat.isSymbolicLink()) {
+      throw new UnreadableFileError(`${relativePath} is a symlink; a check reads only files inside the target`);
     }
     if (!stat.isFile()) throw new UnreadableFileError(`${relativePath} is not a regular file`);
     if (stat.size > this.maxFileBytes) {
@@ -141,8 +144,8 @@ export class FileSet {
 
   async exists(relativePath: string): Promise<boolean> {
     try {
-      const stat = await fs.stat(this.resolve(relativePath));
-      return stat.isFile();
+      const stat = await fs.lstat(this.resolve(relativePath));
+      return stat.isFile() && !stat.isSymbolicLink();
     } catch {
       return false;
     }

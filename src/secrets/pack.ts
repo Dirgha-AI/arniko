@@ -12,9 +12,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
+import { parseYamlLimited, readFileLimited } from '../safety/input-limits.js';
 import type { DecodePolicy, DenylistEntry, SecretEncoding, SecretPack, SecretRule } from './types.js';
 
 export const SECRET_PACK_LOCATOR = 'rules/secrets/arniko-secrets.yml';
@@ -144,7 +143,11 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
     throw new Error(`${SECRET_PACK_ID}: the pack file declares no '# version:' header, so a finding cannot cite it`);
   }
 
-  const document = parse(text) as { rules?: unknown; denylist?: unknown; decode?: unknown } | null;
+  const document = parseYamlLimited(text, SECRET_PACK_LOCATOR) as {
+    rules?: unknown;
+    denylist?: unknown;
+    decode?: unknown;
+  } | null;
   const rawRules = Array.isArray(document?.rules) ? (document?.rules as unknown[]) : [];
   const rawDenylist = Array.isArray(document?.denylist) ? (document?.denylist as unknown[]) : [];
   if (rawRules.length === 0) {
@@ -229,7 +232,7 @@ export function secretPackPath(): string {
 export function loadSecretPack(path = secretPackPath()): CompiledPack {
   const cached = COMPILED.get(path);
   if (cached) return cached;
-  const text = readFileSync(path, 'utf8');
+  const text = readFileLimited(path);
   const pack = compilePack(text);
   COMPILED.set(path, pack);
   return pack;
