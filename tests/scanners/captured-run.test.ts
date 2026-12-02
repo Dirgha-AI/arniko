@@ -40,6 +40,8 @@ function replayStub(
      * replayed once per pack and the count below would measure that instead.
      */
     answerFor?: string;
+    /** Append the scanner argv to this file, one argument per line. */
+    argvFile?: string;
   }
 ): string {
   const bin = join(binDir, name);
@@ -67,13 +69,18 @@ exit ${options.exitCode ?? 0}`;
 esac
 `
     : '';
+  const captureArgs = options.argvFile
+    ? `for a in "$@"; do printf '%s\\n' "$a" >> "${options.argvFile}"; done
+`
+    : '';
+
   writeFileSync(
     bin,
     `#!/bin/sh
 prev=""
 out=""
 if ${versionCheck || 'false'}; then echo "${options.versionOutput ?? 'stub 0.0.0'}"; exit 0; fi
-${gate}${body}
+${captureArgs}${gate}${body}
 `
   );
   chmodSync(bin, 0o755);
@@ -199,6 +206,24 @@ describe('trufflehog run path (captured output replayed through a stub binary)',
     expect(result.status).toBe('completed');
     expect(result.findings.length).toBe(1);
     expect(result.findings[0]?.metadata?.['detectorName']).toBe('Stripe');
+  });
+
+  it('never asks TruffleHog to verify a discovered credential', async () => {
+    const argvFile = join(binDir, 'trufflehog-argv.txt');
+    const bin = replayStub('trufflehog-argv', {
+      payload: captured('trufflehog/trufflehog.jsonl'),
+      argvFile,
+    });
+    const { TruffleHogScanner } = await import('../../src/scanners/trufflehog.js');
+    await new TruffleHogScanner({ binary: bin }).run({
+      type: 'codebase',
+      identifier: 'tests/fixtures/scan',
+    });
+
+    const argv = readFileSync(argvFile, 'utf8')
+      .split(/\r?\n/)
+      .filter((line) => line.length > 0);
+    expect(argv).toContain('--no-verification');
   });
 });
 

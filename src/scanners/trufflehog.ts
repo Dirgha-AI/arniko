@@ -214,7 +214,7 @@ export class TruffleHogScanner {
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
   private scanArguments(target: string): string[] {
-    const args: string[] = ['--json'];
+    const args: string[] = ['--json', '--no-verification'];
 
     if (this.config.onlyVerified) {
       args.push('--only-verified');
