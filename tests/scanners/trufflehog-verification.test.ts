@@ -31,15 +31,26 @@ describe('trufflehog credential verification', () => {
       durationMs: 1,
     });
 
-    const { TruffleHogScanner } = await import('../../src/scanners/trufflehog.js');
-    const result = await new TruffleHogScanner({ binary: 'trufflehog' }).run({
-      type: 'codebase',
-      identifier: 'tests/fixtures/scan',
-    });
+    const previous = process.env.ARNIKO_CANARY_SECRET;
+    process.env.ARNIKO_CANARY_SECRET = 'must-not-reach-the-scanner';
+    try {
+      const { TruffleHogScanner } = await import('../../src/scanners/trufflehog.js');
+      const result = await new TruffleHogScanner({ binary: 'trufflehog' }).run({
+        type: 'codebase',
+        identifier: 'tests/fixtures/scan',
+      });
 
-    expect(result.status).toBe('completed');
-    const invocation = mocks.runTool.mock.calls[0]?.[0] as { args: string[] };
-    expect(invocation.args).toContain('--no-verification');
-    expect(invocation.args).not.toContain('--only-verified');
+      expect(result.status).toBe('completed');
+      const invocation = mocks.runTool.mock.calls[0]?.[0] as {
+        args: string[];
+        env?: NodeJS.ProcessEnv;
+      };
+      expect(invocation.args).toContain('--no-verification');
+      expect(invocation.args).not.toContain('--only-verified');
+      expect(invocation.env?.ARNIKO_CANARY_SECRET).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.ARNIKO_CANARY_SECRET;
+      else process.env.ARNIKO_CANARY_SECRET = previous;
+    }
   });
 });

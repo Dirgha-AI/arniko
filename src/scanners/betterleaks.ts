@@ -20,6 +20,7 @@ import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
+import { scannerEnv } from './env.js';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import * as path from 'path';
@@ -259,6 +260,7 @@ export class BetterLeaksScanner {
           args: await this.scanArguments(sourcePath, reportPath),
           signals: SIGNALS['betterleaks'],
           timeoutMs: this.config.timeoutMs ?? 300_000,
+          env: scannerEnv(),
           readReport: () => this.readReportText(reportPath),
         },
         (text) => parseBetterLeaksReport(text)

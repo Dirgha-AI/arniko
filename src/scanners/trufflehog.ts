@@ -22,6 +22,7 @@ import { randomUUID } from 'crypto';
 import { skippedResult } from './contract.js';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget, TruffleHogConfig } from '../types/index.js';
 import { probeOnce } from './availability.js';
+import { scannerEnv } from './env.js';
 
 /**
  * Internal type representing a TruffleHog raw JSON finding.
@@ -131,6 +132,7 @@ export class TruffleHogScanner {
           args: this.scanArguments(scanTarget),
           signals: SIGNALS['trufflehog'],
           timeoutMs: this.DEFAULT_TIMEOUT,
+          env: scannerEnv(),
         },
         (text) => this.readDocument(text)
       );

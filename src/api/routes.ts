@@ -31,6 +31,7 @@ import { getPrincipal, unauthorized } from '../auth/middleware.js';
 import type { IdentityStore } from '../auth/store.js';
 import type { AuditService } from '../audit/auditService.js';
 import { scansRejected } from '../observability/instruments.js';
+import { validateScanTarget } from '../scanners/target-policy.js';
 
 /** Everything a scan route needs. Built once by `createApp`. */
 export interface ScanRouteDeps {
@@ -166,6 +167,31 @@ export function createScanRoutes(deps: ScanRouteDeps): Hono<ApiEnv> {
           message: `Role '${principal.role}' may read this organisation's scans but may not start one.`,
         },
         403
+      );
+    }
+
+    const targetPolicy = validateScanTarget(body.targetType, body.targetId);
+    if (!targetPolicy.ok) {
+      await deps.audit.record({
+        principal,
+        action: 'scan.create',
+        resourceType: 'scan',
+        resourceId: null,
+        outcome: 'denied',
+        severity: 'medium',
+        details: {
+          reason: 'target policy refused the api/llm target',
+          targetType: body.targetType,
+          targetId: body.targetId,
+        },
+        ...requestMetadata(c),
+      });
+      return c.json(
+        {
+          error: 'Bad Request',
+          message: targetPolicy.reason,
+        },
+        400
       );
     }
 
