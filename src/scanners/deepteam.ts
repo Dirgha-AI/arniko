@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { normaliseSeverity, skippedResult } from './contract.js';
@@ -103,6 +104,12 @@ export class DeepTeamScanner {
         args: this.scanArguments(target),
         signals: SIGNALS['deepteam'],
         timeoutMs: this.config.timeoutMs ?? 300_000,
+        env: scannerEnv([
+          'OPENAI_API_KEY',
+          'ANTHROPIC_API_KEY',
+          'GOOGLE_API_KEY',
+          'DEEPTEAM_API_KEY',
+        ]),
       },
       (text) => this.parseResult(text)
     );

@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { failedForReportedErrors, failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { normaliseSeverity, reportedPath, skippedResult } from './contract.js';
@@ -104,7 +105,10 @@ export class CheckovScanner {
           args: this.scanArguments(this.config.path ?? scanTarget.identifier),
           signals: SIGNALS['checkov'],
           cwd: this.config.path,
-          env: { ...process.env, PYTHONUNBUFFERED: '1' },
+          env: {
+            ...scannerEnv(['PYTHONUNBUFFERED', 'CHECKOV_CONFIG_FILE', 'CHECKOV_EXTERNAL_CHECKS_DIR']),
+            PYTHONUNBUFFERED: '1',
+          },
         },
         (text) => this.readDocument(text)
       );

@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { failedForReportedErrors, failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { skippedResult } from './contract.js';
@@ -121,6 +122,7 @@ export class BanditScanner {
           args: this.scanArguments(targetPath),
           signals: SIGNALS['bandit'],
           timeoutMs: this.config.timeoutMs ?? this.DEFAULT_TIMEOUT,
+          env: scannerEnv(),
         },
         (text) => this.readDocument(text)
       );

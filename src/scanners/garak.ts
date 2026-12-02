@@ -12,6 +12,7 @@
 import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import type {
@@ -84,6 +85,14 @@ export class GarakScanner {
           args: this.scanArguments(target),
           signals: SIGNALS['garak'],
           timeoutMs: this.config.timeoutMs,
+          env: scannerEnv([
+            'OPENAI_API_KEY',
+            'ANTHROPIC_API_KEY',
+            'GOOGLE_API_KEY',
+            'GEMINI_API_KEY',
+            'GROQ_API_KEY',
+            'TOGETHER_API_KEY',
+          ]),
         },
         (text) => this.readDocument(text)
       );

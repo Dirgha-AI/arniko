@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import type { FailureKind } from '../contract/types.js';
 import type { ToolRun } from './execution.js';
@@ -107,6 +108,7 @@ export class CodeQLScanner {
           '--overwrite',
         ],
         signals: { ...SIGNALS['codeql'], report: 'none' },
+        env: scannerEnv(['CODEQL_HOME', 'CODEQL_JAVA_HOME', 'CODEQL_PYTHON']),
       },
       () => undefined
     );
@@ -134,6 +136,7 @@ export class CodeQLScanner {
           '--no-sarif-add-file-contents',
         ],
         signals: SIGNALS['codeql'],
+        env: scannerEnv(['CODEQL_HOME', 'CODEQL_JAVA_HOME', 'CODEQL_PYTHON']),
         readReport: () => fsp.readFile(outputPath, 'utf-8'),
       },
       (text) => this.readDocument(text)

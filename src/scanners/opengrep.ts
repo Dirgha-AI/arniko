@@ -32,6 +32,7 @@
 import { spawn } from 'child_process';
 import { failedResult, severityRank } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { existsSync } from 'fs';
@@ -487,6 +488,7 @@ export class OpenGrepScanner {
             args: this.scanArguments(scanPath, [planned.locator]),
             signals: SIGNALS['opengrep'],
             timeoutMs: this.config.timeoutMs,
+            env: scannerEnv(['OPENGREP_RULES', 'SEMGREP_RULES', 'SEMGREP_APP_TOKEN', 'SEMGREP_SETTINGS_FILE']),
           },
           (text) => this.readDocument(text)
         );

@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
@@ -315,6 +316,7 @@ export class OWASPDependencyCheckScanner {
           bin: this.config.path,
           args: this.scanArguments(scanPath, workDir),
           signals: SIGNALS['owasp-dependency-check'],
+          env: scannerEnv(['NVD_API_KEY']),
           readReport: () => this.readReportText(workDir),
         },
         (text) => this.readDocument(text)

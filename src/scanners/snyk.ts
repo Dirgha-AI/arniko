@@ -1,6 +1,7 @@
 import { spawn, exec } from 'child_process';
 import { completedResult, failedResult, normaliseSeverity } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { promisify } from 'util';
 import { readFile } from 'fs/promises';
@@ -122,6 +123,7 @@ export class SnykScanner {
           args: this.testArguments(path),
           signals: SIGNALS['snyk'],
           timeoutMs: 300_000,
+          env: scannerEnv(['SNYK_TOKEN']),
         },
         (text) => this.readTestDocument(text)
       );
