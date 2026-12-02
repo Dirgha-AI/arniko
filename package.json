@@ -1,7 +1,7 @@
 {
   "name": "@dirgha/arniko",
   "version": "0.2.1",
-  "description": "Arniko — TypeScript + Rust code and supply-chain security scanner (part of the Dirgha Suite). Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and LOKAHI policy checks.",
+  "description": "Arniko — TypeScript + Rust code and supply-chain security scanner (part of the Dirgha Suite). Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and Lokahi policy checks.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
