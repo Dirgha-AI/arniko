@@ -43,7 +43,7 @@
  * solve here, not an exemption to grant.
  */
 
-import type { ChildProcess } from 'node:child_process';
+import { spawnSync, type ChildProcess } from 'node:child_process';
 import type { FailureKind } from '../contract/types.js';
 import { spawnTool } from './toolProcess.js';
 
@@ -285,6 +285,39 @@ function stderrSuffix(stderr: string): string {
   return line ? `; stderr: ${line}` : '';
 }
 
+/**
+ * Terminate the scanner and everything it started.
+ *
+ * A scanner can spawn a child that outlives the parent (a compiler, a package
+ * manager, a mining process). `child.kill()` signals only the direct child. On
+ * POSIX the scanner is placed in its own process group, so the negative PID
+ * reaches the group. On Windows, taskkill /T walks the tree.
+ */
+export function killProcessTree(
+  child: ChildProcess,
+  signal: NodeJS.Signals = 'SIGTERM',
+): void {
+  const pid = child.pid;
+  if (!pid) return;
+
+  if (process.platform === 'win32') {
+    const args = ['/PID', String(pid), '/T'];
+    if (signal === 'SIGKILL') args.push('/F');
+    spawnSync('taskkill', args, { stdio: 'ignore', windowsHide: true });
+    return;
+  }
+
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    try {
+      child.kill(signal);
+    } catch {
+      // already gone
+    }
+  }
+}
+
 /** Spawns the tool with no shell, collects both streams, and enforces the clock. */
 async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd' | 'env' | 'timeoutMs'>): Promise<RunShape> {
   const startedAt = Date.now();
@@ -320,6 +353,9 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
         cwd: invocation.cwd,
         env: invocation.env,
         stdio: ['ignore', 'pipe', 'pipe'],
+        // A POSIX process group lets the timeout kill grandchildren too. On
+        // Windows, taskkill /T does the same job.
+        detached: process.platform !== 'win32',
       });
     } catch (error) {
       settle(null, null, error instanceof Error ? error.message : String(error));
@@ -328,9 +364,9 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
 
     timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGTERM');
+      killProcessTree(child, 'SIGTERM');
       graceTimer = setTimeout(() => {
-        child.kill('SIGKILL');
+        killProcessTree(child, 'SIGKILL');
         // A grandchild holding the pipe can keep `close` from ever firing, so
         // the deadline is the answer rather than the event: the run is over
         // whether or not the tool's children agree.
