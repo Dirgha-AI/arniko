@@ -52,6 +52,19 @@ export class GarakScanner {
     const startedAt = new Date();
 
     try {
+      // An enabled scanner with no probes named has nothing to run. Garak is a
+      // red-team harness pointed at an LLM endpoint, so inventing a default
+      // probe set would test an endpoint nobody asked to test; the row names
+      // the knob instead. The orchestrator hands every enabled-but-unconfigured
+      // tool an empty config, so this is the path a bare `enabled: true` takes.
+      if (!Array.isArray(this.config.probes) || this.config.probes.length === 0) {
+        return skippedResult(
+          'garak',
+          target,
+          startedAt,
+          'garak service unavailable: no probes configured under scanners.garak.probes, name the probes to run against the endpoint',
+        );
+      }
       // Check if garak is installed
       const garakAvailable = await this.checkGarakInstalled();
 

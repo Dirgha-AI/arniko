@@ -68,7 +68,11 @@ const TOOLS = 'indirect-injection,agentic-security,arniko-secrets,rebuff,tool-at
  * it is CPU work after boot. Its multiples are set from its spread on a fast box
  * (0.4-1.15 units) with room for the scheduler, not from its best run: at 1.2
  * the budget sat within a millisecond of the shipped figure, which is the false
- * red this file exists to remove.
+ * red this file exists to remove. That spread survives a busy machine but not a
+ * different one — the two-core runner this suite lives on measures ~6 units,
+ * with the schema compile landing inside the stage instead of the scanner wait
+ * — so the aggregation floor below carries one compile's cost on any box, and
+ * the multiple stays the fast-box tripwire. Both have to hold.
  *
  * `--version` is measured and asserted separately for the same reason. A cost
  * the CLI pays on every run needs its own ratio, because a scan's startup stage
@@ -89,8 +93,24 @@ const BUDGET_MULTIPLE = {
  * Floors in milliseconds, so a very fast box does not set a budget below what a
  * node process costs whatever the hardware: 200 ms is already less than a
  * trivial JS program takes to boot on the fastest runner we have.
+ *
+ * Aggregation's floor is a different invariant: one schema compile. The stage
+ * assembles and validates the contract document, and validating means ajv
+ * compiling `schema/findings-2.schema.json` — 53 KB, about 90 ms of CPU on a
+ * fast core (the comment in `validate.ts` says the same) and 62-181 ms measured
+ * on the two-core runner this suite actually lives on. `handleScan` warms that
+ * compile so it hides inside the scanner wait, but whether it hides is a race
+ * between two fixed costs: on a fast box the scan outlasts the compile and the
+ * stage reads 0.4-1.15 units, while on the two-core runner the whole scan is
+ * ~160 ms, the compile cannot fit inside it, and the stage pays it openly —
+ * 176-180 ms measured, ~6 units, against the 3-unit multiple the fast box
+ * calibrated. The multiple stays as the fast-box tripwire; the floor says the
+ * stage may always pay one compile wherever it runs. A box where the compile
+ * hides still trips at 250 ms, and a second compile or a poll loop added to the
+ * stage clears it everywhere: both cost more than the headroom the floor leaves
+ * on the slowest runner we support.
  */
-const BUDGET_FLOOR = { version: 200, startup: 200, aggregation: 25, total: 450 };
+const BUDGET_FLOOR = { version: 200, startup: 200, aggregation: 250, total: 450 };
 
 /**
  * Past this, the box cannot be measured on and the run is skipped rather than
@@ -101,6 +121,9 @@ const BUDGET_FLOOR = { version: 200, startup: 200, aggregation: 25, total: 450 }
  * budget cannot read as a run that passed it.
  */
 const UNMEASURABLE_UNIT_MS = 5000;
+
+/** The platform the budgets below were calibrated on. CI runs this file nowhere else. */
+const CALIBRATED_PLATFORM = 'linux';
 
 interface Stages {
   [stage: string]: number;
@@ -151,6 +174,21 @@ function unitMs(): number {
 function measurableUnit(): number | null {
   // The reason goes to stderr because vitest 2's `ctx.skip()` takes no message,
   // and a skip with nothing beside it reads as a pass in a summary line.
+  //
+  // The budgets are calibrated against ubuntu/node 24, which is the only platform
+  // CI runs this file on. A different platform class moves the empty-process unit
+  // far enough that the ratios stop holding - Windows measures ~181 ms per empty
+  // process against ~31 ms on the runner - which would report a machine
+  // difference as a regression in arniko. Off that platform the budget cannot be
+  // judged, so it is not judged.
+  if (process.platform !== CALIBRATED_PLATFORM) {
+    console.warn(
+      `scan-budget: these budgets are calibrated on ${CALIBRATED_PLATFORM}/node 24 and this box is ` +
+        `${process.platform}, where the empty-process unit differs too far for the ratios to mean ` +
+        `anything; the budget was not judged.`,
+    );
+    return null;
+  }
   let unit = unitMs();
   for (let attempt = 0; attempt < 2 && unit > UNMEASURABLE_UNIT_MS; attempt++) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);

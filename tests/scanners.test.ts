@@ -51,6 +51,22 @@ describe('LLM Security Scanners', () => {
     expect(result.reason).toContain('garak');
   });
 
+  it('GarakScanner — enabled with no probes named is a skip naming the knob, never a TypeError', async () => {
+    // The orchestrator hands every enabled-but-unconfigured tool an empty
+    // config, so `enabled: true` alone reaches the adapter as `{}`. On a
+    // machine with garak installed the availability check passes and the
+    // probe lookup then crashed with "Cannot read properties of undefined
+    // (reading 'flatMap')" — a row a user could neither act on nor branch
+    // on. It needs no binary to reproduce, so it is asserted here rather
+    // than only where garak happens to be on PATH.
+    const { GarakScanner } = await import('../src/scanners/garak.js');
+    const result = await new GarakScanner({} as never).run(llmTarget);
+    assertScanResult(result, 'garak');
+    expect(result.status).toBe('skipped');
+    expect(result.findings).toEqual([]);
+    expect(result.reason).toContain('scanners.garak.probes');
+  });
+
   it('LLMGuardScanner — an unreachable API is a skip with the endpoint named', async () => {
     const { LLMGuardScanner } = await import('../src/scanners/llmGuard.js');
     const scanner = new LLMGuardScanner({

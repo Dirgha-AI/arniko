@@ -102,7 +102,16 @@ function classify(path: string, stem: string): { rule: string; kind: string } {
 }
 
 function opengrepFindings(config: string, target: string): Array<{ checkId: string; path: string }> {
-  const run = spawnSync('opengrep', ['scan', '--config', config, '--json', '--quiet', '--disable-version-check', target], {
+  // `--no-git-ignore`, because the scan target is this repository's own fixture
+  // tree and part of it is deliberately gitignored: the extracted form of the
+  // tarred fixtures (see `benchmark/rules/fixtures/README.md` and
+  // `scripts/ensure-captured-fixtures.mjs`) stays out of git so the synthetic
+  // provider-shaped tokens stay off the public push. Opengrep's default
+  // `--use-git-ignore` respects that entry and silently skips `hardcoded-
+  // credentials.aws-key/` entirely, which reads here as "the rule did not fire
+  // on its vulnerable file" — a rule that was never read. A conformance scan
+  // has to read the tree it is handed, not the tree the VCS admits to.
+  const run = spawnSync('opengrep', ['scan', '--config', config, '--json', '--quiet', '--disable-version-check', '--no-git-ignore', target], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
