@@ -42,6 +42,8 @@ The first sits in a route handler a request reaches. The second sits in a functi
 
 Node 22.13 or newer and pnpm. The graph stores its index in `node:sqlite`, which is built into Node from 22.13. The CLI needs no database and no configuration file.
 
+Linux is the supported platform: CI runs the suite on `ubuntu-24.04` and the release artifacts are built and verified there. On Windows, run the suite and the scanners in WSL2 or a Linux container, because several scanner fixtures and binaries are POSIX. macOS is not covered by CI, so treat it as best-effort rather than a supported target.
+
 ```bash
 git clone https://github.com/Dirgha-AI/arniko.git
 cd arniko

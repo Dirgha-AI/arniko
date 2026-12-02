@@ -6,8 +6,15 @@ sidebar_position: 2
 # Quickstart
 
 This page takes a fresh clone to a first scan in about five minutes. It needs
-Node 20 or newer, pnpm, and one scanner binary. Nothing else: no database, no
+Node 22.13 or newer, pnpm, and one scanner binary. Nothing else: no database, no
 configuration file, no account.
+
+## Platform support
+
+Linux is the supported platform. CI runs the suite on `ubuntu-24.04`, and the
+release artifacts are built and verified there. Native Windows is not supported:
+run Arniko in WSL2 or a Linux container, because the scanner fixtures and
+several tool binaries assume a POSIX environment. macOS is not covered by CI.
 
 ## 1. Build it
 

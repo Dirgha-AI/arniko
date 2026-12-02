@@ -1,12 +1,10 @@
-import { spawn, exec } from 'child_process';
-import { completedResult, failedResult, normaliseSeverity } from './contract.js';
-import { runTool } from './execution.js';
+import { completedResult, failedResult, normaliseSeverity, skippedResult } from './contract.js';
+import { killProcessTree, runTool } from './execution.js';
 import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
-import { promisify } from 'util';
-import { readFile } from 'fs/promises';
-import { join } from 'path';
-import { skippedResult } from './contract.js';
+import { spawnTool } from './toolProcess.js';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { ScanFinding, ScanTarget, ScanResult } from '../types/index.js';
 
 interface Vulnerability { id: string; title: string; severity: string; packageName: string; version: string; fixedIn?: string[]; from?: string[]; description?: string; [key: string]: unknown; }
@@ -14,7 +12,12 @@ interface SnykIssue { id: string; title: string; severity: string; type?: string
 interface SnykMonitorResponse { id?: string; publicId?: string; [key: string]: unknown; }
 interface SnykTestResult { ok: boolean; vulnerabilities?: Vulnerability[]; dependencyCount?: number; summary?: string; [key: string]: unknown; }
 
-const execAsync = promisify(exec);
+/** Snyk exits non-zero when it has vulnerabilities, so the caller reads stdout from the error too. */
+interface SnykCliError extends Error {
+  stdout?: string;
+  stderr?: string;
+  code?: number | null;
+}
 
 /**
  * Adapter for Snyk vulnerability scanner supporting dependencies, containers, and IaC.
@@ -48,45 +51,89 @@ export class SnykScanner {
    */
   async checkInstalled(): Promise<{ installed: boolean; version?: string }> {
     return new Promise((resolve) => {
-      const child = spawn('snyk', ['version'], { 
-        shell: true,
-        stdio: ['ignore', 'pipe', 'pipe'] 
+      const child = spawnTool('snyk', ['version'], {
+        env: scannerEnv(),
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
       });
-      
-      let output = '';
-      let errorOutput = '';
 
-      child.stdout.on('data', (data: Buffer) => {
+      let output = '';
+      let settled = false;
+      const done = (value: { installed: boolean; version?: string }): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      };
+
+      const timer = setTimeout(() => {
+        killProcessTree(child, 'SIGKILL');
+        done({ installed: false });
+      }, 5000);
+
+      child.stdout?.on('data', (data: Buffer) => {
         output += data.toString();
       });
 
-      child.stderr.on('data', (data: Buffer) => {
-        errorOutput += data.toString();
-      });
-
       child.on('close', (code: number | null) => {
-        if (code === 0 && output) {
-          resolve({ 
-            installed: true, 
-            version: output.trim() 
-          });
-        } else {
-          resolve({ 
-            installed: false, 
-            version: undefined 
-          });
-        }
+        done(code === 0 && output ? { installed: true, version: output.trim() } : { installed: false });
       });
 
-      child.on('error', () => {
-        resolve({ installed: false });
+      child.on('error', () => done({ installed: false }));
+    });
+  }
+
+  /**
+   * Runs one snyk command and returns stdout.
+   *
+   * The arguments are an array from first to last; no value is pasted into a
+   * command string. Snyk exits non-zero when it finds vulnerabilities and still
+   * writes JSON, so a non-zero exit is reported with stdout attached and the
+   * caller decides whether the document is a report.
+   */
+  private runCli(args: string[], timeoutMs: number, cwd?: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const child = spawnTool('snyk', args, {
+        cwd,
+        env: scannerEnv(['SNYK_TOKEN']),
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
       });
 
-      // Timeout after 5 seconds
-      setTimeout(() => {
-        child.kill();
-        resolve({ installed: false });
-      }, 5000);
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+      let timer: NodeJS.Timeout | undefined;
+
+      const finish = (settle: () => void): void => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        settle();
+      };
+      const failure = (message: string, code: number | null): SnykCliError => {
+        const error = Object.assign(new Error(message), { stdout, stderr, code }) as SnykCliError;
+        return error;
+      };
+
+      timer = setTimeout(() => {
+        killProcessTree(child, 'SIGKILL');
+        finish(() => reject(failure(`snyk ${args[0]} timed out after ${timeoutMs}ms`, null)));
+      }, timeoutMs);
+
+      child.stdout?.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString();
+      });
+      child.stderr?.on('data', (chunk: Buffer) => {
+        stderr += chunk.toString();
+      });
+      child.on('error', (error) => finish(() => reject(error)));
+      child.on('close', (code) => {
+        finish(() => {
+          if (code === 0) resolve(stdout);
+          else reject(failure(`snyk ${args[0]} exited ${code}: ${stderr.trim() || 'no stderr'}`, code));
+        });
+      });
     });
   }
 
@@ -259,14 +306,9 @@ export class SnykScanner {
     
     if (cliCheck.installed) {
       try {
-        const { stdout } = await execAsync(
-          `snyk monitor --json --file="${path}"${this.orgId ? ` --org=${this.orgId}` : ''}`,
-          {
-            cwd: process.cwd(),
-            maxBuffer: 1024 * 1024 * 10,
-            timeout: 120000,
-          }
-        );
+        const args = ['monitor', '--json', `--file=${path}`];
+        if (this.orgId) args.push(`--org=${this.orgId}`);
+        const stdout = await this.runCli(args, 120_000, process.cwd());
 
         return JSON.parse(stdout) as SnykMonitorResponse;
       } catch (error: any) {
@@ -451,14 +493,10 @@ export class SnykScanner {
     }
 
     try {
-      const { stdout } = await execAsync(
-        `snyk container test ${imagePath} --json${this.orgId ? ` --org=${this.orgId}` : ''}`,
-        {
-          maxBuffer: 1024 * 1024 * 50,
-          timeout: 300000,
-        }
-      );
-      
+      const args = ['container', 'test', imagePath, '--json'];
+      if (this.orgId) args.push(`--org=${this.orgId}`);
+      const stdout = await this.runCli(args, 300_000);
+
       return this.transformContainerResult(JSON.parse(stdout));
     } catch (error: any) {
       if (error.stdout) {
@@ -479,10 +517,11 @@ export class SnykScanner {
     }
 
     try {
-      const { stdout } = await execAsync(
-        `snyk iac test "${path}" --json` 
-      );
-      return JSON.parse(stdout);
-    } catch { throw new Error(`IaC scan failed for ${path}`); }
+      const stdout = await this.runCli(['iac', 'test', path, '--json'], 300_000);
+      return JSON.parse(stdout) as ScanResult;
+    } catch (error: any) {
+      if (error.stdout) return JSON.parse(error.stdout) as ScanResult;
+      throw new Error(`IaC scan failed for ${path}: ${error.message}`);
+    }
   }
 }

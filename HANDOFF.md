@@ -50,12 +50,14 @@ and nothing claimed that the repository cannot show.
 
 ## Open
 
-1. **Tag numbering.** `package.json` and the binary report `0.3.0`, and
-   `CHANGELOG.md` dates `[0.3.0]` to 2026-11-24. Since then the tree has carried
-   more than a hundred entries under `[Unreleased]`. A plain `v0.3.0` tag on this
-   tree would promise content the changelog says landed earlier, so the pilot is
-   tagged `v0.3.0-pilot.1` and the release number stays with the release
-   manager.
+1. **Release number.** `package.json`, `action.yml` and the binary report `0.2.1`.
+   `CHANGELOG.md` records that the public docs were reconciled to that version;
+   the committed `0.3.0` benchmark results stay as the measurements their run
+   stamped. `CHANGELOG.md` dates `[0.3.0]` to 2026-11-24 and the tree since then
+   carries the pilot under `[Unreleased]`. The pilot is tagged
+   `v0.3.0-pilot.1`; a plain `v0.3.0` tag on this tree would promise content the
+   changelog says landed earlier, so the next release number stays with the
+   release manager.
 2. **GitHub Actions are billing-blocked.** Every GitHub-hosted job dies in two
    seconds with no steps. Forgejo is the CI of record.
 3. **Proof path needs cgroup v2 domain mode.** `scan --prove` and `verify`
@@ -106,7 +108,7 @@ and nothing claimed that the repository cannot show.
 ```bash
 pnpm gate                                       # lint, docs, typecheck, build, vitest
 pnpm gate:rust                                  # cargo test --workspace
-node dist/cli.js --version                       # 0.3.0
+node dist/cli.js --version                       # 0.2.1
 git push origin main --follow-tags && git push forge main --follow-tags
 node scripts/check-docs-style.mjs docs/         # writing rule
 ```

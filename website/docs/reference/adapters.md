@@ -6,13 +6,14 @@ sidebar_position: 3
 # Adapters
 
 Arniko does not implement the detection engines. It runs them, reads their
-output, and takes responsibility for reporting what happened. Twenty-six adapters
+output, and takes responsibility for reporting what happened. Thirty adapters
 are registered today.
 
-Each registration states three facts about the tool: how Arniko reaches it, what
-licence it carries, and whether a hosted deployment may run it. All three live in
-`src/scanners/index.ts`, because the licence gate and the output-signal table
-both read them from there.
+Each registration states four facts about the tool: how Arniko reaches it, what
+licence it carries, whether a hosted deployment may run it, and what network
+profile it declares. All four live in `src/scanners/index.ts`, because the
+licence gate, the network gate and the output-signal table all read them from
+there.
 
 ## How an adapter reaches its tool
 
@@ -20,7 +21,7 @@ both read them from there.
 |---|---|---|
 | `cli` | 14 | A binary on `PATH`, or a configured path |
 | `http` | 8 | A service the operator runs or a provider endpoint |
-| `in-process` | 4 | Nothing: the code runs inside Arniko |
+| `in-process` | 8 | Nothing: the code runs inside Arniko |
 
 A CLI adapter declares how its tool signals three outcomes: exit codes that carry
 a report, where the report arrives, and what that tool's own "nothing found"
@@ -32,12 +33,16 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 | Adapter | Transport | Requires | Licence | Hosted |
 |---|---|---|---|---|
 | `agentic-security` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `arniko-iac` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `arniko-secrets` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `bandit` | cli | `bandit` | Apache-2.0 | Yes |
 | `bearer` | cli | `bearer` | Elastic-2.0 | **No** |
 | `betterleaks` | cli | `betterleaks` | MIT | Yes |
 | `checkov` | cli | `checkov` | Apache-2.0 | Yes |
 | `codeql` | cli | `codeql` | LicenseRef-GitHub-CodeQL-Terms | **No**, opt-in |
+| `custom` | in-process | An operator bundle in `.arniko/` | Apache-2.0 OR MPL-2.0 | Yes |
 | `deepteam` | cli | `deepteam` | Apache-2.0 | Yes |
+| `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `falco` | http | Falco events API, `http://localhost:8765` | Apache-2.0 | Yes |
 | `garak` | cli | `garak` | Apache-2.0 | Yes |
 | `grype` | cli | `grype` | Apache-2.0 | Yes |
