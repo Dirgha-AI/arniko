@@ -2,7 +2,7 @@
   "name": "arniko",
   "displayName": "Arniko",
   "description": "Findings as editor diagnostics, with the state each one carries and the evidence behind it. A run that did not complete is reported as an error, never as an empty result.",
-  "version": "0.3.0",
+  "version": "0.2.1",
   "publisher": "dirgha",
   "license": "Apache-2.0 OR MPL-2.0",
   "repository": {

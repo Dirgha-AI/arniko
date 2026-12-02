@@ -228,7 +228,7 @@ update_pins() {
   # tarball carries a compiled Rust addon, so a pin taken from `./scripts/package.sh
   # tgz` would fail for everyone who downloads the release. Name the asset:
   #
-  #   ./scripts/package.sh pins release-v0.3.0/dirgha-arniko-0.3.0.tgz
+  #   ./scripts/package.sh pins release-v0.2.1/dirgha-arniko-0.2.1.tgz
   #
   # With no argument it pins what is in dist-pkg/, which is right only when that
   # file came from the release.

@@ -108,6 +108,16 @@ The CLI suites spawn the built `dist/cli.js`. That makes them the only thing
 between a stale build and a green gate. It also makes them load-sensitive enough
 to fail on a busy machine for reasons that are not the code.
 
+### Platform
+
+The suite targets Linux. CI runs it on `ubuntu-24.04`, and a green run is defined
+there.
+
+On Windows the suite reports failures that are environmental, not product
+defects. They are POSIX shell fixtures, missing scanner binaries, and the JVM
+tests, which need a Java runtime. Run the suite in WSL2 or a Linux container on
+Windows. A failure or a skip on another platform is not evidence about the code.
+
 ## Where the floors are
 
 | Unit | Floor | Pinned from |

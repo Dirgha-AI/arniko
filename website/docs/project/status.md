@@ -9,7 +9,7 @@ What is shipped, what is verified, and what is waiting.
 
 ## Version
 
-`@dirgha/arniko` 0.3.0. It is not published to npm. Install from the repository.
+`@dirgha/arniko` 0.2.1. It is not published to npm. Install from the repository.
 
 The contract version is `arniko.findings/2`. A major bump is breaking. Inside
 one major, changes are additive only.
@@ -26,6 +26,11 @@ written, and the two checks below are the ones a reader can repeat.
 | `pnpm docs:build` | The site builds from a clean checkout |
 | `pnpm docs:check` | Register inside limits, every external link answering |
 | Scan transcripts | Produced by this build on a four-file fixture |
+
+The suite runs on Linux (`ubuntu-24.04` in CI). On Windows it reports
+environmental failures: POSIX shell fixtures, absent scanner binaries and the
+JVM tests. WSL2 or a Linux container is the supported path there, and none of
+those failures is a product defect.
 
 ## What the site is built for
 

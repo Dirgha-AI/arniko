@@ -95,9 +95,9 @@ source of false negatives in the recorded validation.
 
 **No points-to analysis.** Taint follows member paths, not heap objects.
 
-**Twenty-two of the twenty-six adapters need something you must provide.**
+**Twenty-two of the thirty adapters need something you must provide.**
 Fourteen need a binary on `PATH`, eight call a service or a provider endpoint,
-and four run inside Arniko. A scan in a bare container reports almost every
+and eight run inside Arniko. A scan in a bare container reports almost every
 adapter `skipped`.
 
 ## Claims this release does not make

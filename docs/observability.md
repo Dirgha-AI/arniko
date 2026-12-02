@@ -155,7 +155,7 @@ GET /ready      # 200 ready, 503 draining
 - `queue`: `scans_active`, `scanners_queued`, `scanners_running`. A queue that
   keeps rising while nothing runs is a stuck scan; both numbers are here so an
   operator can tell that apart from a busy instance;
-- `scanners`: how many of the 26 adapters can run on this host, with the
+- `scanners`: how many of the 30 adapters can run on this host, with the
   per-scanner answer. A CLI scanner is probed by a PATH lookup, cached for 30
   seconds. A service-backed one reports `available: null` and the endpoint it
   needs, because whether that service answers is not this process's claim to

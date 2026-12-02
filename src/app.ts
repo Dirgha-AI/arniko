@@ -100,7 +100,7 @@ function describeEngine(): {
   return {
     label: parts.join('+'),
     detail: {
-      typescript: '0.3.0',
+      typescript: '0.2.1',
       rust_vex: vex.available
         ? { engine: vex.path, info: vex.engine }
         : { available: false, reason: vex.reason, hint: vex.hint },
@@ -192,7 +192,7 @@ function createHealthCheck(
     const body = {
       status: queue.draining ? 'draining' : 'ok',
       service: 'arniko',
-      version: '0.3.0',
+      version: '0.2.1',
       commit: buildCommit(),
       engine: engine.label,
       engine_detail: engine.detail,

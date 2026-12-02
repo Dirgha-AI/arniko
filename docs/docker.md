@@ -22,8 +22,8 @@ as proof that they exist.
 
 | Tag | Moves | Pin it when |
 | --- | --- | --- |
-| `:0.3.0` | never | a release is all you need to name |
-| `:0.3` | with each 0.3.x patch | you want fixes without a new tag to track |
+| `:0.2.1` | never | a release is all you need to name |
+| `:0.2` | with each 0.2.x patch | you want fixes without a new tag to track |
 | `:latest` | with each release | you are trying the tool |
 
 A tag can be moved. A digest cannot. A pipeline that must run the same bytes
@@ -31,7 +31,7 @@ twice pins the digest:
 
 ```bash
 docker run --rm -p 3010:3010 \
-  ghcr.io/dirgha-ai/arniko:0.3.0@sha256:<digest>
+  ghcr.io/dirgha-ai/arniko:0.2.1@sha256:<digest>
 ```
 
 The digest is written when the image is pushed. It is therefore recorded at the

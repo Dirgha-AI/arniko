@@ -8,11 +8,11 @@ container and running a scan there. `scripts/verify-install.sh` is that check.
 
 | Artifact | Built by | Contains | Installs with |
 | --- | --- | --- | --- |
-| `dirgha-arniko-0.3.0.tgz` | `npm pack` | the package and its declared files | `npm install -g` |
-| `arniko_0.3.0-1_amd64.deb` | `dpkg-deb` | the package, production `node_modules`, completions | `apt install ./…deb` |
-| `arniko-0.3.0-1.fc41.x86_64.rpm` | `rpmbuild` | the same tree under `/usr/lib/arniko` | `dnf install ./…rpm` |
+| `dirgha-arniko-0.2.1.tgz` | `npm pack` | the package and its declared files | `npm install -g` |
+| `arniko_0.2.1-1_amd64.deb` | `dpkg-deb` | the package, production `node_modules`, completions | `apt install ./…deb` |
+| `arniko-0.2.1-1.fc41.x86_64.rpm` | `rpmbuild` | the same tree under `/usr/lib/arniko` | `dnf install ./…rpm` |
 | `packaging/homebrew/arniko.rb` | hand-written | the formula, pinned by sha256 | `brew install` |
-| `ghcr.io/dirgha-ai/arniko:0.3.0` | `Dockerfile` | the API server and the CLI, no scanner binaries | `docker run` |
+| `ghcr.io/dirgha-ai/arniko:0.2.1` | `Dockerfile` | the API server and the CLI, no scanner binaries | `docker run` |
 
 `./scripts/package.sh` builds the first three and rewrites the formula's pin.
 
@@ -43,7 +43,7 @@ starts and finds nothing fails Homebrew's own test.
 ## Debian
 
 ```bash
-sudo apt install ./arniko_0.3.0-1_amd64.deb
+sudo apt install ./arniko_0.2.1-1_amd64.deb
 ```
 
 The package declares `Depends: nodejs (>= 20)`. Debian 13 ships node 20.19, which
@@ -65,7 +65,7 @@ Files:
 ## RPM
 
 ```bash
-sudo dnf install ./arniko-0.3.0-1.fc41.x86_64.rpm
+sudo dnf install ./arniko-0.2.1-1.fc41.x86_64.rpm
 ```
 
 The spec is `packaging/rpm/arniko.spec`. It carries the same payload and the same
@@ -78,7 +78,7 @@ nothing else can seal it.
 ## npm
 
 ```bash
-npm install -g ./dirgha-arniko-0.3.0.tgz
+npm install -g ./dirgha-arniko-0.2.1.tgz
 ```
 
 The tarball is built from the commit. `scripts/package.sh` packs
@@ -101,10 +101,10 @@ downloads, and no local build can overrule it.
 ## Container
 
 ```bash
-docker run --rm -p 3010:3010 ghcr.io/dirgha-ai/arniko:0.3.0@sha256:<digest>
+docker run --rm -p 3010:3010 ghcr.io/dirgha-ai/arniko:0.2.1@sha256:<digest>
 ```
 
-The tag scheme is `:0.3.0` for an exact release, `:0.3` for the newest patch in
+The tag scheme is `:0.2.1` for an exact release, `:0.2` for the newest patch in
 that minor line, and `:latest` for the newest release. Nothing in this repository
 pushes those tags: the release runbook does it, out of tree. A pipeline that must
 not change under it pins the digest, not the tag.
@@ -121,7 +121,7 @@ back and runs the probe inside it. The value it records is written to
 ## GitHub Action
 
 ```yaml
-- uses: Dirgha-AI/arniko@v0.3.0
+- uses: Dirgha-AI/arniko@v0.2.1
   with:
     tarball-url: ${{ vars.ARNIKO_TARBALL_URL }}
     sha256: ${{ vars.ARNIKO_TARBALL_SHA256 }}
@@ -161,7 +161,7 @@ job `security-events: write`.
 ```yaml
 repos:
   - repo: https://github.com/Dirgha-AI/arniko
-    rev: v0.3.0
+    rev: v0.2.1
     hooks:
       - id: arniko
 ```
@@ -203,7 +203,7 @@ not refuse.
 
 | Artifact | Value | Recorded in | Verify with |
 | --- | --- | --- | --- |
-| release tarball | sha256 | `dirgha-arniko-0.3.0.tgz.sha256`, `packaging/homebrew/arniko.rb` | `sha256sum -c dirgha-arniko-0.3.0.tgz.sha256` |
+| release tarball | sha256 | `dirgha-arniko-0.2.1.tgz.sha256`, `packaging/homebrew/arniko.rb` | `sha256sum -c dirgha-arniko-0.2.1.tgz.sha256` |
 | container image | manifest digest | `dist-pkg/image-digest.txt` after a push | `docker pull ghcr.io/dirgha-ai/arniko@sha256:<digest>` |
 | `.deb`, `.rpm` | no separate checksum | — | they are installed from a local file the user downloaded |
 

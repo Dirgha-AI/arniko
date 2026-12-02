@@ -17,10 +17,10 @@ non-zero when it cannot tell you anything about your code.
 
 ## What it does today
 
-- **Runs 26 registered adapters.** They cover source code, secrets, container
+- **Runs 30 registered adapters.** They cover source code, secrets, container
   images, infrastructure, model and prompt surfaces, and supply chain. Three
-  transports: a scanner CLI on `PATH`, an HTTP service you point it at, and four
-  detectors that run in process.
+  transports: a scanner CLI on `PATH`, an HTTP service you point it at, and eight
+  adapters that run in process.
 - **Normalises the output into one document.** Every scan emits
   `arniko.findings/2`, a JSON Schema 2020-12 document. The CLI table, the CLI
   JSON, SARIF, the MCP tools and the `arniko ci` pull request comment are
@@ -58,9 +58,8 @@ election, no shared queue and no replica coordination.
 licence gate that would govern a hosted deployment is in the code, and the
 deployment it describes does not exist yet.
 
-**Reachability covers thirteen languages.** TypeScript, JavaScript, Python 3,
-Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C# and Swift, with JSX partial. A
-finding in Rust is reported without a reachability answer.
+**Reachability covers fourteen languages.** TypeScript, JavaScript, Python 3,
+Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust, with JSX partial.
 
 **No comparison against another engine.** Arniko wraps detectors that already
 exist. `arniko benchmark` scores a corpus of 52 cases against labels this project
@@ -89,6 +88,6 @@ approximate.
 
 ## Version
 
-The package is `@dirgha/arniko` at 0.3.0. It is not published to npm. Install it
+The package is `@dirgha/arniko` at 0.2.1. It is not published to npm. Install it
 from the repository, as the quickstart does. The contract version it emits is
 `arniko.findings/2`.

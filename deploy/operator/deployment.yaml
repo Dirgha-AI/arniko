@@ -28,7 +28,7 @@ spec:
         fsGroup: 65532
       containers:
         - name: operator
-          image: dirgha/arniko:0.3.0
+          image: dirgha/arniko:0.2.1
           args:
             - operator
             - --namespace

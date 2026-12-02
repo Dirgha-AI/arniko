@@ -1,5 +1,5 @@
 /**
- * @dirgha/arniko v0.3.0 — Hybrid Rust + TypeScript AI & Supply-Chain Security Platform
+ * @dirgha/arniko v0.2.1 — Hybrid Rust + TypeScript AI & Supply-Chain Security Platform
  *
  * Main entry point. Exports all public APIs.
  */

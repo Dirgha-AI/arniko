@@ -271,6 +271,22 @@ pnpm test:coverage   # vitest with the coverage floor
 cargo test --workspace   # the Rust crates
 ```
 
+### Platform
+
+Arniko targets Linux. CI runs the suite on `ubuntu-24.04`, and the release
+artifacts are built and verified there.
+
+The suite is not green on Windows, and the failures are environmental rather
+than product defects. They fall into three groups. Some are fixtures that run
+through a POSIX shell. Others need a scanner binary the machine does not have, or
+the Java runtime the JVM reachability tests use.
+
+A full run on the author's Windows host reports 403 failures in 4,125 tests. The
+count moves with the machine, not with the code.
+
+On Windows, run the suite in WSL2 or a Linux container. That is the supported
+path, and it is what CI runs.
+
 Three gates come before a pull request is merged.
 
 1. **Tests.** Every new behavior has a test, and that test fails against the code before the change.

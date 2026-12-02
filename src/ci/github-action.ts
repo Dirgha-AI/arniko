@@ -18,14 +18,17 @@
  *
  * What replaces it is the tarball this version was cut as, checked against the
  * sha256 that release published in its SHA256SUMS before npm sees it. The URL
- * is not written into the template: v0.3.0 has not been published, so any URL
+ * is not written into the template: v0.2.1 has not been published, so any URL
  * this file hardcoded would be a link to nothing. The customer sets
  * `ARNIKO_TARBALL_URL` once — the GitHub release once the tag is out, or the
  * internal mirror an air-gapped estate keeps — and the step fails with that
  * instruction rather than downloading whatever is at a guess.
  *
  * Bump VERSION and SHA256 together with a release. A stale pair fails the
- * install loudly instead of quietly running last year's scanner.
+ * install loudly instead of quietly running last year's scanner. The sha256
+ * below still belongs to the unpublished v0.3.0 pilot build; regenerate it from
+ * the real 0.2.1 asset with `./scripts/package.sh pins <asset>` once the release
+ * exists.
  *
  * When `v${RELEASE_VERSION}` is published, the requirement becomes a default:
  * drop the `:?` guard and let `ARNIKO_TARBALL_URL` fall back to
@@ -33,11 +36,11 @@
  * required variable is the honest form — a default pointing at nothing is the
  * defect this template keeps being corrected for.
  */
-const RELEASE_VERSION = '0.3.0';
+const RELEASE_VERSION = '0.2.1';
 const RELEASE_TARBALL = `dirgha-arniko-${RELEASE_VERSION}.tgz`;
 const RELEASE_SHA256 = '0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8';
 
-/** The URL, once v0.3.0 is published, the pin above refers to. */
+/** The URL, once v0.2.1 is published, the pin above refers to. */
 const RELEASE_URL_EXAMPLE = `https://github.com/Dirgha-AI/arniko/releases/download/v${RELEASE_VERSION}`;
 
 /** Install Arniko from the pinned tarball, checking the hash before npm sees it. */

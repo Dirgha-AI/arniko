@@ -9,7 +9,7 @@ inputs:
   version:
     description: The Arniko version to install.
     required: false
-    default: "0.3.0"
+    default: "0.2.1"
   tarball-url:
     description: >
       The URL directory that serves dirgha-arniko-<version>.tgz. The release

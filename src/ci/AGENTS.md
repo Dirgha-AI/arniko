@@ -5,9 +5,10 @@
 `github-action.ts` renders a workflow YAML for a customer's repository: checkout,
 install Arniko, run `scan` with the chosen types, upload SARIF.
 
-**Nothing is wired.** No command and no test imports it. It is a generator whose
-output is not exercised anywhere in the repository, which means the YAML it
-produces has never been run by CI here.
+**The generator is exercised by a test, not by a command.** No command imports
+it. `tests/ci/github-action.test.ts` renders both templates, lifts the `arniko
+ci` command line each one produces, and runs the shipped binary with that argv
+against a real repository. The YAML itself is not executed by CI here.
 
 ## The comparison
 
@@ -30,9 +31,9 @@ compared.
 - **A report mode narrows the view and nothing else.** The summary, the SARIF
   projection and the gate keep every finding.
 
-- **Generated YAML is a deliverable, so it must be exercised.** If this is ever
-  wired to a command, a test renders the workflow and asserts the pieces that
-  matter: pinned action versions, `permissions: contents: read`, and the
+- **Generated YAML is a deliverable, so it must be exercised.**
+  `tests/ci/github-action.test.ts` renders the workflow and asserts the pieces
+  that matter: pinned action versions, `permissions: contents: read`, and the
   `fail-on` value the caller asked for.
 - **The install step names a version**, not a moving `install | sh`.
 - **`if: always()` belongs on the SARIF upload**, so a failing scan still
@@ -43,7 +44,8 @@ compared.
 The five conditions a module must meet to count as tested are in
 `docs/testing.md`; the floor, where one exists, is in `vitest.config.ts`.
 
-None. `tests/` has no file that imports `src/ci/`.
+`tests/ci/github-action.test.ts` imports `github-action.ts` and `gate.ts`, and
+runs the command line each generated template produces.
 
 ## Owner
 
