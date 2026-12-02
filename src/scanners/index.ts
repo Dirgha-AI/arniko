@@ -16,6 +16,7 @@
  */
 
 import type { ScannerLicence } from './licensing.js';
+import type { NetworkProfile } from './network-profile.js';
 import { SIGNALS } from './signals.js';
 
 /**
@@ -32,6 +33,12 @@ export type ScannerRegistration =
       licence: ScannerLicence;
       transport: 'cli';
       /**
+       * What the tool may reach while Arniko runs it. Declared per adapter, not
+       * inferred from its transport: checkov is a CLI that never opens a socket,
+       * while trivy's CLI fetches advisory data.
+       */
+      network: NetworkProfile;
+      /**
        * The tool's declaration in `signals.ts`. A key into `SIGNALS`, not a copy
        * of one: a value here always exists, and a tool with no declaration is a
        * compile error rather than an assertion that throws at run time.
@@ -43,6 +50,7 @@ export type ScannerRegistration =
       licence: ScannerLicence;
       /** A service the adapter calls over HTTP, or an in-process implementation. */
       transport: 'http' | 'in-process';
+      network: NetworkProfile;
       signals?: undefined;
     };
 
@@ -142,42 +150,43 @@ export { DependencyScanner, type DependencyScannerConfig } from './dependencies.
  * `licensing.ts` gates on one, and `execution.ts` decides "clean" from the other.
  */
 export const scanners: Record<string, ScannerRegistration> = {
-  garak: { adapter: 'GarakScanner', licence: APACHE, transport: 'cli', signals: 'garak' },
-  opengrep: { adapter: 'OpenGrepScanner', licence: LGPL, transport: 'cli', signals: 'opengrep' },
-  bearer: { adapter: 'BearerScanner', licence: ELASTIC, transport: 'cli', signals: 'bearer' },
-  trufflehog: { adapter: 'TruffleHogScanner', licence: AGPL, transport: 'cli', signals: 'trufflehog' },
-  trivy: { adapter: 'TrivyScanner', licence: APACHE, transport: 'cli', signals: 'trivy' },
-  bandit: { adapter: 'BanditScanner', licence: APACHE, transport: 'cli', signals: 'bandit' },
-  codeql: { adapter: 'CodeQLScanner', licence: CODEQL, transport: 'cli', signals: 'codeql' },
-  betterleaks: { adapter: 'BetterLeaksScanner', licence: MIT, transport: 'cli', signals: 'betterleaks' },
-  'arniko-secrets': { adapter: 'SecretsScanner', licence: FIRST_PARTY, transport: 'in-process' },
-  checkov: { adapter: 'CheckovScanner', licence: APACHE, transport: 'cli', signals: 'checkov' },
-  falco: { adapter: 'FalcoScanner', licence: APACHE, transport: 'http' },
-  grype: { adapter: 'GrypeScanner', licence: APACHE, transport: 'cli', signals: 'grype' },
-  nemoGuardrails: { adapter: 'NeMoGuardrailsScanner', licence: APACHE, transport: 'http' },
-  purpleLlama: { adapter: 'PurpleLlamaScanner', licence: LLAMA, transport: 'http' },
-  promptfoo: { adapter: 'PromptfooScanner', licence: MIT, transport: 'cli', signals: 'promptfoo' },
-  snyk: { adapter: 'SnykScanner', licence: SNYK, transport: 'cli', signals: 'snyk' },
-  socket: { adapter: 'SocketScanner', licence: MIT, transport: 'http' },
-  vigil: { adapter: 'VigilScanner', licence: APACHE, transport: 'http' }, // deadbits/vigil-llm
+  garak: { adapter: 'GarakScanner', licence: APACHE, transport: 'cli', network: 'external', signals: 'garak' },
+  opengrep: { adapter: 'OpenGrepScanner', licence: LGPL, transport: 'cli', network: 'none', signals: 'opengrep' },
+  bearer: { adapter: 'BearerScanner', licence: ELASTIC, transport: 'cli', network: 'none', signals: 'bearer' },
+  trufflehog: { adapter: 'TruffleHogScanner', licence: AGPL, transport: 'cli', network: 'none', signals: 'trufflehog' },
+  trivy: { adapter: 'TrivyScanner', licence: APACHE, transport: 'cli', network: 'external', signals: 'trivy' },
+  bandit: { adapter: 'BanditScanner', licence: APACHE, transport: 'cli', network: 'none', signals: 'bandit' },
+  codeql: { adapter: 'CodeQLScanner', licence: CODEQL, transport: 'cli', network: 'none', signals: 'codeql' },
+  betterleaks: { adapter: 'BetterLeaksScanner', licence: MIT, transport: 'cli', network: 'none', signals: 'betterleaks' },
+  'arniko-secrets': { adapter: 'SecretsScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
+  checkov: { adapter: 'CheckovScanner', licence: APACHE, transport: 'cli', network: 'none', signals: 'checkov' },
+  falco: { adapter: 'FalcoScanner', licence: APACHE, transport: 'http', network: 'local-service' },
+  grype: { adapter: 'GrypeScanner', licence: APACHE, transport: 'cli', network: 'external', signals: 'grype' },
+  nemoGuardrails: { adapter: 'NeMoGuardrailsScanner', licence: APACHE, transport: 'http', network: 'local-service' },
+  purpleLlama: { adapter: 'PurpleLlamaScanner', licence: LLAMA, transport: 'http', network: 'external' },
+  promptfoo: { adapter: 'PromptfooScanner', licence: MIT, transport: 'cli', network: 'external', signals: 'promptfoo' },
+  snyk: { adapter: 'SnykScanner', licence: SNYK, transport: 'cli', network: 'external', signals: 'snyk' },
+  socket: { adapter: 'SocketScanner', licence: MIT, transport: 'http', network: 'external' },
+  vigil: { adapter: 'VigilScanner', licence: APACHE, transport: 'http', network: 'local-service' }, // deadbits/vigil-llm
   'owasp-dependency-check': {
     adapter: 'OWASPDependencyCheckScanner',
     licence: APACHE,
     transport: 'cli',
+    network: 'external',
     signals: 'owasp-dependency-check',
   },
-  'llm-guard': { adapter: 'LLMGuardScanner', licence: MIT, transport: 'http' },
-  rebuff: { adapter: 'RebuffScanner', licence: APACHE, transport: 'http' },
-  deepteam: { adapter: 'DeepTeamScanner', licence: APACHE, transport: 'cli', signals: 'deepteam' },
-  'agentic-security': { adapter: 'AgenticSecurityScanner', licence: FIRST_PARTY, transport: 'in-process' },
-  'indirect-injection': { adapter: 'IndirectInjectionScanner', licence: FIRST_PARTY, transport: 'in-process' },
-  'tool-attestation': { adapter: 'ToolAttestationScanner', licence: FIRST_PARTY, transport: 'in-process' },
-  'owasp-llm-top10': { adapter: 'OwaspLlmTop10Scanner', licence: FIRST_PARTY, transport: 'http' },
-  dependencies: { adapter: 'DependencyScanner', licence: FIRST_PARTY, transport: 'in-process' },
-  'slsa-model': { adapter: 'ModelProvenance', licence: FIRST_PARTY, transport: 'in-process' },
-  'arniko-iac': { adapter: 'ArnikoIacScanner', licence: FIRST_PARTY, transport: 'in-process' },
+  'llm-guard': { adapter: 'LLMGuardScanner', licence: MIT, transport: 'http', network: 'local-service' },
+  rebuff: { adapter: 'RebuffScanner', licence: APACHE, transport: 'http', network: 'external' },
+  deepteam: { adapter: 'DeepTeamScanner', licence: APACHE, transport: 'cli', network: 'external', signals: 'deepteam' },
+  'agentic-security': { adapter: 'AgenticSecurityScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
+  'indirect-injection': { adapter: 'IndirectInjectionScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
+  'tool-attestation': { adapter: 'ToolAttestationScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
+  'owasp-llm-top10': { adapter: 'OwaspLlmTop10Scanner', licence: FIRST_PARTY, transport: 'http', network: 'local-service' },
+  dependencies: { adapter: 'DependencyScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
+  'slsa-model': { adapter: 'ModelProvenance', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
+  'arniko-iac': { adapter: 'ArnikoIacScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
   // A customer's own checks, run from a bundle by `src/extensions`. Registered so
   // `--tools custom` and a coverage row both work; with no bundle the adapter
   // skips with the path it looked in rather than reporting a clean tree.
-  custom: { adapter: 'ExtensionChecksScanner', licence: FIRST_PARTY, transport: 'in-process' },
+  custom: { adapter: 'ExtensionChecksScanner', licence: FIRST_PARTY, transport: 'in-process', network: 'none' },
 };

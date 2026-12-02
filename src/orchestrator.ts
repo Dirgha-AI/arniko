@@ -33,6 +33,7 @@ import { OwaspLlmTop10Scanner } from './scanners/owaspLlmTop10.js';
 import { ExtensionChecksScanner } from './scanners/extensionChecks.js';
 import { scanners as scannerRegistry } from './scanners/index.js';
 import { blockedReason, deploymentFrom, type Deployment } from './scanners/licensing.js';
+import { networkDecision, networkModeFrom, type NetworkMode } from './scanners/network-profile.js';
 import { ModelProvenance } from './scanners/slsaModel.js';
 import {
   UNKNOWN_REACHABILITY,
@@ -109,6 +110,13 @@ export interface ArnikoConfig {
    * Read from `ARNIKO_DEPLOYMENT` when not set here.
    */
   deployment?: Deployment;
+  /**
+   * The scanners' network ceiling. `online` (the default) runs every enabled
+   * scanner; `local` also runs the ones that use a service on this host; and
+   * `offline` runs only scanners that declare they need no network at all.
+   * Read from `ARNIKO_NETWORK_MODE` when not set here.
+   */
+  networkMode?: NetworkMode;
   scanners: {
     [key: string]: { enabled: boolean; config?: any } | undefined;
     garak?: { enabled: boolean; config?: any };
@@ -475,6 +483,8 @@ export class ArnikoOrchestrator {
   private draining = false;
   /** Resolved once at construction: a licence decision must not change mid-process. */
   private readonly deployment: Deployment;
+  /** Resolved with the deployment: egress policy is not re-read mid-scan. */
+  private readonly networkMode: NetworkMode;
 
   constructor(
     config:
@@ -532,6 +542,7 @@ export class ArnikoOrchestrator {
 
     this.policyRulesFile = this.config.policy?.rulesFile ?? process.env.ARNIKO_POLICY_RULES ?? null;
     this.deployment = this.config.deployment ?? deploymentFrom();
+    this.networkMode = this.config.networkMode ?? networkModeFrom();
 
     // Whether there is anywhere to persist is decided here; the driver itself
     // is loaded the first time something is written. A CLI scan with no
@@ -975,12 +986,25 @@ export class ArnikoOrchestrator {
 
     // A scanner this deployment may not run is skipped with the licence named,
     // never dropped: the licence travels on the registry entry, so this reads
-    // data rather than a list of names.
-    const licenceBlocked = new Map<string, string>();
+    // data rather than a list of names. The same is true of the network ceiling:
+    // an adapter that declares it needs egress does not run in a mode that
+    // forbids it, and the reason says so instead of leaving a clean-looking gap.
+    const skipReasons = new Map<string, string>();
     const enabled = requested.filter((tool) => {
-      const blocked = blockedReason(tool, scannerRegistry[tool]?.licence, this.deployment);
-      if (blocked) licenceBlocked.set(tool, blocked);
-      return !blocked && this.config.scanners[tool]?.enabled;
+      const registration = scannerRegistry[tool];
+      const blocked = blockedReason(tool, registration?.licence, this.deployment);
+      if (blocked) {
+        skipReasons.set(tool, blocked);
+        return false;
+      }
+      if (registration) {
+        const network = networkDecision(registration.network, this.networkMode);
+        if (!network.ok) {
+          skipReasons.set(tool, network.reason ?? 'the scanner may not reach the network in this mode');
+          return false;
+        }
+      }
+      return Boolean(this.config.scanners[tool]?.enabled);
     });
     const mem = this.memScans.get(scanId);
 
@@ -998,7 +1022,7 @@ export class ArnikoOrchestrator {
         status: 'skipped' as const,
         durationMs: 0,
         findings: 0,
-        reason: licenceBlocked.get(tool) ?? 'disabled in configuration',
+        reason: skipReasons.get(tool) ?? 'disabled in configuration',
       }));
     if (mem) mem.scanners = reports;
 

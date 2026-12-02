@@ -20,6 +20,7 @@ production.
 | `ALLOWED_ORIGINS` | — | CORS origins for `/api/*` |
 | `ARNIKO_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `ARNIKO_SHUTDOWN_TIMEOUT_MS` | `30000` | Budget for draining running scans on `SIGTERM` |
+| `ARNIKO_NETWORK_MODE` | `online` | `online`, `local` or `offline`: the scanners that may run, by declared network profile |
 
 ## Credentials
 

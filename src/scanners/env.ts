@@ -10,6 +10,8 @@
  * It is deliberately an allowlist. A new credential does not become visible to
  * every scanner because someone added it to the shell.
  */
+import { NETWORK_ENV_VARS } from './network-profile.js';
+
 const BASE_ALLOW = [
   'PATH',
   'Path',
@@ -36,6 +38,7 @@ export function scannerEnv(
 ): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {};
   for (const key of [...BASE_ALLOW, ...extra]) {
+    if ((NETWORK_ENV_VARS as readonly string[]).includes(key)) continue;
     const value = base[key];
     if (typeof value === 'string') out[key] = value;
   }

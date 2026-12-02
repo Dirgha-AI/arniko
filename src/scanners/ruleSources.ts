@@ -35,6 +35,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blockedReason, deploymentFrom, type Deployment, type ScannerLicence } from './licensing.js';
+import { NETWORK_MODE_ENV, networkModeFrom } from './network-profile.js';
 import type { RuleProvenance } from '../types/index.js';
 
 export type RuleOrigin = 'first-party' | 'registry' | 'operator';
@@ -533,6 +534,7 @@ export function planRuleSources(
   const excluded: RulePlan['excluded'] = [];
   const used: PlannedRuleSource[] = [];
   const accepted = new Set(splitList(env[RULE_TERMS_ENV]).map((entry) => entry.toLowerCase()));
+  const networkMode = networkModeFrom(env);
 
   for (const reference of requested.length > 0 ? requested : DEFAULT_RULE_SOURCES) {
     if (isRegistryReference(reference) && !sourceFor(reference)) {
@@ -547,6 +549,17 @@ export function planRuleSources(
     if (!source) {
       // A path: the operator's own rules, under the operator's own terms.
       used.push(operatorSource(reference));
+      continue;
+    }
+
+    // A registry rule set is fetched when the engine runs. In offline or local
+    // mode it is not a source that would find anything, and naming it in the
+    // plan would promise coverage the run cannot have.
+    if (source.offline === 'unavailable' && networkMode !== 'online') {
+      excluded.push({
+        id: source.id,
+        reason: `${source.label} is fetched over the network at scan time; ${NETWORK_MODE_ENV}=${networkMode} excludes it`,
+      });
       continue;
     }
 

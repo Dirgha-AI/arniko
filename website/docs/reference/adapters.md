@@ -85,7 +85,35 @@ cloud credential is not visible unless the table below says it is.
 If a deployment needs another variable for a scanner, add it to that adapter's
 `scannerEnv([...])` call and to this table. Do not spread `process.env` to make a
 tool work: that also hands it the database URL, API keys and every unrelated
-token.
+token. Proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, in either case)
+are removed even when an adapter names one.
+
+## What a scanner may reach
+
+Every registry entry declares a network profile, and `ARNIKO_NETWORK_MODE`
+sets the ceiling for a run. The check happens before an adapter starts, so a
+refused scanner is reported as skipped with the mode named.
+
+| Profile | Meaning | Examples |
+|---|---|---|
+| `none` | Opens no socket. Works on an isolated host | `opengrep` with the bundled rules, `bandit`, `codeql`, `checkov`, `trufflehog`, `arniko-secrets`, `dependencies` |
+| `local-service` | Talks only to a service on this host, or reads a local cache | `falco`, `llm-guard`, `nemoGuardrails`, `vigil`, `owasp-llm-top10` |
+| `external` | Needs the internet: advisory database, registry or model API | `trivy`, `grype`, `snyk`, `socket`, `owasp-dependency-check`, `garak`, `promptfoo`, `deepteam` |
+
+| `ARNIKO_NETWORK_MODE` | Runs |
+|---|---|
+| `online` (default) | Every profile |
+| `local` | `none` and `local-service` |
+| `offline` | `none` only |
+
+An unknown value is a start-up error, not a silent `online`. A registry rule
+pack that is fetched at scan time is also excluded under `local`/`offline`, so
+the plan does not promise coverage the run cannot have.
+
+The mode is a policy boundary, not a sandbox: a CLI tool is still a child
+process on the host's network stack. Use a network namespace or container when
+egress must be blocked at the socket, and read the skipped-scanner report to
+see what the mode withheld.
 
 ## Licences that carry a position
 
