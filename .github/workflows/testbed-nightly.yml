@@ -30,7 +30,7 @@ jobs:
     # 20-minute default cap kills. Same headroom as the per-change job.
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         with:
