@@ -61,6 +61,32 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 Hosted is the answer for `ARNIKO_DEPLOYMENT=hosted`. It says whether a
 deployment that runs Arniko **for** a customer may run that scanner.
 
+## Environment a scanner receives
+
+A CLI scanner does **not** inherit the Arniko process environment. `src/scanners/env.ts`
+passes only `PATH`/`HOME`/temporary-directory/locale/TLS trust values, plus the
+tool-specific variables an adapter names explicitly. A database URL, API key or
+cloud credential is not visible unless the table below says it is.
+
+| Scanner | Extra variables passed |
+|---|---|
+| `opengrep` | `OPENGREP_RULES`, `SEMGREP_RULES`, `SEMGREP_APP_TOKEN`, `SEMGREP_SETTINGS_FILE` |
+| `checkov` | `PYTHONUNBUFFERED=1`, `CHECKOV_CONFIG_FILE`, `CHECKOV_EXTERNAL_CHECKS_DIR` |
+| `trivy` | `TRIVY_CACHE_DIR`, `TRIVY_SKIP_DB_UPDATE`, `TRIVY_DB_REPOSITORY`, `TRIVY_USERNAME`, `TRIVY_PASSWORD`, `TRIVY_INSECURE`, `TRIVY_TEMP_DIR`, `TRIVY_JAVA_DB_REPOSITORY`, `TRIVY_TIMEOUT`, `TRIVY_QUIET` |
+| `grype` | `GRYPE_DB_CACHE_DIR`, `GRYPE_DB_AUTO_UPDATE`, `GRYPE_DB_VALIDATE_AGE`, `GRYPE_CHECK_FOR_APP_UPDATE` |
+| `snyk` | `SNYK_TOKEN` |
+| `codeql` | `CODEQL_HOME`, `CODEQL_JAVA_HOME`, `CODEQL_PYTHON` |
+| `owasp-dependency-check` | `NVD_API_KEY` |
+| `garak` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `TOGETHER_API_KEY` |
+| `promptfoo` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `PROMPTFOO_API_KEY` |
+| `deepteam` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `DEEPTEAM_API_KEY` |
+| `bandit`, `bearer`, `betterleaks`, `trufflehog` | No extra variables |
+
+If a deployment needs another variable for a scanner, add it to that adapter's
+`scannerEnv([...])` call and to this table. Do not spread `process.env` to make a
+tool work: that also hands it the database URL, API keys and every unrelated
+token.
+
 ## Licences that carry a position
 
 Every permissive licence needs no explanation: Arniko invokes a separate process
