@@ -35,8 +35,14 @@ import { openScanGraph } from '../../src/graph/scan.js';
 import { sqliteAvailable } from '../../src/graph/store.js';
 import type { ContractDocument, ReachableFinding, UnknownFinding } from '../../src/contract/types.js';
 import type { TraceResult } from '../../src/graph/types.js';
+import { standInOpengrep } from './stand-in-opengrep.js';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+
+/** Compare a reported path to a repo-relative one without assuming a separator. */
+function endsWithPath(file: string | undefined, suffix: string): boolean {
+  return file !== undefined && path.normalize(file).endsWith(path.normalize(suffix));
+}
 
 const HAS_SQLITE = sqliteAvailable();
 /**
@@ -100,8 +106,6 @@ function writeFixture(root: string): void {
  * scan root), and one in a file the graph does not parse.
  */
 async function standInOpenGrep(target: string): Promise<string> {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'arniko-graph-scan-bin-'));
-  const binary = path.join(directory, 'opengrep');
   const payload = {
     results: [
       {
@@ -130,37 +134,31 @@ async function standInOpenGrep(target: string): Promise<string> {
       },
     ],
   };
-  fs.writeFileSync(
-    binary,
-    `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.50.0"; exit 0; fi
-# The default rule set is two packs, so the adapter runs the engine once per
-# pack and this stand-in is invoked twice. It models one tool reporting its own
-# results: the second pack finds nothing in these fixtures.
-case "$*" in
-  *rules/python-web*) printf '{"results":[],"errors":[],"paths":{"scanned":[]}}'; exit 0 ;;
-esac
-cat <<'AR_NI_KO_JSON'
-${JSON.stringify(payload, null, 2)}
-AR_NI_KO_JSON
-exit 0
-`,
-  );
-  fs.chmodSync(binary, 0o755);
-  return directory;
+  return standInOpengrep('arniko-graph-scan-bin-', payload, '1.50.0');
 }
 
 /** The real CLI, with no inherited graph environment of its own. */
 function runScan(args: string[], binDirectory: string) {
-  const env: NodeJS.ProcessEnv = { ...process.env, PATH: `${binDirectory}:${process.env['PATH'] ?? ''}` };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH: `${binDirectory}${path.delimiter}${process.env['PATH'] ?? ''}`,
+  };
   delete env['ARNIKO_GRAPH'];
   delete env['ARNIKO_GRAPH_INDEX'];
-  return spawnSync('pnpm', ['exec', 'tsx', 'src/cli.ts', ...args], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-    env,
-  });
+  // `pnpm exec tsx` is the dev-run form, but pnpm is an ambient dependency and
+  // its shim is not present on every machine. Running the checked-in tsx CLI
+  // with this Node keeps the process shape the user's `arniko` run has without
+  // assuming a package manager on PATH.
+  return spawnSync(
+    process.execPath,
+    [path.join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'src/cli.ts', ...args],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      env,
+    },
+  );
 }
 
 let root: string;
@@ -192,7 +190,7 @@ describe.skipIf(!HAS_SQLITE)('a scan carries a route, end to end through the con
     // graph resolves that against the scan target, the finding keeps what the
     // scanner said.
     const reachable = document.findings.find(
-      (finding): finding is ReachableFinding => finding.location?.file.endsWith('app/service.ts') ?? false,
+      (finding): finding is ReachableFinding => endsWithPath(finding.location?.file, 'app/service.ts'),
     );
     expect(reachable?.state).toBe('reachable');
     expect(reachable?.stateSupport.kind).toBe('graph_path');
@@ -231,7 +229,7 @@ describe.skipIf(!HAS_SQLITE)('a scan carries a route, end to end through the con
     expect(result.status).toBe(0);
     const document = JSON.parse(result.stdout) as ContractDocument;
     const unknown = document.findings.find(
-      (finding): finding is UnknownFinding => finding.location?.file === 'app/legacy.rb',
+      (finding): finding is UnknownFinding => endsWithPath(finding.location?.file, 'app/legacy.rb'),
     );
 
     expect(unknown?.state).toBe('unknown');
@@ -254,7 +252,7 @@ describe.skipIf(!HAS_SQLITE)('a scan carries a route, end to end through the con
     const results = sarif.runs[0]?.results ?? [];
     const located = (needle: string) =>
       results.find((entry) =>
-        JSON.stringify(entry['locations'] ?? '').includes(needle),
+        JSON.stringify(entry['locations'] ?? '').replace(/\\\\/g, '/').includes(needle),
       );
 
     expect(located('app/service.ts')?.['properties']).toMatchObject({
@@ -501,8 +499,8 @@ describe('a finding path is resolved against the scan root', () => {
 describe('a read-only caller indexes outside the tree it reads', () => {
   it('keeps the MCP index in the user cache, one directory per target', () => {
     const first = processIndexLocation('/work/repo', { XDG_CACHE_HOME: '/cache' });
-    expect(first.dbPath.startsWith('/cache/arniko/graph/')).toBe(true);
-    expect(first.dbPath.includes('/work/repo')).toBe(false);
+    expect(first.dbPath.startsWith(`${path.join(path.resolve('/cache'), 'arniko', 'graph')}${path.sep}`)).toBe(true);
+    expect(first.dbPath.includes(path.resolve('/work/repo'))).toBe(false);
     // The shared, predictable temp directory is not good enough: another local
     // user can create a path there first and symlink the database file.
     expect(first.dbPath.startsWith(os.tmpdir())).toBe(false);
@@ -536,10 +534,12 @@ describe('a read-only caller indexes outside the tree it reads', () => {
   });
 
   it('still honours an explicit index root', () => {
-    expect(processIndexLocation('/work/repo', { ARNIKO_GRAPH_INDEX: '/var/index' }).dbPath).toBe('/var/index/graph.db');
+    expect(processIndexLocation('/work/repo', { ARNIKO_GRAPH_INDEX: '/var/index' }).dbPath).toBe(
+      path.join(path.resolve('/var/index'), 'graph.db'),
+    );
   });
 
-  it('follows a symlinked target and reads .. as a segment, not a prefix', async () => {
+  it('follows a symlinked target and reads .. as a segment, not a prefix', async (ctx) => {
     // A scan of a home directory (or of `/`) contains the cache, so there is no
     // index location that is both usable and outside the tree.
     expect(isInside('/home/u/.cache/arniko/graph', '/home/u')).toBe(true);
@@ -555,7 +555,22 @@ describe('a read-only caller indexes outside the tree it reads', () => {
     // tree, and the index would land inside the tree that was scanned.
     const real = fs.mkdtempSync(path.join(os.tmpdir(), 'arniko-real-'));
     const link = `${real}-link`;
-    fs.symlinkSync(real, link);
+    try {
+      fs.symlinkSync(real, link);
+    } catch (error) {
+      if (process.platform === 'win32') {
+        // Creating a symlink on Windows needs Developer Mode or an elevated
+        // token; a machine without either cannot run this case and must say so
+        // rather than fail as though the code were wrong.
+        console.warn(
+          `scan-contract: skipped the symlinked-target case: Windows refused fs.symlinkSync (${(error as Error).message})`,
+        );
+        fs.rmSync(real, { recursive: true, force: true });
+        ctx.skip();
+        return;
+      }
+      throw error;
+    }
     try {
       expect(isInside(path.join(real, '.cache', 'arniko'), link)).toBe(true);
       expect(isInside(path.join(real, '.cache'), real)).toBe(true);
@@ -587,19 +602,28 @@ describe('a read-only caller indexes outside the tree it reads', () => {
 
 describe('the index location does not depend on the working directory', () => {
   it('puts the index under the target by default', () => {
+    const root = path.resolve('/work/repo');
     expect(indexLocation({ root: '/work/repo', env: {} })).toEqual({
-      dbPath: '/work/repo/.arniko/graph.db',
-      indexRoot: '/work/repo/.arniko',
+      dbPath: path.join(root, '.arniko', 'graph.db'),
+      indexRoot: path.join(root, '.arniko'),
     });
   });
 
   it('honours an explicit root, an explicit file and the environment', () => {
-    expect(indexLocation({ root: '/work/repo', indexRoot: '/var/index', env: {} }).dbPath).toBe('/var/index/graph.db');
-    expect(indexLocation({ root: '/work/repo', indexRoot: '/var/index', db: '/tmp/x.db', env: {} }).dbPath).toBe('/tmp/x.db');
-    expect(indexLocation({ root: '/work/repo', env: { ARNIKO_GRAPH_INDEX: '/var/index' } }).dbPath).toBe('/var/index/graph.db');
+    const indexRoot = path.resolve('/var/index');
+    const otherRoot = path.resolve('/var/other');
+    expect(indexLocation({ root: '/work/repo', indexRoot: '/var/index', env: {} }).dbPath).toBe(
+      path.join(indexRoot, 'graph.db'),
+    );
+    expect(indexLocation({ root: '/work/repo', indexRoot: '/var/index', db: '/tmp/x.db', env: {} }).dbPath).toBe(
+      path.resolve('/tmp/x.db'),
+    );
+    expect(indexLocation({ root: '/work/repo', env: { ARNIKO_GRAPH_INDEX: '/var/index' } }).dbPath).toBe(
+      path.join(indexRoot, 'graph.db'),
+    );
     // An explicit root wins over the environment.
     expect(
       indexLocation({ root: '/work/repo', indexRoot: '/var/other', env: { ARNIKO_GRAPH_INDEX: '/var/index' } }).dbPath,
-    ).toBe('/var/other/graph.db');
+    ).toBe(path.join(otherRoot, 'graph.db'));
   });
 });

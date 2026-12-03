@@ -36,6 +36,7 @@ import type {
   PresentFinding,
   ReachableFinding,
 } from '../../src/contract/types.js';
+import { standInOpengrep } from './stand-in-opengrep.js';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const HAS_SQLITE = sqliteAvailable();
@@ -133,8 +134,6 @@ function result(file: string, line: number, cwe: string, message: string, lines:
 
 /** A stand-in `opengrep` reporting the four plants the ARNI-40 slice carried. */
 async function standInOpenGrep(): Promise<string> {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'arniko-arni42-bin-'));
-  const binary = path.join(directory, 'opengrep');
   const payload = {
     results: [
       result(
@@ -160,40 +159,30 @@ async function standInOpenGrep(): Promise<string> {
       ),
     ],
   };
-  fs.writeFileSync(
-    binary,
-    `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.50.0"; exit 0; fi
-# The default rule set is two packs, so the adapter runs the engine once per
-# pack and this stand-in is invoked twice. It models one tool reporting its own
-# results: the second pack finds nothing in these fixtures.
-case "$*" in
-  *rules/python-web*) printf '{"results":[],"errors":[],"paths":{"scanned":[]}}'; exit 0 ;;
-esac
-cat <<'AR_NI_KO_JSON'
-${JSON.stringify(payload, null, 2)}
-AR_NI_KO_JSON
-exit 0
-`,
-  );
-  fs.chmodSync(binary, 0o755);
-  return directory;
+  return standInOpengrep('arniko-arni42-bin-', payload, '1.50.0');
 }
 
 function runScan(args: string[], binDirectory: string, extraEnv: NodeJS.ProcessEnv = {}) {
   // Clear the inherited graph environment first, then apply what this case
   // wants: an override set here must survive the clear.
-  const env: NodeJS.ProcessEnv = { ...process.env, PATH: `${binDirectory}:${process.env['PATH'] ?? ''}` };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH: `${binDirectory}${path.delimiter}${process.env['PATH'] ?? ''}`,
+  };
   delete env['ARNIKO_GRAPH'];
   delete env['ARNIKO_GRAPH_INDEX'];
   delete env['ARNIKO_POLICY_RULES'];
   Object.assign(env, extraEnv);
-  return spawnSync('pnpm', ['exec', 'tsx', 'src/cli.ts', ...args], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-    env,
-  });
+  return spawnSync(
+    process.execPath,
+    [path.join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'src/cli.ts', ...args],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      env,
+    },
+  );
 }
 
 let root: string;

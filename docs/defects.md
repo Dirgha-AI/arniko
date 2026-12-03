@@ -690,6 +690,15 @@ route-to-constructor case. Java's constructor parameter is followed to the sink
 primary constructor's parameters. That is a value-flow gap, not the reachability
 defect this record describes, and it is recorded here rather than papered over.
 
+The graph tests that drive the CLI compare reported paths platform-neutrally. An
+absolute Windows path and a repo-relative one are normalized before the `suffix`
+check. An expected index path is built with `path.resolve`.
+
+When Windows refuses `fs.symlinkSync`, the symlink case skips with a printed
+reason. When this host denies a PHP fixture file (`EPERM`), those fixture cases
+skip with a printed reason. Neither is a code failure, and neither runs as a
+green case.
+
 ## D-025 — an identity decided from a name
 
 Seven defects in one branch, all found in the same change, all one shape. A rule
