@@ -224,3 +224,96 @@ app.get('/x', fromElsewhere());
     expect(graph.entries.map((e) => e.detail)).not.toContain('express GET /x');
   });
 });
+
+describe.skipIf(!HAS_SQLITE)('an index built before the factory records existed', () => {
+  it('reparses rows the previous parser wrote instead of reusing them', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'routes/login.ts': `import { sequelize } from '../models';
+
+export function login () {
+  return (req: any, res: any) => {
+    sequelize.query(\`SELECT * FROM Users WHERE email = '\${req.body.email}'\`)
+    res.end();
+  };
+}
+`,
+      'server.ts': `import express from 'express';
+import { login } from './routes/login';
+
+const app = express();
+app.post('/rest/user/login', login());
+`,
+    });
+    const dbPath = path.join(root, '.arniko', 'graph.db');
+    await buildIndex({ root, dbPath });
+
+    // Make the stored rows what parser 10 and record shape 6 wrote: the same
+    // bytes, the same SHA, and neither `returnedBy` nor a factory route. An
+    // incremental build must not reuse them, or an upgraded install keeps
+    // answering as if the fix had never shipped.
+    const store = new GraphStore(dbPath);
+    try {
+      const files = store.files();
+      for (const [rel, parsed] of store.loadParsed()) {
+        for (const fn of parsed.functions) delete fn.returnedBy;
+        parsed.routes = parsed.routes.filter((r) => !r.handlerFactory);
+        const prior = files.get(rel);
+        if (!prior) throw new Error(`no file row for ${rel}`);
+        store.writeFile(parsed, prior.sha, prior.bytes);
+      }
+      store.setMeta('parser_version', '10');
+      store.setMeta('record_version', '6');
+      // An upgrade also moves the resolver signature, which is what makes the
+      // build re-derive every entry from the stored rows. Without it the stored
+      // entries from the build above would answer and the rows would never be read.
+      store.setMeta('resolver_signature', 'resolver-v13|unique|');
+    } finally {
+      store.close();
+    }
+
+    await buildIndex({ root, dbPath });
+    const reopened = new GraphStore(dbPath);
+    try {
+      graph = reopened.loadGraph(root);
+    } finally {
+      reopened.close();
+    }
+    expect(graph.entries.map((e) => e.detail)).toContain('express POST /rest/user/login');
+  });
+});
+
+describe.skipIf(!HAS_SQLITE)('a factory call beside the handler in a wrapper', () => {
+  it('keeps the named handler as the entry', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'server/routes.ts': `import { Router } from 'express';
+import { validate, rules } from './validation';
+import { handleRun } from './handlers';
+
+const router = Router();
+
+router.post('/run', validate(rules(), handleRun));
+`,
+      'server/validation.ts': `export function rules() {
+  return { cmd: 'string' };
+}
+
+export function validate(schema: any, handler: any) {
+  return handler;
+}
+`,
+      'server/handlers.ts': `import { execSync } from 'child_process';
+
+export async function handleRun(req: any, res: any) {
+  execSync(req.body.cmd);
+  res.end();
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'server/handlers.ts', line: lineOf('server/handlers.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+    expect(result.entry?.detail).toBe('express POST /run');
+  });
+});

@@ -970,10 +970,13 @@ export class TsExtractor {
     for (let depth = 0; depth < 4; depth++) {
       if (this.isFunctionNode(current) || current.type === 'identifier') return current;
       if (current.type !== 'call_expression') break;
-      const args = current.childForFieldName('arguments');
-      const inner = args?.namedChildren.find(
-        (c) => this.isFunctionNode(c) || c.type === 'identifier' || this.factoryName(c) !== null,
-      );
+      const args = current.childForFieldName('arguments')?.namedChildren ?? [];
+      // A function or a name is the handler; a factory call is only one when the
+      // wrapper holds neither. `validate(rules(), handleRun)` wraps `handleRun`,
+      // and `rules()` builds an argument for the wrapper.
+      const inner =
+        args.find((c) => this.isFunctionNode(c) || c.type === 'identifier') ??
+        args.find((c) => this.factoryName(c) !== null);
       if (!inner) break;
       current = inner;
     }

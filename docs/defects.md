@@ -1057,13 +1057,24 @@ handler. Only a function literal or a bare name counted as a handler, so the
 graph found 10 entry points in an application with well over a hundred routes.
 The handler closures were reached by nothing.
 
-`tests/graph/express-factories.test.ts` holds seven cases. Six failed on the
-previous parser on Linux; the seventh is a guard that an unresolvable factory
-invents no entry. The parser now walks a call receiver that is itself a call. It
-marks a function literal written in a `return` statement with the function that
-returns it (`FuncRec.returnedBy`). A factory call by name in a route with a path
-records `handlerFactory`, and `entryPointsFor` makes the returned literals the
-entries. `RESOLVER_VERSION` is 14, so an index built before the change is rebuilt.
+`tests/graph/express-factories.test.ts` holds nine cases. Eight failed on the
+code before the change each covers, on Linux. The ninth is a guard that an
+unresolvable factory invents no entry.
+
+The parser now walks a call receiver that is itself a call. It marks a function
+literal written in a `return` statement with the function that returns it
+(`FuncRec.returnedBy`). A factory call by name in a route with a path records
+`handlerFactory`, and `entryPointsFor` makes the returned literals the entries.
+
+A wrapper that holds both a factory call and a named handler,
+`validate(rules(), handleRun)`, keeps `handleRun` as the handler.
+`RESOLVER_VERSION` is 14, `PARSER_VERSION` 11 and `RECORD_VERSION` 7.
+
+The first version of this fix bumped only the resolver, and review caught it. A
+resolver bump re-derives the graph from the stored parse rows, which are reused
+by SHA. So an index built before the fix kept rows with no inner call, no
+`returnedBy` and no factory route. The test that shows it writes those rows back
+with the old versions, and asserts the next incremental build reparses them.
 
 What is still not read: a factory called as a method (`routes.login()`), a
 factory that returns a function by name rather than a literal, and `app.use(x())`

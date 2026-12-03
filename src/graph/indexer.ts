@@ -157,8 +157,12 @@ const RESOLVER_VERSION = 14;
  * same reason as the C and C++ one, on top of the same number taken twice.
  * 10 adds the Rust extractor, for the same reason: a `.rs` file the walk now
  * counts was previously left unmodelled and has no parsed row to reuse.
+ * 11 records the call a chained call is made on (`db.query(sql)` in
+ * `db.query(sql).then(cb)`), and a function literal's `returnedBy` and a route's
+ * `handlerFactory`. The same TypeScript bytes now parse to more records, so a
+ * row 10 wrote would keep the sink and the entry out of the graph.
  */
-const PARSER_VERSION = 10;
+const PARSER_VERSION = 11;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -171,9 +175,11 @@ const PARSER_VERSION = 10;
  * `ClassRec.isInterface`, which no record written before it carries. 6 adds
  * `RouteRec.handlerClass`, the type whose body registered a route: without it
  * every Swift route re-resolves against whichever method of that name the file
- * happens to declare first.
+ * happens to declare first. 7 adds `FuncRec.returnedBy` and
+ * `RouteRec.handlerFactory`: without them a route registered as
+ * `app.post('/x', login())` has no entry in any file nobody has touched.
  */
-const RECORD_VERSION = 6;
+const RECORD_VERSION = 7;
 
 interface Scanned {
   path: string;
