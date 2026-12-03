@@ -824,6 +824,25 @@ export class Resolver {
     return caller ? this.methodOf(caller, member[1] ?? '') : null;
   }
 
+  /**
+   * A handler named through a module, `security.isAuthorized` or `users.list`:
+   * a function of the module `security` names, or a static method of a class.
+   * A bare name binds as `resolveName` does. Anything else is null.
+   */
+  resolveMemberName(file: string, name: string): FuncRec | null {
+    const dot = name.lastIndexOf('.');
+    if (dot === -1) return this.resolveName(file, name);
+    const root = name.slice(0, dot);
+    const prop = name.slice(dot + 1);
+    const target = this.namespaceFile(file, root) ?? this.importedFrom(file, root);
+    if (target) {
+      const found = this.findTopLevel(target, prop) ?? this.findMethod(target, root, prop);
+      if (found) return found;
+    }
+    if (this.classesByFile.get(file)?.has(root)) return this.findMethod(file, root, prop);
+    return null;
+  }
+
   /** Binds a bare identifier used as a value: a route handler passed by name. */
   resolveName(file: string, name: string): FuncRec | null {
     const local = this.findTopLevel(file, name);
@@ -2539,6 +2558,8 @@ export function assembleGraph(
     void fnIndex;
   }
 
+  const expressEntries = new Set(entries.filter((entry) => entry.detail.startsWith('express ')).map((entry) => entry.fnId));
+
   const stats: GraphStats = {
     files: files.size,
     lines: [...files.values()].reduce((sum, f) => sum + f.lines, 0),
@@ -2574,7 +2595,9 @@ export function assembleGraph(
     entries,
     sinks,
     stats,
-    unresolved: resolver.unresolved,
+    unresolved: resolver.unresolved.filter(
+      (site) => site.candidates.length > 0 || !isRouterContinuation(site.call, expressEntries, fns),
+    ),
   };
 }
 
@@ -2665,7 +2688,7 @@ function entryPointsFor(
     // factory that does not resolve, or returns no function literal, gives no
     // entry: the factory itself only runs at registration.
     const fnIds = route.handlerFactory
-      ? [...(returnedBy.get(resolver.resolveName(file.path, route.handlerFactory)?.id ?? '') ?? [])]
+      ? [...(returnedBy.get(resolver.resolveMemberName(file.path, route.handlerFactory)?.id ?? '') ?? [])]
       : [route.handlerId ?? resolveHandlerName(file, route, resolver)];
     for (const fnId of fnIds) {
       if (!fnId) continue;
@@ -2782,5 +2805,23 @@ function resolveHandlerName(file: ParsedFile, route: RouteRec, resolver: Resolve
     if (!route.handlerClass) return resolver.resolveName(file.path, route.handlerName)?.id;
     return resolver.resolveMethodInFile(file.path, route.handlerClass, route.handlerName)?.id;
   }
-  return resolver.resolveName(file.path, route.handlerName)?.id ?? resolver.resolveRouteHandler(file.path, route.handlerName)?.id;
+  return (
+    resolver.resolveName(file.path, route.handlerName)?.id ??
+    resolver.resolveRouteHandler(file.path, route.handlerName)?.id ??
+    resolver.resolveMemberName(file.path, route.handlerName)?.id
+  );
+}
+
+/**
+ * A call to the router's continuation: `next()` in a function Express calls,
+ * where `next` is its third parameter of three or its fourth of four. The
+ * router runs only registered handlers, which are entries already, so the site
+ * reaches nothing the entries do not (decision 0028). Keyed to the entry and
+ * the position, never to the name alone.
+ */
+function isRouterContinuation(call: CallRec, expressEntries: ReadonlySet<string>, fns: ReadonlyMap<string, FuncRec>): boolean {
+  if (!expressEntries.has(call.caller) || call.prop) return false;
+  const params = fns.get(call.caller)?.params ?? [];
+  const index = params.findIndex((param) => param.name === call.calleeText);
+  return (index === 2 && params.length === 3) || (index === 3 && params.length === 4);
 }

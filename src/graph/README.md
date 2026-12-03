@@ -99,8 +99,9 @@ grammar; the recorded language is the grammar that read it whole.
 **Entry points** (`build.ts`, `entryPointsFor`). Discovered syntactically:
 Express/Fastify/Hono/Koa/NestJS route registration (`app.post('/x', handler)`,
 including `router.post('/', asyncHandler(fn), respond)` where the handler is
-wrapped, `app.post('/x', login())` where a factory called by name returns the
-handler and the function literals it returns are the entries, and
+wrapped, `app.post('/x', login())` or `app.use(security.isAuthorized())` where a
+factory returns the handler and the function literals it returns are the
+entries, every handler of one registration, `app.route('/x').get(show)`, and
 `@Controller('x')` + `@Get(':id')`), Next.js route handlers and
 `pages/api` exports, Flask/FastAPI decorators (`@app.route`, `@router.post`,
 `@bp.get`), Django view functions and `urls.py` `path()` registrations, Click/
@@ -139,6 +140,13 @@ tree-sitter-typescript parses `'admin@' + config.get<string>('d')` as a call
 whose function is the whole concatenation, because the type arguments bind the
 operator into the callee. The parser takes the right-most operand as the callee
 and reads the operands before it as values, so their calls and sinks are kept.
+
+Express's `next` is a parameter, and a call to a parameter is a call through a
+value. In a function Express calls, the third parameter of three or the fourth of
+four is the router's continuation, and the router runs only registered handlers,
+which are entries. So that call is read as external (decision 0028). The rule
+depends on every registration being read, and the shapes that are not are listed
+in `docs/defects.md` (D-039).
 
 A function handed by name to a call the graph does not place,
 `rows.forEach(processRow)` or `.then(this.onRow)`, gets an edge from the caller.

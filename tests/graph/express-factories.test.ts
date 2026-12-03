@@ -806,3 +806,239 @@ export function label(tag: string) {
     expect(['reachable', 'exploitable']).toContain(result.state);
   });
 });
+
+describe.skipIf(!HAS_SQLITE)("Express's next and the middleware it hands on to", () => {
+  // `next()` is a call to a parameter, so it counted as a call through a
+  // value, and one in any handler blocked every absence claim. It is Express's
+  // router, which only runs registered handlers, so it is external once every
+  // registered handler is an entry (decision 0028).
+  const DEAD = `import { execSync } from 'child_process';
+
+export function legacy(cmd: string) {
+  execSync(cmd);
+}
+`;
+
+  it('reads next() in a route handler as a call into the router', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+
+const app = express();
+
+app.get('/x', (req: any, res: any, next: any) => {
+  if (!req.query.ok) return next();
+  res.end();
+});
+
+app.use((err: any, req: any, res: any, next: any) => {
+  next(err);
+});
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('keeps a next parameter of a function Express does not call as a value', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { step } from './pipeline';
+
+const app = express();
+
+app.get('/x', (req: any, res: any) => {
+  step(req, res, req.app.locals.after);
+  res.end();
+});
+`,
+      'pipeline.ts': `export function step(req: any, res: any, next: any) {
+  next();
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+  });
+
+  it('makes middleware a factory returns an entry when no path is given', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { audit } from './audit';
+
+const app = express();
+
+app.use(audit());
+`,
+      'audit.ts': `import { execSync } from 'child_process';
+
+export function audit() {
+  return (req: any, res: any, next: any) => {
+    execSync(req.query.cmd);
+    next();
+  };
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'audit.ts', line: lineOf('audit.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+  });
+
+  it('makes middleware a factory method returns an entry', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import * as security from './security';
+
+const app = express();
+
+app.get('/admin', security.isAuthorized(), (req: any, res: any) => {
+  res.end();
+});
+`,
+      'security.ts': `import { execSync } from 'child_process';
+
+export function isAuthorized() {
+  return (req: any, res: any, next: any) => {
+    execSync(req.headers.token);
+    next();
+  };
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'security.ts', line: lineOf('security.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+  });
+
+  it('makes every handler of one registration an entry', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { check, respond } from './handlers';
+
+const app = express();
+
+app.get('/x', check, respond);
+`,
+      'handlers.ts': `import { execSync } from 'child_process';
+
+export function check(req: any, res: any, next: any) {
+  next();
+}
+
+export function respond(req: any, res: any) {
+  execSync(req.query.cmd);
+  res.end();
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'handlers.ts', line: lineOf('handlers.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+  });
+
+  it('reads handlers registered through app.route(path)', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { show, update } from './handlers';
+
+const app = express();
+
+app.route('/item').get(show).put(update);
+`,
+      'handlers.ts': `import { execSync } from 'child_process';
+
+export function show(req: any, res: any) {
+  res.end();
+}
+
+export function update(req: any, res: any) {
+  execSync(req.body.cmd);
+  res.end();
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'handlers.ts', line: lineOf('handlers.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+    expect(result.entry?.detail).toBe('express PUT /item');
+  });
+
+  it('reads next() in a handler whose first parameter is destructured', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+
+const app = express();
+
+app.post('/x', ({ body }: any, res: any, next: any) => {
+  if (!body.ok) return next();
+  res.end();
+});
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('makes the arrow an arrow factory returns an entry', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { verifyCaptcha } from './captcha';
+
+const app = express();
+
+app.post('/feedback', verifyCaptcha());
+`,
+      'captcha.ts': `import { execSync } from 'child_process';
+
+export const verifyCaptcha = () => async (req: any, res: any, next: any) => {
+  execSync(req.body.captcha);
+  next();
+};
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'captcha.ts', line: lineOf('captcha.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+  });
+});
+
+describe.skipIf(!HAS_SQLITE)('a destructured parameter keeps its position', () => {
+  it('does not hand the first argument to the parameter after a destructured one', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { run } from './runner';
+
+const app = express();
+
+app.get('/x', (req: any, res: any) => {
+  run(req.query, 'ls');
+  res.end();
+});
+`,
+      'runner.ts': `import { execSync } from 'child_process';
+
+export function run({ verbose }: any, cmd: string) {
+  execSync(cmd);
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'runner.ts', line: lineOf('runner.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('reachable');
+  });
+});

@@ -45,6 +45,8 @@ than a label.
 | D-036 | A method called on a call's result, `readFile(p).then(cb)`, counted as a call through a value, and a function handed by name to a library call, `rows.forEach(processRow)`, had no edge | `src/graph/build.ts` (`isDynamic`, the call-edge loop), `src/graph/parse/typescript.ts` (`calleeText`, `recordCall`) | Defect — one promise chain left every absence claim `unknown`; a callback's sink read as `unreachable` | Closed | 2 |
 | D-037 | A method on an array literal, `[...xs].sort()`, or on an element, `table[k].indexOf(x)`, counted as a call through a value | `src/graph/build.ts` (`isDynamic`), `src/graph/parse/typescript.ts` (`callChainText`) | Defect — such a site in reachable code left every absence claim `unknown` | Closed | 2 |
 | D-038 | A method on an object built on the spot, `new Date().getTime()`, counted as a call through a value; and `'a' + config.get<T>(k)` lost its callee, its sink and its left operand to a tree-sitter misparse | `src/graph/parse/typescript.ts` (`callChainText`, `typedCallSplit`), `src/graph/build.ts` (`chainHeadIsLibrary`, `resolveCall`) | Defect — sites left every absence claim `unknown`; a sink in a typed call after an operator was never recorded | Closed | 2 |
+| D-039 | Express's `next()` counted as a call through a value, and middleware from a factory without a path, a factory called as a method, an arrow-returning factory, a second handler and `app.route(path)` had no entry | `src/graph/parse/typescript.ts` (`recordRoute`, `factoryName`, `processFunction`), `src/graph/build.ts` (`isRouterContinuation`, `resolveMemberName`) | Defect — every Express absence claim `unknown`; a sink in unregistered middleware answered `unreachable` | Closed | 2 |
+| D-040 | A destructured parameter was dropped from the parameter list, so every later parameter took the wrong argument | `src/graph/parse/typescript.ts` (`extractParams`) | Defect — a constant argument read as tainted: a false `exploitable` | Closed | 2 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1176,3 +1178,58 @@ repository, and from 97 to 72 in reachable code. Finding states did not change.
 Calls to Express's `next` parameter are most of what remains. Methods on a
 parenthesized expression (`(x ?? []).join`), a string literal (`'*'.repeat`) or a
 regular expression (`/^a/.test`) are still read as calls through a value.
+
+## D-039 — Express's `next` and the middleware it hands on to
+
+After D-038, most of the call sites in reachable code that Juice Shop's graph
+could not follow were `next()`. A call to a parameter is a call through a value,
+so every Express application answered `unknown` where it could have answered
+`unreachable`. Decision 0028 reads `next` as Express's router when the caller is
+an Express entry and `next` is its third parameter of three, or its fourth of
+four. The router runs only registered handlers, which are entries already.
+
+That holds only if every registration is read, and five shapes were not. A
+factory without a path, `app.use(audit())`, made no entry. Neither did a factory
+called as a method, `app.use(security.isAuthorized())`, or an arrow-returning
+factory, `export const f = () => (req, res, next) => …`. Only the first handler
+of `app.get('/x', check, respond)` was kept, and `app.route('/x').get(show)` was
+not read at all.
+
+So a sink in such a middleware had no entry above it. On the code before this
+change, a sink in `security.isAuthorized()`'s returned closure answered
+`unreachable`, because the `next()` beside it was unreached too. The parser now
+reads all five shapes, and `resolveMemberName` binds a factory or handler named
+through a module.
+
+`tests/graph/express-factories.test.ts` adds eight cases. Seven failed on the
+code before the change, on Linux. The eighth is a guard: `next` in a function
+Express does not call stays open. `PARSER_VERSION` is 15 and `RESOLVER_VERSION`
+is 18.
+
+On Juice Shop, entry points rose from 67 to 111 and `reachable` findings from 3
+to 5. Call sites the graph cannot follow in reachable code fell from 72 to 17.
+
+Three `next` calls stay open, and should. Two are helpers that a handler calls
+with its own `next`, `quantityCheck(req, res, next, id, n)`. The third,
+`retrieveUserList`, is returned by name from its factory, a shape that is still
+not read.
+
+Handlers passed in an array, spread from a variable, or registered through a
+framework other than Express are not read either. A sink in one of those can
+answer `unreachable` (decision 0028, Consequences).
+
+## D-040 — A destructured parameter shifted every parameter after it
+
+`extractParams` skipped a parameter that binds no single name, `({ body }, res,
+next)`, and numbered the rest from where it was. So `res` took index 0, and the
+argument mapping in `build.ts` handed the first argument to it. In
+`run({ verbose }, cmd)` called as `run(req.query, 'ls')`, `cmd` received the
+tainted `req.query`. The sink answered `exploitable` on a value path that does
+not exist, which is the claim this product must never make.
+
+The parameter is now kept in its position under a name no reference can spell,
+`<pattern@0>`. Its fields are not yet bound to the argument, so taint through a
+destructured parameter is lost rather than misplaced. The test that shows it
+failed on the code before the change with `exploitable`, and now answers
+`reachable`. It also made D-039's rule miss every Juice Shop handler written
+`({ body }, res, next)`, since `next` was the second parameter of two.

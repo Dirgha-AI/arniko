@@ -143,8 +143,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * unless the repository defines the method's name.
  * 17 reads a method on an object built on the spot, `new Date(…).getTime`, as
  * library code, and binds `new Runner(…).perform` to the repository's class.
+ * 18 reads `next()` in an Express entry as the router (decision 0028), and
+ * resolves a handler or factory named through a module, `security.isAuthorized`.
  */
-const RESOLVER_VERSION = 17;
+const RESOLVER_VERSION = 18;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -181,8 +183,12 @@ const RESOLVER_VERSION = 17;
  * constructor's arguments. It also takes the right-most operand as the callee
  * of `'a' + config.get<T>(k)`, which tree-sitter parses with the whole
  * concatenation as the function, and walks the operands before it.
+ * 15 records every handler of an Express registration, a factory with or
+ * without a path, a factory called as a method, and `app.route(path)` chains;
+ * marks the arrow an arrow returns, `() => (req, res) => …`; and keeps a
+ * destructured parameter in its position, so later parameters keep theirs.
  */
-const PARSER_VERSION = 14;
+const PARSER_VERSION = 15;
 
 /**
  * Bump when a persisted record's *shape* changes.

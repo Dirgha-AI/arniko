@@ -67,11 +67,11 @@ or explicitly unable to answer.
   advertised read-only. When the cache would sit inside the target, the analysis
   reports `mcp_index_inside_target` and findings stay `present`.
 - **A handler factory's entries are what it returns, never the factory.**
-  `app.post('/x', login())` runs `login` once at registration; the request runs
-  the function literal `login` returns (`FuncRec.returnedBy`). A factory that
-  does not resolve, or returns no literal, gives no entry rather than a guessed
-  one, and a named handler beside a factory call in one wrapper stays the
-  handler. `tests/graph/express-factories.test.ts` covers these and the above.
+  `app.use(login())` runs `login` once at registration; the request runs the
+  literal it returns (`FuncRec.returnedBy`). An unresolved factory gives no
+  entry. Every handler of a registration is an entry, so Express's `next()` in
+  one is the router, not a value (decision 0028); `next` elsewhere stays open.
+  `tests/graph/express-factories.test.ts` covers these and the above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
   Parse rows are reused by SHA, so a resolver bump alone never reparses them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of

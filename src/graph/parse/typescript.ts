@@ -568,9 +568,19 @@ export class TsExtractor {
 
     // `return (req, res) => {...}`: the literal is what its enclosing function
     // returns, which is how a route handler factory hands Express its handler.
+    // `() => (req, res) => {...}` returns it too, as the arrow's expression body.
+    let returned: TsNode = node;
     let returnParent = node.parent;
-    while (returnParent && returnParent.type === 'parenthesized_expression') returnParent = returnParent.parent;
-    if (returnParent?.type === 'return_statement') {
+    while (returnParent && returnParent.type === 'parenthesized_expression') {
+      returned = returnParent;
+      returnParent = returnParent.parent;
+    }
+    const arrowBodyNode = returnParent?.type === 'arrow_function' ? returnParent.childForFieldName('body') : null;
+    const arrowBody =
+      !!arrowBodyNode &&
+      arrowBodyNode.startPosition.row === returned.startPosition.row &&
+      arrowBodyNode.startPosition.column === returned.startPosition.column;
+    if (returnParent?.type === 'return_statement' || arrowBody) {
       const enclosing = this.currentFunc();
       if (enclosing && enclosing !== id) rec.returnedBy = enclosing;
     }
@@ -681,10 +691,15 @@ export class TsExtractor {
       params.push({ name: text(list), index: 0, line: line(list) });
       return params;
     }
+    // A destructured parameter, `({ body }, res, next)`, binds no single name,
+    // but it still takes its argument's position. It is kept under a name no
+    // reference can spell, so the parameters after it keep theirs: skipping it
+    // handed `run(req.query, 'ls')`'s first argument to `cmd` in
+    // `run({ verbose }, cmd)`, a value path that does not exist (D-040).
     let index = 0;
     for (const param of list.namedChildren) {
-      const name = this.bindingParamName(param);
-      if (!name) continue;
+      if (param.type === 'comment') continue;
+      const name = this.bindingParamName(param) ?? `<pattern@${index}>`;
       params.push({ name, index, line: line(param) });
       index += 1;
     }
@@ -1085,72 +1100,105 @@ export class TsExtractor {
   private factoryName(node: TsNode): string | null {
     if (node.type !== 'call_expression') return null;
     const fnNode = node.childForFieldName('function');
-    if (!fnNode || fnNode.type !== 'identifier') return null;
+    if (!fnNode) return null;
+    // `login()` or `security.isAuthorized()`: a name or a property chain. A
+    // library factory, `express.json()`, resolves to nothing and gives no entry.
+    const name = fnNode.type === 'identifier' ? text(fnNode) : fnNode.type === 'member_expression' ? this.chainText(fnNode) : null;
+    if (!name) return null;
     const args = node.childForFieldName('arguments')?.namedChildren ?? [];
     if (args.some((a) => this.isFunctionNode(a))) return null;
-    return text(fnNode);
+    return name;
+  }
+
+  /**
+   * The `route(path)` call a verb chain hangs from: `app.route('/item')` in
+   * `app.route('/item').get(show).put(update)`. Null when the receiver is not
+   * such a chain.
+   */
+  private routeChain(node: TsNode): { router: string; path: string } | null {
+    let cur: TsNode | null = node;
+    for (let depth = 0; cur && cur.type === 'call_expression' && depth < 16; depth++) {
+      const fn = cur.childForFieldName('function');
+      if (!fn || fn.type !== 'member_expression') return null;
+      const property = fn.childForFieldName('property');
+      const object = fn.childForFieldName('object');
+      const name = property ? text(property) : '';
+      if (name === 'route') {
+        const router = object ? this.chainText(object) : null;
+        const arg = cur.childForFieldName('arguments')?.namedChildren[0];
+        if (!router || !arg || arg.type !== 'string') return null;
+        return { router, path: unquote(text(arg)) };
+      }
+      if (!VERBS.has(name)) return null;
+      cur = object;
+    }
+    return null;
   }
 
   private recordRoute(node: TsNode, prop: string | null, argNodes: TsNode[]): void {
     if (!prop || !VERBS.has(prop)) return;
     const rootNode = node.childForFieldName('function')?.childForFieldName('object');
-    const rootName = rootNode ? (this.chainText(rootNode) ?? '') : '';
+    // `app.route('/item').get(show).put(update)`: the receiver is a call, and
+    // the router and the path are on the `route(...)` call at its foot.
+    const routed = rootNode ? this.routeChain(rootNode) : null;
+    const rootName = routed?.router ?? (rootNode ? (this.chainText(rootNode) ?? '') : '');
     if (!rootName) return;
     const isRouter = this.routerVars.has(rootName) || ROUTERISH.has(rootName.split('.').pop() ?? '');
     if (!isRouter) return;
     const first = argNodes[0];
-    const pathNode = first && first.type === 'string' ? first : null;
-    const pathText = pathNode ? unquote(text(pathNode)) : '';
+    const pathNode = !routed && first && first.type === 'string' ? first : null;
+    const pathText = routed ? routed.path : pathNode ? unquote(text(pathNode)) : '';
     // Express handlers are commonly `router.post(path, asyncHandler(fn), respond)`
     // — the first function-shaped argument after the path is the handler.
     const candidates = pathNode ? argNodes.slice(1) : argNodes;
     const unwrapped = candidates.map((c) => this.unwrapHandler(c));
-    // `app.post('/login', login())`: a call by name is a handler factory, and
-    // what it returns runs on the request. Each one is its own route record, so
-    // a middleware factory in front of the handler does not displace it. Only
-    // with a path: `app.use(x())` is left as it was.
-    if (pathNode) {
-      for (const candidate of unwrapped) {
-        const factory = this.factoryName(candidate);
-        if (!factory) continue;
-        this.out.routes.push({
-          framework: this.framework(),
-          verb: prop === 'use' ? 'use' : prop.toUpperCase(),
-          path: pathText,
-          handlerFactory: factory,
-          router: rootName,
-          line: line(node),
-        });
+    // `app.post('/login', login())` and `app.use(security.isAuthorized())`: a
+    // call by name is a handler factory, and what it returns runs on the
+    // request. Each one is its own route record, so a middleware factory in
+    // front of the handler does not displace it, with a path or without one.
+    for (const candidate of unwrapped) {
+      const factory = this.factoryName(candidate);
+      if (!factory) continue;
+      this.out.routes.push({
+        framework: this.framework(),
+        verb: prop === 'use' ? 'use' : prop.toUpperCase(),
+        path: pathText,
+        handlerFactory: factory,
+        router: rootName,
+        line: line(node),
+      });
+    }
+    // Every handler of the registration runs: `app.get('/x', check, respond)`
+    // reaches `respond` when `check` calls `next()`, and Express is what calls
+    // it. Taking the first alone left the rest with no entry (decision 0028).
+    for (const handler of unwrapped) {
+      let handlerId: string | undefined;
+      let handlerName: string | undefined;
+      if (handler.type === 'arrow_function' || handler.type === 'function_expression') {
+        const fn = this.processFunction(handler, {});
+        handlerId = fn?.id;
+        if (fn && fn.name.startsWith('<anon')) {
+          fn.routeLabel = `${prop === 'use' ? 'use' : prop.toUpperCase()} ${pathText || '/'}`.trim();
+        }
+      } else if (this.isFunctionNode(handler) && pathNode) {
+        handlerId = this.processFunction(handler, {})?.id;
+      } else if (handler.type === 'identifier') {
+        handlerName = text(handler);
+      } else if (handler.type === 'member_expression') {
+        // `app.get('/users', users.list)`: a function named through a module.
+        handlerName = this.chainText(handler) ?? undefined;
       }
+      if (!handlerId && !handlerName) continue;
+      this.out.routes.push({
+        framework: this.framework(),
+        verb: prop === 'use' ? 'use' : prop.toUpperCase(),
+        path: pathText,
+        handlerId,
+        handlerName,
+        router: rootName,
+        line: line(node),
+      });
     }
-    const handler = unwrapped.find((c) => this.isFunctionNode(c) || c.type === 'identifier');
-    if (!handler) return;
-    if (!pathNode && handler.type !== 'arrow_function' && handler.type !== 'function_expression' && handler.type !== 'identifier') {
-      return;
-    }
-    let handlerId: string | undefined;
-    let handlerName: string | undefined;
-    if (this.isFunctionNode(handler)) {
-      const fn = this.processFunction(handler, {});
-      handlerId = fn?.id;
-      if (fn && fn.name.startsWith('<anon')) {
-        fn.routeLabel = `${prop === 'use' ? 'use' : prop.toUpperCase()} ${pathText || '/'}`.trim();
-      }
-    } else if (handler.type === 'identifier') {
-      handlerName = text(handler);
-    } else {
-      return;
-    }
-    const route: RouteRec = {
-      framework: this.framework(),
-      verb: prop === 'use' ? 'use' : prop.toUpperCase(),
-      path: pathText,
-      handlerId,
-      handlerName,
-      router: rootName,
-      line: line(node),
-    };
-    this.out.routes.push(route);
   }
 }
 
