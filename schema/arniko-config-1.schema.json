@@ -1,0 +1,164 @@
+{
+  "$id": "https://arniko.dev/schema/arniko-config-1.schema.json",
+  "title": "Arniko project config",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "arniko.config/1"
+    },
+    "review": {
+      "default": {
+        "base": "@{upstream}",
+        "blockOn": [
+          "blocked"
+        ],
+        "tools": [
+          "opengrep",
+          "arniko-secrets",
+          "trivy",
+          "arniko-iac"
+        ]
+      },
+      "type": "object",
+      "properties": {
+        "base": {
+          "default": "@{upstream}",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "blockOn": {
+          "default": [
+            "blocked"
+          ],
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "blocked",
+              "advisory_unavailable",
+              "incomplete"
+            ]
+          }
+        },
+        "tools": {
+          "default": [
+            "opengrep",
+            "arniko-secrets",
+            "trivy",
+            "arniko-iac"
+          ],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "agents": {
+      "default": {
+        "hosts": [],
+        "hooks": {
+          "prePush": false,
+          "agent": false
+        }
+      },
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude-code",
+              "codex",
+              "cursor",
+              "opencode"
+            ]
+          }
+        },
+        "hooks": {
+          "default": {
+            "prePush": false,
+            "agent": false
+          },
+          "type": "object",
+          "properties": {
+            "prePush": {
+              "type": "boolean"
+            },
+            "agent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "prePush",
+            "agent"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "scanners": {
+      "default": {
+        "custom": []
+      },
+      "type": "object",
+      "properties": {
+        "custom": {
+          "default": [],
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "args": {
+                "default": [],
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 4096
+                }
+              },
+              "timeoutMs": {
+                "default": 300000,
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 3600000
+              }
+            },
+            "required": [
+              "id",
+              "command"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false
+}

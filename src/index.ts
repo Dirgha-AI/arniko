@@ -253,3 +253,25 @@ export {
   type FrameworkSection,
   type UnmappedFinding,
 } from './compliance/audit-report.js';
+
+export {
+  AGENT_HOSTS,
+  HOOK_KINDS,
+  InstallConfigSchema,
+  TrustStoreSchema,
+  approveScanner,
+  decideHook,
+  planInstall,
+  planUninstall,
+  applyInstall,
+  resolveHost,
+  trustedScanners,
+  type AgentHost,
+  type CustomScanner,
+  type HookKind,
+  type InstallConfig,
+  type InstallPlan,
+  type InstallReport,
+  type InstallOptions,
+  type TrustStore,
+} from './install/index.js';

@@ -38,6 +38,7 @@ and that department answers for its invariants wherever they are used.
 | `src/judge/` | 2 — Code graph and analysis |
 | `src/verify/` | 3 — Verification and proof |
 | `src/review/` | 3 — Verification and proof |
+| `src/install/` | 7 — Release and distribution |
 | `src/contract/` | 4 — Contract and reporting |
 | `src/pool/` | 4 — Contract and reporting |
 | `src/exporters/` | 4 — Contract and reporting |
