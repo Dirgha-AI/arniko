@@ -317,3 +317,241 @@ export async function handleRun(req: any, res: any) {
     expect(result.entry?.detail).toBe('express POST /run');
   });
 });
+
+describe.skipIf(!HAS_SQLITE)('a method called on the result of a call', () => {
+  // `readFile(p).then(cb)` was recorded with its source text as the callee,
+  // which is not a dotted name, so the site counted as a call through a value
+  // and one promise chain in reachable code made every absence claim in the
+  // repository `not_analysed`. Juice Shop had 246 of them.
+  const DEAD = `import { execSync } from 'child_process';
+
+export function legacy(cmd: string) {
+  execSync(cmd);
+}
+`;
+
+  it('reads a chained method the repository does not define as an external call', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { lookup } from './store';
+
+const app = express();
+
+app.get('/item', (req: any, res: any, next: any) => {
+  lookup(req.query.id).then((row: any) => res.json(row)).catch((e: any) => next(e));
+});
+`,
+      'store.ts': `export function lookup(id: string) {
+  return Promise.resolve({ id });
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('reads a method on a library call\'s result as external even when the name is the repository\'s', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { send } from './mailer';
+
+const app = express();
+
+app.get('/x', (req: any, res: any) => {
+  res.status(400).send(req.query.msg);
+});
+
+app.get('/mail', (req: any, res: any) => {
+  send(req.query.to);
+  res.end();
+});
+`,
+      'mailer.ts': `export function send(to: string) {
+  return to;
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('keeps a chained method the repository defines as a call it cannot place', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { getRunner } from './runner';
+
+const app = express();
+
+app.get('/run', (req: any, res: any) => {
+  getRunner().run(req.query.x);
+  res.end();
+});
+`,
+      'runner.ts': `export class Runner {
+  run(x: string) {
+    return x;
+  }
+}
+
+export function getRunner(): any {
+  return new Runner();
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+  });
+
+  it('keeps .call() on a returned function as a call through a value', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { pick } from './table';
+
+const app = express();
+
+app.get('/do', (req: any, res: any) => {
+  pick(req.query.kind).call(null, req.query.x);
+  res.end();
+});
+`,
+      'table.ts': `const TABLE: Record<string, (x: string) => void> = {};
+
+export function pick(kind: string) {
+  return TABLE[kind];
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+  });
+
+  it('reaches a named function handed to the chained method', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { lookup, processRow } from './store';
+
+const app = express();
+
+app.get('/item', (req: any, res: any) => {
+  lookup(req.query.id).then(processRow);
+  res.end();
+});
+`,
+      'store.ts': `import { execSync } from 'child_process';
+
+export function lookup(id: string) {
+  return Promise.resolve(id);
+}
+
+export function processRow(row: string) {
+  execSync(row);
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'store.ts', line: lineOf('store.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+
+  it('reaches a named function handed to a library call', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { processRow } from './store';
+
+const app = express();
+
+app.get('/items', (req: any, res: any) => {
+  req.query.ids.forEach(processRow);
+  res.end();
+});
+`,
+      'store.ts': `import { execSync } from 'child_process';
+
+export function processRow(row: string) {
+  execSync(row);
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'store.ts', line: lineOf('store.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+
+  it('reaches the caller\'s own method handed over as this.method', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { Items } from './items';
+
+const app = express();
+const items = new Items();
+
+app.get('/item', (req: any, res: any) => {
+  items.show(req.query.id);
+  res.end();
+});
+`,
+      'items.ts': `import { execSync } from 'child_process';
+
+export class Items {
+  show(id: string) {
+    Promise.resolve(id).then(this.onRow);
+  }
+
+  onRow(row: string) {
+    execSync(row);
+  }
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'items.ts', line: lineOf('items.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+
+  it('keeps the site open when the handed-over member cannot be bound', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { lookup } from './store';
+
+const app = express();
+
+app.get('/item', (req: any, res: any) => {
+  const svc: any = req.app.locals.svc;
+  lookup(req.query.id).then(svc.onRow);
+  res.end();
+});
+`,
+      'store.ts': `import { execSync } from 'child_process';
+
+export function lookup(id: string) {
+  return Promise.resolve(id);
+}
+
+export class Service {
+  onRow(row: string) {
+    execSync(row);
+  }
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'store.ts', line: lineOf('store.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+  });
+});

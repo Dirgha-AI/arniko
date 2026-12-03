@@ -42,6 +42,7 @@ than a label.
 | D-033 | Availability was read from `docker version`, so a host that answers and cannot apply cgroup limits turned its own refusal into the finding's `reason` | `src/verify/sandbox.ts` (`sandboxAvailable`) | Defect — the host's failure recorded as the code's verdict | Closed | 3 |
 | D-034 | An `inconclusive` record dropped the reachability answer the verifier had already asked for, so a graph that said `analysed, reachable: true` reached the caller looking like a graph nobody asked | `src/verify/verifier.ts` (`inconclusive`) | Defect — evidence asked for and then discarded | Closed | 3 |
 | D-035 | Two common Express shapes were invisible to the TypeScript parser: a sink with a call chained onto it had no sink, and a route registered with a handler factory had no entry | `src/graph/parse/typescript.ts` (`collectRefs`, `recordRoute`), `src/graph/build.ts` (`entryPointsFor`) | Defect — reachable code answered `not_modelled` and `unknown` | Closed | 2 |
+| D-036 | A method called on a call's result, `readFile(p).then(cb)`, counted as a call through a value, and a function handed by name to a library call, `rows.forEach(processRow)`, had no edge | `src/graph/build.ts` (`isDynamic`, the call-edge loop), `src/graph/parse/typescript.ts` (`calleeText`, `recordCall`) | Defect — one promise chain left every absence claim `unknown`; a callback's sink read as `unreachable` | Closed | 2 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1079,3 +1080,39 @@ with the old versions, and asserts the next incremental build reparses them.
 What is still not read: a factory called as a method (`routes.login()`), a
 factory that returns a function by name rather than a literal, and `app.use(x())`
 without a path.
+
+## D-036 — One promise chain made every absence claim in a JavaScript tree unknown
+
+After D-035, a scan of OWASP Juice Shop found 246 call sites in reachable code
+that the graph read as calls through a value. Most were a method called on a
+call's result: `readFile(p).then(cb)`, `res.status(400).send(x)`. One such site
+in reachable code makes every `unreachable` in the repository unsupportable.
+
+The parser recorded the source text, arguments and all, as the callee. That is
+not a dotted name, so `isDynamic` treated it like `handlers[kind](x)`. The parser
+now writes such a callee as `readFile(…).then`, a receiver and a method.
+
+`isDynamic` judges it by the chain's first call. When that call is library code
+by the rule a plain call is judged by, the method is external, as `res.send` is.
+When it could be repo code, a method name the repository defines keeps the site
+open. `.call` and `.apply` on a returned value stay calls through a value.
+
+Removing those sites exposed a second defect, older than the first. A function
+handed by name to a call the graph does not place had no edge. So in
+`rows.forEach(processRow)` a sink in `processRow` answered `unreachable`. The
+open sites had been hiding the same gap behind every `.then(processRow)`.
+
+The TypeScript parser now records such arguments as `fnArgs`. `build.ts` draws
+an edge from the caller to the function they name, as it already did for a
+function literal in that place. A member it cannot bind, `svc.onRow` on an
+untyped `svc`, keeps a chained call open when the repository defines `onRow`.
+
+`tests/graph/express-factories.test.ts` adds eight cases. Five failed on the code
+before the change, on Linux. The other three are guards: a repo-defined method
+on a repo call's result, `.call` on a returned function, and an unbindable
+member handed over. `PARSER_VERSION` is 12 and `RESOLVER_VERSION` 15.
+
+On Juice Shop, sites in reachable code fell from 246 to 105, and finding states
+did not change. Still read as a call through a value: a method on an array
+literal or a subscript (`[...values].sort`, `table[k].indexOf`). So is one on a
+string expression (`'admin@' + config.get`) or on a dynamic `import()`.

@@ -117,6 +117,19 @@ with the command line. A helper that reads `process.argv` to decide whether to b
 verbose is an entry for reachability, and its parameters are still its caller's.
 The rule is one loop over `file.sources`, so it holds for every language.
 
+A method called on a call's result, `readFile(p).then(cb)`, is recorded as
+`readFile(…).then`: a receiver and a method name, like `res.send`. It is an
+external call when the chain's first call is library code, as in
+`res.status(…).send`, or when no function in the repository has the method's
+name. Otherwise it stays a site the graph cannot place, and `.call` or `.apply`
+on a returned value is a call through a value.
+
+A function handed by name to a call the graph does not place,
+`rows.forEach(processRow)` or `.then(this.onRow)`, gets an edge from the caller.
+A function literal in that place always had one. A member the graph cannot bind,
+`svc.onRow` on an untyped `svc`, keeps a chained call open when the repository
+defines its name.
+
 Kotlin and Scala run on the JVM and are parsed as JVM languages: they share
 `parse/jvm.ts` with Java for the parts that do not depend on syntax — a type is
 named by its package plus its name, so cross-file binding is one resolver for all

@@ -858,9 +858,17 @@ export class TsExtractor {
     const argsNode = node.childForFieldName('arguments');
     const argNodes = argsNode ? argsNode.namedChildren : [];
     const args: RefSet[] = [];
-    for (const arg of argNodes) {
+    // A name passed as an argument may be a function the callee runs:
+    // `rows.then(processRow)`, `items.forEach(this.check)`. A function literal
+    // in that place is recorded as a callback where it is defined; a name is
+    // recorded here, and the graph decides whether it names a function.
+    const fnArgs: Array<{ index: number; name: string }> = [];
+    argNodes.forEach((arg, index) => {
       args.push(this.collectRefs(arg));
-    }
+      if (arg.type !== 'identifier' && arg.type !== 'member_expression') return;
+      const name = this.chainText(arg);
+      if (name && name !== 'undefined') fnArgs.push({ index, name });
+    });
     const id = `${this.rel}:${line(node)}:${calleeText}:${this.out.calls.length}`;
     const rec: CallRec = {
       id,
@@ -872,6 +880,7 @@ export class TsExtractor {
       line: line(node),
       args,
       source: isSourceCall(this.lang, calleeText) || undefined,
+      ...(fnArgs.length > 0 ? { fnArgs } : {}),
     };
     this.out.calls.push(rec);
 
@@ -924,12 +933,54 @@ export class TsExtractor {
     if (!fnNode) return '<expr>';
     const chain = this.chainText(fnNode);
     if (chain) return chain;
+    // `readFile(p).then` is a method named on a call's result. Written with the
+    // arguments elided, `readFile(…).then`, it splits into a receiver and a
+    // method name like any other member call; the source text, arguments and
+    // all, was neither, and the call read as one through a value.
+    if (fnNode.type === 'member_expression') {
+      const through = this.callChainText(fnNode);
+      if (through) return through;
+    }
     if (fnNode.type === 'call_expression') {
       const inner = fnNode.childForFieldName('function');
       return `(${inner ? text(inner) : '<expr>'})()`;
     }
     const raw = text(fnNode);
     return raw.length > 60 ? `${raw.slice(0, 60)}…` : raw;
+  }
+
+  /**
+   * A member chain with calls in it, each call's arguments written `(…)`:
+   * `a.b(x).c` is `a.b(…).c`. Null when any link is something other than a
+   * name, a property or a call on one (a subscript, a literal), so only text
+   * this method builds carries `(…)`.
+   */
+  private callChainText(node: TsNode): string | null {
+    let cur: TsNode | null = node;
+    while (
+      cur &&
+      (cur.type === 'await_expression' ||
+        cur.type === 'parenthesized_expression' ||
+        cur.type === 'non_null_expression' ||
+        cur.type === 'as_expression')
+    ) {
+      cur = cur.namedChildren[0] ?? null;
+    }
+    if (!cur) return null;
+    if (cur.type === 'call_expression') {
+      const fn = cur.childForFieldName('function');
+      if (!fn) return null;
+      const callee = this.chainText(fn) ?? this.callChainText(fn);
+      return callee ? `${callee}(…)` : null;
+    }
+    if (cur.type === 'member_expression') {
+      const obj = cur.childForFieldName('object');
+      const prop = cur.childForFieldName('property');
+      if (!obj || !prop) return null;
+      const base = this.chainText(obj) ?? this.callChainText(obj);
+      return base ? `${base}.${text(prop)}` : null;
+    }
+    return null;
   }
 
   /**

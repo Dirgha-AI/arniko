@@ -27,8 +27,9 @@ or explicitly unable to answer.
   `not_analysed` with the sites named. The test for that is the callee's shape,
   not its first character: only a function literal with its body in the same file
   is an immediately-invoked function. A call to an external name (`print`,
-  `res.send`) is not one of them; recording those would make nothing unreachable
-  and the state useless.
+  `res.send`, `readFile(…).then` while no repo function is `then`) is not one,
+  and a function it is handed by name gets an edge from the caller, as a literal
+  does, or a sink in that callback reads as unreachable.
 - **An unresolved site protects everything below its candidate.** The site's
   candidate is not the only function it could reach: control continues into that
   function's own calls. Keying the site by the candidate alone left a sink one
@@ -69,8 +70,8 @@ or explicitly unable to answer.
   the function literal `login` returns (`FuncRec.returnedBy`). A factory that
   does not resolve, or returns no literal, gives no entry rather than a guessed
   one, and a named handler beside a factory call in one wrapper stays the
-  handler. `tests/graph/express-factories.test.ts` covers these and the
-  chained-call case `db.query(sql).then(cb)`, whose inner call must be recorded.
+  handler. `tests/graph/express-factories.test.ts` covers these, and the
+  chained calls and handed-over names above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
   Parse rows are reused by SHA and a resolver bump re-derives from them unparsed,
   so a parser change behind a resolver bump alone never reaches an old index.

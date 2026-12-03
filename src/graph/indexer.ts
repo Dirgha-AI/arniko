@@ -133,8 +133,13 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * `login` returns its entry points. An index built before it has neither the
  * calls nor the `returnedBy` records, so it would keep answering `not_modelled`
  * and `unknown` for code a request reaches.
+ * 15 places a method called on a call's result, `readFile(p).then(cb)`, as
+ * external when the repository defines no function by that name. It was a call
+ * through a value, so one reachable promise chain kept every absence claim in a
+ * JavaScript repository `unknown`. It also draws an edge from the caller to a
+ * function handed by name to a call it does not place, `rows.forEach(fn)`.
  */
-const RESOLVER_VERSION = 14;
+const RESOLVER_VERSION = 15;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -161,8 +166,12 @@ const RESOLVER_VERSION = 14;
  * `db.query(sql).then(cb)`), and a function literal's `returnedBy` and a route's
  * `handlerFactory`. The same TypeScript bytes now parse to more records, so a
  * row 10 wrote would keep the sink and the entry out of the graph.
+ * 12 writes such a callee as `readFile(…).then`, receiver and method, where it
+ * was the source text with the arguments in it, and records a name passed as an
+ * argument in `fnArgs`. The record shape is unchanged, but the resolver reads
+ * both, and a row 11 wrote has neither.
  */
-const PARSER_VERSION = 11;
+const PARSER_VERSION = 12;
 
 /**
  * Bump when a persisted record's *shape* changes.
