@@ -41,6 +41,7 @@ than a label.
 | D-032 | A day with events can read as a day without them: the timeline groups by `DATE(created_at)` in the session's zone and fills its series under a UTC key | `src/api/dashboard.ts` (the timeline route) | Risk — a false zero in a series | Open | 5 |
 | D-033 | Availability was read from `docker version`, so a host that answers and cannot apply cgroup limits turned its own refusal into the finding's `reason` | `src/verify/sandbox.ts` (`sandboxAvailable`) | Defect — the host's failure recorded as the code's verdict | Closed | 3 |
 | D-034 | An `inconclusive` record dropped the reachability answer the verifier had already asked for, so a graph that said `analysed, reachable: true` reached the caller looking like a graph nobody asked | `src/verify/verifier.ts` (`inconclusive`) | Defect — evidence asked for and then discarded | Closed | 3 |
+| D-035 | Two common Express shapes were invisible to the TypeScript parser: a sink with a call chained onto it had no sink, and a route registered with a handler factory had no entry | `src/graph/parse/typescript.ts` (`collectRefs`, `recordRoute`), `src/graph/build.ts` (`entryPointsFor`) | Defect — reachable code answered `not_modelled` and `unknown` | Closed | 2 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1037,3 +1038,33 @@ and the record kept only the second.
 name the graph's contribution, and both failed. The `inconclusive` helper now
 attaches the reachability result to every record it produces (decision 0026). A
 graph that answered `unavailable` adds nothing, as the proof path already behaved.
+
+## D-035 — Express code a request reaches answered as if no graph had looked
+
+A scan of OWASP Juice Shop on 2026-12-03 reported 238 findings and none of them
+`reachable`, although the application exists to be injectable. Two parser gaps
+caused it, and each was enough on its own.
+
+A call made on the result of another call lost the inner call. In
+`models.sequelize.query(sql).then(cb)` the parser recorded `.then` and walked its
+arguments, but never the expression it is called on. The query was not recorded,
+so the line had no sink and the finding answered `not_modelled`. The same gap
+dropped the call edge in `lookup(id).then(cb)`.
+
+A route registered with a handler factory had no entry. Juice Shop registers
+every route as `app.post('/rest/user/login', login())`, where `login` returns the
+handler. Only a function literal or a bare name counted as a handler, so the
+graph found 10 entry points in an application with well over a hundred routes.
+The handler closures were reached by nothing.
+
+`tests/graph/express-factories.test.ts` holds seven cases. Six failed on the
+previous parser on Linux; the seventh is a guard that an unresolvable factory
+invents no entry. The parser now walks a call receiver that is itself a call. It
+marks a function literal written in a `return` statement with the function that
+returns it (`FuncRec.returnedBy`). A factory call by name in a route with a path
+records `handlerFactory`, and `entryPointsFor` makes the returned literals the
+entries. `RESOLVER_VERSION` is 14, so an index built before the change is rebuilt.
+
+What is still not read: a factory called as a method (`routes.login()`), a
+factory that returns a function by name rather than a literal, and `app.use(x())`
+without a path.

@@ -125,8 +125,16 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * map, a Tonic trait method, `fn main` and a `pub extern "C" fn` give. An index
  * built before it has no Rust records at all, so every Rust file the walk now
  * counts would keep the answer of a graph that never read it.
+ *
+ * 14 reads two Express shapes in TypeScript and JavaScript. A call made on the
+ * result of another call, `db.query(sql).then(cb)`, now records the inner call,
+ * so the line has its sink and the call its edge. A route registered with a
+ * handler factory, `app.post('/login', login())`, now makes the functions
+ * `login` returns its entry points. An index built before it has neither the
+ * calls nor the `returnedBy` records, so it would keep answering `not_modelled`
+ * and `unknown` for code a request reaches.
  */
-const RESOLVER_VERSION = 13;
+const RESOLVER_VERSION = 14;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,

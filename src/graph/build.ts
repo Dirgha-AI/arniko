@@ -2292,6 +2292,17 @@ export function assembleGraph(
   const callsById = new Map<string, CallRec>();
   for (const file of files.values()) for (const call of file.calls) callsById.set(call.id, call);
 
+  // Function literals by the function that returns them, for handler factories.
+  const returnedBy = new Map<string, string[]>();
+  for (const file of files.values()) {
+    for (const fn of file.functions) {
+      if (!fn.returnedBy) continue;
+      const list = returnedBy.get(fn.returnedBy);
+      if (list) list.push(fn.id);
+      else returnedBy.set(fn.returnedBy, [fn.id]);
+    }
+  }
+
   for (const file of files.values()) {
     const fnIndex = new Map(file.functions.map((f) => [f.id, f]));
 
@@ -2403,7 +2414,7 @@ export function assembleGraph(
       }
     }
 
-    for (const entry of entryPointsFor(file, resolver, library, swiftLibrary)) {
+    for (const entry of entryPointsFor(file, resolver, library, swiftLibrary, returnedBy)) {
       const key = `${entry.fnId}::${entry.kind}`;
       if (seenEntry.has(key)) continue;
       seenEntry.add(key);
@@ -2526,19 +2537,32 @@ function hasCMain(files: Map<string, ParsedFile>): boolean {
   return false;
 }
 
-function entryPointsFor(file: ParsedFile, resolver: Resolver, library: boolean, swiftLibrary = false): EntryPoint[] {
+function entryPointsFor(
+  file: ParsedFile,
+  resolver: Resolver,
+  library: boolean,
+  swiftLibrary = false,
+  returnedBy: ReadonlyMap<string, readonly string[]> = new Map(),
+): EntryPoint[] {
   const out: EntryPoint[] = [...nextEntries(file)];
   for (const route of file.routes) {
-    const fnId = route.handlerId ?? resolveHandlerName(file, route, resolver);
-    if (!fnId) continue;
-    out.push({
-      fnId,
-      file: file.path,
-      line: route.line,
-      kind: 'http',
-      detail: `${route.framework} ${route.verb} ${route.path || '/'}`.replace(/\s+/g, ' ').trim(),
-      paramsTainted: true,
-    });
+    // A factory route's handlers are the functions the factory returns. A
+    // factory that does not resolve, or returns no function literal, gives no
+    // entry: the factory itself only runs at registration.
+    const fnIds = route.handlerFactory
+      ? [...(returnedBy.get(resolver.resolveName(file.path, route.handlerFactory)?.id ?? '') ?? [])]
+      : [route.handlerId ?? resolveHandlerName(file, route, resolver)];
+    for (const fnId of fnIds) {
+      if (!fnId) continue;
+      out.push({
+        fnId,
+        file: file.path,
+        line: route.line,
+        kind: 'http',
+        detail: `${route.framework} ${route.verb} ${route.path || '/'}`.replace(/\s+/g, ' ').trim(),
+        paramsTainted: true,
+      });
+    }
   }
   for (const start of file.console ?? []) {
     // A script, a server or a worker only has these starts when something runs
