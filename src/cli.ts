@@ -748,6 +748,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
   context   Measure how exposed each deployed service is, from manifests
   ci        Check a pull request: scan head and base, diff the findings, gate
+  review    Review a change before a push: brief, verifier session and receipt
   pre-commit  Gate the staged index against HEAD; the hook a commit runs
   completion  Print the bash, zsh or fish completion script
   deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
@@ -2491,7 +2492,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2759,6 +2760,7 @@ const SELF_PARSING = new Set([
   'operator',
   'check',
   'rules',
+  'review',
 ]);
 
 async function main(): Promise<void> {
@@ -2902,6 +2904,9 @@ async function main(): Promise<void> {
         break;
       case 'ci':
         exitCode = await handleCi(args);
+        break;
+      case 'review':
+        exitCode = await (await import('./review/cli.js')).handleReviewCommand(process.argv.slice(3));
         break;
       case 'pre-commit':
         exitCode = await handlePreCommit(args);

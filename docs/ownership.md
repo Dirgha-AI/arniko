@@ -37,6 +37,7 @@ and that department answers for its invariants wherever they are used.
 | `src/extensions/` | 1 — Scanners and adapters |
 | `src/judge/` | 2 — Code graph and analysis |
 | `src/verify/` | 3 — Verification and proof |
+| `src/review/` | 3 — Verification and proof |
 | `src/contract/` | 4 — Contract and reporting |
 | `src/pool/` | 4 — Contract and reporting |
 | `src/exporters/` | 4 — Contract and reporting |
@@ -71,6 +72,7 @@ and that department answers for its invariants wherever they are used.
 | `scripts/`, `Dockerfile*`, `.github/`, packaging | 7 — Release and distribution |
 | `src/audit/` | 8 — Enterprise readiness |
 | `src/security/` | 8 — Enterprise readiness |
+| `src/safety/` | 8 — Enterprise readiness |
 | `src/middleware/` | 8 — Enterprise readiness |
 | `src/monitors/` | 8 — Enterprise readiness |
 | `docs/`, `AGENTS.md`, `GLOSSARY.md` | The department whose subject the document describes |
