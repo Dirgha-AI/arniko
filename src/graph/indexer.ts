@@ -138,8 +138,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * through a value, so one reachable promise chain kept every absence claim in a
  * JavaScript repository `unknown`. It also draws an edge from the caller to a
  * function handed by name to a call it does not place, `rows.forEach(fn)`.
+ * 16 does the same for a method on an array literal, `[…].sort`, which is
+ * Array code, and on an element, `table[...].indexOf`, which is library code
+ * unless the repository defines the method's name.
  */
-const RESOLVER_VERSION = 15;
+const RESOLVER_VERSION = 16;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -170,8 +173,10 @@ const RESOLVER_VERSION = 15;
  * was the source text with the arguments in it, and records a name passed as an
  * argument in `fnArgs`. The record shape is unchanged, but the resolver reads
  * both, and a row 11 wrote has neither.
+ * 13 writes an array literal in such a chain as `[…]` and an index on a call's
+ * result as `[...]`, `rows(…)[...].id`, where both were source text.
  */
-const PARSER_VERSION = 12;
+const PARSER_VERSION = 13;
 
 /**
  * Bump when a persisted record's *shape* changes.

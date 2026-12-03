@@ -933,10 +933,11 @@ export class TsExtractor {
     if (!fnNode) return '<expr>';
     const chain = this.chainText(fnNode);
     if (chain) return chain;
-    // `readFile(p).then` is a method named on a call's result. Written with the
-    // arguments elided, `readFile(…).then`, it splits into a receiver and a
-    // method name like any other member call; the source text, arguments and
-    // all, was neither, and the call read as one through a value.
+    // `readFile(p).then` is a method named on a call's result, and
+    // `[...xs].sort` one on an array literal. Written with the arguments and
+    // elements elided, `readFile(…).then` and `[…].sort`, each splits into a
+    // receiver and a method name like any other member call; the source text
+    // was neither, and the call read as one through a value.
     if (fnNode.type === 'member_expression') {
       const through = this.callChainText(fnNode);
       if (through) return through;
@@ -951,9 +952,10 @@ export class TsExtractor {
 
   /**
    * A member chain with calls in it, each call's arguments written `(…)`:
-   * `a.b(x).c` is `a.b(…).c`. Null when any link is something other than a
-   * name, a property or a call on one (a subscript, a literal), so only text
-   * this method builds carries `(…)`.
+   * `a.b(x).c` is `a.b(…).c`. An array literal is `[…]` and a computed index
+   * `[...]`, so `[...xs].sort` is `[…].sort` and `rows()[0].id` is
+   * `rows(…)[...].id`. Null when any link is something else (a string, an
+   * operator), so only text this method builds carries `(…)` or `[…]`.
    */
   private callChainText(node: TsNode): string | null {
     let cur: TsNode | null = node;
@@ -967,6 +969,13 @@ export class TsExtractor {
       cur = cur.namedChildren[0] ?? null;
     }
     if (!cur) return null;
+    if (cur.type === 'array') return '[…]';
+    if (cur.type === 'subscript_expression') {
+      const obj = cur.childForFieldName('object');
+      if (!obj) return null;
+      const base = this.chainText(obj) ?? this.callChainText(obj);
+      return base ? `${base}[...]` : null;
+    }
     if (cur.type === 'call_expression') {
       const fn = cur.childForFieldName('function');
       if (!fn) return null;

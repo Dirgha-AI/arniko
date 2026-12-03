@@ -555,3 +555,122 @@ export class Service {
     expect(result.state).toBe('not_analysed');
   });
 });
+
+describe.skipIf(!HAS_SQLITE)('a method called on an array literal or a subscript', () => {
+  // `[...values].sort()` and `table[k].indexOf(x)` were recorded with their
+  // source text as the callee, so each counted as a call through a value and
+  // blocked every absence claim in the repository, as `.then` did (D-036).
+  const DEAD = `import { execSync } from 'child_process';
+
+export function legacy(cmd: string) {
+  execSync(cmd);
+}
+`;
+
+  it('reads a method on an array literal as Array code', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { sort } from './util';
+
+const app = express();
+
+app.get('/tags', (req: any, res: any) => {
+  const tags = [...req.query.tags].sort();
+  const header = [
+    'name',
+    'value',
+  ].join(',');
+  res.json({ tags, header, order: sort(tags) });
+});
+`,
+      'util.ts': `export function sort(items: string[]) {
+  return items;
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('reads a method the repository does not define on an element as external', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { rows } from './store';
+
+const TABLE: Record<string, string[]> = { a: ['x'] };
+const app = express();
+
+app.get('/find', (req: any, res: any) => {
+  const at = TABLE[req.query.k].indexOf(req.query.x);
+  const first = rows()[0].toUpperCase();
+  res.json({ at, first });
+});
+`,
+      'store.ts': `export function rows() {
+  return ['a'];
+}
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('keeps a method the repository defines on an element as a call it cannot place', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { WORKERS } from './workers';
+
+const app = express();
+
+app.get('/work', (req: any, res: any) => {
+  WORKERS[req.query.kind].perform(req.query.x);
+  res.end();
+});
+`,
+      'workers.ts': `export class Mailer {
+  perform(x: string) {
+    return x;
+  }
+}
+
+export const WORKERS: Record<string, Mailer> = { mail: new Mailer() };
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+  });
+
+  it('keeps a function handed to an array method reached', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { processRow } from './store';
+
+const app = express();
+
+app.get('/items', (req: any, res: any) => {
+  [req.query.a, req.query.b].forEach(processRow);
+  res.end();
+});
+`,
+      'store.ts': `import { execSync } from 'child_process';
+
+export function processRow(row: string) {
+  execSync(row);
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'store.ts', line: lineOf('store.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+});

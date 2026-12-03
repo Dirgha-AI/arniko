@@ -43,6 +43,7 @@ than a label.
 | D-034 | An `inconclusive` record dropped the reachability answer the verifier had already asked for, so a graph that said `analysed, reachable: true` reached the caller looking like a graph nobody asked | `src/verify/verifier.ts` (`inconclusive`) | Defect — evidence asked for and then discarded | Closed | 3 |
 | D-035 | Two common Express shapes were invisible to the TypeScript parser: a sink with a call chained onto it had no sink, and a route registered with a handler factory had no entry | `src/graph/parse/typescript.ts` (`collectRefs`, `recordRoute`), `src/graph/build.ts` (`entryPointsFor`) | Defect — reachable code answered `not_modelled` and `unknown` | Closed | 2 |
 | D-036 | A method called on a call's result, `readFile(p).then(cb)`, counted as a call through a value, and a function handed by name to a library call, `rows.forEach(processRow)`, had no edge | `src/graph/build.ts` (`isDynamic`, the call-edge loop), `src/graph/parse/typescript.ts` (`calleeText`, `recordCall`) | Defect — one promise chain left every absence claim `unknown`; a callback's sink read as `unreachable` | Closed | 2 |
+| D-037 | A method on an array literal, `[...xs].sort()`, or on an element, `table[k].indexOf(x)`, counted as a call through a value | `src/graph/build.ts` (`isDynamic`), `src/graph/parse/typescript.ts` (`callChainText`) | Defect — such a site in reachable code left every absence claim `unknown` | Closed | 2 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1116,3 +1117,29 @@ On Juice Shop, sites in reachable code fell from 246 to 105, and finding states
 did not change. Still read as a call through a value: a method on an array
 literal or a subscript (`[...values].sort`, `table[k].indexOf`). So is one on a
 string expression (`'admin@' + config.get`) or on a dynamic `import()`.
+
+## D-037 — A method on an array literal or an element read as a call through a value
+
+D-036 left two shapes of the same defect. `[...values].sort()` was recorded with
+its source text as the callee, and a long literal was cut off mid-element. An
+element's method, `table[k].indexOf(x)`, was recorded as `table[...].indexOf`.
+Neither is a dotted name, so `isDynamic` read both as calls through a value.
+
+The parser now writes an array literal in a callee as `[…]` and an index on a
+call's result as `[...]`. `isDynamic` reads `[…].sort` as Array code. It reads
+an element's method as library code unless the repository defines a function by
+that name. Then the table may hold a repository object, `WORKERS[kind].perform`,
+and the site stays open, as the C# rule already did for `_workers[kind]`.
+
+`tests/graph/express-factories.test.ts` adds four cases. Two failed on the code
+before the change, on Linux. The other two are guards: the repo-defined method
+on an element, and a function handed to an array method. `PARSER_VERSION` is 13
+and `RESOLVER_VERSION` 16.
+
+On Juice Shop, call sites the graph cannot follow fell from 567 to 255 across
+the repository; 262 of the sites removed are vendored scripts in
+`frontend/src/assets/private`. In reachable code they fell from 105 to 97, and
+finding states did not change. Most of the rest
+are calls to Express's `next` parameter, which is a call through a value.
+Methods on a `new` expression (`new Date().getTime`) are still read as one, as
+is a string concatenation the parser takes for a callee (`'admin@' + config.get`).

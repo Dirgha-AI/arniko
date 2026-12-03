@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { isCFamilyPath } from './languages.js';
+import { isCFamilyPath, langOf } from './languages.js';
 import type {
   CallEdge,
   CallRec,
@@ -55,12 +55,19 @@ const JVM_LANGS: ReadonlySet<string> = new Set(['java', 'kt', 'scala']);
 const STATIC_CALLEE = /^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
 
 /**
- * A method named on the result of a call, as the TypeScript parser writes it:
- * `readFile(…).then`, `db.query(…).then(…).catch`. The method is a name, so the
- * call is placed like `res.send`: external unless the repository defines a
- * function by that name. Group 1 is the method.
+ * A method named on a value the callee text does not name, as the TypeScript
+ * parser writes it: a call's result, `readFile(…).then`; an array literal,
+ * `[…].sort`; an element, `table[...].indexOf` or `rows(…)[...].id.trim`.
+ * Group 1 is the method. A plain dotted name matches too, and is excluded by
+ * the caller, because `STATIC_CALLEE` already decides it.
  */
-const CHAINED_CALLEE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\(…\))*\(…\)(?:\.[A-Za-z_$][\w$]*|\(…\))*\.([A-Za-z_$][\w$]*)$/;
+const CHAINED_CALLEE = /^(?:\[…\]|[A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\(…\)|\[\.\.\.\])*\.([A-Za-z_$][\w$]*)$/;
+
+/** A file the TypeScript parser reads: TypeScript or JavaScript. */
+function isTsPath(file: string): boolean {
+  const lang = langOf(file);
+  return lang === 'ts' || lang === 'js';
+}
 
 /**
  * A PHP call written with its own separators: `$db->query`, `Runner::make`,
@@ -602,10 +609,11 @@ export class Resolver {
       const target = call.prop ?? call.calleeText;
       if (!this.nameIndex.has(target)) return false;
     }
-    // `readFile(p).then(cb)` calls a method of whatever `readFile` returned.
-    // `.call` and `.apply` invoke that value itself, which is a call through a
-    // value by definition.
-    const chained = CHAINED_CALLEE.exec(call.calleeText);
+    // `readFile(p).then(cb)` calls a method of whatever `readFile` returned,
+    // `table[k].indexOf(x)` one of an element. `.call` and `.apply` invoke that
+    // value itself, which is a call through a value by definition. Only the
+    // TypeScript parser writes these shapes; C# subscripts are decided above.
+    const chained = isTsPath(call.file) && !STATIC_CALLEE.test(call.calleeText) ? CHAINED_CALLEE.exec(call.calleeText) : null;
     if (chained) {
       const method = chained[1] ?? '';
       if (method === 'call' || method === 'apply') return true;
@@ -617,6 +625,9 @@ export class Resolver {
         return this.nameIndex.has(arg.name.slice(arg.name.lastIndexOf('.') + 1));
       });
       if (handsOver) return true;
+      // `[…].sort` is a method of the array the literal builds: Array code,
+      // whatever the repository calls its own functions.
+      if (/^\[…\]\.[A-Za-z_$][\w$]*$/.test(call.calleeText)) return false;
       // The chain's first call decides what the value is. When that call is
       // library code by the rule a plain call is judged by — `res.status(…)`
       // on an untyped `res`, `readFile(…)` named nowhere here — its result is a
@@ -624,7 +635,10 @@ export class Resolver {
       // it could be repo code, `getRunner()`, the value may be a repo object:
       // a method name the repository defines stays a site the graph cannot
       // place, and one it does not define is still library code.
-      if (this.chainHeadIsLibrary(call, caller)) return false;
+      if (call.calleeText.includes('(…)') && this.chainHeadIsLibrary(call, caller)) return false;
+      // An element of a table, `WORKERS[kind].perform(x)`, may be any object the
+      // table holds: a method name the repository defines keeps it open, as
+      // `_workers[kind].Perform(x)` does in C#, and any other is library code.
       return this.nameIndex.has(method);
     }
     if (
