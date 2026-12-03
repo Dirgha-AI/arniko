@@ -200,6 +200,51 @@ describe.skipIf(!HAS_SQLITE)('Java in the graph', () => {
     expect(result.sink?.kind).toBe('fs_write');
   });
 
+  it('reaches a sink inside a class constructor through `new X(...)`', async () => {
+    writeRepo({
+      'src/demo/Controller.java': `package demo;
+
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+public class Controller {
+    @GetMapping("/go")
+    public String go(@RequestParam String cmd) throws Exception {
+        new Worker(cmd).run();
+        return "ok";
+    }
+}
+
+class Worker {
+    Worker(String cmd) throws Exception {
+        Runtime.getRuntime().exec(cmd);
+    }
+
+    void run() {}
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({
+      file: 'src/demo/Controller.java',
+      line: lineOf('src/demo/Controller.java', 'exec(cmd)'),
+      cwe: 'CWE-78',
+    });
+    // The constructor is the code that runs, so a sink in it is reachable from
+    // the route that writes `new Worker(cmd)`. Before the constructor was bound,
+    // this line answered `not_analysed` although the route plainly executes it.
+    expect(result.state).toBe('exploitable');
+    expect(result.path.length).toBeGreaterThan(0);
+
+    // A chained `new Worker(cmd).run()` is two calls, and both must resolve: the
+    // creation to the constructor and the outer call to the method. Folding the
+    // chain into `new Worker.run` left neither bound.
+    const fns = [...graph.fns.values()];
+    const callees = new Set(graph.callEdges.map((edge) => edge.callee));
+    expect(callees.has(fns.find((fn) => fn.qname === 'Worker.Worker')?.id ?? '')).toBe(true);
+    expect(callees.has(fns.find((fn) => fn.qname === 'Worker.run')?.id ?? '')).toBe(true);
+  });
+
   it('treats `main` and its args as an entry path into a process spawn', async () => {
     writeRepo({ 'src/Tool.java': MAIN_APP });
     await index();

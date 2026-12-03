@@ -30,7 +30,7 @@ than a label.
 | D-021 | A lookup answered from a partial view: a qualified name lost the segment that identified it, and a method two classes claimed was settled by arrival order | `src/graph/build.ts` (`cppMethodOn`, `cFamilyCall`), `src/graph/parse/c.ts` (`functionName`) | Defect — a proven sink read `reachable: false` and an uncalled one read `exploitable` | Closed | 2 |
 | D-022 | A submodule was recorded as a fixed word, so two commits pinning different submodule object ids indexed identically and a pair the check refuses to judge exited green | `src/ci/git.ts` (`treeEntries`) | Defect — a weakened check | Closed | 7 |
 | D-023 | The startup budget is a fixed 350 ms, so the test fails for the machine it runs on | `tests/performance/scan-budget.test.ts` (`BUDGET.startup`) | Risk — a regression test that reports the hardware | Open | — |
-| D-024 | A sink inside a JVM constructor answers `not_analysed` in Java, Kotlin and Scala, because `new X(...)` is never bound to X's constructor | `src/graph/build.ts` (`resolveCall`), `src/graph/trace.ts` | Defect — a reachable sink read as undecided | Open | 2 |
+| D-024 | A sink inside a JVM constructor answers `not_analysed` in Java, Kotlin and Scala, because `new X(...)` is never bound to X's constructor | `src/graph/build.ts` (`resolveCall`), `src/graph/trace.ts` | Defect — a reachable sink read as undecided | Closed | 3 |
 | D-025 | An entry point or a binding decided from a name instead of from evidence: `main` by its name, a Play controller by a suffix, a package function by a simple name, a companion by its receiver text | `src/graph/parse/jvm.ts`, `src/graph/parse/kotlin.ts`, `src/graph/parse/scala.ts`, `src/graph/build.ts` (`packageFunction`, `companionOwner`) | Defect — an invented attack path | Closed | 2 |
 | D-026 | A second path to an answer was never tested against the cases the first refuses: a registration lent across namespaces, and a delegate receiver read down one dot-segment | `src/graph/build.ts` (`csServiceEntries`, `csServiceClass`), `src/graph/parse/csharp.ts` (`delegateInvocation`) | Defect — a call placed on a real but wrong class, and a sink denied as `unreachable` | Closed | 5 |
 | D-027 | A process entry that only one of its shapes was read for: a Kotlin `fun main()` with no argument array and Scala 3's `@main def` were dropped, so the function the runtime runs first was reached by nothing | `src/graph/parse/kotlin.ts` (`recordMain`), `src/graph/parse/scala.ts` (`recordMain`) | Defect — reachable code read as unreachable | Closed | 2 |
@@ -661,25 +661,34 @@ The fix is to make the budget relative. Measure a trivial `--version` run on the
 same machine, in the same minute, and express each stage as a multiple of it. A
 ratio survives the hardware, and a real regression moves the ratio.
 
-## D-024 — a constructor sink is never reachable
+## D-024 - a constructor sink is never reachable
 
-A sink written in a constructor answers `not_analysed` in Java, Kotlin and
+A sink written in a constructor answered `not_analysed` in Java, Kotlin and
 Scala. The fixture is `public Worker(String cmd) { Runtime.getRuntime().exec(cmd); }`,
-reached from a Spring handler that writes `new Worker(cmd)`. It measures
+reached from a Spring handler that writes `new Worker(cmd)`. It measured
 `unknown: the command_exec sink is in Worker.Worker, which no resolved entry point reaches`.
-All three languages give the same answer.
+All three languages gave the same answer.
 
-The cause is one line. `resolveCall` returns `null` for a callee that starts
-`new `. So no call edge ever lands on a constructor, and the constructor's body
-is reachable by nothing the resolver knows.
+The cause was two omissions. `resolveCall` returned `null` for a callee that
+starts `new `, so no call edge landed on a constructor. In Java the parser also
+folded `new Worker(cmd).run()` into one call named `new Worker.run`, which named
+nothing, so the constructor was not recorded as its own site either.
 
-The answer is the safe one: it does not claim clean. It is wrong in the other
-direction. The sink is reachable and the state says the question could not be
-settled.
+Both are fixed. `resolveCall` now matches `new X`, finds X's constructor through
+the same file, import, module and package indexes it uses for a method, and binds
+the edge. The Java extractor records the creation as a call of its own before the
+chained method. A sink in the constructor and a sink in the method are therefore
+both on the path.
 
-The fix is to bind the constructed type to the constructor the package index
-already holds, and it changes edges in three languages at once. It needs its own
-review rather than a ride on a language pack.
+Kotlin and Scala already recorded `Worker(cmd)` / `new Worker(cmd)` as
+constructor calls; the resolver change is what makes them bind.
+
+`tests/graph/java.test.ts`, `kotlin.test.ts` and `scala.test.ts` each carry the
+route-to-constructor case. Java's constructor parameter is followed to the sink
+(`exploitable`); Kotlin and Scala currently report the call path
+(`reachable`), because their `init`/template-body records do not carry the
+primary constructor's parameters. That is a value-flow gap, not the reachability
+defect this record describes, and it is recorded here rather than papered over.
 
 ## D-025 — an identity decided from a name
 

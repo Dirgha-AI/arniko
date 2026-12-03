@@ -908,7 +908,32 @@ export class Resolver {
       return null;
     }
 
-    if (calleeText === 'super' || calleeText === 'require' || /^new /.test(calleeText)) return null;
+    if (calleeText === 'super' || calleeText === 'require') return null;
+
+    // `new X(...)` names X's constructor. A constructor declaration is a
+    // function record (Java `Worker.Worker`, Kotlin/Scala `Worker.Worker`), and
+    // without this binding the sink inside it is answered `not_analysed` even
+    // though the constructor plainly runs. Only a type this repository declares
+    // can bind; `new FileOutputStream(...)` stays unresolved and external,
+    // because inventing an edge into a file with a similar name would be a path
+    // nobody walked.
+    const created = /^new\s+((?:[A-Za-z_$][A-Za-z0-9_$]*\.)*([A-Za-z_$][A-Za-z0-9_$]*))$/.exec(calleeText);
+    if (created) {
+      const qualified = created[1]!;
+      const className = created[2]!;
+      const ownPkg = this.files.get(file)?.pkg;
+      const candidates = new Set<string>(this.classFiles(file, className));
+      const viaModule = this.moduleForSpec(file, className);
+      if (viaModule) candidates.add(viaModule);
+      const viaPackage = this.javaTypes.get(qualified) ?? (ownPkg ? this.javaTypes.get(`${ownPkg}.${className}`) : undefined);
+      if (viaPackage) candidates.add(viaPackage);
+
+      for (const candidate of candidates) {
+        const ctor = this.findConstructor(candidate, className);
+        if (ctor) return ctor;
+      }
+      return null;
+    }
 
     const local = this.findTopLevel(file, calleeText);
     if (local) return local;
@@ -997,8 +1022,31 @@ export class Resolver {
     return null;
   }
 
-  private findMethod(file: string, className: string, name: string): FuncRec | null {
+  /**
+   * The constructor a `new <ClassName>` names.
+   *
+   * A constructor is a function record, not a method: `findMethod` refuses it
+   * because its name is the class name and its kind is `constructor`. The three
+   * JVM extractors all record it that way (`Worker.Worker`), which is why one
+   * lookup serves Java, Kotlin and Scala.
+   */
+  private findConstructor(file: string, className: string): FuncRec | null {
     const fns = this.fnsByFile.get(file);
+    if (!fns) return null;
+    for (const fn of fns) {
+      if (fn.kind !== 'constructor') continue;
+      if (
+        fn.name === className ||
+        fn.qname === `${className}.${className}` ||
+        fn.qname.endsWith(`.${className}.${className}`)
+      ) {
+        return fn;
+      }
+    }
+    return null;
+  }
+
+  private findMethod(file: string, className: string, name: string): FuncRec | null {    const fns = this.fnsByFile.get(file);
     if (!fns) return null;
     for (const fn of fns) {
       if (fn.kind !== 'method' || fn.name !== name) continue;

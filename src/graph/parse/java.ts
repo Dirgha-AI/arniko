@@ -774,10 +774,28 @@ export class JavaExtractor {
     if (!nameNode) return null;
     const objectNode = isCreation ? null : node.childForFieldName('object');
     const nameText = text(nameNode);
-    const calleeText = isCreation ? `new ${nameText}` : (() => {
-      const base = objectNode ? this.chainText(objectNode) : null;
-      return base === null ? nameText : `${base}.${nameText}`;
-    })();
+
+    // `new Worker(cmd).run()` runs two things: Worker's constructor, then run.
+    // The constructor used to disappear into the chain text `new Worker.run`,
+    // which named no function, so a sink inside the constructor was answered
+    // `not_analysed` while the route plainly executed it. Record the creation as
+    // its own call, and let the outer call name the receiver's type so `run`
+    // binds as well.
+    let receiverType: string | null = null;
+    if (objectNode?.type === 'object_creation_expression') {
+      this.recordCall(objectNode);
+      const typeNode = objectNode.childForFieldName('type');
+      receiverType = typeNode ? text(typeNode) : null;
+    }
+
+    const calleeText = isCreation
+      ? `new ${nameText}`
+      : receiverType
+        ? `${receiverType}.${nameText}`
+        : (() => {
+            const base = objectNode ? this.chainText(objectNode) : null;
+            return base === null ? nameText : `${base}.${nameText}`;
+          })();
     const parts = calleeText.split('.');
     const prop = isCreation ? null : (parts.length > 1 ? (parts[parts.length - 1] ?? null) : null);
     const root = isCreation ? calleeText : (parts.length > 1 ? parts.slice(0, -1).join('.') : calleeText);
