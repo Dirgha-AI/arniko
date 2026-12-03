@@ -57,11 +57,12 @@ const STATIC_CALLEE = /^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
 /**
  * A method named on a value the callee text does not name, as the TypeScript
  * parser writes it: a call's result, `readFile(…).then`; an array literal,
- * `[…].sort`; an element, `table[...].indexOf` or `rows(…)[...].id.trim`.
+ * `[…].sort`; an element, `table[...].indexOf` or `rows(…)[...].id.trim`; an
+ * object built on the spot, `new Date(…).getTime`.
  * Group 1 is the method. A plain dotted name matches too, and is excluded by
  * the caller, because `STATIC_CALLEE` already decides it.
  */
-const CHAINED_CALLEE = /^(?:\[…\]|[A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\(…\)|\[\.\.\.\])*\.([A-Za-z_$][\w$]*)$/;
+const CHAINED_CALLEE = /^(?:\[…\]|new [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(…\)|[A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\(…\)|\[\.\.\.\])*\.([A-Za-z_$][\w$]*)$/;
 
 /** A file the TypeScript parser reads: TypeScript or JavaScript. */
 function isTsPath(file: string): boolean {
@@ -721,6 +722,17 @@ export class Resolver {
    */
   private chainHeadIsLibrary(call: CallRec, caller: FuncRec): boolean {
     const head = call.calleeText.slice(0, call.calleeText.indexOf('(…)'));
+    // `new Date(…)` builds an object of the class it names: a library object
+    // unless the repository declares the class or the caller holds it as a
+    // value. A repository class is bound by the resolver, not here.
+    if (head.startsWith('new ')) {
+      const cls = head.slice(4);
+      if (!STATIC_CALLEE.test(cls)) return false;
+      const root = cls.split('.')[0] ?? cls;
+      if (caller.params.some((param) => param.name === root)) return false;
+      if (this.localNames.has(`${caller.id}::${root}`) || this.localNames.has(`${call.file}::${root}`)) return false;
+      return (this.classesByName.get(cls.slice(cls.lastIndexOf('.') + 1)) ?? []).length === 0;
+    }
     if (!STATIC_CALLEE.test(head)) return false;
     const dot = head.lastIndexOf('.');
     if (dot === -1) {
@@ -929,6 +941,11 @@ export class Resolver {
 
     if (prop) {
       if (root === 'this' || root === 'self') return this.methodOf(caller, prop);
+
+      // `new Runner().perform(x)`: the receiver is an object of the class the
+      // expression names, as `const r = new Runner(); r.perform(x)` would be.
+      const built = /^new ([A-Za-z_$][\w$]*)\(…\)$/.exec(root);
+      if (built) return this.methodOnClass(file, built[1] ?? '', prop);
 
       if (root.startsWith('this.') || root.startsWith('self.')) return null;
 

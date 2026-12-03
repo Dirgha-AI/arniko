@@ -27,9 +27,10 @@ or explicitly unable to answer.
   `not_analysed` with the sites named. The test for that is the callee's shape,
   not its first character: only a function literal with its body in the same file
   is an immediately-invoked function. A call to an external name (`print`,
-  `res.send`, `[…].sort`, `readFile(…).then` or `table[...].indexOf` while no
-  repo function has the method's name) is not one, and a function it is handed
-  by name gets an edge from the caller, or a sink in that callback is unreachable.
+  `res.send`, `[…].sort`, `new Date(…).getTime`, `readFile(…).then` or
+  `table[...].indexOf` while no repo function has that name) is not one, and a
+  function it is handed by name gets an edge from the caller. In `'a' +
+  config.get<T>(k)` the callee is the right-most operand, not the concatenation.
 - **An unresolved site protects everything below its candidate.** The site's
   candidate is not the only function it could reach: control continues into that
   function's own calls. Keying the site by the candidate alone left a sink one
@@ -70,11 +71,9 @@ or explicitly unable to answer.
   the function literal `login` returns (`FuncRec.returnedBy`). A factory that
   does not resolve, or returns no literal, gives no entry rather than a guessed
   one, and a named handler beside a factory call in one wrapper stays the
-  handler. `tests/graph/express-factories.test.ts` covers these and the rules
-  above.
+  handler. `tests/graph/express-factories.test.ts` covers these and the above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
-  Parse rows are reused by SHA and a resolver bump re-derives from them unparsed,
-  so a parser change behind a resolver bump alone never reaches an old index.
+  Parse rows are reused by SHA, so a resolver bump alone never reparses them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the

@@ -141,8 +141,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 16 does the same for a method on an array literal, `[…].sort`, which is
  * Array code, and on an element, `table[...].indexOf`, which is library code
  * unless the repository defines the method's name.
+ * 17 reads a method on an object built on the spot, `new Date(…).getTime`, as
+ * library code, and binds `new Runner(…).perform` to the repository's class.
  */
-const RESOLVER_VERSION = 16;
+const RESOLVER_VERSION = 17;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -175,8 +177,12 @@ const RESOLVER_VERSION = 16;
  * both, and a row 11 wrote has neither.
  * 13 writes an array literal in such a chain as `[…]` and an index on a call's
  * result as `[...]`, `rows(…)[...].id`, where both were source text.
+ * 14 writes `new Date().getTime` as `new Date(…).getTime` and walks the
+ * constructor's arguments. It also takes the right-most operand as the callee
+ * of `'a' + config.get<T>(k)`, which tree-sitter parses with the whole
+ * concatenation as the function, and walks the operands before it.
  */
-const PARSER_VERSION = 13;
+const PARSER_VERSION = 14;
 
 /**
  * Bump when a persisted record's *shape* changes.

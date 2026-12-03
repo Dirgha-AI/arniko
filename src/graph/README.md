@@ -130,6 +130,16 @@ is Array code. A method on an element, `table[k].indexOf(x)`, is recorded as
 function by the method's name. Then the table may hold one of the repository's
 objects, as `WORKERS[kind].perform(x)` does, and the site stays open.
 
+A method on an object built on the spot, `new Date().getTime()`, is recorded as
+`new Date(…).getTime`, and the constructor's arguments are read. It is library
+code when the repository declares no class of that name. `new Runner().perform(x)`
+binds to the repository's `Runner`, as a variable built from it would.
+
+tree-sitter-typescript parses `'admin@' + config.get<string>('d')` as a call
+whose function is the whole concatenation, because the type arguments bind the
+operator into the callee. The parser takes the right-most operand as the callee
+and reads the operands before it as values, so their calls and sinks are kept.
+
 A function handed by name to a call the graph does not place,
 `rows.forEach(processRow)` or `.then(this.onRow)`, gets an edge from the caller.
 A function literal in that place always had one. A member the graph cannot bind,

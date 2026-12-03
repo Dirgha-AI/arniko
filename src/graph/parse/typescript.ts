@@ -777,6 +777,10 @@ export class TsExtractor {
           // walked: `obj.method()` must not start reading `obj` as a value.
           const receiver = this.chainedReceiver(cur);
           if (receiver) visit(receiver);
+          // `'admin@' + config.get<string>('d')`: tree-sitter hands the call the
+          // whole concatenation as its function. The operands before the real
+          // callee are values like any other, and may hold calls of their own.
+          for (const operand of this.typedCallSplit(cur)?.operands ?? []) visit(operand);
           return;
         }
         case 'new_expression': {
@@ -851,7 +855,8 @@ export class TsExtractor {
   }
 
   private recordCall(node: TsNode, overrideText?: string): CallRec | null {
-    const fnNode = node.childForFieldName('function') ?? node.childForFieldName('constructor');
+    const fnNode =
+      this.typedCallSplit(node)?.callee ?? node.childForFieldName('function') ?? node.childForFieldName('constructor');
     if (!fnNode && !overrideText) return null;
     const calleeText = overrideText ?? this.calleeText(fnNode);
     const { root, prop } = this.splitCallee(calleeText);
@@ -954,7 +959,8 @@ export class TsExtractor {
    * A member chain with calls in it, each call's arguments written `(…)`:
    * `a.b(x).c` is `a.b(…).c`. An array literal is `[…]` and a computed index
    * `[...]`, so `[...xs].sort` is `[…].sort` and `rows()[0].id` is
-   * `rows(…)[...].id`. Null when any link is something else (a string, an
+   * `rows(…)[...].id`, and `new Date()` is `new Date(…)`. Null when any link
+   * is something else (a string, an
    * operator), so only text this method builds carries `(…)` or `[…]`.
    */
   private callChainText(node: TsNode): string | null {
@@ -970,6 +976,11 @@ export class TsExtractor {
     }
     if (!cur) return null;
     if (cur.type === 'array') return '[…]';
+    if (cur.type === 'new_expression') {
+      const ctor = cur.childForFieldName('constructor');
+      const name = ctor ? this.chainText(ctor) : null;
+      return name ? `new ${name}(…)` : null;
+    }
     if (cur.type === 'subscript_expression') {
       const obj = cur.childForFieldName('object');
       if (!obj) return null;
@@ -994,12 +1005,13 @@ export class TsExtractor {
 
   /**
    * The call a method call is made on, when there is one: the `db.query(sql)` in
-   * `db.query(sql).then(cb)`. Looks through `await`, parentheses, `!` and `as`,
+   * `db.query(sql).then(cb)`, or the `new Array(n)` in `new Array(n).fill(0)`,
+   * whose arguments are read like a call's. Looks through `await`, parentheses, `!` and `as`,
    * which wrap a receiver without changing what was called. Null for a receiver
    * that is a name or a property chain.
    */
   private chainedReceiver(call: TsNode): TsNode | null {
-    const fnNode = call.childForFieldName('function');
+    const fnNode = this.typedCallSplit(call)?.callee ?? call.childForFieldName('function');
     if (!fnNode || fnNode.type !== 'member_expression') return null;
     let obj = fnNode.childForFieldName('object');
     while (
@@ -1011,7 +1023,28 @@ export class TsExtractor {
     ) {
       obj = obj.namedChildren[0] ?? null;
     }
-    return obj && obj.type === 'call_expression' ? obj : null;
+    return obj && (obj.type === 'call_expression' || obj.type === 'new_expression') ? obj : null;
+  }
+
+  /**
+   * tree-sitter-typescript parses `'admin@' + config.get<string>('d')` as a
+   * call whose function is the whole `'admin@' + config.get`: the type
+   * arguments bind the operator into the callee. The call is the right-most
+   * operand; the ones before it are values. Null for any other call.
+   */
+  private typedCallSplit(call: TsNode): { callee: TsNode; operands: TsNode[] } | null {
+    const fn = call.childForFieldName('function');
+    if (!fn || fn.type !== 'binary_expression' || !call.childForFieldName('type_arguments')) return null;
+    const operands: TsNode[] = [];
+    let cur: TsNode = fn;
+    while (cur.type === 'binary_expression') {
+      const left = cur.childForFieldName('left');
+      const right = cur.childForFieldName('right');
+      if (!right) return null;
+      if (left) operands.push(left);
+      cur = right;
+    }
+    return { callee: cur, operands };
   }
 
   private splitCallee(calleeText: string): { root: string; prop: string | null } {

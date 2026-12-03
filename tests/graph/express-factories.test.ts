@@ -674,3 +674,135 @@ export function processRow(row: string) {
     expect(['reachable', 'exploitable']).toContain(result.state);
   });
 });
+
+describe.skipIf(!HAS_SQLITE)('a new expression or a typed call after an operator', () => {
+  // `new Date().getTime()` was recorded with its source text as the callee,
+  // and its constructor arguments were never walked. `'admin@' +
+  // config.get<string>('d')` is parsed by tree-sitter with the whole
+  // concatenation as the called function, because of the type arguments, so
+  // the real callee was lost and the left operand was never read.
+  const DEAD = `import { execSync } from 'child_process';
+
+export function legacy(cmd: string) {
+  execSync(cmd);
+}
+`;
+
+  it('reads a method on a library object built on the spot as external', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+
+const app = express();
+
+app.get('/t', (req: any, res: any) => {
+  const at = new Date().getTime();
+  const url = new URL(req.url, 'http://local').toString();
+  res.json({ at, url });
+});
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('binds a method on a repository class built on the spot', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { Runner } from './runner';
+
+const app = express();
+
+app.get('/run', (req: any, res: any) => {
+  new Runner().perform(req.query.cmd);
+  res.end();
+});
+`,
+      'runner.ts': `import { execSync } from 'child_process';
+
+export class Runner {
+  perform(cmd: string) {
+    execSync(cmd);
+  }
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'runner.ts', line: lineOf('runner.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+
+  it('walks the arguments of a constructor a method is chained onto', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { size } from './store';
+
+const app = express();
+
+app.get('/fill', (req: any, res: any) => {
+  res.json(new Array(size(req.query.n)).fill(0));
+});
+`,
+      'store.ts': `import { execSync } from 'child_process';
+
+export function size(n: string) {
+  return Number(execSync(n));
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({ file: 'store.ts', line: lineOf('store.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+
+  it('reads the callee of a typed call after an operator', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import config from 'config';
+
+const app = express();
+
+app.get('/admin', (req: any, res: any) => {
+  res.json({ ok: req.query.email === 'admin@' + config.get<string>('application.domain') });
+});
+`,
+      'legacy.ts': DEAD,
+    });
+    await index();
+    const result = tracer.trace({ file: 'legacy.ts', line: lineOf('legacy.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(result.state).toBe('unreachable');
+  });
+
+  it('records a sink and the left operand of a typed call after an operator', async () => {
+    writeRepo({
+      'package.json': PACKAGE,
+      'app.ts': `import express from 'express';
+import { sequelize } from './models';
+import { label } from './store';
+
+const app = express();
+
+app.get('/search', (req: any, res: any) => {
+  const out = label(req.query.tag) + sequelize.query<any>(\`SELECT * FROM p WHERE name = '\${req.query.q}'\`);
+  res.send(out);
+});
+`,
+      'store.ts': `import { execSync } from 'child_process';
+
+export function label(tag: string) {
+  return String(execSync(tag));
+}
+`,
+    });
+    await index();
+    const line = lineOf('app.ts', 'sequelize.query<any>(');
+    expect(graph.sinks.some((s) => s.file === 'app.ts' && s.line === line && s.kind === 'sql_injection')).toBe(true);
+    const result = tracer.trace({ file: 'store.ts', line: lineOf('store.ts', 'execSync('), cwe: 'CWE-78' });
+    expect(['reachable', 'exploitable']).toContain(result.state);
+  });
+});

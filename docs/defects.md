@@ -44,6 +44,7 @@ than a label.
 | D-035 | Two common Express shapes were invisible to the TypeScript parser: a sink with a call chained onto it had no sink, and a route registered with a handler factory had no entry | `src/graph/parse/typescript.ts` (`collectRefs`, `recordRoute`), `src/graph/build.ts` (`entryPointsFor`) | Defect — reachable code answered `not_modelled` and `unknown` | Closed | 2 |
 | D-036 | A method called on a call's result, `readFile(p).then(cb)`, counted as a call through a value, and a function handed by name to a library call, `rows.forEach(processRow)`, had no edge | `src/graph/build.ts` (`isDynamic`, the call-edge loop), `src/graph/parse/typescript.ts` (`calleeText`, `recordCall`) | Defect — one promise chain left every absence claim `unknown`; a callback's sink read as `unreachable` | Closed | 2 |
 | D-037 | A method on an array literal, `[...xs].sort()`, or on an element, `table[k].indexOf(x)`, counted as a call through a value | `src/graph/build.ts` (`isDynamic`), `src/graph/parse/typescript.ts` (`callChainText`) | Defect — such a site in reachable code left every absence claim `unknown` | Closed | 2 |
+| D-038 | A method on an object built on the spot, `new Date().getTime()`, counted as a call through a value; and `'a' + config.get<T>(k)` lost its callee, its sink and its left operand to a tree-sitter misparse | `src/graph/parse/typescript.ts` (`callChainText`, `typedCallSplit`), `src/graph/build.ts` (`chainHeadIsLibrary`, `resolveCall`) | Defect — sites left every absence claim `unknown`; a sink in a typed call after an operator was never recorded | Closed | 2 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1143,3 +1144,35 @@ finding states did not change. Most of the rest
 are calls to Express's `next` parameter, which is a call through a value.
 Methods on a `new` expression (`new Date().getTime`) are still read as one, as
 is a string concatenation the parser takes for a callee (`'admin@' + config.get`).
+
+## D-038 — An object built on the spot, and a typed call after an operator
+
+D-037 left two more shapes that blocked every absence claim. The first is a
+method on an object built on the spot: `new Date().getTime()`. It was recorded
+with its source text as the callee, so `isDynamic` read it as a call through a
+value. The constructor's arguments were never walked either, so the call in
+`new Array(size(n)).fill(0)` was lost.
+
+The second is a parser fault. tree-sitter-typescript parses
+`'admin@' + config.get<string>('d')` as one call whose function is the whole
+concatenation, because the type arguments bind the operator into the callee.
+The callee text was `'admin@' + config.get`, so the site read as a call through
+a value. A sink written that way, `'n: ' + db.query<T>(sql)`, was never
+recorded, and a call in the left operand was never read.
+
+The parser now writes `new Date(…).getTime` and walks the constructor's
+arguments. For a typed call it takes the right-most operand as the callee and
+walks the operands before it. `isDynamic` reads a method on `new X(…)` as library
+code when the repository declares no class `X`. `new Runner().perform(x)` binds to
+the repository's `Runner` through the resolver, as a variable built from it would.
+
+`tests/graph/express-factories.test.ts` adds five cases, and all five failed on
+the code before the change, on Linux. `PARSER_VERSION` is 14 and
+`RESOLVER_VERSION` 17.
+
+On Juice Shop, call sites the graph cannot follow fell from 255 to 194 across the
+repository, and from 97 to 72 in reachable code. Finding states did not change.
+
+Calls to Express's `next` parameter are most of what remains. Methods on a
+parenthesized expression (`(x ?? []).join`), a string literal (`'*'.repeat`) or a
+regular expression (`/^a/.test`) are still read as calls through a value.
