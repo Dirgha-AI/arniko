@@ -20,6 +20,19 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   the parity backlog are in `docs/parity/open-kritt.md`; ADR-0028 records the
   projection and merge decisions.
 
+- **`arniko export` writes the findings bundle from a completed scan, and
+  `--check` proves its figures.** The command validates one `arniko.findings/2`
+  document and writes the ZIP `src/exporters/bundle.ts` defines, with no scan and
+  no new finding. A partial scan is written, marked partial, and exits 1 with
+  every reason named; an invalid document writes nothing and exits 1; a usage
+  error exits 2. `--check` reads the archive back and compares every finding
+  figure with the canonical findings, every scanner and coverage figure with the
+  document the bundle was built from, and each declared size and sha256 with the
+  stored bytes. Carried by `src/exporters/cli.ts`,
+  `src/exporters/bundleCheck.ts` and `tests/exporters/cli.test.ts`; the format is
+  documented in `docs/formats.md`, and ADR-0029 records why a partial export is
+  written rather than withheld.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and

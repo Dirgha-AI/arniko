@@ -33,7 +33,7 @@ Feature descriptions below come from that public documentation.
 | Workflow runner | Chained prompt steps, levels and bind routing | No workflow format or runner | Planned |
 | External agent adapters | Codex, Claude Code and Grok Build | No agent harness adapter; models act only as judges and binders | Planned |
 | Post-script verification | Post-scripts validate findings, build PoCs and write reports | `src/verify` executes proofs and records arrival evidence; no post-script format | Partial |
-| Headless CLI | Import workflows, create scans, show status, export a scan | `scan`, `cost`, `sbom`, `shield`, `context`, `mcp`, `verify`, `dashboard`, `graph`; no bundle command | Partial |
+| Headless CLI | Import workflows, create scans, show status, export a scan | `scan`, `cost`, `sbom`, `export`, `shield`, `context`, `mcp`, `verify`, `dashboard`, `graph`; `export` writes a scan's bundle, with `--check` | Partial: no workflow import and no scan creation |
 | Repository and dependency analysis | Agents analyse code and dependencies | Deterministic scanners and graph reachability | Different approach |
 
 The last row is deliberate. Arniko is not an agent orchestrator. Its claim is a
@@ -49,6 +49,11 @@ pipeline, not the agent runtime.
 - `src/exporters/bundle.ts` and `src/exporters/zipWrite.ts`, the bundle and a
   dependency-free ZIP writer. The existing ZIP reader in
   `src/dependencies/database/zip.ts` verifies the output in tests.
+- `src/exporters/cli.ts` and `src/exporters/bundleCheck.ts`, `arniko export`.
+  The command reads one contract document and writes the bundle. It exits 1 for
+  an invalid or partial document. `--check` re-reads the archive and compares
+  every figure and digest with the canonical findings and the document the
+  bundle was built from.
 
 ## Follow-on backlog
 
@@ -59,10 +64,12 @@ Each item is atomic: one module, one branch, one acceptance command.
 | `parity-1` | Declarative workflow format and a deterministic runner, with an allowlist of step kinds | `pnpm vitest run tests/workflows` plus `pnpm typecheck` |
 | `parity-2` | External agent adapters behind one interface, with a recorded invocation and no shell from untrusted files | Focused adapter suite on captured fixtures |
 | `parity-3` | Verification records in the bundle: proof status, arrival evidence and the command that ran | Bundle test asserts a proof entry and its digest |
-| `parity-4` | `arniko export <scan>` writing the bundle, with exit code 1 when the document is invalid | CLI child-process test asserts the file and the code |
 | `parity-5` | Report and PoC entries, held as plain text with a declared content policy | Bundle test asserts plain-text entries and no execution |
 | `parity-6` | Append ranking: rank new findings into an existing order without reordering the old ones | Ranker test asserts stable priorities across runs |
 | `parity-7` | Ranker config in the scan record, so a bundle can explain the order it shipped | Contract test asserts the config digest and rule ids |
+
+`parity-4` landed in arniko-M8: `arniko export <scan.json> --out <bundle.zip>
+[--check]`. The child-process test asserts the file and the exit code.
 
 ## Non-claims
 

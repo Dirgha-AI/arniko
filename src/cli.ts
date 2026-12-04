@@ -744,6 +744,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
   cost      Preview a scan's CPU time and model tokens before it runs
   sbom      Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  export    Write the shareable findings bundle for a completed scan document
   shield    Security shield operations (input validation/metrics)
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
   context   Measure how exposed each deployed service is, from manifests
@@ -2494,7 +2495,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'export']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2765,6 +2766,7 @@ const SELF_PARSING = new Set([
   'review',
   'install',
   'version-doctor',
+  'export',
 ]);
 
 async function main(): Promise<void> {
@@ -2849,6 +2851,11 @@ async function main(): Promise<void> {
         break;
       case 'sbom':
         exitCode = await handleSbom(args);
+        break;
+      case 'export':
+        exitCode = await (await import('./exporters/cli.js')).handleExportCommand(
+          process.argv.slice(3),
+        );
         break;
       case 'iac':
         exitCode = await handleIac(args);
