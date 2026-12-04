@@ -4,8 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CODEX_ARGS } from '../../src/adapters/codex.js';
 import { AgentRequestError, runAgent } from '../../src/adapters/run.js';
-import { AGENT_RUN_SCHEMA, LIMITS, type AgentRequest } from '../../src/adapters/types.js';
-import { capturedArgs, installFakeAgent, type FakeAgent } from './fixture.js';
+import { AGENT_RUN_SCHEMA, LIMITS, type AgentRequest, type AgentSandbox } from '../../src/adapters/types.js';
+import { capturedArgs, hostSandbox, installFakeAgent, type FakeAgent } from './fixture.js';
 
 const agents: FakeAgent[] = [];
 
@@ -34,6 +34,7 @@ function options(agent: FakeAgent, overrides: Record<string, unknown> = {}) {
     scratchRoot: agent.scratchRoot,
     env: agent.env,
     now: () => new Date('2026-12-05T00:00:00.000Z'),
+    sandbox: hostSandbox(),
     ...overrides,
   } as Parameters<typeof runAgent>[1];
 }
@@ -114,6 +115,11 @@ describe('a reference run', () => {
     expect(readFileSync(path.join(result.scratchDir, 'stdout.log'), 'utf8')).toBe(result.stdout);
     expect(readFileSync(path.join(result.scratchDir, 'stderr.log'), 'utf8')).toBe(result.stderr);
     expect(JSON.parse(readFileSync(path.join(result.scratchDir, 'run.json'), 'utf8'))).toEqual(result.record);
+
+    // The agent read a copy, and the copy is gone. Only the evidence remains.
+    expect(result.record.sandbox.backend).toBe('test-host');
+    expect(result.record.sandbox.network).toBe('none');
+    expect(existsSync(path.join(result.scratchDir, 'workspace'))).toBe(false);
 
     const invocations = capturedArgs(agent.capture);
     expect(invocations).toHaveLength(2);
@@ -272,6 +278,91 @@ describe('a run that failed', () => {
     expect(result.record?.reason).toContain('timed out');
     expect(Date.now() - started).toBeGreaterThanOrEqual(900);
     expect(result.scratchDir).not.toBeNull();
+  });
+});
+
+describe('a sandbox that did not work', () => {
+  it('reports an unavailable backend as adapter_error, before any process starts', async () => {
+    const agent = fake();
+    let executed = false;
+    const missing: AgentSandbox = {
+      backend: 'no-namespaces',
+      async available() {
+        return {
+          ok: false,
+          backend: 'no-namespaces',
+          reason: 'this host cannot create a network namespace',
+          limits: { cpu: false, memory: false },
+        };
+      },
+      async execute() {
+        executed = true;
+        throw new Error('the sandbox must not be asked to run');
+      },
+    };
+
+    const result = await runAgent(request(agent), options(agent, { sandbox: missing }));
+
+    expect(result.status).toBe('failed');
+    if (result.status !== 'failed') throw new Error('unreachable');
+    expect(result.failureKind).toBe('adapter_error');
+    expect(result.executed).toBe(false);
+    expect(result.scratchDir).toBeNull();
+    expect(result.record).toBeNull();
+    expect(result.reason).toContain('no-namespaces');
+    expect(result.reason).toContain('network namespace');
+    expect(executed).toBe(false);
+    expect(existsSync(agent.marker)).toBe(false);
+    expect(existsSync(agent.scratchRoot)).toBe(false);
+  });
+
+  it('reports bubblewrap\'s own setup failure as adapter_error, not a missing binary', async () => {
+    const agent = fake();
+    const broken: AgentSandbox = {
+      backend: 'bubblewrap',
+      async available() {
+        return { ok: true, backend: 'bubblewrap', limits: { cpu: true, memory: true } };
+      },
+      async execute() {
+        return {
+          stdout: '',
+          stderr: "bwrap: Can't mount proc on /newroot/proc: Permission denied\n",
+          exitCode: 1,
+          signal: null,
+          timedOut: false,
+          durationMs: 4,
+        };
+      },
+    };
+
+    const result = await runAgent(request(agent), options(agent, { sandbox: broken }));
+
+    expect(result.status).toBe('failed');
+    if (result.status !== 'failed') throw new Error('unreachable');
+    expect(result.failureKind).toBe('adapter_error');
+    expect(result.executed).toBe(false);
+    expect(result.reason).toContain('bubblewrap could not start');
+    expect(result.reason).toContain('Permission denied');
+    expect(result.scratchDir).toBeNull();
+    expect(existsSync(agent.marker)).toBe(false);
+  });
+
+  it('records the limits the platform could not enforce as null', async () => {
+    const agent = fake();
+    const noLimits: AgentSandbox = {
+      ...hostSandbox(),
+      backend: 'bubblewrap',
+      async available() {
+        return { ok: true, backend: 'bubblewrap', limits: { cpu: false, memory: false } };
+      },
+    };
+
+    const result = await runAgent(request(agent), options(agent, { sandbox: noLimits }));
+
+    expect(result.status).toBe('ran');
+    if (result.status !== 'ran') throw new Error('unreachable');
+    expect(result.record.sandbox.cpuSeconds).toBeNull();
+    expect(result.record.sandbox.addressSpaceBytes).toBeNull();
   });
 });
 

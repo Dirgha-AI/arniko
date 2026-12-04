@@ -3,9 +3,8 @@
 ## Purpose
 
 Run an installed coding-agent CLI over a workspace and capture what it said. The
-module owns the port, the allowlist, the runner, the scratch record, the scan
-wiring and the refusals. It does not produce findings: an agent's sentence is a
-claim, and `src/scanners/` owns the evidence a finding needs.
+module owns the port, the allowlist, the sandbox, the runner, the scan wiring and
+the refusals. It does not produce findings: `src/scanners/` owns that evidence.
 
 ## Invariants
 
@@ -40,14 +39,25 @@ claim, and `src/scanners/` owns the evidence a finding needs.
 - **The clock and the output are bounded.** A timeout outside the configured
   range is refused, not clamped. A stream past the output cap stops the run and
   is `failed`; the cap is not a truncation of a report that then reads whole.
-- **Read-only is not an isolation claim.** The reference adapter passes
-  `--sandbox read-only`, which stops the agent writing to the workspace. The
-  port does not claim the agent is safe against network use or prompt
-  injection. The operator's CLI configuration and sandbox own that boundary.
+- **An adapter run is a sandboxed run.** `sandbox.ts` wraps bubblewrap
+  (`bwrap`) as a separate process: `--unshare-all` (the network namespace is
+  removed; `--share-net` only for `network: egress`), a fresh root with the
+  runtime directories read-only, a fresh `/tmp`, and one writable directory — a
+  copy of the target at `/work`, the child's cwd. The probe runs in it too. The copy is deleted on success,
+  failure and timeout. `RLIMIT_CPU`/`RLIMIT_AS` come from `prlimit` when present;
+  the record carries `null` for a limit the platform could not set.
+- **A sandbox failure is `adapter_error`.** A missing backend, an unusable
+  namespace, a copy that cannot be made or removed and bubblewrap's own setup
+  error are `failed`/`adapter_error`, `executed: false` when nothing started.
+  Never a finding, a skip, `binary_missing` or a clean scan. It is this module's
+  vocabulary, not a member of the scanner `failureKind` contract.
+- **The network is off by default.** `adapters.network` is `none` or `egress`,
+  and a typo is refused. The host stays readable, so a target with credentials
+  can expose them to the agent and, under `egress`, to its provider (ADR-0030).
 - **A scan calls the port only when its config says so.** `wiring.ts` runs after
   the deterministic scanners and only for `adapters.enabled: true`; a default
   scan starts no process. Its config is a closed shape (`agents`, `timeoutMs`,
-  `scratchRoot`), and an unknown field is refused by name before anything runs.
+  `scratchRoot`, `network`), and an unknown field is refused by name first.
 - **An advisory is not a finding.** Every answer is an `AdapterAdvisory` stored
   beside the scan's findings with the run that supports it, and its provenance
   says `contributesFindings: false`. The findings array, the scanner reports,
@@ -67,14 +77,15 @@ pnpm vitest run tests/adapters
 last message, a failed turn, an error event, a missing terminal event, an empty
 stream, a non-JSON line and a malformed item. `registry.test.ts` pins the closed
 allowlist and the planned entries. `run.test.ts` drives a fake `codex` binary
-through the run paths. It covers a dry run, a completed run, a missing binary, a
-refused probe, a non-zero exit, a failed turn, a timeout, the output cap and
-every refused request field. The scratch files are read back and compared with
-the record. `wiring.test.ts` drives that fake through a scan: off by default, the
-enabled path with the deterministic finding intact, a failed agent that does not
-change the scan, an unknown id and a named command refused, a planned adapter
-skipped, a non-repository target skipped, and a timeout that fails the advisory
-alone.
+through the run paths with a test sandbox double. It covers a dry run, a
+completed run, a missing binary, a refused probe, a non-zero exit, a failed
+turn, a timeout, the output cap, every refused request field and the sandbox
+failure paths. The scratch files are read back and compared with the record.
+`sandbox.test.ts` pins the bubblewrap argv and the copy caps on any platform.
+`sandbox.linux.test.ts` proves the enforcement against real bubblewrap — no
+network beyond loopback, no host writes, a removed copy — and skips with a
+printed reason where namespaces are unavailable. `wiring.test.ts` drives the fake
+through a scan; its run cases need the real sandbox.
 
 ## Owner
 
@@ -84,12 +95,19 @@ quietly and reads as a clean result.
 ## Never
 
 - Never add a request field that names an executable, an argument, a shell, an
-  environment or a working directory outside the root.
+  environment, a network mode or a working directory outside the root.
 - Never expose an adapter by a name that is not in `registry.ts`, and never run
   a planned adapter against a guessed argv.
 - Never put the prompt in the argv or pass it through a shell.
 - Never call a run `ran` because the exit code was zero. The adapter's terminal
   event is the only answer.
+- Never run an adapter, or its version probe, on the host because the sandbox is
+  missing or could not start. That answer is `failed`/`adapter_error`.
+- Never add `network`, `sandbox`, `command` or a binary to `AgentRequest` or to
+  a scan's `adapters` config. The only network value an operator may set is
+  `adapters.network`, and it is a closed pair.
+- Never keep the copy of the target after a run, and never let a copy that
+  survived the run read as `ran`.
 - Never turn an agent's message into a finding. Findings come from a scanner
   with a parser, a rule id and evidence.
 - Never let an advisory change the findings array, a scanner report, the risk

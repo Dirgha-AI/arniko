@@ -1,48 +1,61 @@
 /**
- * Running an allowlisted agent CLI, recording what happened, and refusing to
- * call anything else a run.
+ * Running an allowlisted agent CLI inside a disposable sandbox, recording what
+ * happened, and refusing to call anything else a run.
  *
  * The flow is deliberately small:
  *
  * 1. Validate the request as data. A field this module does not know is
- *    refused, so `command`, `args`, `argv`, `shell`, `env` and `cwd` cannot
- *    arrive through a workflow file and reach a process.
+ *    refused, so `command`, `args`, `argv`, `shell`, `env`, `cwd` and `network`
+ *    cannot arrive through a workflow file and reach a process.
  * 2. Confine the workspace to the run root. A request cannot point the agent at
  *    a directory the caller did not put on the root.
- * 3. Probe the executable with the adapter's own version argv. A binary that
- *    does not answer is `skipped`, with the probe in the reason.
- * 4. Create one scratch directory for the run and spawn a fixed argv with no
- *    shell. The prompt goes to stdin, never to a command line.
- * 5. Capture both streams under a byte cap, enforce the clock, and write
+ * 3. Ask the sandbox backend whether it can run here. A backend that cannot
+ *    start is `failed`/`adapter_error`, before anything is copied or spawned.
+ * 4. Probe the executable with the adapter's own version argv, inside the same
+ *    sandbox a run uses. A binary that does not answer is `skipped`.
+ * 5. Create one scratch directory, copy the target into it, and run the fixed
+ *    argv with no shell and no network unless the operator asked for egress.
+ *    The prompt goes to stdin, never to a command line.
+ * 6. Delete the copy whether the run succeeded, failed or timed out, then write
  *    `stdout.log`, `stderr.log` and `run.json` before answering.
  *
  * The result vocabulary is `ran`, `failed`, `skipped` and `dry-run`. `ran`
- * means a process started and its adapter's own terminal event arrived. It does
- * not mean the agent found anything, and it never means "clean". A dry run
- * creates no directory, starts no process and reports only the plan derived
- * from the allowlist.
+ * means a sandboxed process started and its adapter's own terminal event
+ * arrived. It does not mean the agent found anything, and it never means
+ * "clean". A dry run creates no directory, starts no process and reports only
+ * the plan derived from the allowlist.
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { killProcessTree, toolErrorLine } from '../scanners/execution.js';
-import { spawnTool } from '../scanners/toolProcess.js';
+import { toolErrorLine } from '../scanners/execution.js';
 import { getAdapter, isAgentId } from './registry.js';
+import {
+  bubblewrapSandbox,
+  disposeWorkspace,
+  isSandboxSetupError,
+  prepareWorkspace,
+} from './sandbox.js';
 import { clipReason } from './text.js';
 import {
   AGENT_IDS,
   AGENT_RUN_SCHEMA,
   LIMITS,
-  type AgentAdapter,
+  SANDBOX_NETWORKS,
+  type AgentFailureKind,
   type AgentOutput,
   type AgentPlan,
   type AgentRequest,
   type AgentRunRecord,
   type AgentRunResult,
   type AgentRunnerOptions,
+  type AgentSandbox,
   type AgentStreamRecord,
+  type ProcessShape,
+  type SandboxFacts,
+  type SandboxNetwork,
 } from './types.js';
 
 /** A request or a runner setting that cannot be honoured. Thrown before any process starts. */
@@ -56,7 +69,6 @@ export class AgentRequestError extends Error {
 /** The fields a request may carry. Everything else belongs to the runner or the allowlist. */
 const REQUEST_FIELDS = new Set(['agent', 'workspace', 'prompt', 'timeoutMs', 'dryRun']);
 const RUN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const KILL_GRACE_MS = 2_000;
 const MAX_PROBE_OUTPUT = 4_096;
 
 function sha256(text: string): string {
@@ -165,21 +177,34 @@ function readMaxOutput(value: number | undefined): number {
   return value;
 }
 
-interface ProcessShape {
-  stdout: string;
-  stderr: string;
-  exitCode: number | null;
-  signal: NodeJS.Signals | null;
-  timedOut: boolean;
-  durationMs: number;
-  spawnError?: string;
-  outputLimit?: string;
+/** A ceiling is either a positive integer or the explicit `null` that says "not enforced here". */
+function readLimit(
+  value: number | null | undefined,
+  fallback: number,
+  label: string
+): number | null {
+  if (value === null) return null;
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new AgentRequestError(`${label} must be a positive integer or null`);
+  }
+  return value;
+}
+
+function readNetwork(value: SandboxNetwork | undefined): SandboxNetwork {
+  if (value === undefined) return 'none';
+  if (!SANDBOX_NETWORKS.includes(value)) {
+    throw new AgentRequestError(`network must be one of ${SANDBOX_NETWORKS.join(', ')}`);
+  }
+  return value;
 }
 
 interface ProbeAnswer {
   ok: boolean;
   version: string | null;
   reason: string;
+  /** The sandbox failed, so no statement about the binary can be made. */
+  sandboxFailure: boolean;
 }
 
 function versionLine(stdout: string, stderr: string): string | null {
@@ -192,179 +217,78 @@ function versionLine(stdout: string, stderr: string): string | null {
   return null;
 }
 
-/** Asks the adapter's own version argv. A probe that hangs is not an available binary. */
-function probeBinary(
+/** Asks the adapter's own version argv, inside the sandbox. A probe that hangs is not an available binary. */
+async function probeBinary(
   binary: string,
   args: readonly string[],
-  env: NodeJS.ProcessEnv
+  request: {
+    sandbox: AgentSandbox;
+    env: NodeJS.ProcessEnv;
+    network: SandboxNetwork;
+    limits: SandboxFacts;
+  }
 ): Promise<ProbeAnswer> {
   const invoked = `${binary} ${args.join(' ')}`;
-  return new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    let timer: NodeJS.Timeout | undefined;
-    let child: ReturnType<typeof spawnTool>;
-
-    const settle = (answer: ProbeAnswer): void => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      resolve(answer);
-    };
-
-    try {
-      child = spawnTool(binary, [...args], {
-        shell: false,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env,
-      });
-    } catch (error) {
-      resolve({
-        ok: false,
-        version: null,
-        reason: `${invoked} could not be started: ${error instanceof Error ? error.message : String(error)}`,
-      });
-      return;
-    }
-
-    timer = setTimeout(() => {
-      try {
-        child.kill();
-      } catch {
-        // already gone
-      }
-      settle({ ok: false, version: null, reason: `${invoked} did not answer within ${LIMITS.probeMs}ms` });
-    }, LIMITS.probeMs);
-    timer.unref?.();
-
-    child.stdout?.on('data', (chunk: Buffer) => {
-      if (Buffer.byteLength(stdout) < MAX_PROBE_OUTPUT) stdout += chunk.toString().slice(0, MAX_PROBE_OUTPUT);
-    });
-    child.stderr?.on('data', (chunk: Buffer) => {
-      if (Buffer.byteLength(stderr) < MAX_PROBE_OUTPUT) stderr += chunk.toString().slice(0, MAX_PROBE_OUTPUT);
-    });
-    child.on('error', (error: Error) => {
-      settle({ ok: false, version: null, reason: `${invoked} could not be started: ${error.message}` });
-    });
-    child.on('close', (code: number | null) => {
-      if (code === 0) {
-        settle({ ok: true, version: versionLine(stdout, stderr), reason: `${invoked} exited 0` });
-        return;
-      }
-      const detail = toolErrorLine(stderr);
-      settle({
-        ok: false,
-        version: null,
-        reason: `${invoked} exited ${code ?? 'none'}${detail ? `: ${detail}` : ''}`,
-      });
-    });
+  const shape = await request.sandbox.execute({
+    command: binary,
+    args,
+    workspace: null,
+    env: request.env,
+    stdin: '',
+    timeoutMs: LIMITS.probeMs,
+    maxOutputBytes: MAX_PROBE_OUTPUT,
+    network: request.network,
+    limits: {
+      cpuSeconds: request.limits.cpuSeconds,
+      addressSpaceBytes: request.limits.addressSpaceBytes,
+    },
   });
-}
 
-/** Spawns the fixed argv with no shell, captures both streams under the cap, and enforces the clock. */
-function runProcess(
-  binary: string,
-  args: readonly string[],
-  request: { prompt: string; cwd: string; env: NodeJS.ProcessEnv; timeoutMs: number; maxOutputBytes: number }
-): Promise<ProcessShape> {
-  const startedAt = Date.now();
-
-  return new Promise<ProcessShape>((resolve) => {
-    let stdout = '';
-    let stderr = '';
-    let timedOut = false;
-    let settled = false;
-    let outputLimit: string | undefined;
-    let timer: NodeJS.Timeout | undefined;
-    let graceTimer: NodeJS.Timeout | undefined;
-    let deadlineTimer: NodeJS.Timeout | undefined;
-    let child: ReturnType<typeof spawnTool>;
-
-    const settle = (exitCode: number | null, signal: NodeJS.Signals | null, spawnError?: string): void => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      if (graceTimer) clearTimeout(graceTimer);
-      if (deadlineTimer) clearTimeout(deadlineTimer);
-      resolve({
-        stdout,
-        stderr,
-        exitCode,
-        signal,
-        timedOut,
-        durationMs: Date.now() - startedAt,
-        spawnError,
-        outputLimit,
-      });
+  if (shape.spawnError) {
+    return {
+      ok: false,
+      version: null,
+      sandboxFailure: true,
+      reason: `${request.sandbox.backend} could not start ${invoked}: ${shape.spawnError}`,
     };
-
-    const append = (current: string, chunk: Buffer): string => {
-      if (outputLimit) return current;
-      const next = current + chunk.toString();
-      if (Buffer.byteLength(next, 'utf8') > request.maxOutputBytes) {
-        outputLimit = `${binary} wrote more than ${request.maxOutputBytes} bytes to one stream; the run was stopped`;
-        killProcessTree(child, 'SIGKILL');
-        deadlineTimer = setTimeout(() => settle(null, 'SIGKILL'), KILL_GRACE_MS);
-        deadlineTimer.unref?.();
-        return current;
-      }
-      return next;
+  }
+  if (shape.timedOut) {
+    return {
+      ok: false,
+      version: null,
+      sandboxFailure: false,
+      reason: `${invoked} did not answer within ${LIMITS.probeMs}ms`,
     };
-
-    try {
-      child = spawnTool(binary, [...args], {
-        shell: false,
-        windowsHide: true,
-        cwd: request.cwd,
-        env: request.env,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        detached: process.platform !== 'win32',
-      });
-    } catch (error) {
-      settle(null, null, error instanceof Error ? error.message : String(error));
-      return;
-    }
-
-    child.stdin?.on('error', () => {
-      // The child may exit before it reads the prompt. That is a run that
-      // failed for its own reason, and the exit status and stderr say why.
-    });
-    child.stdin?.end(request.prompt);
-
-    timer = setTimeout(() => {
-      timedOut = true;
-      killProcessTree(child, 'SIGTERM');
-      graceTimer = setTimeout(() => {
-        killProcessTree(child, 'SIGKILL');
-        deadlineTimer = setTimeout(() => settle(null, 'SIGKILL'), KILL_GRACE_MS);
-        deadlineTimer.unref?.();
-      }, KILL_GRACE_MS);
-      graceTimer.unref?.();
-    }, request.timeoutMs);
-    timer.unref?.();
-
-    child.stdout?.on('data', (chunk: Buffer) => {
-      stdout = append(stdout, chunk);
-    });
-    child.stderr?.on('data', (chunk: Buffer) => {
-      stderr = append(stderr, chunk);
-    });
-    child.on('error', (error: Error) => settle(null, null, error.message));
-    child.on('close', (code: number | null, signal: NodeJS.Signals | null) => settle(code, signal));
-  });
+  }
+  if (shape.exitCode === 0) {
+    return { ok: true, version: versionLine(shape.stdout, shape.stderr), reason: `${invoked} exited 0`, sandboxFailure: false };
+  }
+  if (isSandboxSetupError(shape.stderr)) {
+    return {
+      ok: false,
+      version: null,
+      sandboxFailure: true,
+      reason: `${request.sandbox.backend} could not start ${invoked}: ${toolErrorLine(shape.stderr) ?? 'no error output'}`,
+    };
+  }
+  const detail = toolErrorLine(shape.stderr);
+  return {
+    ok: false,
+    version: null,
+    sandboxFailure: false,
+    reason: `${invoked} exited ${shape.exitCode ?? 'none'}${detail ? `: ${detail}` : ''}`,
+  };
 }
 
 function streamRecord(text: string, file: AgentStreamRecord['file']): AgentStreamRecord {
   return { bytes: Buffer.byteLength(text, 'utf8'), sha256: sha256(text), file };
 }
 
-function readOutput(adapter: AgentAdapter, stdout: string): AgentOutput {
+function readOutput(adapter: { binary: string | null; parse?: (stdout: string) => AgentOutput }, stdout: string): AgentOutput {
   if (stdout.trim().length === 0) {
-    throw new Error(`${adapter.binary} exited 0 having written no output`);
+    throw new Error(`${adapter.binary ?? 'the agent'} exited 0 having written no output`);
   }
-  if (!adapter.parse) throw new Error(`${adapter.id} has no output reader`);
+  if (!adapter.parse) throw new Error(`${adapter.binary ?? 'the agent'} has no output reader`);
   return adapter.parse(stdout);
 }
 
@@ -380,12 +304,31 @@ function skip(agent: AgentRequest['agent'], reason: string): AgentRunResult {
   };
 }
 
+/** The sandbox layer failed. It is not a finding, not a skip and not a clean scan. */
+function sandboxFailure(agent: AgentRequest['agent'], reason: string): AgentRunResult {
+  return {
+    status: 'failed',
+    agent,
+    executed: false,
+    failureKind: 'adapter_error',
+    reason: clipReason(reason, LIMITS.reasonChars),
+    durationMs: 0,
+    finalMessage: null,
+    stdout: '',
+    stderr: '',
+    scratchDir: null,
+    record: null,
+  };
+}
+
+
 /**
  * Runs one request, or reports why it did not run.
  *
- * A dry run and a skip are the only answers that start nothing. Every other
- * answer has a scratch directory, and every process run has a `run.json` beside
- * its two logs. The caller owns that directory; it is never deleted here.
+ * A dry run and a skip are the only answers that start nothing. Every answer
+ * that starts a process has a scratch directory, and the disposable copy inside
+ * it is always deleted, including when the run fails. The caller owns the
+ * scratch directory and its logs; it never owns a copy of the target.
  */
 export async function runAgent(
   request: AgentRequest,
@@ -414,12 +357,24 @@ export async function runAgent(
   const env = options.env ?? process.env;
   const startedAt = (options.now ?? (() => new Date()))().toISOString();
 
+  const sandbox = options.sandbox ?? bubblewrapSandbox();
+  const network = readNetwork(options.network);
+  const requested: SandboxFacts = {
+    backend: sandbox.backend,
+    network,
+    cpuSeconds: readLimit(options.limits?.cpuSeconds, LIMITS.cpuSecondsDefault, 'cpuSeconds'),
+    addressSpaceBytes: readLimit(
+      options.limits?.addressSpaceBytes,
+      LIMITS.addressSpaceBytesDefault,
+      'addressSpaceBytes'
+    ),
+  };
+
   const binary = adapter.binary;
   const versionArgs = adapter.versionArgs;
   const args = adapter.args;
-  const parse = adapter.parse;
 
-  if (adapter.state !== 'reference' || !binary || !versionArgs || !args || !parse) {
+  if (adapter.state !== 'reference' || !binary || !versionArgs || !args || !adapter.parse) {
     return skip(
       wanted.agent,
       `${adapter.id} is a planned adapter, so no binary was started: ${adapter.note}`
@@ -433,6 +388,7 @@ export async function runAgent(
     cwd,
     timeoutMs,
     stdin: prompt,
+    sandbox: requested,
     scratchDir: null,
   };
 
@@ -447,7 +403,22 @@ export async function runAgent(
     };
   }
 
-  const probe = await probeBinary(binary, versionArgs, env);
+  const availability = await sandbox.available(env);
+  if (!availability.ok) {
+    return sandboxFailure(
+      wanted.agent,
+      `${availability.backend} is not available on this host: ${availability.reason ?? 'no reason given'}`
+    );
+  }
+  // Record what this platform can actually enforce, never what was requested.
+  const limits: SandboxFacts = {
+    ...requested,
+    cpuSeconds: availability.limits.cpu ? requested.cpuSeconds : null,
+    addressSpaceBytes: availability.limits.memory ? requested.addressSpaceBytes : null,
+  };
+
+  const probe = await probeBinary(binary, versionArgs, { sandbox, env, network, limits });
+  if (probe.sandboxFailure) return sandboxFailure(wanted.agent, probe.reason);
   if (!probe.ok) {
     return {
       status: 'skipped',
@@ -479,18 +450,51 @@ export async function runAgent(
     );
   }
 
-  const shape = await runProcess(binary, args, {
-    prompt: wanted.prompt,
-    cwd,
-    env,
-    timeoutMs,
-    maxOutputBytes,
-  });
+  const copy = path.join(scratchDir, 'workspace');
+  const prepared = prepareWorkspace(cwd, copy);
+  if (!prepared.ok) {
+    // Nothing ran, and no evidence exists to keep. The copy is the target; it
+    // must not be left behind when it could not even be made.
+    rmSync(scratchDir, { recursive: true, force: true });
+    return sandboxFailure(
+      wanted.agent,
+      `the target could not be copied into the sandbox: ${prepared.reason}`
+    );
+  }
 
-  let failure: AgentOutput['failure'] = null;
-  let output: AgentOutput | null = null;
+  let shape: ProcessShape;
+  try {
+    shape = await sandbox.execute({
+      command: binary,
+      args,
+      workspace: copy,
+      env,
+      stdin: wanted.prompt,
+      timeoutMs,
+      maxOutputBytes,
+      network,
+      limits: {
+        cpuSeconds: limits.cpuSeconds,
+        addressSpaceBytes: limits.addressSpaceBytes,
+      },
+    });
+  } catch (error) {
+    disposeWorkspace(copy);
+    rmSync(scratchDir, { recursive: true, force: true });
+    return sandboxFailure(
+      wanted.agent,
+      `${sandbox.backend} could not run ${binary}: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+
+  const disposal = disposeWorkspace(copy);
+
+  let failure: { kind: AgentFailureKind; reason: string } | null = null;
   if (shape.spawnError) {
-    failure = { kind: 'internal', reason: `${binary} could not be started: ${shape.spawnError}` };
+    failure = {
+      kind: 'adapter_error',
+      reason: `${sandbox.backend} could not start: ${shape.spawnError}`,
+    };
   } else if (shape.outputLimit) {
     failure = { kind: 'internal', reason: shape.outputLimit };
   } else if (shape.timedOut) {
@@ -501,6 +505,11 @@ export async function runAgent(
     };
   } else if (shape.signal) {
     failure = { kind: 'crash', reason: `${binary} was killed by ${shape.signal} before it finished` };
+  } else if (shape.exitCode !== 0 && isSandboxSetupError(shape.stderr)) {
+    failure = {
+      kind: 'adapter_error',
+      reason: `${sandbox.backend} failed: ${toolErrorLine(shape.stderr) ?? 'no error output'}`,
+    };
   } else if (shape.exitCode !== 0) {
     const detail = toolErrorLine(shape.stderr);
     failure = {
@@ -509,16 +518,29 @@ export async function runAgent(
     };
   } else if (shape.stdout.trim().length === 0) {
     failure = { kind: 'parse_error', reason: `${binary} exited 0 having written no output` };
-  } else {
+  }
+
+  let output: AgentOutput | null = null;
+  if (!failure) {
     try {
       output = readOutput(adapter, shape.stdout);
-      failure = output.failure;
+      if (output.failure) failure = output.failure;
     } catch (error) {
       failure = {
         kind: 'parse_error',
         reason: `${binary} wrote output the adapter cannot read: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
+  }
+
+  if (!disposal.ok) {
+    // The agent may have answered, but a copy of the target survived the run.
+    // That is a sandbox failure, and the record says so instead of quietly
+    // keeping an answer the caller cannot account for.
+    failure = {
+      kind: 'adapter_error',
+      reason: `the sandbox copy at ${copy} could not be removed: ${disposal.reason}`,
+    };
   }
 
   const reason = failure ? clipReason(failure.reason, LIMITS.reasonChars) : null;
@@ -540,6 +562,7 @@ export async function runAgent(
     status: failure ? 'failed' : 'ran',
     failureKind: failure?.kind ?? null,
     reason,
+    sandbox: { ...limits, copyBytes: prepared.bytes },
     stdout: streamRecord(shape.stdout, 'stdout.log'),
     stderr: streamRecord(shape.stderr, 'stderr.log'),
     finalMessage: failure ? null : (output?.finalMessage ?? null),
@@ -574,7 +597,7 @@ export async function runAgent(
     return {
       status: 'failed',
       agent: wanted.agent,
-      executed: true,
+      executed: shape.spawnError === undefined,
       failureKind: failure.kind,
       reason: reason ?? failure.reason,
       durationMs: shape.durationMs,

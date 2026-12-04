@@ -10,10 +10,10 @@ Each entry says what the word means here and, where it matters, what it forbids.
 
 **adapter advisory** - What an allowlisted agent adapter said during a scan, kept
 beside the scan's findings and never among them. It carries the run id, binary,
-fixed argv, version, prompt digest and scratch directory; its provenance says
-`contributesFindings: false`. A `ran` advisory proves a process ran and nothing
-about the code. A missing, failed or refused agent keeps its own status and
-leaves the scan's verdict, findings and scanner reports alone.
+fixed argv, version, prompt digest, sandbox facts and scratch directory; its
+provenance says `contributesFindings: false`. A `ran` advisory proves a sandboxed
+process ran and nothing about the code. A missing, failed or refused agent keeps
+its own status and leaves the scan's verdict, findings and scanner reports alone.
 *Forbids:* an advisory entering `findings`; an advisory changing a risk score or
 a scan status; and an agent's failure being reported as a clean scan.
 
@@ -21,10 +21,20 @@ a scan status; and an agent's failure being reported as a clean scan.
 workspace and captures its output. The allowlist owns the binary and the argv;
 the prompt goes to the child's stdin. A planned adapter is `skipped`, a dry run
 starts nothing, and a run ends `ran` only when the adapter's own terminal event
-arrived.
+arrived. The process runs in a disposable sandbox: the network is removed unless
+the operator set `adapters.network: egress`, the host is read-only, and the
+writable workspace is a copy the run deletes afterwards.
 *Forbids:* a workflow file naming an executable or an argument; an agent's
-message counted as a finding; and a zero exit with no readable answer called a
-run with nothing found.
+message counted as a finding; running on the host because the sandbox is
+missing; and a zero exit with no readable answer called a run with nothing found.
+
+**adapter error** - A failure of the adapter's sandbox layer, reported as
+`failureKind: adapter_error`: the backend could not start, the copy could not be
+made, the copy could not be removed, or bubblewrap reported its own setup error.
+It is an adapter and run-record value, not a scanner `failureKind`, because an
+advisory is not a scanner report.
+*Forbids:* reporting it as a finding, as `skipped`/`binary_missing`, or as a scan
+with nothing found; and calling a run `ran` when its copy survived.
 
 **analysed subset** — The part of a target that actually got examined: the files
 a scanner parsed, the languages the graph supports, the scanners that ran. Every

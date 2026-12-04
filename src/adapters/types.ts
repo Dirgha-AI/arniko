@@ -19,6 +19,31 @@ import type { FailureKind, SkipReason } from '../contract/types.js';
 export const AGENT_IDS = ['codex', 'claude-code', 'grok-build'] as const;
 export type AgentId = (typeof AGENT_IDS)[number];
 
+/**
+ * How an adapter run stopped.
+ *
+ * `adapter_error` is this module's own member: the sandbox layer failed before
+ * the agent could be blamed for anything — the backend is missing, the copy
+ * could not be made, or the copy could not be removed. It is deliberately not
+ * part of `FailureKind` in `arniko.findings/2`, because an advisory is not a
+ * scanner report and its failure must not enter the findings vocabulary.
+ */
+export type AgentFailureKind = FailureKind | 'adapter_error';
+
+/** Whether a sandboxed process may reach the network. `none` is the default. */
+export const SANDBOX_NETWORKS = ['none', 'egress'] as const;
+export type SandboxNetwork = (typeof SANDBOX_NETWORKS)[number];
+
+/** What the sandbox enforced for one run. A `null` limit was not enforceable. */
+export interface SandboxFacts {
+  backend: string;
+  network: SandboxNetwork;
+  /** `RLIMIT_CPU` seconds, or null when the platform could not set it. */
+  cpuSeconds: number | null;
+  /** `RLIMIT_AS` bytes, or null when the platform could not set it. */
+  addressSpaceBytes: number | null;
+}
+
 /** What a caller may ask for. Every field is data; none names a command. */
 export interface AgentRequest {
   agent: AgentId;
@@ -49,20 +74,29 @@ export const LIMITS = {
   versionChars: 200,
   /** A failure reason is a sentence for an operator, not a transcript. */
   reasonChars: 500,
+  /** The most a target may weigh before it is copied into the sandbox, and the most entries. */
+  copyMaxBytes: 2 * 1024 * 1024 * 1024,
+  copyMaxEntries: 200_000,
+  /** Default resource ceilings, applied only where the platform can enforce them. */
+  cpuSecondsDefault: 600,
+  addressSpaceBytesDefault: 4 * 1024 * 1024 * 1024,
 } as const;
 
 /** The document written beside the captured streams, and its version. */
-export const AGENT_RUN_SCHEMA = 'arniko.agent-run/1';
+export const AGENT_RUN_SCHEMA = 'arniko.agent-run/2';
 
 /** What the agent would do. A dry run returns this and executes none of it. */
 export interface AgentPlan {
   agent: AgentId;
   binary: string;
   args: readonly string[];
+  /** The host directory the sandbox would copy. The child's own cwd is `/work`. */
   cwd: string;
   timeoutMs: number;
   /** The prompt travels on stdin, so the plan carries its digest and never its text. */
   stdin: { bytes: number; sha256: string };
+  /** What the sandbox would enforce, derived from the runner's settings. */
+  sandbox: SandboxFacts;
   /** A dry run creates no directory, so the plan says so rather than naming one. */
   scratchDir: null;
 }
@@ -85,8 +119,10 @@ export interface AgentRunRecord {
   signal: string | null;
   timedOut: boolean;
   status: 'ran' | 'failed';
-  failureKind: FailureKind | null;
+  failureKind: AgentFailureKind | null;
   reason: string | null;
+  /** The backend and the limits that were actually enforced, and the size of the copy. */
+  sandbox: SandboxFacts & { copyBytes: number };
   stdout: AgentStreamRecord;
   stderr: AgentStreamRecord;
   /** The last agent message, when the adapter's terminal event carried one. */
@@ -129,6 +165,62 @@ export interface AgentAdapter {
   note: string;
 }
 
+/** What one collected process run produced. Shared by the sandbox and the runner. */
+export interface ProcessShape {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  signal: NodeJS.Signals | null;
+  timedOut: boolean;
+  durationMs: number;
+  /** The process never started; the message says why. */
+  spawnError?: string;
+  /** The process was stopped because its output crossed the cap. */
+  outputLimit?: string;
+}
+
+/** One execution the sandbox is asked to perform. Every field is the caller's, not a request's. */
+export interface SandboxExecution {
+  /** The allowlisted binary, resolved through the sandbox's PATH. */
+  command: string;
+  args: readonly string[];
+  /**
+   * The host directory to mount read-write at `/work`, or null for a probe that
+   * needs no workspace. The copy is made by the caller and belongs to it.
+   */
+  workspace: string | null;
+  env: NodeJS.ProcessEnv;
+  stdin: string;
+  timeoutMs: number;
+  maxOutputBytes: number;
+  network: SandboxNetwork;
+  /** The ceilings to apply, or null for each one the platform cannot enforce. */
+  limits: { cpuSeconds: number | null; addressSpaceBytes: number | null };
+}
+
+/** Why a backend can or cannot run here, and which limits it can actually set. */
+export interface SandboxAvailability {
+  ok: boolean;
+  backend: string;
+  reason?: string;
+  /** What the platform can enforce, independent of the current request. */
+  limits: { cpu: boolean; memory: boolean };
+}
+
+/**
+ * The process boundary an adapter runs behind.
+ *
+ * Production uses `bubblewrapSandbox()` from `src/adapters/sandbox.ts`. The
+ * runner accepts another implementation only so its own tests can drive the
+ * process paths on a host where no sandbox exists; nothing in a request or a
+ * scan config can choose one.
+ */
+export interface AgentSandbox {
+  readonly backend: string;
+  available(env: NodeJS.ProcessEnv): Promise<SandboxAvailability>;
+  execute(request: SandboxExecution): Promise<ProcessShape>;
+}
+
 /** The runner's deployment settings. None of these can come from a request. */
 export interface AgentRunnerOptions {
   /** The directory a request's workspace must sit inside. */
@@ -143,6 +235,12 @@ export interface AgentRunnerOptions {
   now?: () => Date;
   /** The output cap. Bounded by `LIMITS`; tests set it low. */
   maxOutputBytes?: number;
+  /** `none` removes the network namespace; `egress` keeps it. Defaults to `none`. */
+  network?: SandboxNetwork;
+  /** Resource ceilings. Defaults apply only where the platform can enforce them. */
+  limits?: { cpuSeconds?: number | null; addressSpaceBytes?: number | null };
+  /** Test seam for the process boundary. Production leaves this unset. */
+  sandbox?: AgentSandbox;
 }
 
 export type AgentRunResult =
@@ -179,8 +277,9 @@ export type AgentRunResult =
   | {
       status: 'failed';
       agent: AgentId;
-      executed: true;
-      failureKind: FailureKind;
+      /** False when the sandbox failed before the agent started. */
+      executed: boolean;
+      failureKind: AgentFailureKind;
       reason: string;
       durationMs: number;
       finalMessage: null;

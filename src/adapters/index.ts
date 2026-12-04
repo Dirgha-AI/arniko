@@ -9,6 +9,16 @@
 export { ADAPTERS, getAdapter, isAgentId } from './registry.js';
 export { runAgent, AgentRequestError } from './run.js';
 export {
+  WORKSPACE_MOUNT,
+  bubblewrapArgs,
+  bubblewrapSandbox,
+  disposeWorkspace,
+  isSandboxSetupError,
+  prepareWorkspace,
+  probeSandboxSync,
+  sandboxEnv,
+} from './sandbox.js';
+export {
   ADAPTER_PROMPT,
   ADAPTER_TIMEOUT_DEFAULT_MS,
   ADVISORY_SCHEMA,
@@ -24,7 +34,9 @@ export {
   AGENT_IDS,
   AGENT_RUN_SCHEMA,
   LIMITS,
+  SANDBOX_NETWORKS,
   type AgentAdapter,
+  type AgentFailureKind,
   type AgentId,
   type AgentOutput,
   type AgentPlan,
@@ -32,5 +44,11 @@ export {
   type AgentRunRecord,
   type AgentRunResult,
   type AgentRunnerOptions,
+  type AgentSandbox,
   type AgentStreamRecord,
+  type SandboxExecution,
+  type SandboxFacts,
+  type SandboxNetwork,
+  type ProcessShape,
+  type SandboxAvailability,
 } from './types.js';

@@ -29,6 +29,20 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   `tests/adapters/wiring.test.ts` and ADR-0029.
 
 ### Fixed
+- **An agent adapter no longer shells out on the host.** Every adapter run and
+  its version probe now execute under a bubblewrap sandbox: the network
+  namespace is removed unless `adapters.network: egress` explicitly keeps it,
+  the host is mounted read-only, and the agent's only writable directory is a
+  disposable copy of the target at `/work` that is deleted after the run,
+  including when it fails or times out. `RLIMIT_CPU` and `RLIMIT_AS` are applied
+  through `prlimit` where it exists, and the run record says `null` for a limit
+  the platform could not enforce. A backend that cannot start, a copy that
+  cannot be made or removed is `failed`/`adapter_error` with `executed: false`
+  when no agent ran: never a finding, a skip or a scan with nothing found.
+  Carried by `src/adapters/sandbox.ts`, `src/adapters/run.ts`,
+  `tests/adapters/sandbox.test.ts`, `tests/adapters/sandbox.linux.test.ts` and
+  ADR-0030.
+
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and
   the side-by-side benchmark table are each replaced by a link and a qualitative

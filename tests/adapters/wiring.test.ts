@@ -13,10 +13,16 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CODEX_ARGS } from '../../src/adapters/codex.js';
 import { ADAPTER_PROMPT, ADVISORY_SCHEMA } from '../../src/adapters/wiring.js';
+import { AGENT_RUN_SCHEMA } from '../../src/adapters/types.js';
 import { ScanOrchestrator, type ArnikoConfig, type ScanResult } from '../../src/orchestrator.js';
-import { installFakeAgent, type FakeAgent } from './fixture.js';
+import { installFakeAgent, sandboxUsable, type FakeAgent } from './fixture.js';
 
 const agents: FakeAgent[] = [];
+
+const sandbox = sandboxUsable();
+if (!sandbox.ok) {
+  console.warn(`[adapter wiring] skipped, this host cannot run the sandbox: ${sandbox.reason}`);
+}
 
 function fake(scenario = 'ok'): FakeAgent {
   const agent = installFakeAgent(scenario);
@@ -110,13 +116,14 @@ describe('the adapter port is off by default', () => {
   });
 });
 
-describe('an enabled adapter', () => {
+describe.skipIf(!sandbox.ok)('an enabled adapter', () => {
   it('keeps the scanner findings and records one advisory with its provenance', async () => {
     const agent = fake();
     vi.stubEnv('PATH', agent.env.PATH ?? '');
     vi.stubEnv('ARNIKO_FAKE_AGENT_SCENARIO', 'ok');
     vi.stubEnv('ARNIKO_FAKE_AGENT_CAPTURE', agent.capture);
     vi.stubEnv('ARNIKO_FAKE_AGENT_MARKER', agent.marker);
+    vi.stubEnv('ARNIKO_FAKE_AGENT_ECHO', '1');
 
     const orchestrator = new StubScannerOrchestrator(config(enabled(agent)));
     const result = await scan(orchestrator, agent.workspace);
@@ -160,17 +167,30 @@ describe('an enabled adapter', () => {
     const record = JSON.parse(
       readFileSync(path.join(advisory.provenance.scratchDir!, 'run.json'), 'utf8')
     );
-    expect(record.schema).toBe('arniko.agent-run/1');
+    expect(record.schema).toBe(AGENT_RUN_SCHEMA);
     expect(record.id).toBe(advisory.provenance.runId);
     expect(record.prompt.sha256).toBe(digest(ADAPTER_PROMPT));
     expect(record.binary).toBe('codex');
+    expect(record.sandbox.backend).toBe('bubblewrap');
+    expect(record.sandbox.network).toBe('none');
+    expect(advisory.provenance.sandbox).toEqual({
+      backend: 'bubblewrap',
+      network: 'none',
+      cpuSeconds: record.sandbox.cpuSeconds,
+      addressSpaceBytes: record.sandbox.addressSpaceBytes,
+    });
 
-    // The fixed argv ran, and the prompt was not one of its arguments.
-    const marker = readFileSync(agent.marker, 'utf8');
-    expect(marker).toContain('--version');
-    expect(marker).toContain(CODEX_ARGS.join(' '));
-    expect(marker).not.toContain('Review this workspace');
-    expect(readFileSync(`${agent.capture}.stdin`, 'utf8')).toBe(ADAPTER_PROMPT);
+    // The fixed argv ran, and the prompt was not one of its arguments. The fake
+    // echoes what it received, because the sandbox's host mount is read-only.
+    const events = readFileSync(path.join(result.advisories![0]!.provenance.scratchDir!, 'stdout.log'), 'utf8')
+      .split(/\r?\n/)
+      .filter((line) => line.trim().length > 0)
+      .map((line) => JSON.parse(line) as { type?: string; args?: string[]; stdin?: string });
+    const echoed = events.find((event) => event.type === 'echo');
+    expect(echoed?.args).toEqual([...CODEX_ARGS]);
+    expect(echoed?.args?.join(' ')).not.toContain('Review this workspace');
+    expect(echoed?.stdin).toBe(ADAPTER_PROMPT);
+    expect(existsSync(path.join(advisory.provenance.scratchDir!, 'workspace'))).toBe(false);
   });
 
   it('does not let a failing agent change the scan verdict or the findings', async () => {
@@ -275,7 +295,7 @@ describe('a refused request starts nothing', () => {
   });
 });
 
-describe('the timeout is enforced', () => {
+describe.skipIf(!sandbox.ok)('the timeout is enforced', () => {
   it('fails the advisory, not the scan, when the agent runs past its clock', async () => {
     const agent = fake('hang');
     vi.stubEnv('PATH', agent.env.PATH ?? '');

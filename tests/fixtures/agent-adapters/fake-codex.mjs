@@ -10,10 +10,25 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 const scenario = process.env.ARNIKO_FAKE_AGENT_SCENARIO ?? 'ok';
 const capture = process.env.ARNIKO_FAKE_AGENT_CAPTURE ?? '';
 const marker = process.env.ARNIKO_FAKE_AGENT_MARKER ?? '';
+const echo = process.env.ARNIKO_FAKE_AGENT_ECHO === '1';
 const args = process.argv.slice(2);
 
-if (marker) appendFileSync(marker, `${process.argv.slice(2).join(' ')}\n`);
-if (capture) appendFileSync(capture, `${JSON.stringify({ args })}\n`);
+// The capture and marker files are a convenience for the host-sandbox tests.
+// When the fake runs inside a real sandbox the host is read-only, so a write
+// there fails; the run itself must still behave. The echo event is the
+// sandbox-safe record of what the child received.
+function record(run) {
+  try {
+    run();
+  } catch {
+    // A read-only sandbox is the expected case on a real host.
+  }
+}
+
+record(() => {
+  if (marker) appendFileSync(marker, `${process.argv.slice(2).join(' ')}\n`);
+  if (capture) appendFileSync(capture, `${JSON.stringify({ args })}\n`);
+});
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -43,7 +58,10 @@ if (scenario === 'hang') {
   setInterval(() => {}, 1_000);
 } else {
   const prompt = await readStdin();
-  if (capture) writeFileSync(`${capture}.stdin`, prompt);
+  record(() => {
+    if (capture) writeFileSync(`${capture}.stdin`, prompt);
+  });
+  if (echo) event({ type: 'echo', args, stdin: prompt });
 
   switch (scenario) {
     case 'ok':

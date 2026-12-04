@@ -40,11 +40,15 @@ import {
   AGENT_IDS,
   AGENT_RUN_SCHEMA,
   LIMITS,
+  SANDBOX_NETWORKS,
+  type AgentFailureKind,
   type AgentRunResult,
+  type SandboxFacts,
+  type SandboxNetwork,
 } from './types.js';
 
 /** The document written beside a scan's scanners, and its version. */
-export const ADVISORY_SCHEMA = 'arniko.adapter-advisory/1';
+export const ADVISORY_SCHEMA = 'arniko.adapter-advisory/2';
 
 /**
  * What the agent is asked. It is a fixed sentence, not a template: nothing from
@@ -61,7 +65,7 @@ export const ADAPTER_TIMEOUT_DEFAULT_MS = 120_000;
 /** A scan may ask for a handful of agents, not a batch. */
 export const MAX_REQUESTED_AGENTS = 8;
 
-const CONFIG_FIELDS = new Set(['enabled', 'agents', 'timeoutMs', 'scratchRoot']);
+const CONFIG_FIELDS = new Set(['enabled', 'agents', 'timeoutMs', 'scratchRoot', 'network']);
 
 /** What an operator may configure. The shape is closed, like the request. */
 export interface AdapterWiringConfig {
@@ -73,6 +77,8 @@ export interface AdapterWiringConfig {
   timeoutMs?: number;
   /** An absolute directory. Each run writes its own subdirectory inside it. */
   scratchRoot?: string;
+  /** `none` (the default) removes the network namespace; `egress` keeps it. */
+  network?: SandboxNetwork;
 }
 
 /** What supports an advisory: the run, not a claim about the code. */
@@ -91,6 +97,8 @@ export interface AdapterProvenance {
   prompt: { bytes: number; sha256: string };
   /** Null when no process started, or the record could not be written. */
   scratchDir: string | null;
+  /** The backend and limits the run record carries. Null when no record exists. */
+  sandbox: SandboxFacts | null;
 }
 
 /** One agent's answer, or the reason it did not answer. */
@@ -100,6 +108,8 @@ export interface AdapterAdvisory {
   agent: string;
   status: 'ran' | 'failed' | 'skipped' | 'refused';
   executed: boolean;
+  /** Null unless the status is `failed`. `adapter_error` is the sandbox layer. */
+  failureKind: AgentFailureKind | null;
   durationMs: number | null;
   finalMessage: string | null;
   reason: string | null;
@@ -138,6 +148,7 @@ function provenance(agent: string, overrides: Partial<AdapterProvenance> = {}): 
     runId: null,
     prompt: promptDigest(),
     scratchDir: null,
+    sandbox: null,
     ...overrides,
   };
 }
@@ -153,6 +164,7 @@ function advisory(
     agent,
     status,
     executed: false,
+    failureKind: null,
     durationMs: null,
     finalMessage: null,
     reason: reason === null ? null : clipReason(reason, LIMITS.reasonChars),
@@ -186,6 +198,7 @@ function fromRun(result: AgentRunResult, id: string, runId: string): AdapterAdvi
     agent: id,
     status: result.status === 'dry-run' ? 'skipped' : result.status,
     executed: result.executed,
+    failureKind: result.status === 'failed' ? result.failureKind : null,
     durationMs: 'durationMs' in result ? result.durationMs : null,
     finalMessage: result.status === 'ran' ? result.finalMessage : null,
     reason: 'reason' in result ? result.reason : null,
@@ -197,6 +210,14 @@ function fromRun(result: AgentRunResult, id: string, runId: string): AdapterAdvi
       runId: record?.id ?? (result.executed ? runId : null),
       prompt: record?.prompt ?? promptDigest(),
       scratchDir: result.scratchDir,
+      sandbox: record
+        ? {
+            backend: record.sandbox.backend,
+            network: record.sandbox.network,
+            cpuSeconds: record.sandbox.cpuSeconds,
+            addressSpaceBytes: record.sandbox.addressSpaceBytes,
+          }
+        : null,
     }),
   };
 }
@@ -270,6 +291,15 @@ export async function collectAdapterAdvisories(
     return [configRefusal('scratchRoot must be an absolute path')];
   }
 
+  const network = config.network;
+  if (network !== undefined && !SANDBOX_NETWORKS.includes(network as SandboxNetwork)) {
+    return [
+      configRefusal(
+        `network must be ${SANDBOX_NETWORKS.map((value) => `"${value}"`).join(' or ')}; a test that reaches no network is the default and a typo does not widen it`
+      ),
+    ];
+  }
+
   if (request.targetType !== 'repository') {
     return unique.map((id) =>
       advisory(
@@ -327,7 +357,12 @@ export async function collectAdapterAdvisories(
     try {
       const result = await runAgent(
         { agent: id, workspace, prompt: ADAPTER_PROMPT, timeoutMs },
-        { root: workspace, scratchRoot, id: runId }
+        {
+          root: workspace,
+          scratchRoot,
+          id: runId,
+          network: network as SandboxNetwork | undefined,
+        }
       );
       advisories.push(fromRun(result, id, runId));
     } catch (error) {
