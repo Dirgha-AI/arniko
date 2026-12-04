@@ -8,6 +8,15 @@ Each entry says what the word means here and, where it matters, what it forbids.
 
 ---
 
+**agent adapter** - A port that runs an installed coding-agent CLI over a
+workspace and captures its output. The allowlist owns the binary and the argv;
+the prompt goes to the child's stdin. A planned adapter is `skipped`, a dry run
+starts nothing, and a run ends `ran` only when the adapter's own terminal event
+arrived.
+*Forbids:* a workflow file naming an executable or an argument; an agent's
+message counted as a finding; and a zero exit with no readable answer called a
+run with nothing found.
+
 **analysed subset** — The part of a target that actually got examined: the files
 a scanner parsed, the languages the graph supports, the scanners that ran. Every
 honest statement about a scan is a statement about this subset, named.

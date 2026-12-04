@@ -6,6 +6,17 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 
 ## [Unreleased]
 
+### Added
+- **Agent-backed scanning adapters sit behind one port and a closed allowlist.**
+  `src/adapters/` runs an installed Codex CLI with a fixed argv, the prompt on
+  stdin and a read-only sandbox. It captures both streams and a `run.json` in a
+  per-run scratch directory. A request cannot name a binary, an argument, a
+  shell, an environment or a working directory outside the run root. A dry run
+  starts nothing. A missing binary, a failed turn or an unreadable stream is
+  `skipped` or `failed`, never a run with nothing found. Claude Code and Grok
+  Build are listed as planned and are skipped until their argv is verified.
+  Carried by `src/adapters/`, `tests/adapters/` and ADR-0028.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and
