@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.3] - 2026-12-04
+
+Patch release after independent verification rejected v0.2.2 documentation facts. arniko-M3-readme replaces host-specific test counts and mirrored benchmark figures with links to their generated sources, and links CHANGELOG.md. The previous tag remains in history.
+
 ## [Unreleased]
 
 ### Fixed
