@@ -181,6 +181,13 @@ resolved edges, with `path: null`.
 *Forbids:* an absence claim built on an unresolved edge, an unindexed file, or a
 repository with no discovered entry points. Read it as "the graph found no route".
 
-**verification verdict** — `proven`, `not-reproducible`, `inconclusive`.
+**verification verdict** - `proven`, `not-reproducible`, `inconclusive`.
 `inconclusive` is not a soft `proven`: a check that never ran, timed out, or failed
 for its own reasons proves nothing, and the record says which happened.
+
+**workflow** - A declarative file that chains `scan` and `verify` steps. It is
+data: a version, an id and steps from a closed allowlist, never a command. A step
+ends `completed`, `failed` or `skipped` with a named cause, and a dry run executes
+nothing.
+*Forbids:* a command, a shell or an expression in a workflow file; an operation
+outside the allowlist; and a skipped step counted as a completed one.

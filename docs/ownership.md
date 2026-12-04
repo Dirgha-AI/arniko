@@ -66,7 +66,8 @@ and that department answers for its invariants wherever they are used.
 | `src/cost/` | 6 — Corpus and benchmark |
 | `src/benchmark/` | 6 — Corpus and benchmark |
 | `src/knowledge/` | 6 — Corpus and benchmark |
-| `src/loop/` | 4 — Contract and reporting |
+| `src/loop/` | 4 - Contract and reporting |
+| `src/workflows/` | 1 - Scanners and adapters |
 | `src/lsp/`, `editors/` | 4 — Contract and reporting |
 | `tests/e2e/fixtures/`, benchmark corpora | 6 — Corpus and benchmark |
 | `src/cli.ts`, `src/cliOutcome.ts` | 7 — Release and distribution |

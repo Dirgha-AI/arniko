@@ -6,6 +6,23 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 
 ## [Unreleased]
 
+### Added
+- **A declarative workflow chains scan and verify steps without accepting a
+  command from the file.** `src/workflows/` reads YAML or JSON through the
+  bounded parser in `src/safety/input-limits.ts`, validates it with `zod`, and
+  plans a deterministic topological order with declaration order as the only
+  tie-break. The step-type allowlist is `scan` and `verify`; a `command`,
+  `shell` or `script` field is refused by name, unknown fields are refused at
+  every level, and an argument path cannot leave the run's root. A dry run
+  prints the plan, marks handler registration and reports `executed: 0`. A run
+  records every step as completed, failed or skipped with a named cause; a
+  missing handler or an unmet dependency is never a completed step.
+  `tests/workflows` covers malformed input, duplicate ids, cycles and the
+  dry-run output; `docs/workflows.md` is the reference and ADR-0028 records the
+  data-not-code decision. The parser and the schema library are existing pinned
+  dependencies (`yaml`, `zod`); no dependency was added, and `NOTICE` now lists
+  `yaml` (ISC) among the bundled dependencies.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and

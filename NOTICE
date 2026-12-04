@@ -71,6 +71,7 @@ software, each under its own license:
   - @xenova/transformers Apache-2.0 https://github.com/xenova/transformers.js
   - pg                 MIT          https://node-postgres.com
   - zod                MIT          https://zod.dev
+  - yaml               ISC          https://eemeli.org/yaml
   - @hono/node-server  MIT          https://github.com/honojs/node-server
   - @huggingface/transformers Apache-2.0 (optional peer dep)
   - ln-service         MIT          (optional peer dep)
