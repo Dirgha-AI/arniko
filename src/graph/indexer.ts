@@ -125,8 +125,16 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * map, a Tonic trait method, `fn main` and a `pub extern "C" fn` give. An index
  * built before it has no Rust records at all, so every Rust file the walk now
  * counts would keep the answer of a graph that never read it.
+ *
+ * 14 reads two Express shapes in TypeScript and JavaScript. A call made on the
+ * result of another call, `db.query(sql).then(cb)`, now records the inner call,
+ * so the line has its sink and the call its edge. A route registered with a
+ * handler factory, `app.post('/login', login())`, now makes the functions
+ * `login` returns its entry points. An index built before it has neither the
+ * calls nor the `returnedBy` records, so it would keep answering `not_modelled`
+ * and `unknown` for code a request reaches.
  */
-const RESOLVER_VERSION = 13;
+const RESOLVER_VERSION = 14;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -149,8 +157,12 @@ const RESOLVER_VERSION = 13;
  * same reason as the C and C++ one, on top of the same number taken twice.
  * 10 adds the Rust extractor, for the same reason: a `.rs` file the walk now
  * counts was previously left unmodelled and has no parsed row to reuse.
+ * 11 records the call a chained call is made on (`db.query(sql)` in
+ * `db.query(sql).then(cb)`), and a function literal's `returnedBy` and a route's
+ * `handlerFactory`. The same TypeScript bytes now parse to more records, so a
+ * row 10 wrote would keep the sink and the entry out of the graph.
  */
-const PARSER_VERSION = 10;
+const PARSER_VERSION = 11;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -163,9 +175,11 @@ const PARSER_VERSION = 10;
  * `ClassRec.isInterface`, which no record written before it carries. 6 adds
  * `RouteRec.handlerClass`, the type whose body registered a route: without it
  * every Swift route re-resolves against whichever method of that name the file
- * happens to declare first.
+ * happens to declare first. 7 adds `FuncRec.returnedBy` and
+ * `RouteRec.handlerFactory`: without them a route registered as
+ * `app.post('/x', login())` has no entry in any file nobody has touched.
  */
-const RECORD_VERSION = 6;
+const RECORD_VERSION = 7;
 
 interface Scanned {
   path: string;

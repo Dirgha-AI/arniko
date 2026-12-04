@@ -99,7 +99,9 @@ grammar; the recorded language is the grammar that read it whole.
 **Entry points** (`build.ts`, `entryPointsFor`). Discovered syntactically:
 Express/Fastify/Hono/Koa/NestJS route registration (`app.post('/x', handler)`,
 including `router.post('/', asyncHandler(fn), respond)` where the handler is
-wrapped, and `@Controller('x')` + `@Get(':id')`), Next.js route handlers and
+wrapped, `app.post('/x', login())` where a factory called by name returns the
+handler and the function literals it returns are the entries, and
+`@Controller('x')` + `@Get(':id')`), Next.js route handlers and
 `pages/api` exports, Flask/FastAPI decorators (`@app.route`, `@router.post`,
 `@bp.get`), Django view functions and `urls.py` `path()` registrations, Click/
 Typer commands, Spring MVC mapping annotations (`@GetMapping`, `@PostMapping`,

@@ -82,6 +82,13 @@ export interface FuncRec {
    * package.
    */
   receiver?: string;
+  /**
+   * The function whose `return` statement is this function literal:
+   * `export function login() { return (req, res) => {...} }` marks the arrow as
+   * returned by `login`. Set only for a literal written in the return statement
+   * itself, so a function the factory defines and does not return is not one.
+   */
+  returnedBy?: string;
 }
 
 export interface ClassRec {
@@ -289,6 +296,14 @@ export interface RouteRec {
    * an invented edge and reads downstream as a path that does not exist.
    */
   handlerClass?: string;
+  /**
+   * The function a handler factory is called by name: `login` in
+   * `app.post('/login', login())`. The route's handler is what that function
+   * returns, so the entries are the functions it returns directly
+   * (`FuncRec.returnedBy`), never the factory itself, which runs once at
+   * registration. A factory that cannot be resolved yields no entry.
+   */
+  handlerFactory?: string;
   router: string;
   line: number;
 }
