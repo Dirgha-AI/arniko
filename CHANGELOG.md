@@ -17,6 +17,17 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   Build are listed as planned and are skipped until their argv is verified.
   Carried by `src/adapters/`, `tests/adapters/` and ADR-0028.
 
+- **A scan can ask an allowlisted agent for a second opinion, and it arrives as
+  an advisory, not a finding.** `adapters.enabled` turns on the port; the config
+  is a closed shape of ids, timeout and scratch root, and an unknown id or a
+  named command is refused before a process starts. The agent runs after the
+  deterministic scanners and its message is stored beside their findings with
+  the run id, binary, argv, prompt digest and scratch directory. The findings,
+  scanner reports, risk score and scan status are untouched: a failed or missing
+  agent is recorded as such and cannot make a good scan read clean or fail.
+  Carried by `src/adapters/wiring.ts`, `src/orchestrator.ts`,
+  `tests/adapters/wiring.test.ts` and ADR-0029.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and

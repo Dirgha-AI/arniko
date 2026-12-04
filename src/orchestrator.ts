@@ -32,6 +32,11 @@ import { ToolAttestationScanner } from './scanners/toolAttestation.js';
 import { OwaspLlmTop10Scanner } from './scanners/owaspLlmTop10.js';
 import { ExtensionChecksScanner } from './scanners/extensionChecks.js';
 import { scanners as scannerRegistry } from './scanners/index.js';
+import {
+  collectAdapterAdvisories,
+  type AdapterAdvisory,
+  type AdapterWiringConfig,
+} from './adapters/wiring.js';
 import { blockedReason, deploymentFrom, type Deployment } from './scanners/licensing.js';
 import { networkDecision, networkModeFrom, type NetworkMode } from './scanners/network-profile.js';
 import { ModelProvenance } from './scanners/slsaModel.js';
@@ -172,6 +177,16 @@ export interface ArnikoConfig {
    * is what a container or model target deserves — there is no code to graph.
    */
   graphFor?: (target: string, targetType: string) => JudgeReachability | null;
+  /**
+   * The optional agent CLI port (`src/adapters/`). Off unless
+   * `adapters.enabled` is exactly `true`.
+   *
+   * An enabled agent produces an advisory beside the scan's findings, never a
+   * finding: its message has no rule id, no location contract and no evidence,
+   * and this scan's verdict stays the deterministic scanners' answer. The
+   * config is data from a closed shape; see `src/adapters/wiring.ts`.
+   */
+  adapters?: AdapterWiringConfig;
 }
 
 export type ScanStatus = 'pending' | 'running' | 'completed' | 'failed';
@@ -304,6 +319,13 @@ export interface ScanResult {
    * statement that the scan analysed nothing.
    */
   analysis?: ScanAnalysisRecord | null;
+  /**
+   * What the optional agent adapters said, with the run that supports each
+   * message. Absent when the port was not enabled or no agent answered. An
+   * advisory is not a finding: it never enters `findings` and never moves the
+   * scan's status (ADR-0029).
+   */
+  advisories?: AdapterAdvisory[];
   startedAt: Date;
   completedAt?: Date;
   error?: string;
@@ -372,6 +394,8 @@ interface MemScan {
   policy?: RuleApplication[];
   /** What this scan recorded about the files it analysed. */
   analysis?: ScanAnalysisRecord;
+  /** Optional agent advisories, kept beside the findings rather than among them. */
+  advisories?: AdapterAdvisory[];
   durationMs?: number;
   error?: string;
   createdAt: Date;
@@ -1125,6 +1149,29 @@ export class ArnikoOrchestrator {
       scanQueueDepth.set({}, Math.max(0, this.queuedScanners));
     }
 
+    // The optional agent advisories. Off unless the operator enabled the port,
+    // so the default scan never starts a process this repository does not own.
+    // An advisory is kept beside the findings, never among them: an agent's
+    // sentence has no rule and no evidence, and the scanner reports above remain
+    // the only account of what was actually checked. A failed or refused
+    // advisory changes this scan's status not at all; it says so in its own
+    // `status` and `reason` instead (ADR-0029).
+    let advisories: AdapterAdvisory[] | undefined;
+    if (this.config.adapters?.enabled === true) {
+      const collected = await stages.time('adapter_advisory', () =>
+        collectAdapterAdvisories({
+          config: this.config.adapters,
+          scanId,
+          targetType,
+          targetId,
+        })
+      );
+      if (collected.length > 0) {
+        advisories = collected;
+        if (mem) mem.advisories = collected;
+      }
+    }
+
     // The graph is asked about every location the scanners reported, once, here:
     // scoring is a synchronous pass, and the answers have to travel with the scan
     // record so a read of it later scores the same way on a machine where no
@@ -1249,6 +1296,7 @@ export class ArnikoOrchestrator {
               risk: postScan.risk,
               riskContext: context,
               analysis: captured.analysis,
+              ...(advisories ? { advisories } : {}),
               // Absent rather than empty when no rule matched: a document built
               // from this row then says nothing about policy, which is the truth.
               ...(postScan.applied.length > 0 ? { policy: postScan.applied } : {}),
@@ -1287,6 +1335,7 @@ export class ArnikoOrchestrator {
                 risk: postScan.risk,
                 riskContext: context,
                 analysis: captured.analysis,
+                ...(advisories ? { advisories } : {}),
               },
             })
             .where(store.eq(store.schema.scans.id, scanId));
@@ -1808,6 +1857,8 @@ export class ArnikoOrchestrator {
     scoring?: StoredScoringContext;
     /** The census this recovery persisted, on the same terms. */
     analysis?: ScanAnalysisRecord;
+    /** The advisories this recovery persisted, on the same terms. */
+    advisories?: AdapterAdvisory[];
   } | null> {
     if (dbStatus !== 'running' && dbStatus !== 'pending') return null;
     const mem = this.memScans.get(scanId);
@@ -1820,6 +1871,7 @@ export class ArnikoOrchestrator {
       durationMs: mem.durationMs,
       ...(mem.scoring ? { scoring: mem.scoring } : {}),
       ...(mem.analysis ? { analysis: mem.analysis } : {}),
+      ...(mem.advisories ? { advisories: mem.advisories } : {}),
     };
 
     const store = await this.persistenceFor();
@@ -1838,6 +1890,7 @@ export class ArnikoOrchestrator {
               risk: mem.risk,
               ...(mem.scoring ? { riskContext: mem.scoring } : {}),
               ...(mem.analysis ? { analysis: mem.analysis } : {}),
+              ...(mem.advisories ? { advisories: mem.advisories } : {}),
             },
           })
           .where(store.eq(store.schema.scans.id, scanId));
@@ -1926,6 +1979,7 @@ export class ArnikoOrchestrator {
         risk: mem.risk ?? scoreScan(findings, options),
         policy: mem.policy,
         analysis: mem.analysis ?? null,
+        ...(mem.advisories ? { advisories: mem.advisories } : {}),
         startedAt: mem.createdAt,
         completedAt: mem.completedAt,
         error: mem.error,
@@ -1957,6 +2011,13 @@ export class ArnikoOrchestrator {
       scanners: reconciled?.scanners ?? (scan.metadata?.['scanners'] as ScannerReport[] | undefined) ?? [],
       policy: (scan.metadata?.['policy'] as RuleApplication[] | undefined) ?? undefined,
       analysis: reconciled?.analysis ?? readAnalysisRecord(scan.metadata),
+      ...(reconciled?.advisories || scan.metadata?.['advisories']
+        ? {
+            advisories:
+              reconciled?.advisories ??
+              (scan.metadata?.['advisories'] as AdapterAdvisory[] | undefined),
+          }
+        : {}),
       startedAt: scan.startedAt ?? scan.createdAt ?? new Date(),
       completedAt: scan.completedAt ?? undefined,
       error: reconciled?.error ?? scan.error ?? undefined,

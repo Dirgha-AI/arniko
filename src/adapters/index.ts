@@ -8,6 +8,17 @@
 
 export { ADAPTERS, getAdapter, isAgentId } from './registry.js';
 export { runAgent, AgentRequestError } from './run.js';
+export {
+  ADAPTER_PROMPT,
+  ADAPTER_TIMEOUT_DEFAULT_MS,
+  ADVISORY_SCHEMA,
+  MAX_REQUESTED_AGENTS,
+  collectAdapterAdvisories,
+  type AdapterAdvisory,
+  type AdapterProvenance,
+  type AdapterScanRequest,
+  type AdapterWiringConfig,
+} from './wiring.js';
 export { CODEX_ARGS, parseCodexStream } from './codex.js';
 export {
   AGENT_IDS,

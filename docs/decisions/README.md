@@ -42,6 +42,7 @@ design anything.
 | [0026](0026-an-inconclusive-record-keeps-its-answer.md) | An inconclusive record keeps the answer it already asked for | `src/verify/` | Accepted |
 | [0027](0027-upstream-rule-sets-stay-opt-in.md) | Upstream rule sets stay opt-in, and the Python gap is closed with rules we own | `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md` | Accepted |
 | [0028](0028-an-agent-adapter-runs-one-allowlisted-binary.md) | An agent adapter runs one allowlisted binary, and its output is not a finding | `src/adapters/`, `tests/adapters/` | Accepted |
+| [0029](0029-an-agent-advisory-sits-beside-a-scans-findings.md) | An agent advisory sits beside a scan's findings, never among them | `src/adapters/`, `src/orchestrator.ts`, `tests/adapters/` | Accepted |
 ## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.

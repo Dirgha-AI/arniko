@@ -3,9 +3,9 @@
 ## Purpose
 
 Run an installed coding-agent CLI over a workspace and capture what it said. The
-module owns the port, the allowlist, the runner, the scratch record and the
-refusals. It does not produce findings: an agent's sentence is a claim, and
-`src/scanners/` owns the evidence a finding needs.
+module owns the port, the allowlist, the runner, the scratch record, the scan
+wiring and the refusals. It does not produce findings: an agent's sentence is a
+claim, and `src/scanners/` owns the evidence a finding needs.
 
 ## Invariants
 
@@ -44,6 +44,15 @@ refusals. It does not produce findings: an agent's sentence is a claim, and
   `--sandbox read-only`, which stops the agent writing to the workspace. The
   port does not claim the agent is safe against network use or prompt
   injection. The operator's CLI configuration and sandbox own that boundary.
+- **A scan calls the port only when its config says so.** `wiring.ts` runs after
+  the deterministic scanners and only for `adapters.enabled: true`; a default
+  scan starts no process. Its config is a closed shape (`agents`, `timeoutMs`,
+  `scratchRoot`), and an unknown field is refused by name before anything runs.
+- **An advisory is not a finding.** Every answer is an `AdapterAdvisory` stored
+  beside the scan's findings with the run that supports it, and its provenance
+  says `contributesFindings: false`. The findings array, the scanner reports,
+  the risk score and the scan status are never changed by an advisory. A failed
+  or refused agent says so in its own status instead of failing the scan.
 
 ## Tests
 
@@ -61,7 +70,11 @@ allowlist and the planned entries. `run.test.ts` drives a fake `codex` binary
 through the run paths. It covers a dry run, a completed run, a missing binary, a
 refused probe, a non-zero exit, a failed turn, a timeout, the output cap and
 every refused request field. The scratch files are read back and compared with
-the record.
+the record. `wiring.test.ts` drives that fake through a scan: off by default, the
+enabled path with the deterministic finding intact, a failed agent that does not
+change the scan, an unknown id and a named command refused, a planned adapter
+skipped, a non-repository target skipped, and a timeout that fails the advisory
+alone.
 
 ## Owner
 
@@ -79,6 +92,8 @@ quietly and reads as a clean result.
   event is the only answer.
 - Never turn an agent's message into a finding. Findings come from a scanner
   with a parser, a rule id and evidence.
+- Never let an advisory change the findings array, a scanner report, the risk
+  score or the scan status. It is a record of a run, not a verdict on the code.
 - Never delete a scratch directory here. The caller owns the evidence.
 - Never treat a missing binary, a refused probe or a planned adapter as a run
   with nothing found.

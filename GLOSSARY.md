@@ -8,6 +8,15 @@ Each entry says what the word means here and, where it matters, what it forbids.
 
 ---
 
+**adapter advisory** - What an allowlisted agent adapter said during a scan, kept
+beside the scan's findings and never among them. It carries the run id, binary,
+fixed argv, version, prompt digest and scratch directory; its provenance says
+`contributesFindings: false`. A `ran` advisory proves a process ran and nothing
+about the code. A missing, failed or refused agent keeps its own status and
+leaves the scan's verdict, findings and scanner reports alone.
+*Forbids:* an advisory entering `findings`; an advisory changing a risk score or
+a scan status; and an agent's failure being reported as a clean scan.
+
 **agent adapter** - A port that runs an installed coding-agent CLI over a
 workspace and captures its output. The allowlist owns the binary and the argv;
 the prompt goes to the child's stdin. A planned adapter is `skipped`, a dry run
