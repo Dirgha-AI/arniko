@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **The README publishes no count that moves with the machine or the registry.**
+  A host-specific failing-test count, the adapter total, the IaC check total and
+  the side-by-side benchmark table are each replaced by a link and a qualitative
+  sentence. The counts live where they are produced: the release status page,
+  `src/scanners/index.ts`, `rules/iac/` and `docs/benchmarks.md`. The README also
+  links `CHANGELOG.md`, which it did not before. Carried by `README.md`.
+
 ## [0.2.2] - 2026-12-04
 
 One release for the 2026-12-04 integration: chained-sink and Express handler
