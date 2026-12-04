@@ -7,7 +7,7 @@ _arniko() {
   command="${COMP_WORDS[1]}"
 
   case "$prev" in
-        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--root|--findings|--report|--baseline|--out|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) compopt -o default 2>/dev/null; return 0 ;;
+        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--root|--findings|--report|--baseline|--out|--postscripts|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) compopt -o default 2>/dev/null; return 0 ;;
         --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
         --format)
           case "$command" in
@@ -38,7 +38,7 @@ _arniko() {
     scan) opts="--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline" ;;
     cost) opts="--target --diff --tools --all --token-price --format --output" ;;
     sbom) opts="--target --output --format" ;;
-    export) opts="--out -o --check" ;;
+    export) opts="--out -o --postscripts --check" ;;
     shield) opts="--check --metrics --target --format" ;;
     compliance) opts="--findings --frameworks --format --output" ;;
     iac) opts="--target --format --output --framework" ;;

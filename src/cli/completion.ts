@@ -75,6 +75,7 @@ export const PATH_FLAGS = [
   '--report',
   '--baseline',
   '--out',
+  '--postscripts',
   '--brief',
   '--osv-cache',
   '--scan',
@@ -131,7 +132,7 @@ export const COMMANDS: CompletionCommand[] = [
   {
     name: 'export',
     summary: 'Write the shareable findings bundle for a completed scan document',
-    flags: ['--out', '-o', '--check'],
+    flags: ['--out', '-o', '--postscripts', '--check'],
   },
   {
     name: 'shield',

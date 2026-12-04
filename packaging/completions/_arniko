@@ -45,7 +45,7 @@ _arniko() {
 
   local prev=${words[CURRENT-1]}
   case $prev in
-    --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--root|--findings|--report|--baseline|--out|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) _files; return ;;
+    --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--root|--findings|--report|--baseline|--out|--postscripts|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) _files; return ;;
     --tools) compadd -- garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom; return ;;
     --format)
       case ${words[2]} in
@@ -65,7 +65,7 @@ _arniko() {
     scan) flags=(--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline --help -h --version -v);;
     cost) flags=(--target --diff --tools --all --token-price --format --output --help -h --version -v);;
     sbom) flags=(--target --output --format --help -h --version -v);;
-    export) flags=(--out -o --check --help -h --version -v);;
+    export) flags=(--out -o --postscripts --check --help -h --version -v);;
     shield) flags=(--check --metrics --target --format --help -h --version -v);;
     compliance) flags=(--findings --frameworks --format --output --help -h --version -v);;
     iac) flags=(--target --format --output --framework --help -h --version -v);;

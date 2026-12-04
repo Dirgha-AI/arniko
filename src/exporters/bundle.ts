@@ -25,13 +25,23 @@ import {
 } from '../contract/canonicalFinding.js';
 import { assertContractDocument } from '../contract/validate.js';
 import type { ContractDocument, GraphCoverage } from '../contract/types.js';
+import {
+  ATTACKER_INFLUENCED,
+  applyPostScripts,
+  type AppliedPostScripts,
+  type PostScriptCounts,
+  type PostScriptDocument,
+} from './postScripts.js';
 import { zipBuffer, type ZipInput } from './zipWrite.js';
 
 export const BUNDLE_SCHEMA = 'arniko.export-bundle/1';
 export const SUMMARY_SCHEMA = 'arniko.export-summary/1';
 
-/** The three entry names, in the order the archive stores them. */
+/** The three entries every bundle carries, in the order the archive stores them. */
 export const BUNDLE_ENTRIES = ['findings.json', 'manifest.json', 'summary.json'] as const;
+
+/** The fourth entry, present when the export was given post-scripts. */
+export const POSTSCRIPT_ENTRY = 'postscripts.json';
 
 export type BundleCompleteness = 'complete' | 'partial';
 
@@ -39,6 +49,12 @@ export interface BundleManifestEntry {
   name: string;
   bytes: number;
   sha256: string;
+  /**
+   * Present on entries the product did not author. Report and PoC text is
+   * stored as UTF-8 and never executed, so the reader is told before opening it.
+   */
+  mediaType?: 'application/json' | 'text/plain';
+  contentPolicy?: typeof ATTACKER_INFLUENCED;
 }
 
 export interface BundleManifest {
@@ -82,6 +98,12 @@ export interface BundleManifest {
    * an entry cannot contain its own digest.
    */
   entries: BundleManifestEntry[];
+  /**
+   * Present when post-scripts were supplied. Counts only: the record with its
+   * evidence is `postscripts.json`, and the report and PoC text is in `reports/`
+   * and `pocs/`.
+   */
+  postScripts?: PostScriptCounts;
 }
 
 export interface BundleSummary {
@@ -112,6 +134,8 @@ export interface BundleSummary {
       graph: GraphCoverage['status'];
     };
   };
+  /** Present when post-scripts were supplied, including when every step failed. */
+  postScripts?: PostScriptCounts;
 }
 
 export interface ExportBundle {
@@ -121,6 +145,8 @@ export interface ExportBundle {
   summary: BundleSummary;
   findings: CanonicalDocument;
   entries: BundleManifestEntry[];
+  /** Present when the export was given post-scripts. */
+  postScripts?: AppliedPostScripts;
 }
 
 function jsonBytes(value: unknown): Buffer {
@@ -138,7 +164,10 @@ function sha256(data: Buffer): string {
  * counts: the scan did not examine everything it promised, and a bundle that
  * read as complete would hide that.
  */
-export function partialReasonsFor(document: ContractDocument): string[] {
+export function partialReasonsFor(
+  document: ContractDocument,
+  postScripts?: AppliedPostScripts,
+): string[] {
   const reasons: string[] = [];
   if (document.scan.status !== 'completed') reasons.push(`scan_${document.scan.status}`);
   for (const scanner of document.scanners) {
@@ -146,6 +175,11 @@ export function partialReasonsFor(document: ContractDocument): string[] {
     if (scanner.status === 'skipped') reasons.push(`scanner_skipped:${scanner.id}`);
   }
   if (document.coverage.analysis?.graph.status === 'failed') reasons.push('analysis_failed');
+  if (postScripts) {
+    for (const step of postScripts.record.steps) {
+      if (step.status === 'failed') reasons.push(`postscript_failed:${step.id}`);
+    }
+  }
   return reasons.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
@@ -181,12 +215,16 @@ function coverageOf(document: ContractDocument): BundleSummary['coverage'] {
  * `CanonicalValidationError` on a canonical projection that fails its own
  * invariants. Neither case produces partial bytes.
  */
-export function buildExportBundle(document: ContractDocument): ExportBundle {
+export function buildExportBundle(
+  document: ContractDocument,
+  postScripts?: PostScriptDocument,
+): ExportBundle {
   assertContractDocument(document);
   const findings = canonicalFindings(document);
   assertCanonicalDocument(findings);
 
-  const partialReasons = partialReasonsFor(document);
+  const applied = postScripts ? applyPostScripts(postScripts, findings) : undefined;
+  const partialReasons = partialReasonsFor(document, applied);
   const completeness: BundleCompleteness = partialReasons.length === 0 ? 'complete' : 'partial';
   const counts = findings.summary;
 
@@ -204,6 +242,7 @@ export function buildExportBundle(document: ContractDocument): ExportBundle {
     },
     coverage: coverageOf(document),
   };
+  if (applied) summary.postScripts = applied.counts;
 
   const findingsBytes = jsonBytes(findings);
   const summaryBytes = jsonBytes(summary);
@@ -211,11 +250,43 @@ export function buildExportBundle(document: ContractDocument): ExportBundle {
     { name: 'findings.json', data: findingsBytes },
     { name: 'summary.json', data: summaryBytes },
   ];
-  const entries: BundleManifestEntry[] = payload.map((entry) => ({
-    name: entry.name,
-    bytes: entry.data.length,
-    sha256: sha256(entry.data),
-  }));
+  const extraManifest: BundleManifestEntry[] = [];
+  if (applied) {
+    const recordBytes = jsonBytes(applied.record);
+    payload.push({ name: POSTSCRIPT_ENTRY, data: recordBytes });
+    extraManifest.push({
+      name: POSTSCRIPT_ENTRY,
+      bytes: recordBytes.length,
+      sha256: sha256(recordBytes),
+      mediaType: 'application/json',
+      contentPolicy: ATTACKER_INFLUENCED,
+    });
+    for (const entry of applied.entries) {
+      const data = Buffer.from(entry.text, 'utf8');
+      payload.push({ name: entry.name, data });
+      extraManifest.push({
+        name: entry.name,
+        bytes: data.length,
+        sha256: sha256(data),
+        mediaType: 'text/plain',
+        contentPolicy: ATTACKER_INFLUENCED,
+      });
+    }
+  }
+
+  const entries: BundleManifestEntry[] = [
+    {
+      name: 'findings.json',
+      bytes: findingsBytes.length,
+      sha256: sha256(findingsBytes),
+    },
+    {
+      name: 'summary.json',
+      bytes: summaryBytes.length,
+      sha256: sha256(summaryBytes),
+    },
+    ...extraManifest,
+  ];
 
   const manifest: BundleManifest = {
     schema: BUNDLE_SCHEMA,
@@ -240,18 +311,26 @@ export function buildExportBundle(document: ContractDocument): ExportBundle {
     scanners: scannerCounts(document),
     entries,
   };
+  if (applied) manifest.postScripts = applied.counts;
 
   const archive: ZipInput[] = [
     { name: 'findings.json', data: findingsBytes },
     { name: 'manifest.json', data: jsonBytes(manifest) },
     { name: 'summary.json', data: summaryBytes },
+    ...payload.filter((entry) => entry.name !== 'findings.json' && entry.name !== 'summary.json'),
   ];
-  return { bytes: zipBuffer(archive), manifest, summary, findings, entries };
+  return { bytes: zipBuffer(archive), manifest, summary, findings, entries, postScripts: applied };
 }
 
-/** Builds the bundle and writes it. Returns what was written. */
-export function writeExportBundle(path: string, document: ContractDocument): ExportBundle {
-  const bundle = buildExportBundle(document);
+/**
+ * Builds the bundle and writes it. Returns what was written.
+ */
+export function writeExportBundle(
+  path: string,
+  document: ContractDocument,
+  postScripts?: PostScriptDocument,
+): ExportBundle {
+  const bundle = buildExportBundle(document, postScripts);
   writeFileSync(path, bundle.bytes);
   return bundle;
 }

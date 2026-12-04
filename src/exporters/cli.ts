@@ -17,17 +17,27 @@ import { assertContractDocument, ContractValidationError } from '../contract/val
 import type { ContractDocument } from '../contract/types.js';
 import { buildExportBundle, type ExportBundle } from './bundle.js';
 import { checkExportBundle } from './bundleCheck.js';
+import {
+  PostScriptValidationError,
+  parsePostScriptDocument,
+  type PostScriptDocument,
+} from './postScripts.js';
 
-export const EXPORT_USAGE = `Usage: arniko export <scan.json> --out <bundle.zip> [--check]
+export const EXPORT_USAGE = `Usage: arniko export <scan.json> --out <bundle.zip> [--postscripts <file>] [--check]
 
 Write the export bundle for one completed scan document.
 
   <scan.json>          a document written by 'arniko scan --format json --output'
   --out, -o <file>     where to write the ZIP (required)
+  --postscripts <file> a declarative post-script document (mark, report, poc)
   --check              read the archive back and verify every figure and digest
 
+Post-scripts are data, never code: they can mark a finding verified, refuted or
+inconclusive with evidence, and attach report or PoC text. Nothing in the file is
+executed. Text is stored as attacker-influenced plain text.
+
 Exit codes: 0 when the bundle is complete and verified, 1 when the input is
-invalid or the scan is partial, 2 for a usage error.`;
+invalid, a post-script step failed, or the scan is partial, 2 for a usage error.`;
 
 export interface ExportOptions {
   /** The contract document to read. */
@@ -36,6 +46,8 @@ export interface ExportOptions {
   out: string;
   /** Re-read the archive and verify its figures and digests. */
   check: boolean;
+  /** A declarative post-script document; absent when the export has none. */
+  postScripts?: string;
 }
 
 export interface ExportArguments extends Partial<ExportOptions> {
@@ -90,6 +102,21 @@ export function parseExportArgs(argv: readonly string[]): ExportArguments {
       const value = arg.slice('--out='.length);
       if (value.length === 0) throw new ExportUsageError('--out needs a file path');
       result.out = value;
+      continue;
+    }
+    if (arg === '--postscripts') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        throw new ExportUsageError(`${arg} needs a file path`);
+      }
+      result.postScripts = value;
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--postscripts=')) {
+      const value = arg.slice('--postscripts='.length);
+      if (value.length === 0) throw new ExportUsageError('--postscripts needs a file path');
+      result.postScripts = value;
       continue;
     }
     if (arg.startsWith('-')) throw new ExportUsageError(`Unknown option: ${arg}`);
@@ -149,9 +176,40 @@ export async function runExport(options: ExportOptions, io: ExportIo): Promise<n
     return 1;
   }
 
+  let postScriptDocument: PostScriptDocument | undefined;
+  if (options.postScripts !== undefined) {
+    let postScriptText: string;
+    try {
+      postScriptText = readFileSync(options.postScripts, 'utf8');
+    } catch (error) {
+      io.err(`cannot read ${options.postScripts}: ${describe(error)}`);
+      return 1;
+    }
+    let postScriptRaw: unknown;
+    try {
+      postScriptRaw = JSON.parse(postScriptText) as unknown;
+    } catch (error) {
+      io.err(`${options.postScripts} is not JSON: ${describe(error)}`);
+      return 1;
+    }
+    try {
+      postScriptDocument = parsePostScriptDocument(postScriptRaw);
+    } catch (error) {
+      if (error instanceof PostScriptValidationError) {
+        io.err(`${options.postScripts} is not a valid post-script document:`);
+        for (const issue of error.issues.slice(0, 20)) io.err(`  ${issue}`);
+        if (error.issues.length > 20) io.err(`  and ${error.issues.length - 20} more issue(s)`);
+      } else {
+        io.err(`${options.postScripts} was rejected: ${describe(error)}`);
+      }
+      io.err('no bundle was written: a post-script step that does not validate must not run.');
+      return 1;
+    }
+  }
+
   let bundle: ExportBundle;
   try {
-    bundle = buildExportBundle(parsed as ContractDocument);
+    bundle = buildExportBundle(parsed as ContractDocument, postScriptDocument);
   } catch (error) {
     io.err(`cannot build a bundle from ${options.input}: ${describe(error)}`);
     io.err('no bundle was written.');
@@ -167,7 +225,7 @@ export async function runExport(options: ExportOptions, io: ExportIo): Promise<n
 
   const reasons = bundle.manifest.partialReasons;
   if (options.check) {
-    const verified = await checkExportBundle(options.out, parsed as ContractDocument);
+    const verified = await checkExportBundle(options.out, parsed as ContractDocument, postScriptDocument);
     if (!verified.ok) {
       io.err(`check failed: ${options.out} is not internally consistent.`);
       for (const problem of verified.problems) io.err(`  ${problem.code}: ${problem.detail}`);
@@ -186,13 +244,19 @@ export async function runExport(options: ExportOptions, io: ExportIo): Promise<n
         `${bundle.manifest.counts.findings} finding(s)).`,
     );
     for (const reason of reasons) io.err(`  not complete: ${reason}`);
-    io.err('exit 1: an export is complete only when the scan and every requested scanner completed.');
+    io.err(
+      'exit 1: an export is complete only when the scan, every requested scanner and every post-script step completed.',
+    );
     return 1;
   }
 
+  const postScripts =
+    bundle.postScripts === undefined
+      ? ''
+      : `, ${bundle.postScripts.counts.reports} report(s), ${bundle.postScripts.counts.pocs} PoC(s)`;
   io.out(
-    `exported ${options.out}: ${bundle.summary.scanId}, ${bundle.manifest.counts.findings} finding(s), ` +
-      `${bundle.manifest.counts.claims} claim(s).`,
+    `exported ${options.out}: ${bundle.summary.scanId}, ${bundle.manifest.counts.findings} finding(s)` +
+      `${postScripts}, ${bundle.manifest.counts.claims} claim(s).`,
   );
   return 0;
 }
@@ -223,6 +287,7 @@ export async function handleExportCommand(argv: readonly string[]): Promise<numb
       input: args.input as string,
       out: args.out as string,
       check: args.check === true,
+      postScripts: args.postScripts,
     },
     io,
   );

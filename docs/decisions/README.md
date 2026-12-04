@@ -43,6 +43,7 @@ design anything.
 | [0027](0027-upstream-rule-sets-stay-opt-in.md) | Upstream rule sets stay opt-in, and the Python gap is closed with rules we own | `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md` | Accepted |
 | [0028](0028-canonical-findings-are-a-projection.md) | Canonical findings are a projection, and a merge is a claim record | `src/contract/`, `src/scoring/`, `src/exporters/`, `schema/`, `docs/parity/` | Accepted |
 | [0029](0029-a-partial-export-is-written-and-refused.md) | A partial export is written and named, and the command exits nonzero | `src/exporters/`, `src/cli.ts` | Accepted |
+| [0030](0030-a-post-script-is-data.md) | A post-script is data, and its verdict is not the finding's state | `src/exporters/`, `src/verify/`, `docs/formats.md`, `docs/parity/open-kritt.md` | Accepted |
 
 ## Writing one
 

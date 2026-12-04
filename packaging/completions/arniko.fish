@@ -68,6 +68,7 @@ complete -c arniko -n '__fish_seen_subcommand_from sbom' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from sbom' -l format -x -a 'cyclonedx-json spdx-json'
 complete -c arniko -n '__fish_seen_subcommand_from export' -l out -r -F
 complete -c arniko -n '__fish_seen_subcommand_from export' -s o -r -F
+complete -c arniko -n '__fish_seen_subcommand_from export' -l postscripts -r -F
 complete -c arniko -n '__fish_seen_subcommand_from export' -l check -x
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l check -x
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l metrics

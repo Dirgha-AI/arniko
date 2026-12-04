@@ -29,10 +29,10 @@ Feature descriptions below come from that public documentation.
 | Canonical finding schema | A consistent finding schema across scans | `arniko.findings/2` is the output contract; `arniko.canonical-findings/1` is a de-duplicated projection with stable `cfnd_` ids | Implemented |
 | De-duplication | Automatic, after a workflow and before ranking | Deterministic merge by kind, location, rule and excerpt digest; every claim kept in `sources` | Implemented |
 | Severity ranker | Plain-Markdown rules applied by a model; full rerank or append | JSON rules with integer deltas; deterministic order; each priority records its components | Implemented, deterministic form |
-| Export bundle | ZIP of canonical findings, structured data, reports and PoCs; share-safe manifest; complete or partial | ZIP of canonical findings, summary and share-safe manifest; completeness derived from evidence and named reasons | Partial: no reports or PoCs yet |
+| Export bundle | ZIP of canonical findings, structured data, reports and PoCs; share-safe manifest; complete or partial | ZIP of canonical findings, summary, manifest, post-script record, and report/PoC text labelled attacker-influenced; completeness derived from evidence and named reasons | Implemented |
 | Workflow runner | Chained prompt steps, levels and bind routing | No workflow format or runner | Planned |
 | External agent adapters | Codex, Claude Code and Grok Build | No agent harness adapter; models act only as judges and binders | Planned |
-| Post-script verification | Post-scripts validate findings, build PoCs and write reports | `src/verify` executes proofs and records arrival evidence; no post-script format | Partial |
+| Post-script verification | Post-scripts validate findings, build PoCs and write reports | `arniko.postscripts/1` is a declarative record validated by `src/exporters/postScripts.ts`: `mark` records `verified|refuted|inconclusive` with evidence, `report` and `poc` attach plain text. It runs nothing and cannot set `exploitable` | Partial: no execution step |
 | Headless CLI | Import workflows, create scans, show status, export a scan | `scan`, `cost`, `sbom`, `export`, `shield`, `context`, `mcp`, `verify`, `dashboard`, `graph`; `export` writes a scan's bundle, with `--check` | Partial: no workflow import and no scan creation |
 | Repository and dependency analysis | Agents analyse code and dependencies | Deterministic scanners and graph reachability | Different approach |
 
@@ -54,6 +54,13 @@ pipeline, not the agent runtime.
   an invalid or partial document. `--check` re-reads the archive and compares
   every figure and digest with the canonical findings and the document the
   bundle was built from.
+- `src/exporters/postScripts.ts`, the declarative `arniko.postscripts/1` format
+  and `arniko export --postscripts`. A step is `mark`, `report` or `poc`; a
+  shell, command, install or path field is refused. A verdict is recorded with
+  its evidence and never becomes the finding's state. Report and PoC text is
+  inert UTF-8 under `reports/` and `pocs/`, labelled attacker-influenced and
+  hashed by the manifest. A failed step makes the export partial; ADR-0030
+  records the data-not-code boundary.
 
 ## Follow-on backlog
 
@@ -64,7 +71,7 @@ Each item is atomic: one module, one branch, one acceptance command.
 | `parity-1` | Declarative workflow format and a deterministic runner, with an allowlist of step kinds | `pnpm vitest run tests/workflows` plus `pnpm typecheck` |
 | `parity-2` | External agent adapters behind one interface, with a recorded invocation and no shell from untrusted files | Focused adapter suite on captured fixtures |
 | `parity-3` | Verification records in the bundle: proof status, arrival evidence and the command that ran | Bundle test asserts a proof entry and its digest |
-| `parity-5` | Report and PoC entries, held as plain text with a declared content policy | Bundle test asserts plain-text entries and no execution |
+| `parity-5` | Report and PoC entries, held as plain text with a declared content policy | `tests/exporters/postscripts.test.ts` asserts the labelled `reports/` and `pocs/` entries, their manifest digests, and that no text is executed. Landed in arniko-M10. |
 | `parity-6` | Append ranking: rank new findings into an existing order without reordering the old ones | Ranker test asserts stable priorities across runs |
 | `parity-7` | Ranker config in the scan record, so a bundle can explain the order it shipped | Contract test asserts the config digest and rule ids |
 

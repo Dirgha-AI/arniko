@@ -33,6 +33,22 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   documented in `docs/formats.md`, and ADR-0029 records why a partial export is
   written rather than withheld.
 
+- **Post-scripts attach verification notes, reports and PoCs to an export, as
+  data rather than code.** `arniko export --postscripts <file>` reads a
+  declarative `arniko.postscripts/1` document whose only step kinds are `mark`,
+  `report` and `poc`; a shell, command, install or path field is refused before
+  a byte is written. A mark records `verified`, `refuted` or `inconclusive` with
+  evidence and never changes the finding's contract state, so it cannot produce
+  `exploitable`. Report and PoC text is stored as inert UTF-8 under `reports/`
+  and `pocs/`, labelled `attacker-influenced` and hashed by the manifest. A step
+  that targets a finding the bundle does not carry fails, and a failed step makes
+  the export partial and exits 1. Carried by `src/exporters/postScripts.ts`,
+  `src/exporters/bundle.ts`, `src/exporters/cli.ts` and
+  `tests/exporters/postscripts.test.ts`; ADR-0030 records the data-not-code
+  decision. No dependency was added: validation uses the pinned `zod`, and the
+  archive uses the existing ZIP writer. The parity backlog and the remaining
+  agent-runtime gap are in `docs/parity/open-kritt.md`.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and

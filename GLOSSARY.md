@@ -23,6 +23,12 @@ value. `configured` means the owner said so, such as asset value. `assumed` mean
 nobody measured it, and the value is 0.5 — the midpoint, never 0.
 *Forbids:* an assumed factor rendered as a measurement.
 
+**attacker-influenced** — Content in an export that the product did not author:
+report text, a proof of concept, a post-script's evidence. It is stored as inert
+UTF-8, labelled in the entry and the manifest, and never executed or parsed as
+code.
+*Forbids:* treating a `reports/` or `pocs/` entry as trusted, or running it.
+
 **binding** — A decision that an unresolved call site refers to a particular
 function. It is *data*: recorded with proposer, version, prompt hash, response
 digest, candidate count and selected target. The graph must still walk a route
@@ -124,6 +130,14 @@ always begins with `unknown:`. Mapped to the contract as `unknown`.
 **path** — An ordered list of hops from an entry point to a sink, each with file
 and line, the way it was traversed, and whether the edge was resolved or inferred.
 The path is the evidence for `reachable`; without it the state is not claimed.
+
+**post-script** — A declarative note attached to an exported finding: a `mark`
+(`verified|refuted|inconclusive` with evidence), a `report`, or a `poc`. It is
+data validated against `arniko.postscripts/1`; it runs nothing, installs nothing,
+and cannot create a finding. Its record says `basis: declared-in-post-script`,
+and its verdict is not the finding's contract state.
+*Forbids:* a post-script producing `exploitable`, a shell or command field, or an
+entry name taken from the file instead of the step id.
 
 **present** — A scanner reported it and reachability was not determined.
 *Requires:* `stateSupport.kind: scanner_output`. This is the honest default, not

@@ -40,28 +40,79 @@ one ZIP. It scans nothing and adds no finding. The ZIP is the bundle
 | `findings.json` | canonical findings, merged across scanners by rule and location | a tool that needs the findings |
 | `summary.json` | counts, scanner coverage and the completeness verdict | a dashboard or a reviewer |
 | `manifest.json` | schema, product and scan identity, entry digests, counts | a consumer checking the archive |
+| `postscripts.json` | post-script verdicts and evidence, when `--postscripts` was given | a reviewer checking what was verified |
+| `reports/<id>.txt` | plain-text report attached to a finding | a person reading the analysis |
+| `pocs/<id>.txt` | plain-text proof of concept attached to a finding | a person reproducing the issue |
 
 The manifest is share-safe. It names the target kind and its digest, never the
 path, and it carries no finding text.
 
+### Post-scripts
+
+A post-script is a declarative JSON document. It is **data, not code**: the only
+step kinds are `mark`, `report` and `poc`, and a strict schema refuses `shell`,
+`command`, `install`, `run`, `script` or any other field by name. Nothing in the
+file is executed, and no package is installed.
+
+```json
+{
+  "schema": "arniko.postscripts/1",
+  "steps": [
+    {
+      "kind": "mark",
+      "id": "sql-verified",
+      "finding": "cfnd_0123456789abcdef",
+      "verdict": "verified",
+      "evidence": "the generated check failed as expected"
+    },
+    {
+      "kind": "poc",
+      "id": "sql-payload",
+      "finding": "cfnd_0123456789abcdef",
+      "title": "SQL injection payload",
+      "text": "id' OR 1=1 --"
+    }
+  ]
+}
+```
+
+- A step targets a `cfnd_` id the canonical findings already carry. It cannot
+  invent a finding: an id absent from the bundle fails the step with
+  `finding_not_in_bundle`.
+- A `mark` verdict is `verified`, `refuted` or `inconclusive`, and carries
+  evidence. It is **not** the finding's contract state. The record says
+  `basis: declared-in-post-script`, because the export did not execute the check.
+  `exploitable` still requires an executed check under `src/verify/`; a
+  post-script cannot produce it (ADR-0030).
+- `report` and `poc` text is attacker-influenced. It is stored as inert UTF-8
+  under `reports/` and `pocs/`, with a header and a manifest label saying
+  `attacker-influenced`. It is never parsed as a script and never run.
+- A step id is a short lowercase slug and becomes the entry name; no path from
+  the file reaches the archive.
+- A failed step makes the bundle partial and exits 1. A `refuted` or
+  `inconclusive` verdict is an outcome, not a failure: the bundle can still be
+  complete.
+
 `--check` reads the written archive back. It compares every finding figure with
 `findings.json`, every scanner and coverage figure with the document the archive
-was built from, and each declared size and sha256 with the stored bytes. A
-library caller that does not hold the document still gets the checks its own
-entries can support.
+was built from, and each declared size and sha256 with the stored bytes. When the
+post-script document is still available it also re-derives `postscripts.json`
+and every `reports/` and `pocs/` entry from the document. A library caller that
+does not hold the document still gets the checks its own entries can support.
 
 A failed check names the entry or figure, exits 1 and calls the archive
 unverified. It does not repair the file.
 
 Completeness comes from evidence. A bundle is complete only when the scan
-completed and every requested scanner completed. A skipped scanner, a failed
-scanner or a failed code analysis makes the bundle partial, and `partialReasons`
-names each one. The command writes a partial archive and exits 1; ADR-0029
-records why it does not withhold the artifact.
+completed, every requested scanner completed and every post-script step
+completed. A skipped scanner, a failed scanner, a failed code analysis or a
+failed post-script makes the bundle partial, and `partialReasons` names each
+one. The command writes a partial archive and exits 1; ADR-0029 records why it
+does not withhold the artifact.
 
 ```bash
 arniko scan --format json --output scan.json
-arniko export scan.json --out bundle.zip --check
+arniko export scan.json --out bundle.zip --postscripts postscripts.json --check
 ```
 
 ### Exit codes
@@ -69,7 +120,7 @@ arniko export scan.json --out bundle.zip --check
 | Code | Meaning |
 |---|---|
 | 0 | the bundle is complete, and `--check` passed when it was asked |
-| 1 | the document is invalid, or the scan is partial; a partial archive is still written and marked |
+| 1 | the document or post-script is invalid, a post-script step failed, or the scan is partial; a partial archive is still written and marked |
 | 2 | the command line is unusable, and nothing was written |
 
 ## What a format does with an excluded finding
