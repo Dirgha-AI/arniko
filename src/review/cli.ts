@@ -49,9 +49,14 @@ const FLAGS = new Set([
   'tools',
   'no-graph',
   'graph',
+  'offline',
+  'osv-cache',
   'help',
   'h',
 ]);
+
+/** Flags that never take the next argument, so `--offline .` does not eat `.`. */
+const BOOLEAN_FLAGS = new Set(['all', 'no-graph', 'graph', 'offline', 'help', 'h']);
 
 interface Parsed {
   flags: Record<string, string | boolean>;
@@ -77,6 +82,10 @@ function parse(argv: string[]): Parsed {
         flags[key] = arg.slice(eq + 1);
         continue;
       }
+      if (BOOLEAN_FLAGS.has(key)) {
+        flags[key] = true;
+        continue;
+      }
       const next = argv[index + 1];
       if (next && !next.startsWith('-')) {
         flags[key] = next;
@@ -90,6 +99,10 @@ function parse(argv: string[]): Parsed {
       const key = arg.slice(1);
       if (!FLAGS.has(key)) {
         unknown.push(arg);
+        continue;
+      }
+      if (BOOLEAN_FLAGS.has(key)) {
+        flags[key] = true;
         continue;
       }
       const next = argv[index + 1];
@@ -125,6 +138,10 @@ USAGE
                       transport this build does not ship, so phase 1 is none
   --tools <list>      Comma-separated scanners (default: ${DEFAULT_REVIEW_TOOLS.join(',')})
   --graph, --no-graph Analyse reachability with the code graph (default: on)
+  --offline           Never open a socket: answer the OSV pass from cache, and
+                      report a cache miss as unchecked rather than clean
+  --osv-cache <dir>   Where OSV answers are cached (default: ARNIKO_OSV_CACHE,
+                      then $XDG_CACHE_HOME/arniko/osv, then ~/.cache/arniko/osv)
   --format <type>     md (default) or json; stdout carries one document
   --output, -o <file> Also write the sealed receipt as JSON to this file
   --brief <file>      Also write the brief(s) the reviewer read
@@ -216,6 +233,13 @@ export async function handleReviewCommand(argv: string[]): Promise<number> {
     }
     const maxUnits = numberFlag(text(parsed.flags, 'max-units'), 'max-units');
 
+    const offline = parsed.flags.offline === true;
+    const cacheFlag = text(parsed.flags, 'osv-cache');
+    const dependencyOptions = {
+      ...(offline ? { offline: true } : {}),
+      ...(cacheFlag ? { cacheDir: resolve(cacheFlag) } : {}),
+    };
+
     const run = await runReview({
       repo,
       base,
@@ -224,6 +248,7 @@ export async function handleReviewCommand(argv: string[]): Promise<number> {
       reviewer,
       scan,
       graph,
+      dependencyOptions,
       ...(maxUnits ? { maxUnits } : {}),
       ...(text(parsed.flags, 'previous') ? { previousReceipt: text(parsed.flags, 'previous') } : {}),
     });
@@ -242,6 +267,9 @@ export async function handleReviewCommand(argv: string[]): Promise<number> {
 
     console.error(
       `${run.receipt.verdict}: ${run.receipt.findings.length} finding(s), ${run.receipt.refuted.length} refuted, ${run.receipt.review.unitsUnreviewed} unit(s) unreviewed`,
+    );
+    console.error(
+      `dependencies/osv: ${run.dependencies.status} · ${run.dependencies.answered}/${run.dependencies.queried} answered, ${run.dependencies.failed} failed`,
     );
     if (run.receipt.incomplete.length > 0) {
       console.error(`Incomplete: ${run.receipt.incomplete.join('; ')}`);

@@ -148,6 +148,7 @@ const unsealed: UnsealedReceipt = {
   change: { base: 'a', head: 'b', dirty: false, files: 1, added: 1, removed: 0, modified: 0 },
   scan: { document: 'arniko.findings/2', sha256: `sha256:${'a'.repeat(64)}`, coverageComplete: true },
   graph: null,
+  dependencies: null,
   review: { engine: 'none', available: false, brief: `sha256:${'b'.repeat(64)}`, units: 1, unitsUnreviewed: 0 },
   findings: [],
   refuted: [],

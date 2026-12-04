@@ -7,7 +7,7 @@ _arniko() {
   command="${COMP_WORDS[1]}"
 
   case "$prev" in
-        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) compopt -o default 2>/dev/null; return 0 ;;
+        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) compopt -o default 2>/dev/null; return 0 ;;
         --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
         --format)
           case "$command" in
@@ -24,7 +24,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "scan cost sbom shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool loop energy banking rules completion --help -h --version -v" -- "$cur") )
+    COMPREPLY=( $(compgen -W "scan cost sbom shield compliance iac context ci pre-commit review deps mcp lsp verify check dashboard graph benchmark feeds pool loop energy banking rules completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -44,6 +44,7 @@ _arniko() {
     context) opts="--target --format --output --findings" ;;
     ci) opts="--base --head --target --fail-on --scope --policy --sarif --summary --output --tools --all --graph --no-graph" ;;
     pre-commit) opts="--target --fail-on --tools --all --graph --no-graph" ;;
+    review) opts="--base --head --all --target --reviewer --tools --graph --no-graph --format --output --brief --sarif --max-units --previous --offline --osv-cache" ;;
     deps) opts="--target --db --ecosystem --from --offline --base-url --max-age-days --fail-on --format" ;;
     mcp) opts="" ;;
     lsp) opts="" ;;

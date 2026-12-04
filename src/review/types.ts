@@ -190,6 +190,73 @@ export interface ReviewGraphRecord {
   entries: number;
 }
 
+/** One OSV advisory or one package that OSV could not answer for. */
+export interface ReviewDependencyFinding {
+  id: string;
+  advisoryIds: string[];
+  aliases: string[];
+  summary: string;
+  severity: Severity;
+  package: {
+    ecosystem: string;
+    name: string;
+    version: string;
+    purl: string;
+  };
+  fixedIn: string[];
+  /** The database that supplied the record: `osv`, and the URL a reader can open. */
+  source: string;
+  sourceUrl: string | null;
+  origin: { file: string; locator: string } | null;
+  state: 'present' | 'unknown';
+  reason: string;
+}
+
+/**
+ * What the dependency pass did, as the receipt records it.
+ *
+ * `status` is the honest summary: only `complete` says every locked package was
+ * asked about and OSV answered. `skipped` means no supported lockfile existed;
+ * `failed` means OSV answered for nothing; `incomplete` means some package or
+ * advisory question stayed unanswered. The three latter states are not clean.
+ */
+export interface ReviewDependencyRecord {
+  status: 'complete' | 'incomplete' | 'skipped' | 'failed';
+  source: 'osv';
+  contract: { document: typeof CONTRACT_VERSION; sha256: string } | null;
+  lockfiles: string[];
+  packages: number;
+  queried: number;
+  answered: number;
+  failed: number;
+  skipped: number;
+  findings: ReviewDependencyFinding[];
+  unknown: ReviewDependencyFinding[];
+  cache: {
+    offline: boolean;
+    dir: string | null;
+    hits: number;
+    misses: number;
+    staleHits: number;
+    rejected: number;
+  };
+  warnings: string[];
+  reason: string | null;
+}
+
+/** One dependency result as a brief prints it. */
+export interface BriefDependencyEntry {
+  severity: Severity;
+  text: string;
+}
+
+export interface BriefDependency {
+  status: string;
+  summary: string;
+  findings: BriefDependencyEntry[];
+  unknown: BriefDependencyEntry[];
+}
+
 export interface ReviewRecord {
   engine: string;
   available: boolean;
@@ -221,6 +288,8 @@ export interface Receipt {
   change: ReviewChange;
   scan: ReviewScanRecord | null;
   graph: ReviewGraphRecord | null;
+  /** The OSV pass over the tree's lockfiles. Null only for a receipt written before it existed. */
+  dependencies: ReviewDependencyRecord | null;
   review: ReviewRecord;
   findings: ReviewedFinding[];
   /** Candidates the verifier refuted. They are named, never silently dropped. */
@@ -263,6 +332,27 @@ const GraphAnswerSchema = z.object({
   reason: z.string().nullable(),
 });
 
+/** The OSV result as the receipt holds it: package, version, fix and source. */
+const DependencyFindingSchema = z.object({
+  id: z.string(),
+  advisoryIds: z.array(z.string()),
+  aliases: z.array(z.string()),
+  summary: z.string(),
+  severity: z.enum(SEVERITIES),
+  package: z.object({
+    ecosystem: z.string(),
+    name: z.string(),
+    version: z.string(),
+    purl: z.string(),
+  }),
+  fixedIn: z.array(z.string()),
+  source: z.string(),
+  sourceUrl: z.string().nullable(),
+  origin: z.object({ file: z.string(), locator: z.string() }).nullable(),
+  state: z.enum(['present', 'unknown']),
+  reason: z.string().min(1),
+});
+
 /**
  * The receipt's shape, parsed before a hash is trusted.
  *
@@ -298,6 +388,36 @@ export const ReceiptSchema = z.object({
       entries: z.number().int().nonnegative(),
     })
     .nullable(),
+  // Optional on read so a receipt written before the dependency pass still
+  // verifies: the digest is over the body the writer produced, field or no field.
+  dependencies: z
+    .object({
+      status: z.enum(['complete', 'incomplete', 'skipped', 'failed']),
+      source: z.literal('osv'),
+      contract: z
+        .object({ document: z.literal(CONTRACT_VERSION), sha256: DigestSchema })
+        .nullable(),
+      lockfiles: z.array(z.string()),
+      packages: z.number().int().nonnegative(),
+      queried: z.number().int().nonnegative(),
+      answered: z.number().int().nonnegative(),
+      failed: z.number().int().nonnegative(),
+      skipped: z.number().int().nonnegative(),
+      findings: z.array(DependencyFindingSchema),
+      unknown: z.array(DependencyFindingSchema),
+      cache: z.object({
+        offline: z.boolean(),
+        dir: z.string().nullable(),
+        hits: z.number().int().nonnegative(),
+        misses: z.number().int().nonnegative(),
+        staleHits: z.number().int().nonnegative(),
+        rejected: z.number().int().nonnegative(),
+      }),
+      warnings: z.array(z.string()),
+      reason: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
   review: z.object({
     engine: z.string(),
     available: z.boolean(),

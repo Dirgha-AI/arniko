@@ -13,7 +13,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { ReviewChange, Candidate, ReviewUnit, GraphAnswer } from './types.js';
+import type { ReviewChange, Candidate, ReviewUnit, GraphAnswer, BriefDependency } from './types.js';
 
 export interface BriefCaps {
   /** Candidates shown per unit. */
@@ -24,6 +24,8 @@ export interface BriefCaps {
   maxAddedLines: number;
   /** Total characters of brief text. */
   maxChars: number;
+  /** OSV findings and unknown dependency results shown. */
+  maxDependencyFindings: number;
 }
 
 export const DEFAULT_CAPS: BriefCaps = {
@@ -31,6 +33,7 @@ export const DEFAULT_CAPS: BriefCaps = {
   maxQuoteLines: 40,
   maxAddedLines: 400,
   maxChars: 24_000,
+  maxDependencyFindings: 8,
 };
 
 /** One candidate as the brief presents it. */
@@ -90,6 +93,8 @@ export interface BuildBriefOptions {
   unit: ReviewUnit;
   candidates: BriefCandidate[];
   conventions: readonly string[];
+  /** The OSV pass, when the review ran one. */
+  dependencies?: BriefDependency | null;
   caps?: Partial<BriefCaps>;
 }
 
@@ -147,6 +152,28 @@ export function buildBrief(options: BuildBriefOptions): ReviewBrief {
     truncated = true;
     lines.push('');
     lines.push(`${options.candidates.length - shown.length} candidate(s) not shown, over the cap of ${caps.maxCandidates}.`);
+  }
+
+  if (options.dependencies) {
+    const dependency = options.dependencies;
+    const entries = [...dependency.findings, ...dependency.unknown];
+    const shownDependencies = entries.slice(0, caps.maxDependencyFindings);
+    lines.push('');
+    lines.push(`Dependencies (OSV): ${dependency.status} — ${dependency.summary}`);
+    if (entries.length === 0) {
+      lines.push('Dependency findings: none in the packages OSV answered for.');
+    } else {
+      lines.push(`Dependency results (${shownDependencies.length} of ${entries.length}):`);
+      for (const entry of shownDependencies) {
+        lines.push(`- [${entry.severity}] ${entry.text}`);
+      }
+      if (entries.length > shownDependencies.length) {
+        truncated = true;
+        lines.push(
+          `${entries.length - shownDependencies.length} dependency result(s) not shown, over the cap of ${caps.maxDependencyFindings}.`,
+        );
+      }
+    }
   }
 
   lines.push('');

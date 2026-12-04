@@ -18,9 +18,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '../contract/canonical.js';
 import { CONTRACT_VERSION, type ContractDocument, type ContractFinding, type Severity } from '../contract/types.js';
+import { osvScanFailure, scanOsvDependencies, type OsvScanOptions, type OsvScanResult } from '../dependencies/osv/scan.js';
 import type { ReachabilityProvider } from '../judge/types.js';
 import { buildBrief, REVIEW_CONVENTIONS, type BriefCaps, type BriefCandidate, type ReviewBrief } from './brief.js';
 import { changedFilePaths, diffSnapshots, lineDelta, type SnapshotDelta } from './change.js';
+import { briefDependency, reviewDependencyRecord } from './dependencies.js';
 import { openSnapshot, type Snapshot } from './snapshot.js';
 import { askGraph, runVerifierSession } from './verify.js';
 import { decideVerdict, exitCodeFor, sealReceipt, type UnsealedReceipt } from './receipt.js';
@@ -56,6 +58,9 @@ export interface ReviewGraph extends ReachabilityProvider {
 
 export type ReviewGraphFactory = (target: string) => ReviewGraph | null;
 
+/** The lockfile/OSV pass a review runs. A test supplies a fixed answer. */
+export type ReviewDependencyScan = (target: string) => Promise<OsvScanResult>;
+
 export interface RunReviewOptions {
   repo: string;
   /** Null with `all: true`. */
@@ -65,6 +70,10 @@ export interface RunReviewOptions {
   reviewer: Reviewer;
   scan: ReviewScan;
   graph?: ReviewGraphFactory;
+  /** Defaults to the real lockfile reader and OSV client. */
+  dependencyScan?: ReviewDependencyScan;
+  /** Cache and offline settings for the default dependency scan. */
+  dependencyOptions?: Omit<OsvScanOptions, 'projectPath'>;
   /** How many units may be reviewed. The rest are named, not dropped. */
   maxUnits?: number;
   caps?: Partial<BriefCaps>;
@@ -76,6 +85,8 @@ export interface ReviewRun {
   receipt: Receipt;
   document: ContractDocument | null;
   briefs: ReviewBrief[];
+  /** The OSV pass, whether it completed, was skipped or failed. */
+  dependencies: OsvScanResult;
   exitCode: number;
 }
 
@@ -198,8 +209,38 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewRun> {
     const scanned = await options.scan({ target: head.root, scanId });
     const document = scanned.document;
 
+    // The dependency pass is not a scanner in the scan document: it asks a
+    // remote database about lockfile pins, and a review has to be able to say it
+    // did not run. The result travels beside the scan and is named in the brief
+    // and the receipt.
+    const dependencyScan: ReviewDependencyScan =
+      options.dependencyScan ??
+      ((target) =>
+        scanOsvDependencies({
+          projectPath: target,
+          ...(options.dependencyOptions ?? {}),
+        }));
+    let dependencies: OsvScanResult;
+    try {
+      dependencies = await dependencyScan(head.root);
+    } catch (error) {
+      dependencies = osvScanFailure(
+        head.root,
+        `the OSV dependency pass threw: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    const dependencyBrief = briefDependency(dependencies);
+
     const incomplete: string[] = [];
     incomplete.push(...scanGaps(document));
+    if (dependencies.status === 'failed' || dependencies.status === 'incomplete') {
+      incomplete.push(`dependencies:osv:${dependencies.status}:${dependencies.reason ?? 'no reason'}`);
+    }
+    if (dependencies.unknown.length > 0) {
+      incomplete.push(
+        `dependencies:osv:${dependencies.unknown.length} package or advisory question(s) could not be answered`,
+      );
+    }
 
     const deltaFor = (path: string) => {
       if (!base || base.kind !== 'commit' || head.kind !== 'commit') return null;
@@ -251,6 +292,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewRun> {
         unit,
         candidates,
         conventions: REVIEW_CONVENTIONS,
+        dependencies: dependencyBrief,
         ...(options.caps ? { caps: options.caps } : {}),
       });
       briefs.push(brief);
@@ -310,6 +352,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewRun> {
       available: options.reviewer.available,
       units: units.length,
       unitsUnreviewed,
+      dependenciesIncomplete: dependencies.status === 'failed' || dependencies.status === 'incomplete',
       findings,
     });
 
@@ -324,6 +367,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewRun> {
       change: changeRecord(base, head, delta, paths.length),
       scan: scanRecord(document),
       graph: graph && described !== null ? graphRecord(graph, described) : null,
+      dependencies: reviewDependencyRecord(dependencies),
       review: {
         engine: options.reviewer.id,
         available: options.reviewer.available,
@@ -338,7 +382,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewRun> {
     };
 
     const receipt = sealReceipt(unsealed, options.previousReceipt ?? null);
-    return { receipt, document, briefs, exitCode: exitCodeFor(verdict) };
+    return { receipt, document, briefs, dependencies, exitCode: exitCodeFor(verdict) };
   } finally {
     rmSync(workRoot, { recursive: true, force: true });
   }

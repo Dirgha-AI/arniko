@@ -8,6 +8,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'iac' -d 'Check Terraform, Kube
 complete -c arniko -n '__fish_use_subcommand' -a 'context' -d 'Measure how exposed each deployed service is, from its manifests'
 complete -c arniko -n '__fish_use_subcommand' -a 'ci' -d 'Scan a base and a head commit, diff the findings, and gate'
 complete -c arniko -n '__fish_use_subcommand' -a 'pre-commit' -d 'Gate the staged change before a commit, against HEAD'
+complete -c arniko -n '__fish_use_subcommand' -a 'review' -d 'Review a change before a push: brief, verifier session and receipt'
 complete -c arniko -n '__fish_use_subcommand' -a 'deps' -d 'Offline package-vulnerability matching'
 complete -c arniko -n '__fish_use_subcommand' -a 'mcp' -d 'Serve the tools over MCP on stdin and stdout'
 complete -c arniko -n '__fish_use_subcommand' -a 'lsp' -d 'Serve findings as editor diagnostics over LSP on stdin and stdout'
@@ -97,6 +98,22 @@ complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l tools -x -a 'g
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l all
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l graph -r -F
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l no-graph
+complete -c arniko -n '__fish_seen_subcommand_from review' -l base -x
+complete -c arniko -n '__fish_seen_subcommand_from review' -l head -x
+complete -c arniko -n '__fish_seen_subcommand_from review' -l all
+complete -c arniko -n '__fish_seen_subcommand_from review' -l target -r -F
+complete -c arniko -n '__fish_seen_subcommand_from review' -l reviewer
+complete -c arniko -n '__fish_seen_subcommand_from review' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
+complete -c arniko -n '__fish_seen_subcommand_from review' -l graph -r -F
+complete -c arniko -n '__fish_seen_subcommand_from review' -l no-graph
+complete -c arniko -n '__fish_seen_subcommand_from review' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from review' -l output -r -F
+complete -c arniko -n '__fish_seen_subcommand_from review' -l brief -r -F
+complete -c arniko -n '__fish_seen_subcommand_from review' -l sarif -r -F
+complete -c arniko -n '__fish_seen_subcommand_from review' -l max-units
+complete -c arniko -n '__fish_seen_subcommand_from review' -l previous
+complete -c arniko -n '__fish_seen_subcommand_from review' -l offline
+complete -c arniko -n '__fish_seen_subcommand_from review' -l osv-cache -r -F
 complete -c arniko -n '__fish_seen_subcommand_from deps' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from deps' -l db -r -F
 complete -c arniko -n '__fish_seen_subcommand_from deps' -l ecosystem -x -a 'npm pypi maven cargo go'

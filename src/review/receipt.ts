@@ -43,6 +43,8 @@ export interface VerdictInput {
   available: boolean;
   units: number;
   unitsUnreviewed: number;
+  /** True when the OSV pass could not answer for a package it was asked about. */
+  dependenciesIncomplete?: boolean;
   findings: readonly ReviewedFinding[];
 }
 
@@ -52,7 +54,8 @@ export interface VerdictInput {
  * No reviewer, no verdict: `advisory_unavailable` is the only honest answer when
  * nobody reviewed the change, whatever the scanners found. A run that could not
  * read every unit is `incomplete`, not `pass`, because the units it never opened
- * are exactly where the defect would be.
+ * are exactly where the defect would be. A dependency pass that could not reach
+ * OSV is `incomplete` for the same reason: an unanswered package is not clean.
  */
 export function decideVerdict(input: VerdictInput): ReviewVerdict {
   if (!input.available) return 'advisory_unavailable';
@@ -61,6 +64,7 @@ export function decideVerdict(input: VerdictInput): ReviewVerdict {
   // An unsettled candidate is not a pass. The receipt names it as `unknown`, and
   // the run says it could not finish rather than reading a silence as agreement.
   if (input.findings.some((finding) => finding.state === 'unknown')) return 'incomplete';
+  if (input.dependenciesIncomplete === true) return 'incomplete';
   if (input.units === 0) return 'pass';
   return 'pass';
 }
@@ -124,7 +128,10 @@ export function verifyReceipt(document: unknown): VerifyReceiptResult {
       reason: `the receipt body hashes to ${expected}, not the recorded ${chain.digest}; the document was edited`,
     };
   }
-  return { ok: true, receipt: parsed.data };
+  return {
+    ok: true,
+    receipt: { ...parsed.data, dependencies: parsed.data.dependencies ?? null },
+  };
 }
 
 /** The receipt as the canonical JSON this repository writes everywhere else. */
@@ -153,6 +160,27 @@ export function renderReceiptMarkdown(receipt: Receipt): string {
     lines.push(`Graph: ${receipt.graph.provider} ${receipt.graph.version} · ${receipt.graph.status} · ${receipt.graph.files} file(s)`);
   } else {
     lines.push('Graph: not asked.');
+  }
+  if (receipt.dependencies) {
+    const dependencies = receipt.dependencies;
+    lines.push(
+      `Dependencies: ${dependencies.source} · ${dependencies.status} · ${dependencies.queried} queried, ${dependencies.answered} answered, ${dependencies.failed} failed` +
+        `${dependencies.cache.offline ? ' · offline/cache only' : ''}`,
+    );
+    if (dependencies.reason) lines.push(`  ${dependencies.reason}`);
+    for (const finding of dependencies.findings) {
+      lines.push(
+        `  - [${severityLabel(finding.severity)}] ${finding.package.name}@${finding.package.version} — ${finding.id}` +
+          `${finding.fixedIn.length > 0 ? ` · fixed in ${finding.fixedIn.join(', ')}` : ' · no fixed version recorded'}` +
+          `${finding.origin ? ` · ${finding.origin.file}:${finding.origin.locator}` : ''}` +
+          `${finding.sourceUrl ? ` · ${finding.sourceUrl}` : ''}`,
+      );
+    }
+    for (const unknown of dependencies.unknown) {
+      lines.push(`  - [unknown] ${unknown.package.name} — ${unknown.reason}`);
+    }
+  } else {
+    lines.push('Dependencies: not run.');
   }
   lines.push(
     `Review: ${receipt.review.engine} · ${receipt.review.available ? 'available' : 'unavailable'} · ${receipt.review.units} unit(s), ${receipt.review.unitsUnreviewed} unreviewed · brief ${receipt.review.brief}`,

@@ -75,6 +75,7 @@ export const PATH_FLAGS = [
   '--baseline',
   '--out',
   '--brief',
+  '--osv-cache',
   '--scan',
   '--graph',
   '--graph-index',
@@ -188,6 +189,8 @@ export const COMMANDS: CompletionCommand[] = [
       '--sarif',
       '--max-units',
       '--previous',
+      '--offline',
+      '--osv-cache',
     ],
   },
   {

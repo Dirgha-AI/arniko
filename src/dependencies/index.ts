@@ -12,6 +12,24 @@ export { buildAdvisoryDatabase, type BuildOptions, type BuildResult, type BuildS
 export { openAdvisoryDatabase, AdvisoryDatabase, type OpenOutcome } from './database/open.js';
 export { DEPENDENCY_DB_SCHEMA_VERSION, DEPENDENCY_DB_FILE_NAME, sqliteAvailable } from './database/schema.js';
 export { readManifests, ADAPTERS, type ManifestReadResult } from './adapters/index.js';
+export {
+  queryOsvPackages,
+  resolveOsvCacheDir,
+  OSV_API_BASE,
+  type OsvFetch,
+  type OsvQueryOptions,
+  type OsvQueryResult,
+  type OsvCacheStats,
+} from './osv/query.js';
+export {
+  scanOsvDependencies,
+  osvScanFailure,
+  type OsvFinding,
+  type OsvScanOptions,
+  type OsvScanResult,
+  type OsvScanStatus,
+  type OsvUnknown,
+} from './osv/scan.js';
 export { matchPackages, type MatchContext, type MatchResult } from './match.js';
 export { compareVersions, versionsEqual, isComparable, VersionParseError } from './versions/index.js';
 export { evaluateRange, fixVersionsFrom, type OsvRange, type OsvEvent } from './ranges.js';
