@@ -70,6 +70,7 @@ export const PATH_FLAGS = [
   '--db',
   '--rules',
   '--corpus',
+  '--root',
   '--findings',
   '--report',
   '--baseline',
@@ -242,6 +243,11 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'benchmark',
     summary: 'Score the benchmark corpus',
     flags: ['--corpus', '--rules', '--output', '--report', '--baseline', '--only', '--jobs', '--no-graph'],
+  },
+  {
+    name: 'version-doctor',
+    summary: 'Report version drift across package.json, git, docs and the build',
+    flags: ['--check', '--json', '--root'],
   },
   // `feeds`, `pool` and `energy` parse their own arguments and accept a flag
   // they do not know: `arniko feeds --formt json` runs as though nothing were

@@ -17,6 +17,14 @@ import { dirname, resolve } from 'node:path';
 import { CorpusError, lostDetections, runBenchmark } from './run.js';
 import { renderReport, renderSuiteReport } from './report.js';
 import { toSarif } from './sarif.js';
+import {
+  FREEZE_SCHEMA,
+  displayPath,
+  runFreeze,
+  writeFreezeBoard,
+  writeFreezeJson,
+  type FreezeDocument,
+} from './freeze.js';
 import { SuiteError, runSuite, type SuiteResult } from './suiteRun.js';
 import { idsIn, loadSuite, suiteDirectory, type RuleConfiguration, type SuiteDescriptor } from './suite.js';
 import { canonicalJsonPretty } from '../contract/canonical.js';
@@ -36,15 +44,19 @@ interface Flags {
 /** Every option `arniko benchmark` accepts, so a page can be checked against it. */
 export const BENCHMARK_FLAGS = new Set([
   'all-configurations',
+  'allow-incomparable',
   'allow-partial',
   'baseline',
+  'board',
   'cache',
   'configuration',
   'corpus',
   'format',
+  'freeze',
   'from',
   'from-dir',
   'help',
+  'html',
   'jobs',
   'keep',
   'list-suites',
@@ -58,6 +70,7 @@ export const BENCHMARK_FLAGS = new Set([
   'seed',
   'suite',
   'target',
+  'token-price',
   'verify',
   'verify-limit',
 ]);
@@ -164,6 +177,11 @@ export async function handleBenchmarkCommand(argv: string[]): Promise<number> {
     process.stdout.write(`${ids.length === 0 ? `no suite descriptors in ${directory}` : ids.join('\n')}\n`);
     return ids.length === 0 ? 2 : 0;
   }
+
+  // A freeze is the run plus its provenance and a board. It is a separate verb
+  // because it writes two artifacts an ordinary run does not, and because a
+  // baseline that disagrees must refuse the board rather than print a table.
+  if (argv[0] === 'freeze' || flags['freeze'] === true) return handleFreeze(flags);
 
   // An external suite: one scan of one tree, scored against the suite's own
   // labels. A suite with its own scorer is re-rendered from its results the same
@@ -323,6 +341,192 @@ function suiteTable(result: SuiteResult): string {
   if (!result.comparable) rows.push('comparable: false — the run excluded cases');
   return rows.join('\n');
 }
+
+/** One token of a reproducing command, quoted only when a shell would split it. */
+function shellToken(value: string): string {
+  return /^[A-Za-z0-9_./:=@+-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * The command a reader types to rebuild this freeze.
+ *
+ * Output paths are deliberately absent: they do not change a number, and two
+ * runs that write to different files are the same measurement. Everything that
+ * does change the answer — the corpus, the pack, the category filter, the graph
+ * and the pool size — is here, because this string is part of the comparability
+ * fingerprint.
+ */
+function freezeCommand(
+  corpus: string,
+  rules: string,
+  only: string[] | undefined,
+  graph: 'on' | 'off',
+  jobs: number,
+): string {
+  const parts = [
+    'arniko',
+    'benchmark',
+    'freeze',
+    '--corpus',
+    displayPath(corpus),
+    '--rules',
+    displayPath(rules),
+  ];
+  if (only && only.length > 0) parts.push('--only', only.join(','));
+  if (graph === 'off') parts.push('--no-graph');
+  if (jobs !== 2) parts.push('--jobs', String(jobs));
+  return parts.map(shellToken).join(' ');
+}
+
+function freezeTable(document: FreezeDocument): string {
+  const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
+  const cost = document.costPerReview;
+  const rows: string[] = [];
+  rows.push(`freeze ${document.digest}`);
+  rows.push(`corpus ${document.corpus.digest} (content ${document.corpus.contentDigest})`);
+  rows.push(`engine ${document.engine.version} · ${document.git.commit ?? 'no commit'} · ${document.generatedAt}`);
+  rows.push(
+    `cases ${document.aggregates.cases} · caught ${document.aggregates.caught}/${document.aggregates.expected} · recall ${percent(
+      document.aggregates.recall,
+    )} · precision ${percent(document.aggregates.precision)}`,
+  );
+  rows.push(
+    `false negatives ${document.aggregates.falseNegatives} · false positives ${document.aggregates.falsePositives} · unknown ${document.aggregates.unknownFindings} · excluded ${document.aggregates.excluded}`,
+  );
+  rows.push(
+    `cost per review ${
+      cost.status === 'unknown'
+        ? `unknown (${cost.reason ?? 'no reason'})`
+        : `${cost.cpuSecondsPerReview?.low}–${cost.cpuSecondsPerReview?.high} CPU s, ${cost.modelTokensPerReview?.low}–${cost.modelTokensPerReview?.high} tokens${
+            cost.usdPerReview === null ? '' : `, $${cost.usdPerReview.low}–$${cost.usdPerReview.high}`
+          }`
+    }`,
+  );
+  rows.push(
+    document.comparability.comparable === null
+      ? 'comparable: no baseline supplied'
+      : document.comparability.comparable
+        ? `comparable: yes (${document.comparability.baseline ?? 'baseline'})`
+        : `comparable: false — ${document.comparability.differences.join('; ')}`,
+  );
+  return rows.join('\n');
+}
+
+function readFreezeBaseline(path: string): FreezeDocument {
+  const document = JSON.parse(readFileSync(path, 'utf8')) as { schema?: unknown };
+  if (document.schema !== FREEZE_SCHEMA) {
+    throw new Error(`${path} is a '${String(document.schema ?? 'unversioned')}' document, not ${FREEZE_SCHEMA}`);
+  }
+  return document as FreezeDocument;
+}
+
+async function handleFreeze(flags: Flags): Promise<number> {
+  const corpus = resolve(str(flags['corpus']) ?? 'benchmark/corpus');
+  if (!existsSync(corpus)) {
+    process.stderr.write(`no corpus at ${corpus}; pass --corpus <dir>\n`);
+    return 2;
+  }
+
+  const ruleRoots = parseRuleRoots(str(flags['rules']) ?? `${corpus}/../rules`);
+  const missingPack = ruleRoots.find((entry) => !existsSync(entry));
+  if (ruleRoots.length === 0 || missingPack) {
+    process.stderr.write(
+      `no rule pack at ${missingPack ?? '(none given)'}; opengrep would have nothing to apply, so pass --rules <dir>\n`,
+    );
+    return 2;
+  }
+  if (ruleRoots.length > 1) {
+    process.stderr.write(
+      `the corpus benchmark takes one rule pack; ${ruleRoots.length} were given. A freeze of a corpus is one measurement.\n`,
+    );
+    return 2;
+  }
+
+  const baselinePath = str(flags['baseline']);
+  let baseline: FreezeDocument | null = null;
+  if (baselinePath) {
+    const path = resolve(baselinePath);
+    if (!existsSync(path)) {
+      process.stderr.write(`no baseline freeze at ${path}\n`);
+      return 2;
+    }
+    try {
+      baseline = readFreezeBaseline(path);
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      return 2;
+    }
+  }
+
+  const only = str(flags['only'])
+    ?.split(',')
+    .map((category) => category.trim())
+    .filter((category) => category !== '');
+  const jobs = Number(str(flags['jobs']) ?? '2');
+  const graph: 'on' | 'off' = flags['no-graph'] ? 'off' : 'on';
+  const tokenPriceRaw = str(flags['token-price']);
+  const tokenPrice = tokenPriceRaw === undefined ? null : Number(tokenPriceRaw);
+  if (tokenPrice !== null && !Number.isFinite(tokenPrice)) {
+    process.stderr.write(`--token-price must be a number, not '${tokenPriceRaw}'\n`);
+    return 2;
+  }
+
+  const rulePack = ruleRoots[0];
+  if (rulePack === undefined) {
+    process.stderr.write('no rule pack was named\n');
+    return 2;
+  }
+
+  let document: FreezeDocument;
+  try {
+    document = await runFreeze({
+      corpus,
+      rules: rulePack,
+      graph,
+      jobs: Number.isFinite(jobs) && jobs > 0 ? jobs : 2,
+      ...(only && only.length > 0 ? { only } : {}),
+      ...(flags['keep'] ? { keep: true } : {}),
+      command: freezeCommand(corpus, rulePack, only, graph, Number.isFinite(jobs) && jobs > 0 ? jobs : 2),
+      ...(baseline ? { baseline } : {}),
+      ...(baselinePath ? { baselinePath } : {}),
+      ...(tokenPrice !== null ? { tokenPricePerMillion: tokenPrice } : {}),
+    });
+  } catch (error) {
+    if (error instanceof CorpusError) {
+      process.stderr.write(`the corpus cannot be scored:\n${error.problems.map((problem) => `  ${problem}`).join('\n')}\n`);
+      return 2;
+    }
+    throw error;
+  }
+
+  const output = str(flags['output']) ?? 'benchmark/results/freeze/freeze.json';
+  const html = str(flags['html']) ?? str(flags['board']) ?? 'benchmark/results/freeze/index.html';
+  const jsonPath = writeFreezeJson(document, output);
+
+  // A board is a publication. A run comparable to nothing is not a row in one,
+  // so the JSON (the record of what happened) is written and the board is not,
+  // until the caller says that is what they meant.
+  if (document.comparability.comparable === false && !flags['allow-incomparable']) {
+    process.stderr.write(
+      `the run is not comparable to ${document.comparability.baseline ?? 'the baseline'}:\n${document.comparability.differences
+        .map((difference) => `  ${difference}`)
+        .join('\n')}\nno board was written. Fix the difference, or pass --allow-incomparable to publish the board marked not comparable.\n`,
+    );
+    process.stderr.write(`freeze written to ${jsonPath}\n`);
+    return 2;
+  }
+
+  const htmlPath = writeFreezeBoard(document, html);
+  if (flags['format'] === 'json') {
+    process.stdout.write(`${canonicalJsonPretty(document)}\n`);
+  } else {
+    process.stdout.write(`${freezeTable(document)}\n`);
+    process.stdout.write(`freeze written to ${jsonPath}\n`);
+    process.stdout.write(`board written to ${htmlPath}\n`);
+  }
+  return 0;
+}
+
 
 /**
  * Where a suite's per-configuration result documents live.
@@ -604,6 +808,7 @@ function usage(): string {
 
 USAGE:
   arniko benchmark [options]                     the corpus (see --corpus)
+  arniko benchmark freeze [options]              freeze the run and write a JSON document and a static HTML board
   arniko benchmark --suite <id> [options]        an external suite
   arniko benchmark --list-suites                 the suites this checkout knows
 
@@ -626,13 +831,24 @@ OPTIONS:
                      benchmark pages are generated by.
   --output-dir <dir> Where --all-configurations writes its per-configuration
                      results (default: benchmark/results/<suite>)
-  --output <file>    Write the results JSON (or SARIF with --format sarif)
+  --output <file>    Write the results JSON (or SARIF with --format sarif); for
+                     freeze, the frozen document (default:
+                     benchmark/results/freeze/freeze.json)
+  --html <file>      freeze only: the static board (default:
+                     benchmark/results/freeze/index.html)
   --report <file>    Write the markdown report
   --from <file>      Render the report from a results JSON instead of scanning
   --from-dir <dir>   Re-render the report from a directory of per-configuration
                      results written by --all-configurations
   --baseline <file>  Compare with an earlier results JSON; exit 1 if a case
-                     that was caught there is not caught now
+                     that was caught there is not caught now. For freeze, the
+                     earlier frozen document; a run whose corpus, command or
+                     engine version differs is refused as not comparable
+  --allow-incomparable
+                     freeze only: write the board beside a baseline it does not
+                     match, marked not comparable
+  --token-price <n>  freeze only: USD per million model tokens, to price the
+                     cost-per-review estimate
   --only <list>      Only these categories, comma-separated
   --sample <n>       Score a per-category sample of n cases (external suites)
   --seed <n>         The sample's seed, recorded in the result
@@ -654,6 +870,7 @@ OPTIONS:
   --keep             Keep the scratch trees
 
 Exit: 0 scored, 1 a baselined detection is gone, 2 cases were excluded from the
-run (or the corpus is unusable), 3 the suite could not be materialised.
+run (or the corpus is unusable, or a freeze is not comparable), 3 the suite
+could not be materialised.
 `;
 }

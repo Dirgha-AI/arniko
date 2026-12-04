@@ -760,6 +760,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   dashboard Start web dashboard
   graph     Code graph: build it, then trace or classify findings against it
   benchmark Score the benchmark corpus: recall, precision, false negatives
+  version-doctor  Report version drift across package.json, git, docs and the build
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
@@ -2493,7 +2494,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2763,6 +2764,7 @@ const SELF_PARSING = new Set([
   'rules',
   'review',
   'install',
+  'version-doctor',
 ]);
 
 async function main(): Promise<void> {
@@ -2895,6 +2897,11 @@ async function main(): Promise<void> {
         break;
       case 'benchmark':
         exitCode = await (await import('./benchmark/cli.js')).handleBenchmarkCommand(
+          process.argv.slice(3),
+        );
+        break;
+      case 'version-doctor':
+        exitCode = await (await import('./version/cli.js')).handleVersionDoctorCommand(
           process.argv.slice(3),
         );
         break;
