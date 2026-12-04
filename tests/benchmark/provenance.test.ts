@@ -242,9 +242,17 @@ describe('the published page says what the results say', () => {
   }
 });
 
-describe("the README and rules.md quote rows that exist", () => {
+describe("rules.md quotes rows that exist, and the README quotes none", () => {
   const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
   const rules = readFileSync(join(REPO, 'docs/rules.md'), 'utf8');
+
+  it('the README carries no TPR/FPR figure and links the index instead', () => {
+    // The front page used to hold the side-by-side table. A number there stayed
+    // put while the pack, the corpus and the engine moved, and a reader could
+    // not tell which run it described. The index owns the figures now.
+    expect(readme).not.toMatch(/\d+\.\d%\s*\/\s*\d+\.\d%/);
+    expect(readme).toContain('docs/benchmarks.md');
+  });
 
   /** `| OWASP Python 0.1 | <tpr>% / <fpr>% | <tpr>% / <fpr>% | <tpr>% / <fpr>% |` */
   function quotedPairs(text: string, suite: string, expected: number): Array<[string, string]> {
@@ -264,17 +272,6 @@ describe("the README and rules.md quote rows that exist", () => {
     // decides that.
     const title = `${descriptor.title.replace(' Benchmark', '')} ${descriptor.version}`;
     const shipped = resultOf(id, descriptor.configurations[0]!.id);
-    const pinned = descriptor.configurations.find((configuration) => configuration.id === 'semgrep-rules');
-    const registry = descriptor.configurations.find((configuration) => configuration.id === 'p-security-audit');
-
-    it(`the README quotes the shipped number beside the opt-in ones for ${id}`, () => {
-      const pairs = quotedPairs(readme, title, pinned && registry ? 3 : 2);
-      // Order matters: the shipped number is first, because it is the one that
-      // is Arniko's; the opt-in ones sit beside it, named as opt-in.
-      expect(pairs[0]).toEqual(quoted(shipped));
-      if (pinned) expect(pairs[1]).toEqual(quoted(resultOf(id, pinned.id)));
-      if (registry) expect(pairs[2] ?? pairs[1]).toEqual(quoted(resultOf(id, registry.id)));
-    });
 
     it(`rules.md quotes the shipped number for ${id}, and no other row as the pack's own`, () => {
       // Two columns, both the shipped row: file-level first, then the
@@ -423,7 +420,7 @@ describe('the index of published figures is held to the documents', () => {
     };
     const recall = percent(document.product.recall);
     const precision = percent(document.product.precision);
-    for (const file of ['README.md', 'website/docs/index.md', 'website/docs/project/limits.md']) {
+    for (const file of ['website/docs/index.md', 'website/docs/project/limits.md']) {
       const text = readFileSync(join(REPO, file), 'utf8');
       expect(text, file).toContain(recall);
       expect(text, file).toContain(precision);

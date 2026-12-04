@@ -27,14 +27,14 @@ The first sits in a route handler a request reaches. The second sits in a functi
 
 ## What it does
 
-- **Runs 30 registered adapters.** Source code, secrets, container images, infrastructure, model and prompt surfaces, supply chain. Three transports: a scanner CLI on `PATH`, an HTTP service, and eight adapters that run in process. The registry is `scanners` in [`src/scanners/index.ts`](src/scanners/index.ts).
+- **Runs every adapter in the scanner registry.** Source code, secrets, container images, infrastructure, model and prompt surfaces, supply chain. Three transports: a scanner CLI on `PATH`, an HTTP service, and adapters that run in process. The registry is `scanners` in [`src/scanners/index.ts`](src/scanners/index.ts), and that file is the count.
 - **Emits one document.** Every scan writes `arniko.findings/2`, a JSON Schema 2020-12 document. The CLI table, the JSON, SARIF and the MCP tools are projections of it, so they cannot disagree.
 - **Gives every finding a state.** `exploitable`, `reachable`, `present`, `unreachable`, `not_applicable` or `unknown`. Each state requires specific evidence, and the schema rejects a document that claims a state without it.
 - **Answers reachability from code.** A tree-sitter graph over fourteen languages traces a finding back to a route, a command or a request handler, and records the path hop by hop.
 - **Proves before it claims.** A generated check runs in a container. A finding becomes `exploitable` only when that check produced the effect, and `arniko scan --prove` runs those checks on the findings a path was proved for.
 - **Checks both sides of a pull request.** `arniko ci` scans the diff and reports what changed. A new finding is a regression, and a retired one is a fix or a deleted file.
 - **Reports coverage.** Every requested scanner appears in the output, including the ones that did not run, with a finite reason.
-- **Checks infrastructure as code.** Terraform, Terraform state, Kubernetes manifests, Dockerfiles, CloudFormation, ARM templates and exported Azure resources, Cloud Asset Inventory exports, and the IAM policy documents of all three clouds. A pack of 449 declarative checks judges them. Each one carries a violation, a compliant twin and an absence case as a fixture. Most name the Checkov check they reimplement, and [`docs/iac-coverage.md`](docs/iac-coverage.md) says which. A value the reader cannot evaluate reports `unknown` with the expression quoted. A file it cannot parse is named. A file it sets aside, such as an unrendered template, is named too. A tree with no resource to judge is `skipped`, never `completed`.
+- **Checks infrastructure as code.** Terraform, Terraform state, Kubernetes manifests, Dockerfiles, CloudFormation, ARM templates and exported Azure resources, Cloud Asset Inventory exports, and the IAM policy documents of all three clouds. A declarative check pack under [`rules/iac/`](rules/iac) judges them, one YAML file per framework, and that directory is the count. Each check carries a violation, a compliant twin and an absence case as a fixture. Most name the Checkov check they reimplement, and [`docs/iac-coverage.md`](docs/iac-coverage.md) says which. A value the reader cannot evaluate reports `unknown` with the expression quoted. A file it cannot parse is named. A file it sets aside, such as an unrendered template, is named too. A tree with no resource to judge is `skipped`, never `completed`.
 - **Writes a real SBOM.** CycloneDX 1.5 or SPDX 2.3 from the manifests and lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer and NuGet. Hashes come from the lockfile and licenses from what the tree states. A license it could not read is omitted and counted, and a dependency the tree does not pin is listed as unresolved rather than written at a guessed version.
 - **Orders the queue.** Severity, reachability, exposure, exploitability and asset value multiply into a triage order, with an SLA class per finding.
 
@@ -155,22 +155,15 @@ These are the boundaries that decide what a scan can be trusted to say. [`websit
 - **No single sign-on.** Access is bearer API keys resolved to a user, an organization and a role. No SAML, OIDC or SCIM.
 - **No high availability.** One API process serves scans. No leader election, no shared queue, no replicas.
 - **No hosted tier.** Nothing is published at a public address, and the license gate that would govern a hosted service has no service to govern.
-- **No comparison against another engine.** Arniko wraps engines that already exist. `arniko benchmark` scores a corpus of 52 cases against labels this project wrote, never against a rival tool: 97.6% of vulnerable cases caught, 44.0% precision, one published miss. The labels are ours, so the figure measures how well Arniko finds what Arniko decided a vulnerability looks like, and it is not comparable with an external suite.
+- **No comparison against another engine.** Arniko wraps engines that already exist. `arniko benchmark` scores a corpus of labelled cases against labels this project wrote, never against a rival tool. The labels are ours, so the figure measures how well Arniko finds what Arniko decided a vulnerability looks like, and it is not comparable with an external suite. Every figure and what produced it is in [`docs/benchmarks.md`](docs/benchmarks.md).
 - **Reachability covers fourteen languages**, with JSX partial: TypeScript, JavaScript, Python, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust. Rust call graphs read `crate::` paths, `impl` methods and the handler declarations of Actix, Axum, Rocket, Warp and Tonic.
 - **Compliance mapping is evidence, not certification.** `arniko compliance` maps findings to SOC 2, ISO 27001:2022, PCI DSS 4.0.1, NIS2 Article 21, IEC 62443-4-2 and NIST SP 800-53 Rev. 5 controls. That mapping is material for your own review. It is not a claim that this project holds a certification or a report; SOC 2, ISO 27001 and an independent penetration test are scheduled work, not yet obtained. The same status is published in the [DPA](https://dirgha.ai/dpa) and on the [security page](https://dirgha.ai/security).
 
 ## What it detects
 
-Two numbers decide what a scan is worth, and both depend on which rules ran. File-level recall and false-positive rate on the OWASP Benchmark suites, same tree, same scorer; only the rule pack differs:
+Detection depends on which rules ran, so a figure belongs beside its corpus, rule configuration, command and date. [`docs/benchmarks.md`](docs/benchmarks.md) indexes every published figure, and a row names those five things plus the engine version that stamped it.
 
-| suite | shipped pack — what a default install runs | pinned `semgrep-rules`, opt-in | `p/security-audit`, opt-in |
-| --- | --- | --- | --- |
-| OWASP Python 0.1 | 59.3% / 15.8% | 42.9% / 30.2% | 32.3% / 23.4% |
-| OWASP Java 1.2 | 68.3% / 18.4% | 93.9% / 23.5% | 93.4% / 17.7% |
-
-Each cell is TPR / FPR. The shipped pack is more precise on both suites, and on Python it now finds more than either opt-in pack. Java recall is close behind `p/security-audit` and still behind the pinned registry pack, at a quarter of its false positives. The per-class table in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) says which classes that costs you.
-
-Every figure here is a row in [`docs/benchmarks.md`](docs/benchmarks.md) naming its corpus, rule configuration and digest, the command that reproduces it, its date and the engine version that stamped it.
+The shipped pack beats both opt-in packs on Python, and on Java it trades recall for a lower false-positive rate than the pinned pack.
 
 ## Commands
 
@@ -260,6 +253,8 @@ pnpm docs:check     # sentence register and external links
 
 `pnpm docs:check` enforces two measurements. Median sentence length and its 90th percentile, because documentation is written to a register rather than a taste. And every external URL, because a dead link in this file is a dead link a reader finds before we do.
 
+Release history is in [`CHANGELOG.md`](CHANGELOG.md): what changed, why it matters, and the file that carries it.
+
 Nothing is published at the site's target address today. The build is what `pnpm docs:build` produces.
 
 ## Development
@@ -283,8 +278,8 @@ than product defects. They fall into three groups. Some are fixtures that run
 through a POSIX shell. Others need a scanner binary the machine does not have, or
 the Java runtime the JVM reachability tests use.
 
-A full run on the author's Windows host reports 403 failures in 4,125 tests. The
-count moves with the machine, not with the code.
+The suite's count belongs to the run that produced it, not to this file.
+[`website/docs/project/status.md`](website/docs/project/status.md) records what was verified and which checks a reader can repeat.
 
 On Windows, run the suite in WSL2 or a Linux container. That is the supported
 path, and it is what CI runs.

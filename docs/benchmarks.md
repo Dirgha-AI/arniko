@@ -89,9 +89,13 @@ quote names the corpus and the configuration:
 - `plans/THREAT-POOL-FUNDING.md`, in the table whose rows name their
   configuration, because a funder reads it.
 
-`tests/benchmark/provenance.test.ts` holds every page, the README table and the
-rules.md table to the committed result documents in `benchmark/results/`. A figure
-cannot appear in any of those places without a row here that a run produced.
+`README.md` quotes no figure. It links here and states the direction of the
+result, because a number on the front page holds still while the tree moves.
+
+`tests/benchmark/provenance.test.ts` holds every page and the rules.md table to
+the committed result documents in `benchmark/results/`, and fails if the README
+quotes a figure again. A figure cannot appear in any of those places without a
+row here that a run produced.
 
 ## What is not published
 
