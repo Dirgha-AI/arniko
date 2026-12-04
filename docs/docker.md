@@ -66,6 +66,43 @@ docker run --rm -p 3010:3010 arniko
 `GET /coverage` lists every registered adapter with its licence and whether this
 deployment may run it.
 
+## With opengrep and trivy
+
+`docker/scanners/Containerfile` is that layer for the two scanners that cover
+the most ground. It installs opengrep and trivy at the versions and SHA-256 sums
+in `docker/testbed/versions.env`, so the pins live in one file. It also bakes
+the trivy vulnerability database. The base image is Alpine, and opengrep is a
+glibc build, so the layer adds `gcompat` for it.
+
+```bash
+docker build -t arniko:local .
+docker build -t arniko:scanners --build-arg ARNIKO_IMAGE=arniko:local \
+  -f docker/scanners/Containerfile .
+docker run --rm -v "$PWD:/src:ro" arniko:scanners \
+  node dist/cli.js scan --target /src --tools opengrep,trivy
+```
+
+The database is most of the image: about 1.9 GB of the 2.9 GB measured on
+2026-12-03. Build with `--build-arg WITH_TRIVY_DB=0` to leave it out. trivy then
+fetches it on the first scan, which needs the network.
+
+A baked database ages. Set `TRIVY_SKIP_DB_UPDATE=true` to keep a scan offline. Findings from a stale
+database are labelled stale, and an empty result from one is refused.
+
+### Podman
+
+The same files build with Podman. Pass `--format docker` to `podman build`.
+Podman's default OCI format drops the `HEALTHCHECK`, and the container then
+never reports healthy:
+
+```bash
+podman build --format docker -t arniko:local .
+podman build --format docker -t arniko:scanners -f docker/scanners/Containerfile .
+```
+
+The base reference defaults to `localhost/arniko:local`, which is where Podman
+tags a local build. Under Docker, pass `--build-arg ARNIKO_IMAGE=arniko:local`.
+
 ## Environment
 
 | Variable | Default | Meaning |
