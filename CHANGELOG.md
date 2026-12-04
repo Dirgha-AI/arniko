@@ -6,6 +6,20 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 
 ## [Unreleased]
 
+### Added
+- **Canonical findings, de-duplication, a deterministic severity ranker and an
+  export bundle.** `arniko.canonical-findings/1` is a projection of
+  `arniko.findings/2` that merges one finding reported by several scanners while
+  keeping every claim; the id is the merge key, so runs agree. The ranker takes
+  JSON rules and records the components of each priority. The bundle ZIP carries
+  canonical findings, a summary and a share-safe manifest, and marks a scan
+  partial with named reasons when its evidence is incomplete. Carried by
+  `src/contract/canonicalFinding.ts`, `src/scoring/rank.ts`,
+  `src/exporters/bundle.ts`, `src/exporters/zipWrite.ts` and
+  `schema/canonical-findings-1.schema.json`. The open-kritt feature matrix and
+  the parity backlog are in `docs/parity/open-kritt.md`; ADR-0028 records the
+  projection and merge decisions.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and

@@ -6,6 +6,11 @@ Two projections of a scan: `findings.ts`, the report an agent harness reads, and
 `sarif.ts`, the SARIF 2.1.0 document CI systems consume. Both read the contract
 document; neither invents a shape.
 
+`bundle.ts` builds the export ZIP: canonical findings, a machine-readable
+summary and a share-safe manifest. `zipWrite.ts` writes the archive with
+`node:zlib` and no added dependency. The existing ZIP reader in
+`src/dependencies/database/zip.ts` is what the tests read the output with.
+
 ## Invariants
 
 - **`buildScanReport` normalises, validates and projects** through
@@ -18,6 +23,12 @@ document; neither invents a shape.
 - **An invalid document is not exported.** Validation failure throws; nothing
   writes a file a consumer cannot parse.
 - **The schema version is the contract's**, not this module's.
+- **A bundle's completeness is derived.** `bundle.ts` marks a bundle partial
+  when the scan did not complete, a scanner failed or was skipped, or the code
+  analysis failed, and names each reason with a finite code. The manifest carries
+  no finding text and no target path, because an export leaves the host.
+- **A bundle is built from a validated document.** An invalid document throws
+  before a byte is produced.
 
 ## Tests
 
@@ -26,7 +37,8 @@ The five conditions a module must meet to count as tested are in
 
 ```bash
 pnpm vitest run tests/contract/sarif.test.ts tests/mcp/findings.test.ts \
-  tests/graph/scan-contract.test.ts tests/compliance/cli-sarif.test.ts
+  tests/graph/scan-contract.test.ts tests/compliance/cli-sarif.test.ts \
+  tests/exporters/bundle.test.ts
 ```
 
 ## Owner

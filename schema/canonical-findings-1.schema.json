@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arniko:canonical-findings:1",
+  "title": "Arniko canonical findings 1",
+  "description": "One de-duplicated finding list projected from arniko.findings/2. Every canonical finding records the claims it was merged from.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schema", "scan", "source", "summary", "findings"],
+  "properties": {
+    "$schema": { "const": "urn:arniko:canonical-findings:1" },
+    "schema": { "const": "arniko.canonical-findings/1" },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "status", "target", "startedAt", "completedAt"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["pending", "running", "completed", "failed"] },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value", "digest"],
+          "properties": {
+            "kind": { "enum": ["path", "image", "unknown"] },
+            "value": { "type": ["string", "null"] },
+            "digest": { "type": ["string", "null"] }
+          }
+        },
+        "startedAt": { "type": ["string", "null"] },
+        "completedAt": { "type": ["string", "null"] }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "engine"],
+      "properties": {
+        "contract": { "const": "arniko.findings/2" },
+        "engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "const": "arniko" },
+            "version": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["findings", "claims", "merged", "byKind", "bySeverity", "byState"],
+      "properties": {
+        "findings": { "type": "integer", "minimum": 0 },
+        "claims": { "type": "integer", "minimum": 0 },
+        "merged": { "type": "integer", "minimum": 0 },
+        "byKind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "dependency", "iac", "secret", "unclassified"],
+          "properties": {
+            "code": { "type": "integer", "minimum": 0 },
+            "dependency": { "type": "integer", "minimum": 0 },
+            "iac": { "type": "integer", "minimum": 0 },
+            "secret": { "type": "integer", "minimum": 0 },
+            "unclassified": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "bySeverity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["critical", "high", "medium", "low", "info"],
+          "properties": {
+            "critical": { "type": "integer", "minimum": 0 },
+            "high": { "type": "integer", "minimum": 0 },
+            "medium": { "type": "integer", "minimum": 0 },
+            "low": { "type": "integer", "minimum": 0 },
+            "info": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "byState": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["exploitable", "reachable", "present", "unreachable", "not_applicable", "unknown"],
+          "properties": {
+            "exploitable": { "type": "integer", "minimum": 0 },
+            "reachable": { "type": "integer", "minimum": 0 },
+            "present": { "type": "integer", "minimum": 0 },
+            "unreachable": { "type": "integer", "minimum": 0 },
+            "not_applicable": { "type": "integer", "minimum": 0 },
+            "unknown": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "$defs": {
+    "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+    "state": {
+      "enum": ["exploitable", "reachable", "present", "unreachable", "not_applicable", "unknown"]
+    },
+    "kind": { "enum": ["code", "dependency", "iac", "secret", "unclassified"] },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "executable_proof",
+            "graph_path",
+            "graph_analysis",
+            "graph_node",
+            "file_line",
+            "scanner_output",
+            "presence_without_location",
+            "exclusion_rule",
+            "unanalysed"
+          ]
+        },
+        "ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "location": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["file", "line", "column"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": ["integer", "null"], "minimum": 0 },
+        "column": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "hop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qualifiedName", "file", "line", "inference", "bindingId"],
+      "properties": {
+        "qualifiedName": { "type": "string", "minLength": 1 },
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": ["integer", "null"] },
+        "inference": { "enum": ["static", "inferred"] },
+        "bindingId": { "type": ["string", "null"] }
+      }
+    },
+    "path": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["hops", "sinkConfirmed", "inferredEdges"],
+      "properties": {
+        "hops": { "type": "array", "items": { "$ref": "#/$defs/hop" } },
+        "sinkConfirmed": { "type": "boolean" },
+        "inferredEdges": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ruleProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "origin", "licence", "redistributable", "commercialUse", "ref"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "origin": { "enum": ["first-party", "registry", "operator"] },
+        "licence": { "type": "string", "minLength": 1 },
+        "redistributable": { "type": "boolean" },
+        "commercialUse": { "type": "boolean" },
+        "ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scanner",
+        "rule",
+        "title",
+        "message",
+        "severity",
+        "state",
+        "stateSupport",
+        "path",
+        "location",
+        "excerpt",
+        "cwe",
+        "owasp",
+        "category",
+        "remediation",
+        "ruleSources"
+      ],
+      "properties": {
+        "scanner": { "type": "string", "minLength": 1 },
+        "rule": { "type": ["string", "null"] },
+        "title": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "severity": { "$ref": "#/$defs/severity" },
+        "state": { "$ref": "#/$defs/state" },
+        "stateSupport": { "$ref": "#/$defs/citation" },
+        "path": { "$ref": "#/$defs/path" },
+        "location": { "$ref": "#/$defs/location" },
+        "excerpt": { "type": ["string", "null"], "maxLength": 4096 },
+        "cwe": { "type": ["string", "null"] },
+        "owasp": { "type": ["string", "null"] },
+        "category": { "type": ["string", "null"] },
+        "remediation": { "type": ["string", "null"] },
+        "ruleSources": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/ruleProvenance" }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "rule",
+        "title",
+        "message",
+        "severity",
+        "state",
+        "stateSupport",
+        "path",
+        "location",
+        "excerpt",
+        "excerptDigest",
+        "cwe",
+        "owasp",
+        "category",
+        "remediation",
+        "sources"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^cfnd_[0-9a-f]{16}$" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "rule": { "type": ["string", "null"] },
+        "title": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "severity": { "$ref": "#/$defs/severity" },
+        "state": { "$ref": "#/$defs/state" },
+        "stateSupport": { "$ref": "#/$defs/citation" },
+        "path": { "$ref": "#/$defs/path" },
+        "location": { "$ref": "#/$defs/location" },
+        "excerpt": { "type": ["string", "null"], "maxLength": 4096 },
+        "excerptDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "cwe": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "owasp": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "category": { "type": ["string", "null"] },
+        "remediation": { "type": ["string", "null"] },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/source" }
+        }
+      }
+    }
+  }
+}
