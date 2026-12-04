@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.2] - 2026-12-04
+
+One release for the 2026-12-04 integration: chained-sink and Express handler
+factory parsing (PR #13), opengrep + trivy scanner image layer (PR #14), an
+agent installer with opt-in review hooks, OSV lockfile review, and frozen
+benchmark reports with a version doctor.
+
+### Added
+- `arniko install --agent <host>` for Claude Code, Codex, Cursor and OpenCode,
+  with plan, backup, idempotent install and uninstall.
+- Scanner image layer bundling opengrep and trivy from pinned versions.
+### Fixed
+- TypeScript parser now walks chained call receivers and records handler
+  factories; resolver/parser/record versions bumped so stale indexes reparse.
+
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
 ## [0.2.1] — 2026-11-28
