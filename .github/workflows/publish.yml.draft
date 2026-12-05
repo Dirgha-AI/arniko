@@ -1,0 +1,56 @@
+# DRAFT — NOT ACTIVE. Rename to publish.yml to enable.
+#
+# Evidence: docs/distribution-readiness.md (arniko-M15-readiness-ux).
+# Mirrors Dirgha-AI/dirgha .github/workflows/publish.yml: npm trusted
+# publishing over OIDC, with provenance, gated on the tag matching
+# package.json. Adapted for pnpm, which the lockfile requires.
+#
+# One manual step remains before this can run (Salik, on npmjs.com):
+# create the @dirgha/arniko package once with a manual publish, then add
+# this repository and workflow as its trusted publisher. Trusted
+# publishing cannot create a package that does not exist yet.
+name: Publish @dirgha/arniko to npm (DRAFT)
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-npm:
+    name: Publish @dirgha/arniko to npm
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Use pnpm 12.11.2 (packageManager pin)
+        run: corepack enable && corepack prepare pnpm@12.11.2 --activate
+
+      - name: Verify tag matches package.json version
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then echo "tag $TAG != package.json $PKG"; exit 1; fi
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm gate
+      - name: Packaged-install smoke test
+        run: ./scripts/verify-install.sh npm
+
+      - name: Publish with OIDC provenance
+        run: npm publish --provenance --access public

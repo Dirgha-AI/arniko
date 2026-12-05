@@ -32,7 +32,8 @@ it deliberately, set `ARNIKO_SKIP_NATIVE_BUILD=1`.
 
 The package is `@dirgha/arniko` and it is not on npm yet, so there is no
 `npm install -g` step. Run `node dist/cli.js` from the checkout, or link it with
-`pnpm link --global`.
+`npm link`. (Older text used `pnpm link --global`; pnpm removed that flag in
+v10, and it exits 2 on pnpm 12.)
 
 ## 2. Install one scanner
 
