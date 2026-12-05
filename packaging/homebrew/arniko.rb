@@ -6,7 +6,7 @@ class Arniko < Formula
   # asset built on dirgha-server with `./scripts/package.sh tgz`, written here
   # by `./scripts/package.sh pins <asset>`. Re-pin it from the published asset
   # with `./scripts/package.sh pins <asset>` when that exists.
-  sha256 "b9245a2fd06480b7596920dee80a28f02f45a592be7fd6a419488406f1d7324d"
+  sha256 "35fc8849539cbe508202a0c0f0c3c5c3930c80de6b2c3dfb429f3e56c191aac5"
   license any_of: ["Apache-2.0", "MPL-2.0"]
 
   depends_on "node"
