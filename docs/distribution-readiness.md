@@ -62,6 +62,11 @@ start the graph. The dry-run doc records the container result. Raising the
 package floor to 22 is a packaging change for the release milestone. It is
 listed as a blocker in the go/no-go below, not hidden.
 
+M18 raised both floors to `22.13` and changed the deb case to install a Node
+that meets it, because on Debian 13 the correct floor now refuses the package.
+`dpkg-deb -f` prints `Depends: nodejs (>= 22.13)`; the deb and rpm cases pass
+in the one-run seven-case suite.
+
 ## Container image
 
 `docker build -t arniko .` is the local path. The image carries the API
@@ -85,6 +90,11 @@ and writes a summary and SARIF. The action file still pins an older
 release asset. M13 recorded that pin as outside its allowed paths. It
 remains outside this milestone too. It must be re-pinned by the release
 milestone before the action is advertised.
+
+M18 re-pinned it to this tree's single version source, `0.2.3`, and added a
+test that fails if `action.yml`, the generated template and `package.json`
+disagree. The 0.2.4 re-pin belongs to the release reconciliation named in the
+M18 verdict addendum; it is not a second hard-coded copy to maintain.
 
 ## git + build
 
@@ -123,3 +133,10 @@ install. Four fixes are named, in order.
 The dry-run doc records what already works. The tag decision belongs to
 the auditor. This page recommends against tagging until the four items
 above close.
+
+**M18 status (2026-12-05):** item 1 closed (floors at 22.13, deb/rpm cases
+pass); item 3 closed for this tree (action at `0.2.3`, guarded); item 4 closed
+(container case PASS). Item 2 and the 0.2.4 tree reconciliation remain; the
+detail is in the M18 addendum of
+[`readiness-verdict-2026-12-05.md`](readiness-verdict-2026-12-05.md). Nothing
+was published.

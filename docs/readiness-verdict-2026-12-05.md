@@ -195,3 +195,85 @@ The tag decision belongs to the auditor. This page recommends against the
 0.2.4 tag and the Path-A publish until items 1 through 6 close. Item 7 should
 close in the same release, because a gate that can pass against yesterday's
 artifact is not a gate.
+
+---
+
+## M18 — the five code-closable blockers, 2026-12-05
+
+Work item `arniko-M18-blocker-fixes` on the same branch, past M15b `d7311b3`.
+Every command ran on `dirgha-server` (`srv1215542`), Node v22.23.5, pnpm
+12.11.2 from the corepack pin, against a `git archive` of the named tree. No
+tag, push, deploy, publish or npm credential use.
+
+The single version source in **this** tree is `package.json:3` = `0.2.3`.
+`scripts/package.sh:30` derives every asset name from it, and
+`scripts/verify-install.sh:31` reads the same field. The 0.2.4 candidate is a
+sibling branch, not this tree: `mlai/arniko-M14-release-024` (`e757551`), whose
+preserved asset is `dirgha-arniko-0.2.4.tgz`, sha256 `b9245a2f…7324d`. Pinning
+this tree to 0.2.4 would name an asset this tree never built. The action and
+the runtime surfaces therefore name 0.2.3, the exact string the release code
+here defines, and a test holds them there.
+
+### Blocker by blocker
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| 1 | `packaging/debian/control.in:6` `nodejs (>= 20)`; `packaging/rpm/arniko.spec:17` `nodejs >= 20` | both `22.13` | `dpkg-deb -f dist-pkg/arniko_0.2.3-1_amd64.deb Version Depends` printed `Version: 0.2.3-1` and `Depends: nodejs (>= 22.13)`; the rpm case printed `the .rpm declares version 0.2.3, requires nodejs >= 22.13` |
+| 2 | `scripts/verify-install.sh:86,116` asserted `>= 20` | assert `22.13`; the deb case installs Node 22.13+ before apt so it can pass honestly | deb case on `v22.23.5` PASS; rpm case on `v22.21.1` PASS; `tests/packaging/artifacts.test.ts` reads the floor from `engines.node` |
+| 4 | `action.yml:12` `0.2.1`; `src/ci/github-action.ts:39` `RELEASE_VERSION = '0.2.1'` | `0.2.3` default; template calls `releaseVersion()`; the default is guarded against `package.json` | targeted tests 42/42; generated workflow names `dirgha-arniko-0.2.3.tgz` |
+| 5 | `src/app.ts:103,195`, `src/api/routes.ts:562` hard-coded `0.2.1` | one reader in `src/version/release.ts`; the CLI, `/health`, the TS engine detail and the SARIF driver call it | `arniko --version` printed `0.2.3`; `/health` printed `"version":"0.2.3"` and `"typescript":"0.2.3"`; `tests/version/release.test.ts` 3/3 |
+| 7 | `scripts/verify-install.sh:196` started a subshell server and `:237` killed the subshell; no port refusal | `exec` the server so `$!` is its pid, kill and reap on every exit path, refuse a held port before any download | a deliberate occupier produced `refusing to run: 127.0.0.1:18081 is already held; stop the process on it and rerun`; after the all-seven run, `/dev/tcp` and `ss` both found no listener on 18081 |
+
+`src/version/doctor.ts` no longer reads the compiled `/health` payload as an
+independent literal claim: that payload now derives the value from
+`package.json` at runtime, so a static read would report a correct payload as
+unread. The entry-point header and a packed `dist/package.json` remain
+inspectable claims. This is a consequence of closing blocker 5, not a
+loosened check.
+
+### Verification
+
+- `pnpm gate` on the code tree: exit 0, **277 passed | 6 skipped (283) files;
+  4511 passed | 44 skipped (4555) tests**, 909.93s. The 44 skips are the same
+  named environment conditions M14 recorded (no native addon, no testbed
+  image, no zizmor/neovim, absent scanners, root-only permission cases).
+- Targeted `tests/version/release.test.ts`, `tests/version/doctor.test.ts`,
+  `tests/packaging/artifacts.test.ts`, `tests/ci/github-action.test.ts`: 42
+  passed.
+- `./scripts/verify-install.sh`, one run, all seven cases: **PASS pins, npm,
+  deb, rpm, brew, container, action**. No per-case isolated pass is being
+  presented as a full run.
+- Port 18081 is free after the run (`ss` and a `/dev/tcp` probe both found no
+  listener), and a pre-held port is a named refusal before any download.
+
+The final pin is taken from the tree this page lands in. The acceptance run
+above is repeated on the pinned tree; if it differs, the pin repeats and the
+loop is reported rather than smoothed.
+
+### Remaining steps, and why this is still a NO-GO for 0.2.4
+
+The five code-closable blockers are closed. Three things still stand between
+this branch and a 0.2.4 publish, and none of them is a code fix in this
+milestone:
+
+1. **Blocker 3 — the npm package does not exist.** `@dirgha/arniko` must be
+   created once by a person, then named as a trusted publisher
+   (`docs/distribution-readiness.md:29-39`). No agent can create it.
+2. **Blocker 6 — no release artifact or registry is published.** The formula
+   fetches a GitHub release that does not exist, no apt/dnf repository serves
+   the packages, no container registry is configured, and the publish workflow
+   is a draft.
+3. **The 0.2.4 tree is not this tree.** This branch's `package.json` is
+   `0.2.3`; the 0.2.4 candidate and the preserved `dirgha-arniko-0.2.4.tgz`
+   are on `mlai/arniko-M14-release-024`. Before a 0.2.4 tag, the auditor must
+   land M14's 0.2.4 bump on these fixes (or these fixes on M14), rebuild and
+   re-pin from that tree, and rerun the gate and the install suite. Tagging
+   this branch `v0.2.4` would put a 0.2.4 tag on a package that says 0.2.3,
+   which the publish workflow refuses.
+
+**Recommendation: NO-GO for the 0.2.4 tag and the Path-A publish from this
+tree.** The code blockers are closed and guarded; the tag is blocked by the
+version/branch reconciliation and by Salik's two publish steps. A GO for 0.2.4
+requires the reconciled 0.2.4 tree, a green gate and one all-seven-PASS install
+run on it, then the package creation and the published release artifact. This
+is an honest NO-GO that survives the fixes, not a padded GO.
