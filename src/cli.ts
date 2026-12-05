@@ -324,16 +324,26 @@ interface ScanState {
   policy?: Array<{ ruleId: string; action: 'suppress' | 'escalate'; matched: number }>;
 }
 
-// ANSI color codes
-const COLORS = {
-  critical: '\x1b[31m', // Red
-  high: '\x1b[33m',     // Yellow
-  medium: '\x1b[34m',   // Blue
-  low: '\x1b[90m',      // Gray
-  reset: '\x1b[0m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m'
-};
+// ANSI colour codes, emitted only on a terminal. A piped table, a captured
+// log and a `NO_COLOR` environment all get plain text: escape bytes in a
+// file a pipeline reads are noise, and a reader who set NO_COLOR has said
+// so already. One predicate serves every writer in this module, so stdout
+// (table) and stderr (machine-format progress) cannot disagree. The codes
+// themselves stay local constants: a colour library would earn nothing for
+// six sequences, and the dependency set stays curated (POLICY.md).
+const COLOR_ENABLED =
+  !('NO_COLOR' in process.env) && process.env.TERM !== 'dumb' && process.stdout.isTTY === true;
+const COLORS = COLOR_ENABLED
+  ? {
+      critical: '\x1b[31m', // Red
+      high: '\x1b[33m',     // Yellow
+      medium: '\x1b[34m',   // Blue
+      low: '\x1b[90m',      // Gray
+      reset: '\x1b[0m',
+      bold: '\x1b[1m',
+      dim: '\x1b[2m'
+    }
+  : { critical: '', high: '', medium: '', low: '', reset: '', bold: '', dim: '' };
 
 // Parse CLI arguments manually
 function parseArgs(): ParsedArgs {
@@ -784,6 +794,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   graph     Code graph: build it, then trace or classify findings against it
   benchmark Score the benchmark corpus: recall, precision, false negatives
   version-doctor  Report version drift across package.json, git, docs and the build
+  doctor    Check Node, scanner binaries, rule source and advisory DB before a scan
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
@@ -2550,7 +2561,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'export']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'doctor', 'export']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2821,6 +2832,7 @@ const SELF_PARSING = new Set([
   'review',
   'install',
   'version-doctor',
+  'doctor',
   'export',
 ]);
 
@@ -2966,6 +2978,9 @@ async function main(): Promise<void> {
         exitCode = await (await import('./version/cli.js')).handleVersionDoctorCommand(
           process.argv.slice(3),
         );
+        break;
+      case 'doctor':
+        exitCode = await (await import('./cli/doctor.js')).handleDoctorCommand(process.argv.slice(3));
         break;
       case 'feeds':
         exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(process.argv.slice(3));

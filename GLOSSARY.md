@@ -111,6 +111,15 @@ how many scanners were requested, how many completed, how many were skipped, how
 many failed, and over what file set. A findings count without denominators is a
 claim about an unknown surface.
 
+**doctor** — `arniko doctor`: the preflight that states whether this machine
+can run a scan. It reports the Node version, each default-set scanner binary
+on `PATH` with its version, the rule source the next scan would use, and the
+advisory database path. Every failed check carries the command that fixes
+it. It writes nothing and installs nothing.
+*Forbids:* a doctor that downloads or installs a scanner; a missing binary
+reported without its install command; and confusion with **version-doctor**,
+which reports version drift and asks nothing about the machine.
+
 **entry point** — A function from which attacker-controlled input can enter the
 program: an HTTP route registration, a CLI that reads argv or stdin, a message
 handler. Discovered syntactically by `src/graph/build.ts`.

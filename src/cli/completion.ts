@@ -261,6 +261,11 @@ export const COMMANDS: CompletionCommand[] = [
     summary: 'Report version drift across package.json, git, docs and the build',
     flags: ['--check', '--json', '--root'],
   },
+  {
+    name: 'doctor',
+    summary: 'Check Node, scanner binaries, rule source and advisory DB before a scan',
+    flags: ['--json'],
+  },
   // `feeds`, `pool` and `energy` parse their own arguments and accept a flag
   // they do not know: `arniko feeds --formt json` runs as though nothing were
   // wrong. A completion cannot vouch for a flag its command will not refuse, so

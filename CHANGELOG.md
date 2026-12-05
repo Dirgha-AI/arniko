@@ -73,7 +73,43 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   `tests/exporters/attestation.test.ts`, `tests/exporters/cli.test.ts` and
   ADR-0031.
 
+- **`arniko doctor` answers "can this machine scan" in one command.** It
+  reports the Node version against the `>=22.13.0` engine requirement, each
+  default-set CLI scanner on `PATH` with its version or the exact install
+  command when absent, the rule source the next scan would use (from the
+  same planner a scan runs, with a missing `OPENGREP_RULES` path named),
+  and the advisory database path with the `arniko deps update` fix when it
+  is missing. It reuses `spawnTool` and `planRuleSources` rather than
+  re-probing a second way, writes nothing, and exits 1 when any check
+  fails. The design and the dry-run evidence are in `docs/ux-output.md` and
+  `docs/competitive-dryrun-2026-12.md`. Carried by `src/cli/doctor.ts`,
+  `src/cli.ts`, `src/cli/completion.ts`, `tests/cli-doctor.test.ts` and
+  `GLOSSARY.md` [arniko-M15-readiness-ux].
+
 ### Fixed
+- **The built CLI is executable, and the verbatim install path works.**
+  The README prescribed `pnpm link --global`, which pnpm removed in v10:
+  on pnpm 12 it exits 2 and no `arniko` command reaches `PATH`. The block
+  now uses `npm link`, measured end to end in a clean directory. Under
+  that fix sat a second failure: `tsc` writes `dist/cli.js` mode 0644, so
+  a linked bin exited 126 before any Arniko code ran. `pnpm build` and
+  `prepare` now run `scripts/chmod-cli.mjs`, and the `Dockerfile` build
+  stage copies it, without which the image build failed with
+  `MODULE_NOT_FOUND`. The formula pin was regenerated for the new
+  tarball with `scripts/package.sh pins`. Evidence and timings are in
+  `docs/competitive-dryrun-2026-12.md`. Carried by `README.md`,
+  `package.json`, `scripts/chmod-cli.mjs`, `scripts/prepare.mjs`,
+  `Dockerfile` and `packaging/homebrew/` [arniko-M15-readiness-ux].
+
+- **Terminal colour is off when the output is not a terminal.** Every ANSI
+  code in `src/cli.ts` was unconditional, so a piped table and a captured
+  log contained escape bytes and `NO_COLOR` was ignored. One predicate now
+  gates all of them: colour only when stdout is a TTY, `NO_COLOR` is unset
+  and `TERM` is not `dumb`. Machine formats were already document-only on
+  stdout; their stderr progress is plain when piped now too. SARIF and JSON
+  bytes are unchanged. Carried by `src/cli.ts` and
+  `tests/cli-doctor.test.ts` [arniko-M15-readiness-ux].
+
 - **The full gate is green, and a red gate now blocks a tag.** The two failures
   were real. The Homebrew formula still named v0.2.1 while `package.json` was
   0.2.3, and the loop end-to-end fixture read its replayed scanner report from an

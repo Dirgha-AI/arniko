@@ -24,6 +24,7 @@ _arniko() {
     'graph:Build the code graph, then trace or classify findings'
     'benchmark:Score the benchmark corpus'
     'version-doctor:Report version drift across package.json, git, docs and the build'
+    'doctor:Check Node, scanner binaries, rule source and advisory DB before a scan'
     'feeds:Refresh and inspect the KEV, EPSS and NVD snapshot'
     'pool:Publish, verify and query the threat-intelligence pool'
     'loop:Compare two scan documents'
@@ -83,6 +84,7 @@ _arniko() {
     graph) flags=(--target --db --full --finding --cwe --findings --out --help -h --version -v);;
     benchmark) flags=(--corpus --rules --output --report --baseline --only --jobs --no-graph --help -h --version -v);;
     version-doctor) flags=(--check --json --root --help -h --version -v);;
+    doctor) flags=(--json --help -h --version -v);;
     feeds) flags=( --help -h --version -v);;
     pool) flags=( --help -h --version -v);;
     loop) flags=(--base --head --format --out --json --help -h --version -v);;

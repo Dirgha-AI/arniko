@@ -20,6 +20,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'dashboard' -d 'Start the web d
 complete -c arniko -n '__fish_use_subcommand' -a 'graph' -d 'Build the code graph, then trace or classify findings'
 complete -c arniko -n '__fish_use_subcommand' -a 'benchmark' -d 'Score the benchmark corpus'
 complete -c arniko -n '__fish_use_subcommand' -a 'version-doctor' -d 'Report version drift across package.json, git, docs and the build'
+complete -c arniko -n '__fish_use_subcommand' -a 'doctor' -d 'Check Node, scanner binaries, rule source and advisory DB before a scan'
 complete -c arniko -n '__fish_use_subcommand' -a 'feeds' -d 'Refresh and inspect the KEV, EPSS and NVD snapshot'
 complete -c arniko -n '__fish_use_subcommand' -a 'pool' -d 'Publish, verify and query the threat-intelligence pool'
 complete -c arniko -n '__fish_use_subcommand' -a 'loop' -d 'Compare two scan documents'
@@ -155,6 +156,7 @@ complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l no-graph
 complete -c arniko -n '__fish_seen_subcommand_from version-doctor' -l check -x
 complete -c arniko -n '__fish_seen_subcommand_from version-doctor' -l json
 complete -c arniko -n '__fish_seen_subcommand_from version-doctor' -l root -r -F
+complete -c arniko -n '__fish_seen_subcommand_from doctor' -l json
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l base -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l head -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
