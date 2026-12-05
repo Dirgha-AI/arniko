@@ -36,6 +36,12 @@ compared.
   that matter: pinned action versions, `permissions: contents: read`, and the
   `fail-on` value the caller asked for.
 - **The install step names a version**, not a moving `install | sh`.
+- **Version and hash pin move together.** `RELEASE_VERSION` and
+  `RELEASE_SHA256` in `github-action.ts`, the `version` default in
+  `action.yml`, the Homebrew formula and its versioned `.sha256` sidecar all
+  name the `package.json` version and the built tarball's hash, regenerated
+  with `scripts/package.sh pins`. `tests/packaging/artifacts.test.ts` fails
+  if any of them disagrees.
 - **`if: always()` belongs on the SARIF upload**, so a failing scan still
   publishes its findings.
 

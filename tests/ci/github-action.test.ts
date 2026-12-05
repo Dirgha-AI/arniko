@@ -208,13 +208,21 @@ exit 0
 
   it('pins the install to a version and a hash instead of the registry\'s latest', () => {
     const workflow = generateGitHubAction();
+    const pipeline = generateGitLabCI();
 
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
-    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.2\.1\.tgz/);
-    // The hash belongs to the unpublished v0.3.0 pilot build and must be
-    // regenerated from the real 0.2.1 asset before the tag is published. Written
-    // out here so an edit to the template that leaves the pin behind fails.
-    expect(workflow).toContain('ARNIKO_SHA256: 0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8');
+    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.2\.4\.tgz/);
+    // The pair moves together or not at all: this is the sha256 of the
+    // dirgha-arniko-0.2.4.tgz asset built on dirgha-server with
+    // `./scripts/package.sh tgz`, regenerated into the formula and the
+    // versioned sidecar by `./scripts/package.sh pins <asset>`. Written out
+    // here so an edit to the template that bumps the version or the hash
+    // alone fails, and `tests/packaging/artifacts.test.ts` holds the same
+    // pair against `package.json`, `action.yml`, the formula and the sidecar.
+    expect(workflow).toContain('ARNIKO_SHA256: b9245a2fd06480b7596920dee80a28f02f45a592be7fd6a419488406f1d7324d');
+    expect(workflow).toContain('Install Arniko 0.2.4');
+    expect(pipeline).toContain('ARNIKO_TARBALL: dirgha-arniko-0.2.4.tgz');
+    expect(pipeline).toContain('ARNIKO_SHA256: b9245a2fd06480b7596920dee80a28f02f45a592be7fd6a419488406f1d7324d');
     expect(workflow).toMatch(/sha256sum -c -/);
     expect(workflow).not.toMatch(/\|\s*sh\b/);
   });
@@ -223,8 +231,8 @@ exit 0
     const workflow = generateGitHubAction();
     const pipeline = generateGitLabCI();
 
-    // v0.2.1 is not published, so a hardcoded download URL would be a link to
-    // nothing. The step names the variable it needs and refuses to run without
+    // v0.2.4 is not published yet, so a hardcoded download URL would be a link
+    // to nothing. The step names the variable it needs and refuses to run without
     // it, rather than fetching whatever answers at a guessed address.
     expect(workflow).toContain('ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}');
     expect(workflow).toContain('ARNIKO_TARBALL_URL:?');

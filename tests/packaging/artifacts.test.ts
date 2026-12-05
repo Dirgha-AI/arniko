@@ -53,6 +53,36 @@ describe('the Homebrew formula', () => {
     expect(formula).toContain('arniko scan');
     expect(formula).toContain('leak.js');
   });
+
+  it('never lets the release pins disagree across package, action, template, formula and sidecar', () => {
+    // The anti-stale guard. `package.json` is the one version every other claim
+    // must name, and `RELEASE_SHA256` in the workflow template, the formula and
+    // the versioned `.sha256` sidecar are three copies of one hash.
+    // `scripts/package.sh pins <asset>` writes the formula and the sidecar from
+    // the built asset; an edit to any one site that leaves the others behind
+    // fails here instead of publishing a pair that installs loudly or not at
+    // all. This is the defect the 0.2.1 pins shipped: `action.yml` and
+    // `src/ci/github-action.ts` still named 0.2.1 with a pilot build's hash
+    // while `package.json` had moved on twice.
+    const action = parseYaml(read('action.yml')) as {
+      inputs: Record<string, { default?: string } | undefined>;
+    };
+    const template = read('src/ci/github-action.ts');
+    const releaseVersion = /^const RELEASE_VERSION = '([^']+)';$/m.exec(template)?.[1] ?? '';
+    const releaseSha256 = /^const RELEASE_SHA256 = '([^']+)';$/m.exec(template)?.[1] ?? '';
+    const formulaSha256 = /^ {2}sha256 "([0-9a-f]*)"$/m.exec(formula)?.[1] ?? '';
+    const [sidecarSha256, sidecarName] = read(`packaging/homebrew/dirgha-arniko-${version}.tgz.sha256`)
+      .trim()
+      .split(/\s+/);
+
+    expect(action.inputs.version?.default).toBe(version);
+    expect(releaseVersion).toBe(version);
+    expect(formula).toContain(`v${version}/dirgha-arniko-${version}.tgz`);
+    expect(sidecarName).toBe(`dirgha-arniko-${version}.tgz`);
+    expect(releaseSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(releaseSha256).toBe(sidecarSha256);
+    expect(releaseSha256).toBe(formulaSha256);
+  });
 });
 
 describe('the Debian and RPM metadata', () => {
