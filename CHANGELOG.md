@@ -86,6 +86,12 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   `src/cli.ts`, `src/cli/completion.ts`, `tests/cli-doctor.test.ts` and
   `GLOSSARY.md` [arniko-M15-readiness-ux].
 
+- **The 0.2.4 tag decision has a written verdict.** `docs/readiness-verdict-2026-12-05.md`
+  records the timed clean-archive quickstart, the three-fixture shootout, the
+  per-channel install table and a **NO-GO** with seven blockers by file and
+  line. The install matrix passed per case, but no single run passed all
+  seven, and no release artifact is published [arniko-M15b-readiness-recover].
+
 ### Fixed
 - **The built CLI is executable, and the verbatim install path works.**
   The README prescribed `pnpm link --global`, which pnpm removed in v10:
