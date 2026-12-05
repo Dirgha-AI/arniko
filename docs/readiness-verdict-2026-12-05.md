@@ -2,8 +2,8 @@
 
 Work item `arniko-M15b-readiness-recover` on branch
 `mlai/arniko-M15-readiness-ux`, based on M13 `d13b086`. Every command below
-ran on `dirgha-server` (`srv1215542`). The host ran Node v22.23.5, pnpm
-12.11.2 and Docker 29.10.1. This page is the deliverable the M15 run died
+ran on `dirgha-server` (`srv1215542`). The host ran Node v22.23.5, Docker
+29.10.1, and pnpm 12.11.2 from the repo's corepack pin. This page is the deliverable the M15 run died
 before writing. Nothing here was pushed, tagged or published.
 
 ## Verdict
@@ -127,7 +127,11 @@ M15 run still held `127.0.0.1:18081` and served a deleted `dist-pkg` with
 the old tarball. The new server could not bind, and Homebrew downloaded the
 old bytes. The case compared `8b89ec0e…` against the committed
 `c726c691…` and failed honestly. After the stale server was stopped, the
-same case passed. The harness should refuse a taken port; it does not.
+same case passed.
+
+The server leaked because the case starts it in a subshell and kills the
+subshell, not the `python3` child. Every brew case leaves one behind. This
+run left its own on the port after the rerun.
 
 The container and action failures were disk. The host reached 100% used and
 the image export and a container snapshot both failed with
@@ -176,9 +180,11 @@ Server disk began at 352 MiB free and ended near 3 GiB free.
    publish workflow is a draft.
 
 7. **The brew case can validate a stale artifact.** `scripts/verify-install.sh:196`
-   starts a server on a fixed port and `:237` kills it, but nothing refuses a
-   port already held. This run proved the failure mode. Add a liveness and
-   free-port check before the release milestone relies on it.
+   starts a server in a subshell on a fixed port and `:237` kills the
+   subshell, so the `python3` child survives. Nothing refuses a port already
+   held. This run saw both: a leaked server from M15 broke brew, and the rerun
+   leaked its own. Start it with `exec`, kill the process group, and refuse a
+   taken port before the release milestone relies on it.
 
 The tag decision belongs to the auditor. This page recommends against the
 0.2.4 tag and the Path-A publish until items 1 through 6 close. Item 7 should
