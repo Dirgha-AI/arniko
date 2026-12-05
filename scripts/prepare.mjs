@@ -20,3 +20,7 @@ if (!existsSync(tsc) || !existsSync(resolve(root, 'src'))) {
 }
 
 execFileSync(process.execPath, [tsc], { cwd: root, stdio: 'inherit' });
+const chmodCli = resolve(root, 'scripts/chmod-cli.mjs');
+if (existsSync(chmodCli)) {
+  execFileSync(process.execPath, [chmodCli], { cwd: root, stdio: 'inherit' });
+}

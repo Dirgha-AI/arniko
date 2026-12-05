@@ -51,7 +51,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "node scripts/build-native.mjs && tsc",
+    "build": "node scripts/build-native.mjs && tsc && node scripts/chmod-cli.mjs",
     "build:native": "node scripts/build-native.mjs",
     "gate": "pnpm lint && pnpm lint:docs && pnpm typecheck && pnpm typecheck:tests && pnpm build && pnpm test",
     "gate:rust": "cargo test --workspace",
