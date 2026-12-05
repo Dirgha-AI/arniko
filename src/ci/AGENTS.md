@@ -39,10 +39,18 @@ compared.
   version is `package.json`'s through `releaseVersion()`, so the template cannot
   name a release the tree stopped building; `action.yml`'s static default is
   held to the same value by `tests/packaging/artifacts.test.ts`.
-- **A hash inside the template is provisional.** `RELEASE_SHA256` is not the
-  tree's tarball hash, because the template ships inside that tarball. The
-  release commit regenerates it from the built asset, and a stale pair fails the
-  install check loudly rather than running without evidence.
+- **Version and hash pins move together.** The `version` default in `action.yml`,
+  the Homebrew formula's URL and its versioned `.sha256` sidecar all name the
+  `package.json` version; the formula and the sidecar agree byte for byte and are
+  written only by `scripts/package.sh pins <asset>`. `tests/packaging/artifacts.test.ts`
+  fails if any of them disagrees, so a release cannot ship a version the tree
+  stopped building or a hash the artifact does not have.
+- **The template never carries the asset hash.** It ships inside the tarball that
+  hash names: writing the asset's hash into the asset changes the asset, so no
+  constant in it can describe the bytes it is inside. The generated install step
+  takes `ARNIKO_TARBALL_SHA256` from the repository/CI variables and refuses to
+  run unset, exactly as `action.yml` takes its required `sha256` input. The
+  formula and the sidecar are the authoritative pin, and neither is packed.
 - **`if: always()` belongs on the SARIF upload**, so a failing scan still
   publishes its findings.
 

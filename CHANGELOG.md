@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.2.4] - 2026-12-05
+
+Patch release on the 0.2.x line. Since 0.2.3 it carries the M5–M13 chain recorded
+under [Unreleased] below: kritt parity (canonical findings, the deterministic
+ranker and the export bundle), declarative scan and verify workflows, agent
+adapters behind one closed port, those adapters sandboxed and wired into scan
+advisories, headless bundle export with an archive check, declarative
+post-scripts, reports and PoCs in the bundle, a bundle attestation with an
+offline verifier, and the gate-green fix that blocks a tag on a red gate. Each
+[Unreleased] entry names the files that carry it.
+
+This release also closes the stale release pin. `action.yml` and
+`src/ci/github-action.ts` had named 0.2.1 with the sha256 of an unpublished
+pilot build while `package.json` was 0.2.3. The version now has one source:
+`action.yml` defaults to 0.2.4, and the workflow template, `arniko --version`,
+`/health`, the TypeScript engine detail and the SARIF driver all read
+`releaseVersion()` from `package.json` rather than carrying a copy. The formula
+and the versioned sidecar carry the sha256 of the `dirgha-arniko-0.2.4.tgz`
+asset built on `dirgha-server` with `./scripts/package.sh tgz`, written only by
+`./scripts/package.sh pins <asset>`. The generated workflow takes the hash from
+`vars.ARNIKO_TARBALL_SHA256` and refuses to install without it, because a
+constant inside the tarball cannot be the hash of the tarball it ships in.
+`tests/packaging/artifacts.test.ts` now fails if the version sites, the formula
+and the sidecar disagree.
+
+Known environment limits. The release asset and the gate ran on `dirgha-server`
+(Linux, Node 22): that host has no cargo, so `scripts/package.sh` built the
+tarball without the native VEX addon and said so, and the tests that need the
+addon, a missing scanner binary, the testbed image or another absent capability
+skip with the reason named. A missing scanner is a named skip, never a clean
+run. No tag was cut or published by this change; the auditor tags `v0.2.4` only
+after re-verifying the gate and the asset hash.
+
 ## [0.2.3] - 2026-12-04
 
 Patch release after independent verification rejected v0.2.2 documentation facts. arniko-M3-readme replaces host-specific test counts and mirrored benchmark figures with links to their generated sources, and links CHANGELOG.md. The previous tag remains in history.

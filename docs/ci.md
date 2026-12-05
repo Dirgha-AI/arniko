@@ -302,12 +302,13 @@ taken out of scope is no longer a claim we make.
 ## In a pipeline
 
 The install step takes the tarball from `ARNIKO_TARBALL_URL` and checks the sha256
-the release published for it before npm sees the file. That variable is a
-repository variable on GitHub and a CI/CD variable on GitLab. Point it at the GitHub
-release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.2.1`) once
-the tag is published, or at the mirror an air-gapped estate serves it from. The
-step refuses to run without it, because an unpinned `npm i -g` installs whatever
-`latest` happens to be and a guessed URL installs nothing at all.
+in `ARNIKO_TARBALL_SHA256` — the one the release published for it — before npm
+sees the file. Both are repository variables on GitHub and CI/CD variables on
+GitLab. Point the URL at the GitHub release
+(`https://github.com/Dirgha-AI/arniko/releases/download/v0.2.4`) once the tag is
+published, or at the mirror an air-gapped estate serves it from. The step refuses
+to run without both, because an unpinned `npm i -g` installs whatever `latest`
+happens to be and a guessed URL installs nothing at all.
 
 ```yaml
 permissions:
@@ -318,14 +319,15 @@ permissions:
 steps:
   - uses: actions/checkout@v4
     with: { fetch-depth: 0 }
-  - name: Install Arniko 0.2.1
+  - name: Install Arniko 0.2.4
     env:
       ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}
-      ARNIKO_TARBALL: dirgha-arniko-0.2.1.tgz
-      ARNIKO_SHA256: 0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8
+      ARNIKO_TARBALL: dirgha-arniko-0.2.4.tgz
+      ARNIKO_SHA256: ${{ vars.ARNIKO_TARBALL_SHA256 }}
     run: |
       set -euo pipefail
       : "${ARNIKO_TARBALL_URL:?set the repository variable ARNIKO_TARBALL_URL to the URL that serves $ARNIKO_TARBALL}"
+      : "${ARNIKO_SHA256:?set the repository variable ARNIKO_TARBALL_SHA256 to the sha256 of $ARNIKO_TARBALL published with the release}"
       curl -fsSL "$ARNIKO_TARBALL_URL/$ARNIKO_TARBALL" -o "$ARNIKO_TARBALL"
       echo "$ARNIKO_SHA256  $ARNIKO_TARBALL" | sha256sum -c -
       npm install -g "./$ARNIKO_TARBALL"

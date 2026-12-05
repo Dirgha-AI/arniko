@@ -57,6 +57,37 @@ describe('the Homebrew formula', () => {
     expect(formula).toContain('arniko scan');
     expect(formula).toContain('leak.js');
   });
+
+  it('never lets the release pins disagree across package, action, template, formula and sidecar', () => {
+    // The anti-stale guard. `package.json` is the one version every other claim
+    // must name; the formula and the versioned `.sha256` sidecar are two copies
+    // of one hash, written only by `scripts/package.sh pins <asset>`. An edit to
+    // any one site that leaves the others behind fails here instead of
+    // publishing a pair that installs loudly or not at all. This is the defect
+    // the 0.2.1 pins shipped: `action.yml` still named 0.2.1 while `package.json`
+    // had moved on twice.
+    //
+    // The workflow template is deliberately not a hash site. It ships inside the
+    // tarball the hash names, so a constant in it cannot be that tarball's hash:
+    // writing the hash in changes the bytes a rebuild produces. It must instead
+    // take the hash from the repository/CI variable, and refuse when it is unset.
+    const action = parseYaml(read('action.yml')) as {
+      inputs: Record<string, { default?: string } | undefined>;
+    };
+    const template = read('src/ci/github-action.ts');
+    const formulaSha256 = /^ {2}sha256 "([0-9a-f]*)"$/m.exec(formula)?.[1] ?? '';
+    const [sidecarSha256, sidecarName] = read(`packaging/homebrew/dirgha-arniko-${version}.tgz.sha256`)
+      .trim()
+      .split(/\s+/);
+
+    expect(action.inputs.version?.default).toBe(version);
+    expect(formula).toContain(`v${version}/dirgha-arniko-${version}.tgz`);
+    expect(sidecarName).toBe(`dirgha-arniko-${version}.tgz`);
+    expect(sidecarSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(sidecarSha256).toBe(formulaSha256);
+    expect(template).not.toMatch(/^const RELEASE_SHA256 = '[0-9a-f]{64}';$/m);
+    expect(template).toContain('ARNIKO_SHA256:?');
+  });
 });
 
 describe('the Debian and RPM metadata', () => {
