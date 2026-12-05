@@ -314,15 +314,15 @@ which cannot be constructed. M14 wrote `b9245a2f…` (the asset from its
 preliminary tree `17acffc`) into a file that ships inside the asset, so the
 rebuilt asset could never verify against it. The merge keeps M14's intent — a
 hash is checked before npm sees the file — by taking it from
-`vars.ARNIKO_TARBALL_SHA256` on GitHub and a CI variable on GitLab and refusing
-to run unset, the form `action.yml` already requires for its `sha256` input. The
-formula and sidecar remain the authoritative pin; neither is packed.
+`vars.ARNIKO_TARBALL_SHA256` on GitHub and a CI variable on GitLab. The step
+refuses to run unset, the form `action.yml` already requires for its `sha256`
+input. The formula and sidecar remain the authoritative pin; neither is packed.
 
 This also removes a contradiction the 0.2.4 candidate would have shipped:
 `action.yml` and the generated workflow named 0.2.4 with a hash from a different
-tree. Version strings outside the readers still named 0.2.1 in `src/index.ts`'s
+tree. Version strings outside the readers still named 0.2.1: `src/index.ts`'s
 entry-point header, `docs/docker.md`, `docs/ci.md`, `INSTALL-OFFLINE.md`,
-`docs/distribution.md` and the two website install pages; they now name 0.2.4
+`docs/distribution.md` and the two website install pages. They now name 0.2.4
 so `arniko doctor` does not report the shipped tree as drifted. Historical
 records (`CHANGELOG.md` entries, this page's M15 and M18 sections, `HANDOFF.md`)
 are untouched.
@@ -349,7 +349,7 @@ change the moment it was written.
 
 Path-A "publish the preserved bytes unchanged" is superseded. M17's
 reproducibility study found a rebuild of a 0.2.4 tree diverges by +3 bytes from
-a same-tree build; that is why the pin is taken from the built asset itself and
+a same-tree build. That is why the pin is taken from the built asset itself and
 never hand-edited, and why the exact published bytes are named by hash in the
 pin commit.
 
@@ -399,10 +399,10 @@ the M19 report. This page does not claim a suite result it has not run.
 
 **GO** for the Path-A publish of `dirgha-arniko-0.2.4.tgz` from this tree, once
 the pinned-tree acceptance run of this milestone is green and Salik performs the
-two publish steps below. Relative to M18 the code blockers are closed: one
-version source on every surface, the action default and template on 0.2.4, the
-formula and sidecar pinned to the rebuilt asset, the deb/rpm floor test-backed,
-and the impossible "pinned hash" removed rather than papered over.
+two publish steps below. Relative to M18 the code blockers are closed. One
+version source covers every surface, the action default and template read 0.2.4,
+the formula and sidecar are pinned to the rebuilt asset, the deb/rpm floor is
+test-backed, and the impossible "pinned hash" removed rather than papered over.
 
 The remaining steps are a person's, in this order:
 
