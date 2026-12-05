@@ -36,6 +36,19 @@ describe('the Homebrew formula', () => {
     expect(sha).not.toBe('0'.repeat(64));
   });
 
+  it('records the same sha256 in the formula and the versioned checksum file', () => {
+    // Two copies of one fact: the formula Homebrew reads and the checksum a
+    // downloader verifies. `scripts/package.sh pins` writes both. A release that
+    // updates one and not the other would publish a hash that disagrees with the
+    // file, so this fails on either half drifting.
+    const checksumPath = `packaging/homebrew/dirgha-arniko-${version}.tgz.sha256`;
+    const record = read(checksumPath).trim();
+    const [sha, name] = record.split(/\s+/);
+    expect(name).toBe(`dirgha-arniko-${version}.tgz`);
+    expect(sha).toMatch(/^[0-9a-f]{64}$/);
+    expect(formula).toContain(`sha256 "${sha}"`);
+  });
+
   it('proves the install with a scan rather than a version check alone', () => {
     expect(formula).toContain('arniko scan');
     expect(formula).toContain('leak.js');

@@ -115,8 +115,23 @@ function commit(root: string, message: string): string {
   return git(root, ['rev-parse', 'HEAD']);
 }
 
-/** The stand-in scanner: a version string, then whatever report it was handed. */
-function writeScanner(bin: string, name: string, envVariable: string, version: string, optOutWhen?: string): void {
+/**
+ * The stand-in scanner: a version string, then the report embedded at write time.
+ *
+ * The report is written into the script rather than read from an environment
+ * variable because a scanner does not inherit Arniko's environment: `scannerEnv`
+ * is an allowlist, and a test-only variable is deliberately not one of the
+ * variables an adapter passes. A fixture that depended on one measured the
+ * allowlist, not the loop: the stand-in exited 0 with nothing on stdout, and the
+ * scan failed before the first document existed.
+ */
+function writeReplayScanner(
+  bin: string,
+  name: string,
+  version: string,
+  report: string,
+  optOutWhen?: string,
+): void {
   // The default rule set is more than one pack, so the adapter runs opengrep
   // once per pack. A stand-in that replayed its capture for both calls would
   // report every finding twice and the fixture would be measuring that. The
@@ -131,7 +146,9 @@ esac
     path.join(bin, name),
     `#!/bin/sh
 if [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi
-${optOut}if [ -n "$${envVariable}" ]; then cat "$${envVariable}"; fi
+${optOut}cat <<'AR_NI_KO_REPORT'
+${report}
+AR_NI_KO_REPORT
 exit 0
 `,
   );
@@ -147,20 +164,11 @@ function opengrepFinding(target: string, file: string, line: number, rule: strin
   };
 }
 
-function scan(
-  work: string,
-  target: string,
-  tools: string[],
-  report: string,
-  out: string,
-  trufflehogReport?: string,
-): void {
+function scan(work: string, target: string, tools: string[], out: string): void {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     PATH: `${path.join(work, 'bin')}:${process.env['PATH'] ?? ''}`,
-    ARNIKO_FIXTURE_REPORT: report,
   };
-  if (trufflehogReport) env['ARNIKO_FIXTURE_TRUFFLEHOG'] = trufflehogReport;
   delete env['ARNIKO_GRAPH'];
   delete env['ARNIKO_GRAPH_INDEX'];
 
@@ -247,8 +255,8 @@ export function buildLoopFixture(): LoopFixture {
     })}\n`,
   );
 
-  writeScanner(bin, 'opengrep', 'ARNIKO_FIXTURE_REPORT', '1.50.0', 'rules/python-web');
-  writeScanner(bin, 'trufflehog', 'ARNIKO_FIXTURE_TRUFFLEHOG', '3.82.0');
+  writeReplayScanner(bin, 'opengrep', '1.50.0', fs.readFileSync(reportA, 'utf8'), 'rules/python-web');
+  writeReplayScanner(bin, 'trufflehog', '3.82.0', fs.readFileSync(secretsA, 'utf8'));
 
   const documents = {
     base: path.join(reports, 'base.json'),
@@ -257,8 +265,8 @@ export function buildLoopFixture(): LoopFixture {
     headWithoutSecrets: path.join(reports, 'head-no-secrets.json'),
   };
 
-  scan(work, root, ['opengrep'], reportA, documents.base);
-  scan(work, root, ['opengrep', 'trufflehog'], reportA, documents.baseWithSecrets, secretsA);
+  scan(work, root, ['opengrep'], documents.base);
+  scan(work, root, ['opengrep', 'trufflehog'], documents.baseWithSecrets);
 
   write(root, 'app/routes.ts', ROUTES_B);
   write(root, 'app/legacy.ts', LEGACY_B);
@@ -278,11 +286,15 @@ export function buildLoopFixture(): LoopFixture {
     }),
   );
 
-  scan(work, root, ['opengrep'], reportB, documents.head);
+  // The head scan's stand-in replays the head report. The binary is rewritten
+  // instead of reading a variable because a test-only variable is not part of
+  // the scanner environment an adapter passes (see `writeReplayScanner`).
+  writeReplayScanner(bin, 'opengrep', '1.50.0', fs.readFileSync(reportB, 'utf8'), 'rules/python-web');
+  scan(work, root, ['opengrep'], documents.head);
   // The head scan asks for trufflehog with no binary on PATH, which is how a CI
   // image loses a scanner without anyone deciding to stop looking.
   fs.rmSync(path.join(bin, 'trufflehog'));
-  scan(work, root, ['opengrep', 'trufflehog'], reportB, documents.headWithoutSecrets);
+  scan(work, root, ['opengrep', 'trufflehog'], documents.headWithoutSecrets);
 
   return {
     root,

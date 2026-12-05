@@ -1,11 +1,11 @@
 class Arniko < Formula
   desc "Security scanner for AI-era stacks"
   homepage "https://dirgha.ai/arniko"
-  url "https://github.com/Dirgha-AI/arniko/releases/download/v0.2.1/dirgha-arniko-0.2.1.tgz"
-  # The 0.2.1 tarball is not published, so this hash still belongs to the
-  # unpublished v0.3.0 pilot build. Regenerate it from the real asset with
-  # `./scripts/package.sh pins <asset>` once the release exists.
-  sha256 "80bbaaea40e55a5b8bd4f49b5bef8b803913b295c71a57cadb58eb29d2560bf6"
+  url "https://github.com/Dirgha-AI/arniko/releases/download/v0.2.3/dirgha-arniko-0.2.3.tgz"
+  # The 0.2.3 tarball is not published, so this hash is the one built from this
+  # commit on dirgha-server with `./scripts/package.sh tgz`. Re-pin it from the
+  # published asset with `./scripts/package.sh pins <asset>` when that exists.
+  sha256 "739782fd804b378d0cefcffbc3ead68b846b71ef8bc92a91a72bd42afd66fc63"
   license any_of: ["Apache-2.0", "MPL-2.0"]
 
   depends_on "node"

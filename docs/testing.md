@@ -84,19 +84,27 @@ pnpm test:coverage                         # coverage against the configured flo
 pnpm gate:rust                             # cargo test --workspace, when a crate changed
 ```
 
-Some suites need more than the repository. On this machine the gate ran **72
-files and 1,123 tests, with 41 tests in 7 files skipped**, each for a named
-reason:
+Some suites need more than the repository. The gate prints its own file, test and
+skip totals for the tree it ran on; they move with every commit and are not
+copied here. Each skip is a named requirement, in one of these groups:
 
-| Skipped file | Tests | Needs |
-|---|---|---|
-| `tests/e2e/scanners-real.test.ts` | 7 | scanner binaries on `PATH` |
-| `tests/e2e/toolchain.test.ts` | 9 | the testbed image (Docker with every scanner) |
-| `tests/cost/calibration.test.ts` | 4 | `opengrep` and `betterleaks`, for the timing |
-| `tests/e2e/api.test.ts` | 2 | a server configured by environment (`BASE`, `API_KEY`) |
-| `tests/e2e/graph.test.ts` | 2 | `opengrep`, so the real scanner drives the graph |
-| `tests/e2e/secrets.test.ts` | 2 | `betterleaks` and `trufflehog` |
-| `tests/e2e-scan.test.ts` | 2 | any scanner binary, for the end-to-end scan |
+| Suites | Needs |
+|---|---|
+| `tests/e2e/scanners-real.test.ts`, `tests/e2e/graph.test.ts`, `tests/e2e-scan.test.ts` | scanner binaries on `PATH` (`opengrep`, and for the end-to-end scan any one scanner) |
+| `tests/e2e/toolchain.test.ts` | the testbed image (Docker with every scanner) |
+| `tests/cost/calibration.test.ts` | `opengrep` and `betterleaks`, for the timing |
+| `tests/e2e/api.test.ts` | a server configured by environment (`BASE`, `API_KEY`) |
+| `tests/e2e/secrets.test.ts` | `betterleaks` and `trufflehog` |
+
+**A missing scanner binary is a named skip, never a pass.** When a suite cannot
+run because `opengrep`, `betterleaks`, `trivy`, `trufflehog` or another scanner
+is absent, the test names that binary in its skip condition, and the release
+records the skip.
+
+The adapter reports the scanner as `skipped` with the same reason, so a scan that
+did not run is not described as a clean one. Install the binary and re-run the
+gate when the missing tool is part of the claim being released. Do not delete the
+test. Do not loosen its assertion to make the gate green.
 
 Two suites skip when the build is absent and run when it is there.
 `tests/e2e/mcp.test.ts` needs `dist/`, and `tests/vex-native.test.ts` needs the

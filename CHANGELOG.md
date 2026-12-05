@@ -74,6 +74,20 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   ADR-0031.
 
 ### Fixed
+- **The full gate is green, and a red gate now blocks a tag.** The two failures
+  were real. The Homebrew formula still named v0.2.1 while `package.json` was
+  0.2.3, and the loop end-to-end fixture read its replayed scanner report from an
+  environment variable that the scanner-environment allowlist deliberately
+  strips, so the stand-in exited 0 with nothing on stdout and no document was
+  ever built. The formula now names 0.2.3 with a pin recorded in both the formula
+  and `packaging/homebrew/dirgha-arniko-0.2.3.tgz.sha256` (written by
+  `scripts/package.sh pins`), and the fixture embeds each report in the stand-in
+  script. The release checklist in `docs/distribution.md` and `LAUNCH.md` now
+  says a red gate blocks the tag and that a missing scanner binary is a named
+  skip, never a clean run; `docs/testing.md` carries the same rule. Carried by
+  `packaging/homebrew/`, `scripts/package.sh`, `tests/loop/fixture.ts`,
+  `tests/packaging/`, `docs/distribution.md`, `docs/testing.md` and `LAUNCH.md`.
+
 - **An agent adapter no longer shells out on the host.** Every adapter run and
   its version probe now execute under a bubblewrap sandbox: the network
   namespace is removed unless `adapters.network: egress` explicitly keeps it,
