@@ -29,6 +29,49 @@ runs offline and a hand-edited schema fails a test. The JUnit check runs a real
 XSD engine, which needs a JDK; set `ARNIKO_REQUIRE_SCHEMA_TOOLS=1` to make a
 missing JDK a failure instead of a skip. CI sets it.
 
+## The export bundle
+
+`arniko export` takes a document `arniko scan --format json` wrote and produces
+one ZIP. It scans nothing and adds no finding. The ZIP is the bundle
+`src/exporters/bundle.ts` defines.
+
+| Entry | What it holds | Who reads it |
+|---|---|---|
+| `findings.json` | canonical findings, merged across scanners by rule and location | a tool that needs the findings |
+| `summary.json` | counts, scanner coverage and the completeness verdict | a dashboard or a reviewer |
+| `manifest.json` | schema, product and scan identity, entry digests, counts | a consumer checking the archive |
+
+The manifest is share-safe. It names the target kind and its digest, never the
+path, and it carries no finding text.
+
+`--check` reads the written archive back. It compares every finding figure with
+`findings.json`, every scanner and coverage figure with the document the archive
+was built from, and each declared size and sha256 with the stored bytes. A
+library caller that does not hold the document still gets the checks its own
+entries can support.
+
+A failed check names the entry or figure, exits 1 and calls the archive
+unverified. It does not repair the file.
+
+Completeness comes from evidence. A bundle is complete only when the scan
+completed and every requested scanner completed. A skipped scanner, a failed
+scanner or a failed code analysis makes the bundle partial, and `partialReasons`
+names each one. The command writes a partial archive and exits 1; ADR-0033
+records why it does not withhold the artifact.
+
+```bash
+arniko scan --format json --output scan.json
+arniko export scan.json --out bundle.zip --check
+```
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | the bundle is complete, and `--check` passed when it was asked |
+| 1 | the document is invalid, or the scan is partial; a partial archive is still written and marked |
+| 2 | the command line is unusable, and nothing was written |
+
 ## What a format does with an excluded finding
 
 An excluded finding never leaves the document. How each format says so:

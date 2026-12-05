@@ -32,6 +32,10 @@ risk = base × reachability × exposure × exploitability × asset value
 - **An SLA class answers "how soon", not "how bad".** Triage is a commitment
   Arniko can keep; the remediation window is advisory. Both the class and the
   severity are reported.
+- **A ranking is deterministic and decomposed.** `rank.ts` orders canonical
+  findings by severity, state and configured integer deltas. Each position
+  records the components that sum to it, and no rule can drop a finding
+  (ADR-0032).
 
 ## Tests
 
@@ -44,7 +48,8 @@ pnpm vitest run tests/scoring tests/scanners/coverage-vocabulary.test.ts
 
 `risk.test.ts` (the formula against known cases, provenance, the assumed
 default), `exposure.test.ts` (the factor bands), `provider.test.ts` (the
-reachability seam), `reachabilityWire.test.ts` (capture and replay).
+reachability seam), `reachabilityWire.test.ts` (capture and replay),
+`rank.test.ts` (order, rule matching, the component sum and config refusal).
 
 ## Owner
 

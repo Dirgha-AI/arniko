@@ -44,6 +44,17 @@ export type { SlaClass, SlaTerms } from './sla.js';
 export { findingRisk, rankFindings, scoreScan, trendSince } from './risk.js';
 export type { FindingRisk, RiskInput, RiskScore, ScoringOptions } from './risk.js';
 
+export {
+  DEFAULT_RANKER,
+  RANKER_SCHEMA,
+  RankerConfigError,
+  SEVERITY_PRIORITY,
+  STATE_PRIORITY,
+  parseRankerConfig,
+  rankCanonicalFindings,
+} from './rank.js';
+export type { RankedFinding, RankerConfig, RankerRule, RankerWhen } from './rank.js';
+
 export { UNKNOWN_REACHABILITY, fixedReachability } from './reachability.js';
 export type { ReachabilityInput, ReachabilityProvider, ReachabilityVerdict } from './reachability.js';
 

@@ -8,7 +8,7 @@ exports. Nothing else belongs here; a new module gets a directory.
 
 | File | What it owns |
 |---|---|
-| `cli.ts` | Argument parsing, command dispatch (`scan`, `cost`, `sbom`, `shield`, `context`, `mcp`, `verify`, `dashboard`, `graph`), exit codes, and which format goes to stdout |
+| `cli.ts` | Argument parsing, command dispatch (`scan`, `cost`, `sbom`, `export`, `shield`, `context`, `mcp`, `verify`, `dashboard`, `graph`), exit codes, and which format goes to stdout |
 | `cliOutcome.ts` | The rule that decides whether a run may speak about findings at all (`checkedNothing`) |
 | `orchestrator.ts` | Fan-out across the registry, licence gate, graph reachability, policy rules, scoring, persistence, and the one `ScanResult` |
 | `app.ts` | The Hono application, built entirely from injected dependencies |
@@ -27,8 +27,8 @@ exports. Nothing else belongs here; a new module gets a directory.
   `app.ts` takes everything as an argument so the same application runs on
   Postgres in a deployment and PGlite in a test.
 - **Exit codes:** `0` when the scan ran and its findings were delivered, `1` when
-  nothing ran or delivery failed, and `2` only from `arniko verify` — an
-  `inconclusive` record, or an argument it cannot use. `tests/cli.test.ts` runs
+  nothing ran or delivery failed, and `2` for an argument a command cannot use —
+  including `arniko verify` on an `inconclusive` record. `tests/cli.test.ts` runs
   the built binary as a child process and asserts the first two.
 - **No `console.*` in the request path.** The logger in `src/observability` is
   the only writer.

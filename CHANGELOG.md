@@ -28,6 +28,34 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   Carried by `src/adapters/wiring.ts`, `src/orchestrator.ts`,
   `tests/adapters/wiring.test.ts` and ADR-0029.
 
+- **Canonical findings, de-duplication, a deterministic severity ranker and an
+  export bundle.** `arniko.canonical-findings/1` is a projection of
+  `arniko.findings/2` that merges one finding reported by several scanners while
+  keeping every claim; the id is the merge key, so runs agree. The ranker takes
+  JSON rules and records the components of each priority. The bundle ZIP carries
+  canonical findings, a summary and a share-safe manifest, and marks a scan
+  partial with named reasons when its evidence is incomplete. Carried by
+  `src/contract/canonicalFinding.ts`, `src/scoring/rank.ts`,
+  `src/exporters/bundle.ts`, `src/exporters/zipWrite.ts` and
+  `schema/canonical-findings-1.schema.json`. The open-kritt feature matrix and
+  the parity backlog are in `docs/parity/open-kritt.md`; ADR-0032 records the
+  projection and merge decisions. The record was renumbered from 0028 on this
+  branch, where ADR-0028 already names the agent adapter port.
+
+- **`arniko export` writes the findings bundle from a completed scan, and
+  `--check` proves its figures.** The command validates one `arniko.findings/2`
+  document and writes the ZIP `src/exporters/bundle.ts` defines, with no scan and
+  no new finding. A partial scan is written, marked partial, and exits 1 with
+  every reason named; an invalid document writes nothing and exits 1; a usage
+  error exits 2. `--check` reads the archive back and compares every finding
+  figure with the canonical findings, every scanner and coverage figure with the
+  document the bundle was built from, and each declared size and sha256 with the
+  stored bytes. Carried by `src/exporters/cli.ts`,
+  `src/exporters/bundleCheck.ts` and `tests/exporters/cli.test.ts`; the format is
+  documented in `docs/formats.md`, and ADR-0033 records why a partial export is
+  written rather than withheld. The record was renumbered from 0029 on this
+  branch, where ADR-0029 names the agent advisory.
+
 ### Fixed
 - **An agent adapter no longer shells out on the host.** Every adapter run and
   its version probe now execute under a bubblewrap sandbox: the network

@@ -57,6 +57,17 @@ digest, candidate count and selected target. The graph must still walk a route
 through it.
 *Forbids:* a binding becoming a verdict on its own.
 
+**canonical finding** — A de-duplicated finding projected from
+`arniko.findings/2` as `arniko.canonical-findings/1`. It has a stable `cfnd_` id
+derived from its merge key and keeps every claim it merged in `sources`.
+*Forbids:* a canonical finding whose state, severity or path was taken from a
+different claim than its representative.
+
+**claim** — One scanner's report of one finding, before de-duplication. A claim
+carries its own scanner, rule, severity, state and evidence, so a merge can be
+audited rather than trusted.
+*Forbids:* dropping a claim because another scanner reported the same thing.
+
 **claimed finding** — A finding more than one rule source reported. Two packs that
 ship one rule id match the same code on the same line, and that is one finding
 with several claimants, not several findings. Its identity is the rule, the file,
@@ -69,6 +80,12 @@ findings in the analysed subset", with the subset named. "Clean" asserts absence
 over a surface nobody measured.
 *Forbids:* the token in any user-facing output; `src/contract/present.ts` throws
 rather than print it.
+
+**complete / partial bundle** — An export bundle is complete only when the scan
+completed, every requested scanner completed, and the code analysis did not
+fail. Anything else is partial, and `partialReasons` names the evidence that
+made it so.
+*Forbids:* calling a bundle complete because its ZIP was written.
 
 **contract document** — One instance of `arniko.findings/2`
 (`schema/findings-2.schema.json`): findings with their states and evidence,
@@ -166,6 +183,11 @@ orders scans; it is not a CVSS equivalence.
 
 **scanner status** — One of `completed`, `skipped`, `failed`, per scanner, always
 present in the document. A scanner that is silently omitted is a lie by omission.
+
+**severity ranker** — A deterministic config that orders canonical findings. Each
+priority is the sum of a severity component, a state component and the integer
+deltas of the rules that matched, and every matched rule is recorded.
+*Forbids:* a model deciding the order, or a position with no recorded arithmetic.
 
 **sink** — A function call where dangerous work happens: command execution, SQL,
 file write, file read, dynamic code, deserialisation, outbound HTTP. Resolved
