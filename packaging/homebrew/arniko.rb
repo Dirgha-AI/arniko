@@ -5,7 +5,7 @@ class Arniko < Formula
   # The 0.2.3 tarball is not published, so this hash is the one built from this
   # commit on dirgha-server with `./scripts/package.sh tgz`. Re-pin it from the
   # published asset with `./scripts/package.sh pins <asset>` when that exists.
-  sha256 "fc08dd968802b8155dc0032044db1f5dfa80c3a7a892e1423c02cf4103285095"
+  sha256 "5d4155b7540005d94251020f095ccfe7bb87cf87ed993f0aa75b508d6f7d9046"
   license any_of: ["Apache-2.0", "MPL-2.0"]
 
   depends_on "node"
