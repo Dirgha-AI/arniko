@@ -277,3 +277,154 @@ version/branch reconciliation and by Salik's two publish steps. A GO for 0.2.4
 requires the reconciled 0.2.4 tree, a green gate and one all-seven-PASS install
 run on it, then the package creation and the published release artifact. This
 is an honest NO-GO that survives the fixes, not a padded GO.
+
+---
+
+## M19 — the 0.2.4 candidate on the M18 fixes, final pin, GO/NO-GO, 2026-12-05
+
+Work item `arniko-M19-final-candidate` on branch `mlai/arniko-M19-final-candidate`,
+forked from `mlai/arniko-M15-readiness-ux` tip `ced25e8` (the M18 final-pin
+tree). Every command below ran on `dirgha-server` (`srv1215542`, Node v22.23.5,
+pnpm 12.11.2 from the corepack pin) against a checkout of this branch, under the
+turnstile lease owned by `arniko-M19-final-candidate`. No tag, push, deploy,
+publish or npm credential use.
+
+### Reconciliation map
+
+M14 is one commit, `e757551` on `mlai/arniko-M14-release-024`, common base
+`d13b086`. Its tree is `591b3d14…`; the server's M14 worktree commit `c2dedbd`
+has the same tree (`git rev-parse c2dedbd^{tree}` equals
+`git rev-parse e757551^{tree}`), so the itemisation below is the whole delta.
+
+| File | M14 change | Resolution in the merge |
+| --- | --- | --- |
+| `package.json` | 0.2.3 → 0.2.4 | kept; the single version source |
+| `docs/distribution.md` | every artifact name and tag 0.2.3 → 0.2.4 | kept; the Debian paragraph corrected from `>= 20` to `>= 22.13`, the floor M18's `control.in` already declares |
+| `action.yml` | version default 0.2.1 → 0.2.4 | kept |
+| `src/ci/github-action.ts` | `RELEASE_VERSION` 0.2.1 → 0.2.4; `RELEASE_SHA256` → the built asset's hash | version kept through `releaseVersion()`; the hash constant is gone (below) |
+| `CHANGELOG.md`, `src/ci/AGENTS.md` | 0.2.4 entry; version-and-hash invariant | kept, corrected to the design this tree actually has |
+| `packaging/homebrew/arniko.rb` | 0.2.4 URL and hash | URL kept; hash re-pinned from this tree in `[final-pin]` |
+| `packaging/homebrew/dirgha-arniko-0.2.{3,4}.tgz.sha256` | 0.2.3 sidecar deleted, 0.2.4 added | kept; one versioned sidecar |
+| `tests/ci/github-action.test.ts`, `tests/packaging/artifacts.test.ts` | version and hash assertions; a cross-file anti-stale guard | kept, adapted |
+
+The `RELEASE_SHA256` conflict is not a style choice. A constant inside the
+tarball cannot name that tarball's hash: any value written into it changes the
+bytes, so a correct value would have to satisfy `H = sha256(tree containing H)`,
+which cannot be constructed. M14 wrote `b9245a2f…` (the asset from its
+preliminary tree `17acffc`) into a file that ships inside the asset, so the
+rebuilt asset could never verify against it. The merge keeps M14's intent — a
+hash is checked before npm sees the file — by taking it from
+`vars.ARNIKO_TARBALL_SHA256` on GitHub and a CI variable on GitLab and refusing
+to run unset, the form `action.yml` already requires for its `sha256` input. The
+formula and sidecar remain the authoritative pin; neither is packed.
+
+This also removes a contradiction the 0.2.4 candidate would have shipped:
+`action.yml` and the generated workflow named 0.2.4 with a hash from a different
+tree. Version strings outside the readers still named 0.2.1 in `src/index.ts`'s
+entry-point header, `docs/docker.md`, `docs/ci.md`, `INSTALL-OFFLINE.md`,
+`docs/distribution.md` and the two website install pages; they now name 0.2.4
+so `arniko doctor` does not report the shipped tree as drifted. Historical
+records (`CHANGELOG.md` entries, this page's M15 and M18 sections, `HANDOFF.md`)
+are untouched.
+
+### Preserved tarball: the rebuild governs
+
+The preserved asset is
+`/root/secaudit/factory/arniko-M14-release-024/dist-pkg/dirgha-arniko-0.2.4.tgz`,
+2,178,164 bytes, sha256
+`b9245a2fd06480b7596920dee80a28f02f45a592be7fd6a419488406f1d7324d`. The
+independent `sha256sum` matches the sidecar beside it. It was built from M14's
+preliminary tree `17acffc` (tree `4e0c9ef9…`), not from the M14 release commit:
+`git diff --name-status 17acffc c2dedbd` lists seven files, including the packed
+`src/ci/github-action.ts`.
+
+M14's tree is not this tree. `git diff --stat c2dedbd c84cbdb` is 42 files and
+1,742 insertions (the M15–M18 fixes and this reconciliation); the merged tree id
+is `bb619803…`. A rebuild from this tree therefore cannot be `b9245a2f…`. The
+hash in `[final-pin]` is that rebuild, and the sha256 and size are recorded in
+that commit and in `packaging/homebrew/dirgha-arniko-0.2.4.tgz.sha256`, which is
+not packed. A file inside the tarball cannot carry the hash of the tarball that
+contains it, so this page deliberately does not transcribe a value that would
+change the moment it was written.
+
+Path-A "publish the preserved bytes unchanged" is superseded. M17's
+reproducibility study found a rebuild of a 0.2.4 tree diverges by +3 bytes from
+a same-tree build; that is why the pin is taken from the built asset itself and
+never hand-edited, and why the exact published bytes are named by hash in the
+pin commit.
+
+### Gate
+
+`pnpm gate` on `c84cbdb` (the reconciliation commit; this page adds only
+`docs/`): exit 0, **277 passed | 6 skipped (283) test files; 4512 passed | 44
+skipped (4556) tests**, 777.17 s. Against M18's 4,511 passed and 44 skipped the
+delta is +1 test: M14's cross-file release-pin guard, kept and adapted in
+`tests/packaging/artifacts.test.ts`. The six fully skipped files are the same
+named environment conditions: `vex-native` (no cargo or addon),
+`e2e/toolchain` (no testbed image), `e2e/api`, `e2e/image-scan`, `e2e/secrets`
+(missing scanner binaries) and `lsp/neovim`. The suites also print the in-file
+skips for CAP_DAC_OVERRIDE (`rules verdict` 2, `ci tree` 1) and the absent
+scanner binaries. A missing scanner is a named skip, never a clean run.
+
+### Version surfaces
+
+On the same tree, built here:
+
+- `arniko --version` prints `0.2.4`.
+- `GET /health` prints `"version":"0.2.4"` and
+  `"engine_detail":{"typescript":"0.2.4",...}`.
+- The SARIF driver names `arniko` `0.2.4`, with three results and zero bytes on
+  stdout for the `--format sarif --output` run.
+- `action.yml` defaults to `0.2.4`, and the generated workflow installs
+  `dirgha-arniko-0.2.4.tgz`.
+- `/health` reports `rust_vex.available:false` with the named reason (no addon
+  on this host) and 3 of 26 scanners available — the environment limits the M18
+  section already records.
+
+The deb and rpm metadata is read from the built packages by
+`scripts/verify-install.sh` `meta_check_*`. Both derive `@VERSION@` from
+`package.json`, and `tests/packaging/artifacts.test.ts` (part of the gate) holds
+both to the `engines.node` floor, `22.13`.
+
+### Install suite
+
+Not run when this page is committed. Its `pins` case compares the formula's
+sha256 with the tarball the tree just built, so it cannot pass before the
+`[final-pin]` commit exists. Running it earlier would either fail on the pin or
+validate different bytes. The suite is the next step of this milestone, on the
+pinned tree, and its result is recorded in the `[final-pin]` commit message and
+the M19 report. This page does not claim a suite result it has not run.
+
+### Verdict
+
+**GO** for the Path-A publish of `dirgha-arniko-0.2.4.tgz` from this tree, once
+the pinned-tree acceptance run of this milestone is green and Salik performs the
+two publish steps below. Relative to M18 the code blockers are closed: one
+version source on every surface, the action default and template on 0.2.4, the
+formula and sidecar pinned to the rebuilt asset, the deb/rpm floor test-backed,
+and the impossible "pinned hash" removed rather than papered over.
+
+The remaining steps are a person's, in this order:
+
+1. Create `@dirgha/arniko` once in the npm account, because a first publish is
+   not something trusted publishing can do. Use a short-lived granular token.
+   npm's live banner at the time of writing says bypass-2FA tokens are being
+   restricted and direct-publishing rules change in January 2027, so confirm the
+   token's scope and expiry at the account, not from this page. Keep the token
+   out of prompts and logs.
+2. Publish the release artifact the formula fetches: attach
+   `dirgha-arniko-0.2.4.tgz` (sha256 and size in the `[final-pin]` commit) and
+   `packaging/homebrew/dirgha-arniko-0.2.4.tgz.sha256` to a `v0.2.4` release,
+   and cut that tag at this tree.
+3. Switch the package to trusted publishing for later versions, and set
+   `ARNIKO_TARBALL_URL` and `ARNIKO_TARBALL_SHA256` wherever the generated
+   workflow runs. The template refuses to install without both.
+
+Not done, and out of this milestone: no tag, push, publish or credential use.
+No npm registry, apt or dnf repository, or container registry is configured.
+
+Disk stayed inside `/root/secaudit/factory/arniko-M19-final-candidate`; a fresh
+checkout and its build live under `work/`, artifacts under `work/dist-pkg/`.
+The host showed 3.8 GiB free at the first probe and 9.2 GiB before the gate;
+other lanes released space in between, and this lane removed nothing outside
+its own directory.
