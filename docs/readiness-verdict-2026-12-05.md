@@ -125,7 +125,7 @@ Two different causes sat under the failures.
 The brew failure was not the formula. A `python3 -m http.server` from the
 M15 run still held `127.0.0.1:18081` and served a deleted `dist-pkg` with
 the old tarball. The new server could not bind, and Homebrew downloaded the
-old bytes. The case compared `8b89ec0e…` against the committed
+old bytes. The case compared `8b89ec0e…` against the then-committed
 `c726c691…` and failed honestly. After the stale server was stopped, the
 same case passed.
 
@@ -140,6 +140,11 @@ the image export and a container snapshot both failed with
 
 So every case has a passing run on the committed tree. No single run passed
 all seven. That distinction is recorded rather than smoothed.
+
+A pin taken before a docs commit goes stale, because `docs/` is inside the
+tarball. The gate does not run the pins case. This milestone re-pinned twice
+for that reason, and the final pin is taken from the tree this page lands
+in.
 
 Disk work stayed inside this lane and is disclosed. It removed the M15
 lane's `work/node_modules` (about 769 MiB), Docker build cache (about
