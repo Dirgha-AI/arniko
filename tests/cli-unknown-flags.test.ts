@@ -82,6 +82,15 @@ describe('an unknown option is refused before anything runs', () => {
     expect(runWithTypo.stdout).not.toMatch(/Coverage:/);
   });
 
+  it('rejects a bundle-only flag on a scan instead of dropping it', () => {
+    const root = cleanRepository();
+    for (const flag of ['--json', '--public-key']) {
+      const result = run(['scan', '--target', root, flag], root);
+      expect(result.status, `${flag} was accepted by scan`).toBe(2);
+      expect(result.stderr).toContain(`Unknown option: ${flag}`);
+    }
+  });
+
   it('rejects an unknown option on graph, loop and benchmark too', () => {
     const root = cleanRepository();
     expect(run(['graph', 'build', '--targt', './src'], root).status).toBe(2);

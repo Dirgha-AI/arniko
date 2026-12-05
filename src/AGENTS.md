@@ -8,7 +8,7 @@ exports. Nothing else belongs here; a new module gets a directory.
 
 | File | What it owns |
 |---|---|
-| `cli.ts` | Argument parsing, command dispatch (`scan`, `cost`, `sbom`, `export`, `shield`, `context`, `mcp`, `verify`, `dashboard`, `graph`), exit codes, and which format goes to stdout |
+| `cli.ts` | Argument parsing, command dispatch (`scan`, `cost`, `sbom`, `export`, `shield`, `context`, `mcp`, `verify` - a finding to execute or a bundle to read offline - `dashboard`, `graph`), exit codes, and which format goes to stdout |
 | `cliOutcome.ts` | The rule that decides whether a run may speak about findings at all (`checkedNothing`) |
 | `orchestrator.ts` | Fan-out across the registry, licence gate, graph reachability, policy rules, scoring, persistence, and the one `ScanResult` |
 | `app.ts` | The Hono application, built entirely from injected dependencies |

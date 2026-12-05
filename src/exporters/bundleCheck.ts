@@ -16,7 +16,7 @@
  * figures its own entries can support are checked.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, type KeyObject } from 'node:crypto';
 import { canonicalJson } from '../contract/canonical.js';
 import {
   canonicalFindings,
@@ -28,12 +28,19 @@ import type { ContractDocument } from '../contract/types.js';
 import { iterateZip } from '../dependencies/database/zip.js';
 import {
   BUNDLE_ENTRIES,
+  BUNDLE_PAYLOAD_ENTRIES,
   BUNDLE_SCHEMA,
   SUMMARY_SCHEMA,
   partialReasonsFor,
   type BundleManifest,
   type BundleSummary,
 } from './bundle.js';
+import {
+  SIGNATURE_ENTRY,
+  verifyAttestation,
+  type AttestationVerification,
+  type BundleAttestation,
+} from './attestation.js';
 
 /** One reason the archive is not internally consistent. `code` is finite. */
 export interface BundleCheckProblem {
@@ -50,6 +57,9 @@ export interface BundleCheckResult {
   manifest?: BundleManifest;
   summary?: BundleSummary;
   findings?: CanonicalDocument;
+  attestation?: BundleAttestation;
+  /** The attestation's own verdict, including whether a signature was checked. */
+  attestationVerification?: AttestationVerification;
 }
 
 type JsonRecord = Record<string, unknown>;
@@ -329,7 +339,7 @@ function checkEntries(
     return;
   }
   const declared = manifest.entries.map((entry) => entry.name);
-  const expected = BUNDLE_ENTRIES.filter((name) => name !== 'manifest.json');
+  const expected = [...BUNDLE_PAYLOAD_ENTRIES];
   if (!sameJson([...declared].sort(), [...expected].sort())) {
     problems.push({
       code: 'entry_list_mismatch',
@@ -426,7 +436,8 @@ export async function checkExportBundle(
   if (missing.length > 0) {
     add('entry_missing', `the archive is missing ${missing.join(', ')}`);
   }
-  const extra = names.filter((name) => !(BUNDLE_ENTRIES as readonly string[]).includes(name));
+  const allowed = new Set<string>([...BUNDLE_ENTRIES, SIGNATURE_ENTRY]);
+  const extra = names.filter((name) => !allowed.has(name));
   if (extra.length > 0) add('entry_extra', `the archive holds undeclared ${extra.join(', ')}`);
   if (missing.length > 0) return { ok: false, problems, entries: names };
 
@@ -489,6 +500,11 @@ export async function checkExportBundle(
 
   checkCompleteness(problems, manifest, summary);
 
+  // The attestation is checked here as well, so `--check` proves the digest and
+  // the signature rather than only that the three documents parse.
+  const attestationVerification = verifyAttestation(entries);
+  for (const problem of attestationVerification.problems) add(problem.code, problem.detail);
+
   if (isRecord(manifest.scanners) && isRecord(summary.scanners)) {
     for (const key of ['requested', 'completed', 'skipped', 'failed'] as const) {
       if (manifest.scanners[key] !== summary.scanners[key]) {
@@ -513,5 +529,62 @@ export async function checkExportBundle(
     }
   }
 
-  return { ok: problems.length === 0, problems, entries: names, manifest, summary, findings };
+  return {
+    ok: problems.length === 0,
+    problems,
+    entries: names,
+    manifest,
+    summary,
+    findings,
+    ...(attestationVerification.attestation ? { attestation: attestationVerification.attestation } : {}),
+    attestationVerification,
+  };
+}
+
+/**
+ * Verifies a bundle end to end: its figures, its digest and its signature.
+ *
+ * `publicKey` pins the signer. Without it the embedded key is used, which proves
+ * integrity since signing but not authorship. The status is the attestation's:
+ * `valid` only for a signed bundle whose every check passed, `unsigned` for an
+ * intact bundle with no signature, `failed` otherwise.
+ */
+export async function verifyExportBundle(
+  path: string,
+  options: { publicKey?: KeyObject } = {},
+): Promise<BundleCheckResult & { status: AttestationVerification['status'] }> {
+  const checked = await checkExportBundle(path);
+  if (options.publicKey === undefined) {
+    return { ...checked, status: checked.attestationVerification?.status ?? (checked.ok ? 'unsigned' : 'failed') };
+  }
+
+  // A pinned key is a second pass over the same bytes. The first pass already
+  // proves the archive is internally consistent; this one answers whether the
+  // configured key signed it.
+  let entries: Map<string, Buffer>;
+  try {
+    entries = new Map<string, Buffer>();
+    for await (const entry of iterateZip(path)) entries.set(entry.name, entry.data);
+  } catch (error) {
+    return {
+      ...checked,
+      ok: false,
+      status: 'failed',
+      problems: [
+        ...checked.problems,
+        { code: 'archive_unreadable', detail: error instanceof Error ? error.message : String(error) },
+      ],
+    };
+  }
+
+  const pinned = verifyAttestation(entries, { publicKey: options.publicKey });
+  const problems = [...checked.problems, ...pinned.problems];
+  return {
+    ...checked,
+    ok: problems.length === 0,
+    status: problems.length > 0 ? 'failed' : pinned.status,
+    problems,
+    attestation: pinned.attestation ?? checked.attestation,
+    attestationVerification: pinned,
+  };
 }

@@ -15,8 +15,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { assertContractDocument, ContractValidationError } from '../contract/validate.js';
 import type { ContractDocument } from '../contract/types.js';
+import {
+  ATTESTATION_KEY_ENV,
+  ATTESTATION_KEY_FILE_ENV,
+  AttestationKeyError,
+  loadAttestationKey,
+  parseAttestationPublicKey,
+  type AttestationKey,
+} from './attestation.js';
 import { buildExportBundle, type ExportBundle } from './bundle.js';
-import { checkExportBundle } from './bundleCheck.js';
+import { checkExportBundle, verifyExportBundle } from './bundleCheck.js';
 
 export const EXPORT_USAGE = `Usage: arniko export <scan.json> --out <bundle.zip> [--check]
 
@@ -24,10 +32,28 @@ Write the export bundle for one completed scan document.
 
   <scan.json>          a document written by 'arniko scan --format json --output'
   --out, -o <file>     where to write the ZIP (required)
-  --check              read the archive back and verify every figure and digest
+  --check              read the archive back and verify every figure, digest and
+                       the attestation signature
+
+The archive always carries attestation.json. Set ${ATTESTATION_KEY_ENV} to a
+PEM Ed25519 private key, or ${ATTESTATION_KEY_FILE_ENV} to a file holding
+one, to add a detached attestation.sig.json. With no key the bundle is
+explicitly unsigned.
 
 Exit codes: 0 when the bundle is complete and verified, 1 when the input is
 invalid or the scan is partial, 2 for a usage error.`;
+
+export const VERIFY_BUNDLE_USAGE = `Usage: arniko verify <bundle.zip> [--public-key <key.pem>] [--json]
+
+Verify an export bundle offline: recompute its digest, check every declared
+entry, and check the attestation signature when the bundle has one.
+
+  <bundle.zip>          a bundle written by 'arniko export'
+  --public-key <file>   pin the Ed25519 public key that must have signed it
+  --json                print the verdict as JSON
+
+Exit codes: 0 when the bundle is valid and signed, 3 when it is intact but
+unsigned (not verified), 1 when anything does not match, 2 for a usage error.`;
 
 export interface ExportOptions {
   /** The contract document to read. */
@@ -36,6 +62,11 @@ export interface ExportOptions {
   out: string;
   /** Re-read the archive and verify its figures and digests. */
   check: boolean;
+  /**
+   * The signing key. `undefined` reads the environment; `null` forces an
+   * unsigned bundle. Tests use both.
+   */
+  key?: AttestationKey | null;
 }
 
 export interface ExportArguments extends Partial<ExportOptions> {
@@ -149,9 +180,21 @@ export async function runExport(options: ExportOptions, io: ExportIo): Promise<n
     return 1;
   }
 
+  let key: AttestationKey | null;
+  try {
+    key = options.key === undefined ? loadAttestationKey() : options.key;
+  } catch (error) {
+    if (error instanceof AttestationKeyError) {
+      io.err(`cannot sign the attestation: ${error.message}`);
+      io.err('no bundle was written: a configured key never falls back to unsigned.');
+      return 1;
+    }
+    throw error;
+  }
+
   let bundle: ExportBundle;
   try {
-    bundle = buildExportBundle(parsed as ContractDocument);
+    bundle = buildExportBundle(parsed as ContractDocument, { key });
   } catch (error) {
     io.err(`cannot build a bundle from ${options.input}: ${describe(error)}`);
     io.err('no bundle was written.');
@@ -176,14 +219,19 @@ export async function runExport(options: ExportOptions, io: ExportIo): Promise<n
     }
     io.out(
       `checked ${options.out}: ${verified.entries.length} entries, ` +
-        `${bundle.entries.length} payload digest(s), every figure matches the document and the canonical findings.`,
+        `${bundle.entries.length} payload digest(s), every figure matches the document and the canonical findings; ` +
+        `attestation ${verified.attestationVerification?.status ?? 'unsigned'}.`,
     );
   }
+
+  const attestation = bundle.signature
+    ? `signed (ed25519, ${bundle.signature.keyId})`
+    : 'unsigned';
 
   if (reasons.length > 0) {
     io.err(
       `exported a partial bundle: ${options.out} (${bundle.summary.scanId}, ` +
-        `${bundle.manifest.counts.findings} finding(s)).`,
+        `${bundle.manifest.counts.findings} finding(s), attestation ${attestation}).`,
     );
     for (const reason of reasons) io.err(`  not complete: ${reason}`);
     io.err('exit 1: an export is complete only when the scan and every requested scanner completed.');
@@ -192,7 +240,7 @@ export async function runExport(options: ExportOptions, io: ExportIo): Promise<n
 
   io.out(
     `exported ${options.out}: ${bundle.summary.scanId}, ${bundle.manifest.counts.findings} finding(s), ` +
-      `${bundle.manifest.counts.claims} claim(s).`,
+      `${bundle.manifest.counts.claims} claim(s), attestation ${attestation}.`,
   );
   return 0;
 }
@@ -223,6 +271,163 @@ export async function handleExportCommand(argv: readonly string[]): Promise<numb
       input: args.input as string,
       out: args.out as string,
       check: args.check === true,
+    },
+    io,
+  );
+}
+
+export interface VerifyBundleArguments {
+  bundle?: string;
+  publicKey?: string;
+  json: boolean;
+  help: boolean;
+}
+
+export class VerifyBundleUsageError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'VerifyBundleUsageError';
+  }
+}
+
+/** Parses `arniko verify <bundle>` without letting a typo become a silent pass. */
+export function parseVerifyBundleArgs(argv: readonly string[]): VerifyBundleArguments {
+  const result: VerifyBundleArguments = { json: false, help: false };
+  const positional: string[] = [];
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === undefined) continue;
+    if (arg === '--help' || arg === '-h') {
+      result.help = true;
+      continue;
+    }
+    if (arg === '--json') {
+      result.json = true;
+      continue;
+    }
+    if (arg === '--public-key') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        throw new VerifyBundleUsageError('--public-key needs a PEM file');
+      }
+      result.publicKey = value;
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--public-key=')) {
+      const value = arg.slice('--public-key='.length);
+      if (value.length === 0) throw new VerifyBundleUsageError('--public-key needs a PEM file');
+      result.publicKey = value;
+      continue;
+    }
+    if (arg.startsWith('-')) throw new VerifyBundleUsageError(`Unknown option: ${arg}`);
+    positional.push(arg);
+  }
+
+  if (result.help) return result;
+  if (positional.length === 0) throw new VerifyBundleUsageError('verify needs a bundle to read');
+  if (positional.length > 1) {
+    throw new VerifyBundleUsageError(`verify takes one bundle; it was given ${positional.length}`);
+  }
+  result.bundle = positional[0] as string;
+  return result;
+}
+
+export interface VerifyBundleOptions {
+  bundle: string;
+  /** A PEM file whose Ed25519 public key must have signed the attestation. */
+  publicKey?: string;
+  json: boolean;
+}
+
+/**
+ * The verdict a pipeline reads.
+ *
+ * 0 is reserved for a signed bundle whose every check passed. An intact but
+ * unsigned bundle exits 3: its digest can be recomputed, but nothing attests
+ * that the bytes did not change before the archive was handed over.
+ */
+export async function runVerifyBundle(options: VerifyBundleOptions, io: ExportIo): Promise<number> {
+  let publicKey;
+  if (options.publicKey !== undefined) {
+    let pem: string;
+    try {
+      pem = readFileSync(options.publicKey, 'utf8');
+    } catch (error) {
+      io.err(`cannot read ${options.publicKey}: ${describe(error)}`);
+      return 2;
+    }
+    try {
+      publicKey = parseAttestationPublicKey(pem, options.publicKey);
+    } catch (error) {
+      io.err(describe(error));
+      return 2;
+    }
+  }
+
+  const result = await verifyExportBundle(options.bundle, publicKey ? { publicKey } : {});
+  if (options.json) {
+    io.out(
+      JSON.stringify(
+        {
+          bundle: options.bundle,
+          status: result.status,
+          ok: result.ok,
+          signature: result.attestationVerification?.signature ?? null,
+          keySource: result.attestationVerification?.keySource ?? null,
+          attestation: result.attestation ?? null,
+          problems: result.problems,
+        },
+        null,
+        2,
+      ),
+    );
+  } else if (!result.ok) {
+    io.err(`failed: ${options.bundle} does not verify.`);
+    for (const problem of result.problems) io.err(`  ${problem.code}: ${problem.detail}`);
+    io.err('Nothing was repaired. Compare the bundle with the scan and export it again.');
+  } else if (result.status === 'unsigned') {
+    io.out(`unsigned: ${options.bundle} is intact but carries no attestation signature.`);
+    io.out('Its digest matches, but it is not verified: unsigned is not valid.');
+  } else {
+    io.out(`valid: ${options.bundle} is signed (ed25519) and every entry matches its digest.`);
+    if (result.attestationVerification?.keySource === 'embedded') {
+      io.out('The public key travelled with the bundle. Pass --public-key to prove who signed it.');
+    }
+  }
+
+  if (!result.ok) return 1;
+  if (result.status === 'unsigned') return 3;
+  return 0;
+}
+
+/** The dispatch entry point `src/cli.ts` calls for `arniko verify <bundle>`. */
+export async function handleBundleVerify(argv: readonly string[]): Promise<number> {
+  const io: ExportIo = {
+    out: (line) => process.stdout.write(`${line}\n`),
+    err: (line) => process.stderr.write(`${line}\n`),
+  };
+
+  let args: VerifyBundleArguments;
+  try {
+    args = parseVerifyBundleArgs(argv);
+  } catch (error) {
+    io.err(describe(error));
+    io.err(VERIFY_BUNDLE_USAGE);
+    return 2;
+  }
+
+  if (args.help) {
+    io.out(VERIFY_BUNDLE_USAGE);
+    return 0;
+  }
+
+  return runVerifyBundle(
+    {
+      bundle: args.bundle as string,
+      ...(args.publicKey ? { publicKey: args.publicKey } : {}),
+      json: args.json,
     },
     io,
   );

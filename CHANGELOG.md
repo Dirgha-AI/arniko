@@ -56,6 +56,23 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   written rather than withheld. The record was renumbered from 0029 on this
   branch, where ADR-0029 names the agent advisory.
 
+- **A bundle carries an attestation a stranger can verify offline.** Every export
+  now holds `attestation.json`: one SHA-256 over the manifest and every payload
+  entry, the tool and scanner versions, the adapter ids that actually ran, and the
+  finding and claim counts, with no path, hostname, clock or secret. Entry names
+  are sorted and JSON line endings folded to LF, so one scan exports to one
+  digest. A configured Ed25519 key adds a detached `attestation.sig.json`; with no
+  key the bundle says `unsigned`. `arniko verify <bundle>` recomputes the digest,
+  checks every declared entry and the signature when present, and exits 0 only
+  for a signed bundle that matches, 3 for an intact unsigned one, and 1 for any
+  mismatch. `--public-key` pins the signer, so a valid signature becomes a
+  statement about authorship. Ed25519 comes from `node:crypto`: no new
+  dependency and no network call on the verify path. Carried by
+  `src/exporters/attestation.ts`, `src/exporters/bundle.ts`,
+  `src/exporters/bundleCheck.ts`, `src/exporters/cli.ts`,
+  `tests/exporters/attestation.test.ts`, `tests/exporters/cli.test.ts` and
+  ADR-0031.
+
 ### Fixed
 - **An agent adapter no longer shells out on the host.** Every adapter run and
   its version probe now execute under a bubblewrap sandbox: the network

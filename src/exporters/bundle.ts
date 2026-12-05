@@ -25,13 +25,34 @@ import {
 } from '../contract/canonicalFinding.js';
 import { assertContractDocument } from '../contract/validate.js';
 import type { ContractDocument, GraphCoverage } from '../contract/types.js';
+import {
+  ATTESTATION_ENTRY,
+  SIGNATURE_ENTRY,
+  attestationBytes,
+  buildAttestation,
+  signAttestation,
+  type AttestationKey,
+  type AttestationSignature,
+  type BundleAttestation,
+} from './attestation.js';
 import { zipBuffer, type ZipInput } from './zipWrite.js';
 
 export const BUNDLE_SCHEMA = 'arniko.export-bundle/1';
 export const SUMMARY_SCHEMA = 'arniko.export-summary/1';
 
-/** The three entry names, in the order the archive stores them. */
-export const BUNDLE_ENTRIES = ['findings.json', 'manifest.json', 'summary.json'] as const;
+/** The entries a manifest names as payload: the findings and their coverage. */
+export const BUNDLE_PAYLOAD_ENTRIES = ['findings.json', 'summary.json'] as const;
+
+/**
+ * The entries every bundle holds. The signature is not here because it is
+ * optional; `SIGNATURE_ENTRY` is the one extra name an archive may carry.
+ */
+export const BUNDLE_ENTRIES = [
+  ATTESTATION_ENTRY,
+  'findings.json',
+  'manifest.json',
+  'summary.json',
+] as const;
 
 export type BundleCompleteness = 'complete' | 'partial';
 
@@ -120,7 +141,20 @@ export interface ExportBundle {
   manifest: BundleManifest;
   summary: BundleSummary;
   findings: CanonicalDocument;
+  /** The payload entries the manifest names: findings and summary. */
   entries: BundleManifestEntry[];
+  attestation: BundleAttestation;
+  /** The detached signature, present exactly when a key was configured. */
+  signature?: AttestationSignature;
+}
+
+export interface ExportBundleOptions {
+  /**
+   * The Ed25519 key that signs the attestation. When absent the bundle is
+   * explicitly unsigned. An invalid key is the caller's error and never falls
+   * back to an unsigned bundle.
+   */
+  key?: AttestationKey | null;
 }
 
 function jsonBytes(value: unknown): Buffer {
@@ -181,7 +215,10 @@ function coverageOf(document: ContractDocument): BundleSummary['coverage'] {
  * `CanonicalValidationError` on a canonical projection that fails its own
  * invariants. Neither case produces partial bytes.
  */
-export function buildExportBundle(document: ContractDocument): ExportBundle {
+export function buildExportBundle(
+  document: ContractDocument,
+  options: ExportBundleOptions = {},
+): ExportBundle {
   assertContractDocument(document);
   const findings = canonicalFindings(document);
   assertCanonicalDocument(findings);
@@ -241,17 +278,53 @@ export function buildExportBundle(document: ContractDocument): ExportBundle {
     entries,
   };
 
-  const archive: ZipInput[] = [
+  // The manifest bytes are made once. The attestation digests these exact bytes,
+  // so a reader that recomputes the digest from the archive reaches this value.
+  const manifestBytes = jsonBytes(manifest);
+  const covered: ZipInput[] = [
     { name: 'findings.json', data: findingsBytes },
-    { name: 'manifest.json', data: jsonBytes(manifest) },
+    { name: 'manifest.json', data: manifestBytes },
     { name: 'summary.json', data: summaryBytes },
   ];
-  return { bytes: zipBuffer(archive), manifest, summary, findings, entries };
+
+  const key = options.key ?? null;
+  const attestation = buildAttestation({
+    document,
+    completeness,
+    counts,
+    entries: covered,
+    signed: key !== null,
+  });
+  const attestationBody = attestationBytes(attestation);
+  const signature = key ? signAttestation(attestationBody, key) : undefined;
+
+  const archive: ZipInput[] = [
+    { name: 'findings.json', data: findingsBytes },
+    { name: 'manifest.json', data: manifestBytes },
+    { name: 'summary.json', data: summaryBytes },
+    { name: ATTESTATION_ENTRY, data: attestationBody },
+    ...(signature
+      ? [{ name: SIGNATURE_ENTRY, data: jsonBytes(signature) }]
+      : []),
+  ];
+  return {
+    bytes: zipBuffer(archive),
+    manifest,
+    summary,
+    findings,
+    entries,
+    attestation,
+    ...(signature ? { signature } : {}),
+  };
 }
 
 /** Builds the bundle and writes it. Returns what was written. */
-export function writeExportBundle(path: string, document: ContractDocument): ExportBundle {
-  const bundle = buildExportBundle(document);
+export function writeExportBundle(
+  path: string,
+  document: ContractDocument,
+  options: ExportBundleOptions = {},
+): ExportBundle {
+  const bundle = buildExportBundle(document, options);
   writeFileSync(path, bundle.bytes);
   return bundle;
 }

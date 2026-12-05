@@ -9,7 +9,7 @@
  * it compared figures rather than parsed files.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,6 +21,12 @@ import type { ContractDocument } from '../../src/contract/types.js';
 import { iterateZip } from '../../src/dependencies/database/zip.js';
 import { type BundleManifest, type BundleSummary } from '../../src/exporters/bundle.js';
 import { checkExportBundle } from '../../src/exporters/bundleCheck.js';
+import {
+  ATTESTATION_ENTRY,
+  attestedEntries,
+  bundleDigest,
+  type BundleAttestation,
+} from '../../src/exporters/attestation.js';
 import {
   ExportUsageError,
   handleExportCommand,
@@ -161,7 +167,7 @@ describe('export arguments', () => {
 describe('a complete scan', () => {
   const document = writeDocument('complete.json', completeDocument());
 
-  it('writes the three declared entries and exits 0', async () => {
+  it('writes the four declared entries and exits 0', async () => {
     const out = join(workdir, 'complete.zip');
     const { io, out: stdout, err: stderr } = capture();
     const code = await runExport({ input: document, out, check: false }, io);
@@ -170,6 +176,7 @@ describe('a complete scan', () => {
     expect(stderr).toEqual([]);
     expect(stdout.join('\n')).toContain('scan-export-1');
     expect(Object.keys(await bundleEntries(out)).sort()).toEqual([
+      'attestation.json',
       'findings.json',
       'manifest.json',
       'summary.json',
@@ -265,6 +272,7 @@ describe('--check', () => {
         { name: 'findings.json', data: entries['findings.json'] as Buffer },
         { name: 'manifest.json', data: Buffer.from(`${JSON.stringify(manifest)}\n`) },
         { name: 'summary.json', data: Buffer.from(`${JSON.stringify(summary)}\n`) },
+        { name: ATTESTATION_ENTRY, data: entries[ATTESTATION_ENTRY] as Buffer },
       ]),
     );
 
@@ -287,6 +295,7 @@ describe('--check', () => {
         { name: 'findings.json', data: altered },
         { name: 'manifest.json', data: entries['manifest.json'] as Buffer },
         { name: 'summary.json', data: entries['summary.json'] as Buffer },
+        { name: ATTESTATION_ENTRY, data: entries[ATTESTATION_ENTRY] as Buffer },
       ]),
     );
 
@@ -344,12 +353,28 @@ describe('--check', () => {
           }
         : entry,
     );
+    const manifestBytes = Buffer.from(`${JSON.stringify(manifest)}\n`);
+    const covered = [
+      { name: 'findings.json', data: entries['findings.json'] as Buffer },
+      { name: 'manifest.json', data: manifestBytes },
+      { name: 'summary.json', data: summaryBytes },
+    ];
+    // The archive agrees with itself again: a reader without the source
+    // document has nothing to flag. Only the document can show the figure is
+    // wrong, which is the property this test exists to check.
+    const attestation = JSON.parse(
+      (entries[ATTESTATION_ENTRY] as Buffer).toString('utf8'),
+    ) as BundleAttestation;
+    attestation.bundle.digest = bundleDigest(covered);
+    attestation.bundle.entries = attestedEntries(covered);
     writeFileSync(
       out,
       zipBuffer([
-        { name: 'findings.json', data: entries['findings.json'] as Buffer },
-        { name: 'manifest.json', data: Buffer.from(`${JSON.stringify(manifest)}\n`) },
-        { name: 'summary.json', data: summaryBytes },
+        ...covered,
+        {
+          name: ATTESTATION_ENTRY,
+          data: Buffer.from(`${JSON.stringify(attestation)}\n`),
+        },
       ]),
     );
 
@@ -397,5 +422,70 @@ describe('the built binary', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('scanner_skipped:trivy');
     expect(existsSync(out)).toBe(true);
+  }, 120_000);
+
+  it('verifies an unsigned bundle as unsigned, not valid', () => {
+    const env = { ...process.env };
+    delete env['ARNIKO_ATTESTATION_KEY'];
+    delete env['ARNIKO_ATTESTATION_KEY_FILE'];
+    const input = writeDocument('verify-unsigned.json', completeDocument());
+    const out = join(workdir, 'verify-unsigned.zip');
+    const exported = spawnSync(process.execPath, [cli, 'export', input, '--out', out], {
+      encoding: 'utf8',
+      timeout: 60_000,
+      env,
+    });
+    expect(exported.status).toBe(0);
+
+    const result = spawnSync(process.execPath, [cli, 'verify', out], {
+      encoding: 'utf8',
+      timeout: 60_000,
+      env,
+    });
+    expect(result.status).toBe(3);
+    expect(result.stdout).toContain('unsigned');
+    expect(result.stdout).toContain('not verified');
+  }, 120_000);
+
+  it('signs with a configured key and proves the pinned key', () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const publicPath = join(workdir, 'signer.pem');
+    writeFileSync(publicPath, publicKey.export({ type: 'spki', format: 'pem' }).toString());
+    const otherPath = join(workdir, 'other.pem');
+    writeFileSync(
+      otherPath,
+      generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    );
+
+    const input = writeDocument('verify-signed.json', completeDocument());
+    const out = join(workdir, 'verify-signed.zip');
+    const exported = spawnSync(process.execPath, [cli, 'export', input, '--out', out], {
+      encoding: 'utf8',
+      timeout: 60_000,
+      env: { ...process.env, ARNIKO_ATTESTATION_KEY: privatePem },
+    });
+    expect(exported.status).toBe(0);
+
+    const valid = spawnSync(process.execPath, [cli, 'verify', out, '--json'], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    expect(valid.status).toBe(0);
+    expect((JSON.parse(valid.stdout) as { status: string }).status).toBe('valid');
+
+    const pinned = spawnSync(process.execPath, [cli, 'verify', out, '--public-key', publicPath], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    expect(pinned.status).toBe(0);
+    expect(pinned.stdout).toContain('valid');
+
+    const wrong = spawnSync(process.execPath, [cli, 'verify', out, '--public-key', otherPath], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    expect(wrong.status).toBe(1);
+    expect(wrong.stderr).toContain('key_mismatch');
   }, 120_000);
 });

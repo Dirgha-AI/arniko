@@ -216,6 +216,10 @@ interface ParsedArgs {
   sarif: string | null;
   summary: string | null;
   policy: string | null;
+  /** `arniko verify <bundle> --public-key <file>`: the key that must have signed. */
+  publicKey: string | null;
+  /** `arniko verify <bundle> --json`: the bundle verdict as a machine document. */
+  json: boolean;
   version: boolean;
   help: boolean;
   /**
@@ -231,8 +235,9 @@ interface ParsedArgs {
   /**
    * The first argument after the command that is not a flag.
    *
-   * Only `completion` reads it today, where it is the shell name. It is kept
-   * out of `command` so a stray word after a command is not mistaken for one.
+   * `completion` reads it as the shell name, and `verify` reads it as the bundle
+   * path when no `--finding` was given. It is kept out of `command` so a stray
+   * word after a command is not mistaken for one.
    */
   positional: string | null;
 }
@@ -382,6 +387,8 @@ function parseArgs(): ParsedArgs {
     sarif: null,
     summary: null,
     policy: null,
+    publicKey: null,
+    json: false,
     positional: null,
     version: false,
     help: false,
@@ -435,6 +442,21 @@ function parseArgs(): ParsedArgs {
           result.cwe = nextArg;
           i++;
         }
+        break;
+      // These two belong to `verify <bundle>`. On any other command they stay
+      // unknown flags, so `arniko scan --json` is still a usage error rather
+      // than a flag the scan silently drops.
+      case '--public-key':
+        if (result.command === 'verify' && nextArg && !nextArg.startsWith('-')) {
+          result.publicKey = nextArg;
+          i++;
+        } else {
+          result.unknownFlags.push(arg);
+        }
+        break;
+      case '--json':
+        if (result.command === 'verify') result.json = true;
+        else result.unknownFlags.push(arg);
         break;
       case '--graph-state':
         if (nextArg) {
@@ -756,7 +778,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
   mcp       Serve Arniko's tools over MCP on stdin/stdout (for agent harnesses)
   lsp       Serve findings as editor diagnostics over LSP on stdin/stdout
-  verify    Run an executable check for one finding and print the proof record
+  verify    Run an executable check for one finding, or verify an export bundle offline
   compliance Map a scan's findings to the controls six frameworks name
   dashboard Start web dashboard
   graph     Code graph: build it, then trace or classify findings against it
@@ -868,11 +890,15 @@ ${COLORS.bold}SHIELD OPTIONS:${COLORS.reset}
   --metrics              Show shield metrics and statistics
 
 ${COLORS.bold}VERIFY OPTIONS:${COLORS.reset}
+  <bundle.zip>           With no --finding: verify an export bundle offline
+  --public-key <file>    The Ed25519 key the bundle's signature must verify under
+  --json                 Print the bundle verdict as JSON
   --finding <file:line>  The finding to verify, relative to the project root
   --cwe <id>             CWE with a template: CWE-89, CWE-78, CWE-22, CWE-95
   --graph-state <state>  The graph's answer for this finding; 'unreachable' refuses to verify
   --graph-reason <text>  The graph's sentence for that state, carried into the record
-  Exit code: 0 proven, 1 not-reproducible, 2 inconclusive
+  Exit code: 0 proven or valid-and-signed, 1 not-reproducible or does not verify,
+             2 inconclusive or usage, 3 intact but unsigned
 
 ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --base <ref|dir>       What the change starts from: a commit, tag or branch
@@ -1002,6 +1028,8 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko ci --base origin/main --head HEAD --only-introduced   # what this change added
   arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.0         # two trees, no git needed
   arniko verify --finding src/users.ts:12 --cwe CWE-89
+  arniko verify results.zip                         # recompute the bundle digest
+  arniko verify results.zip --public-key signer.pem # and prove who signed it
   arniko shield --check "user input here"
   arniko mcp                                 # MCP server over stdio
   arniko dashboard --port 3010
@@ -2216,8 +2244,35 @@ async function handleDashboard(args: ParsedArgs): Promise<number> {
 
 // Verify one finding by executing a generated check in a sandbox.
 async function handleVerify(args: ParsedArgs): Promise<number> {
+  // One command, two artifacts: a finding to execute, or a bundle to read
+  // offline. A positional path selects the bundle; `--finding` selects the
+  // executable check. Combining them is a refusal, not an order of precedence.
+  if (args.positional !== null) {
+    if (args.finding) {
+      console.error(
+        `${COLORS.high}verify takes a finding or a bundle, not both${COLORS.reset} ` +
+          `(got --finding and ${args.positional})`,
+      );
+      return 2;
+    }
+    const forwarded = [
+      args.positional,
+      ...(args.publicKey ? ['--public-key', args.publicKey] : []),
+      ...(args.json ? ['--json'] : []),
+    ];
+    return (await import('./exporters/cli.js')).handleBundleVerify(forwarded);
+  }
+
   if (!args.finding) {
-    console.error(`${COLORS.high}--finding <file:line> is required${COLORS.reset}`);
+    console.error(
+      `${COLORS.high}--finding <file:line> is required, or a bundle path to verify${COLORS.reset}`,
+    );
+    return 2;
+  }
+  if (args.json || args.publicKey) {
+    console.error(
+      `${COLORS.high}--json and --public-key verify a bundle; --finding verifies a finding${COLORS.reset}`,
+    );
     return 2;
   }
   const match = /^(.*):(\d+)$/.exec(args.finding);

@@ -44,6 +44,7 @@ design anything.
 | [0028](0028-an-agent-adapter-runs-one-allowlisted-binary.md) | An agent adapter runs one allowlisted binary, and its output is not a finding | `src/adapters/`, `tests/adapters/` | Accepted |
 | [0029](0029-an-agent-advisory-sits-beside-a-scans-findings.md) | An agent advisory sits beside a scan's findings, never among them | `src/adapters/`, `src/orchestrator.ts`, `tests/adapters/` | Accepted |
 | [0030](0030-an-adapter-runs-in-a-disposable-sandbox.md) | An agent adapter runs in a disposable sandbox, and a sandbox that cannot start is `adapter_error` | `src/adapters/`, `tests/adapters/` | Accepted |
+| [0031](0031-a-bundle-carries-an-attestation-a-stranger-can-check.md) | A bundle carries an attestation a stranger can check offline | `src/exporters/`, `tests/exporters/`, `docs/formats.md` | Accepted |
 | [0032](0032-canonical-findings-are-a-projection.md) | Canonical findings are a projection, and a merge is a claim record | `src/contract/`, `src/scoring/`, `src/exporters/`, `schema/`, `docs/parity/` | Accepted |
 | [0033](0033-a-partial-export-is-written-and-refused.md) | A partial export is written and named, and the command exits nonzero | `src/exporters/`, `src/cli.ts` | Accepted |
 ## Writing one

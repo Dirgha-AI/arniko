@@ -45,6 +45,13 @@ honest statement about a scan is a statement about this subset, named.
 code under test: process output, an HTTP response, a log line the payload caused.
 A proof record without arrival evidence is not a proof.
 
+**attestation** — The `attestation.json` document an export bundle carries: the
+bundle digest, the tool and scanner versions, the adapter ids that ran, and the
+finding and claim counts, with no path, hostname, secret or clock. It is signed
+when a key is configured, and the signature is detached.
+*Forbids:* calling an unsigned bundle verified; and putting a timestamp or a
+target path in the attestation.
+
 **assumed / configured / measured** — The three provenances a risk factor can
 carry. `measured` means a tool, a graph, a manifest or an execution produced the
 value. `configured` means the owner said so, such as asset value. `assumed` means
@@ -56,6 +63,12 @@ function. It is *data*: recorded with proposer, version, prompt hash, response
 digest, candidate count and selected target. The graph must still walk a route
 through it.
 *Forbids:* a binding becoming a verdict on its own.
+
+**bundle digest** — One SHA-256 over the manifest and every payload entry, with
+entry names sorted and JSON line endings folded to LF. It is recomputed from the
+stored bytes, so two exports of one scan carry the same digest whatever order the
+archive lists them in.
+*Forbids:* a digest that reads a clock, a file order or a platform line ending.
 
 **canonical finding** — A de-duplicated finding projected from
 `arniko.findings/2` as `arniko.canonical-findings/1`. It has a stable `cfnd_` id
@@ -230,6 +243,12 @@ different sentence from "no route exists".
 resolved edges, with `path: null`.
 *Forbids:* an absence claim built on an unresolved edge, an unindexed file, or a
 repository with no discovered entry points. Read it as "the graph found no route".
+
+**unsigned bundle** — A bundle whose attestation carries no signature. Its digest
+can be recomputed and its entries match, but nothing attests that the bytes did
+not change before it was handed over. `arniko verify` reports it as `unsigned`
+and exits 3, never as valid.
+*Forbids:* treating an intact unsigned bundle as verified or as authored.
 
 **verification verdict** — `proven`, `not-reproducible`, `inconclusive`.
 `inconclusive` is not a soft `proven`: a check that never ran, timed out, or failed
