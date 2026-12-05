@@ -22,6 +22,7 @@ import type { IdentityStore, TenancyDb } from './auth/store.js';
 import type { ApiEnv } from './auth/types.js';
 import type { AuditService } from './audit/auditService.js';
 import { probeVexEngine } from './vex/index.js';
+import { releaseVersion } from './version/release.js';
 import { httpObservability } from './observability/http.js';
 import { renderMetrics, refreshScannerAvailability } from './observability/instruments.js';
 import { logger as rootLogger, type Logger } from './observability/logger.js';
@@ -100,7 +101,7 @@ function describeEngine(): {
   return {
     label: parts.join('+'),
     detail: {
-      typescript: '0.2.1',
+      typescript: releaseVersion(),
       rust_vex: vex.available
         ? { engine: vex.path, info: vex.engine }
         : { available: false, reason: vex.reason, hint: vex.hint },
@@ -192,7 +193,7 @@ function createHealthCheck(
     const body = {
       status: queue.draining ? 'draining' : 'ok',
       service: 'arniko',
-      version: '0.2.1',
+      version: releaseVersion(),
       commit: buildCommit(),
       engine: engine.label,
       engine_detail: engine.detail,

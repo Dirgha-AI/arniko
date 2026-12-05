@@ -2,9 +2,8 @@
 // @ts-nocheck
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs';
-import { isAbsolute, resolve, relative, dirname, join } from 'path';
+import { isAbsolute, resolve, relative, join } from 'path';
 import { homedir } from 'os';
-import { fileURLToPath } from 'url';
 import { ScanOrchestrator } from './orchestrator.js';
 import { scanners } from './scanners/index.js';
 import { RULES_ENV } from './scanners/opengrep.js';
@@ -31,6 +30,7 @@ import { handleEnergyCommand } from './knowledge/cli.js';
 import { GRAPH_INDEX_ENV } from './graph/index-location.js';
 import { GRAPH_ENV, openScanGraph, type GraphReachabilityProvider } from './graph/scan.js';
 import { analysisCoverage } from './graph/coverage.js';
+import { releaseVersion } from './version/release.js';
 import { normaliseScan } from './contract/normalise.js';
 import { parseBaseline, serializeBaseline, writeBaseline } from './contract/baseline.js';
 import { applySuppressions } from './contract/suppress.js';
@@ -747,17 +747,12 @@ function parseArgs(): ParsedArgs {
   return result;
 }
 
-// Read the version from the package's own manifest (dist/cli.js -> ../package.json),
-// never from the working directory: a globally installed CLI runs inside the
+// The version comes from the package's own manifest through one reader shared
+// with `/health`, the SARIF driver and the generated CI templates. It is never
+// read from the working directory: a globally installed CLI runs inside the
 // user's project, where package.json is theirs.
 function packageVersion(): string {
-  try {
-    const pkgPath = resolve(dirname(fileURLToPath(import.meta.url)), '../package.json');
-    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-    return pkg.version || '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
+  return releaseVersion();
 }
 
 function showVersion(): void {

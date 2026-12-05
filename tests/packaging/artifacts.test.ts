@@ -20,7 +20,11 @@ import { parse as parseYaml } from 'yaml';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
-const version = (JSON.parse(read('package.json')) as { version: string }).version;
+const manifest = JSON.parse(read('package.json')) as { version: string; engines?: { node?: string } };
+const version = manifest.version;
+// `>=22.13.0` in package.json is `22.13` in Debian/RPM dependency syntax: both
+// compare below 22.13.0, so a distribution's 22.13.x satisfies the floor.
+const nodeFloor = /^>=\s*(\d+\.\d+)(?:\.\d+)?$/.exec(manifest.engines?.node ?? '')?.[1] ?? '';
 
 describe('the Homebrew formula', () => {
   const formula = read('packaging/homebrew/arniko.rb');
@@ -63,8 +67,14 @@ describe('the Debian and RPM metadata', () => {
   });
 
   it('requires the node version the package declares', () => {
-    expect(read('packaging/debian/control.in')).toContain('Depends: nodejs (>= 20)');
-    expect(read('packaging/rpm/arniko.spec')).toContain('Requires:       nodejs >= 20');
+    // The floor is read from `engines.node`, not copied into this test: a
+    // package that declares one floor and installs on another is the defect
+    // that made the deb/rpm cases pass while the graph could not start.
+    expect(nodeFloor).toBe('22.13');
+    expect(read('packaging/debian/control.in')).toContain(`Depends: nodejs (>= ${nodeFloor})`);
+    expect(read('packaging/rpm/arniko.spec')).toContain(`Requires:       nodejs >= ${nodeFloor}`);
+    expect(read('packaging/debian/control.in')).not.toContain('nodejs (>= 20)');
+    expect(read('packaging/rpm/arniko.spec')).not.toContain('nodejs >= 20\n');
   });
 
   it('installs the completions the package builds', () => {
@@ -110,6 +120,14 @@ describe('the GitHub Action', () => {
     const url = action.inputs['tarball-url'] as { default?: string } | undefined;
     expect(url).toBeDefined();
     expect(url?.default).toBeUndefined();
+  });
+
+  it('defaults the version to the package version, so the pin cannot lag the tree', () => {
+    // `package.json` is the one release version. The action default is a static
+    // YAML value, so this test is the guard that keeps it from naming a version
+    // the tree stopped building (it last named 0.2.1 while the tree was 0.2.3).
+    const versionInput = action.inputs.version as { default?: string } | undefined;
+    expect(versionInput?.default).toBe(version);
   });
 
   it('wires every input the gate script reads to an input it declares', () => {
@@ -178,5 +196,17 @@ describe('the verification harness', () => {
     const probe = read('packaging/verify/probe.sh');
     expect(probe).toContain('leak.js:1');
     expect(probe).toContain('FAILURES=$((FAILURES + 1))');
+  });
+
+  it('refuses a held brew port and reaps the server it started', () => {
+    const harness = read('scripts/verify-install.sh');
+    // A server left by an earlier run serves a deleted dist-pkg, so Homebrew
+    // would validate the formula against yesterday's tarball. The refusal names
+    // the port before any download.
+    expect(harness).toContain('is already held; stop the process on it and rerun');
+    // `exec` is what makes `$!` the python process instead of the subshell;
+    // without it `kill $!` leaves the child holding the port.
+    expect(harness).toContain('exec python3 -m http.server');
+    expect(harness).toContain('cleanup_brew_server');
   });
 });

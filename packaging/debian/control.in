@@ -3,7 +3,7 @@ Version: @VERSION@-1
 Architecture: amd64
 Maintainer: Dirgha AI <hello@dirgha.ai>
 Installed-Size: @INSTALLED_SIZE@
-Depends: nodejs (>= 20)
+Depends: nodejs (>= 22.13)
 Recommends: git
 Suggests: docker.io
 Section: devel

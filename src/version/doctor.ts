@@ -85,21 +85,19 @@ interface ArtifactVersionSource {
 /**
  * Where a built artifact states its own version.
  *
- * The compiled server's `/health` payload is the strongest claim: it is what a
- * running deployment answers. The entry point's doc header is the second, and a
- * `dist/package.json` written by a packer is the third. A missing version is
- * reported as missing rather than filled in from `package.json`.
+ * The compiled server's `/health` payload is no longer an independent claim: it
+ * calls `releaseVersion()`, which reads `package.json` at runtime, so it cannot
+ * disagree with the manifest. Statically reading a literal from it would report
+ * "unread" for a payload that is correct by construction. The entry point's doc
+ * header and a `dist/package.json` written by a packer remain inspectable
+ * claims. A missing version is reported as missing rather than filled in from
+ * `package.json`.
  */
 const ARTIFACT_VERSION_SOURCES: ArtifactVersionSource[] = [
   {
     file: 'dist/package.json',
     pattern: new RegExp(String.raw`"version"\s*:\s*"(${SEMVER})"`),
     source: 'packed manifest',
-  },
-  {
-    file: 'dist/app.js',
-    pattern: new RegExp(String.raw`version:\s*['"](${SEMVER})['"]\s*,\s*commit:`),
-    source: 'compiled /health payload',
   },
   {
     file: 'dist/index.js',

@@ -14,7 +14,7 @@ URL:            https://dirgha.ai/arniko
 Source0:        arniko-%{version}.tar.gz
 BuildArch:      x86_64
 
-Requires:       nodejs >= 20
+Requires:       nodejs >= 22.13
 Recommends:     git
 
 # The payload is a built tree, not a build recipe: Arniko is TypeScript compiled

@@ -93,6 +93,38 @@ Patch release after independent verification rejected v0.2.2 documentation facts
   seven, and no release artifact is published [arniko-M15b-readiness-recover].
 
 ### Fixed
+- **The packaged channels declare the Node floor the CLI needs, and the install
+  suite checks that floor.** The `.deb` said `nodejs (>= 20)` and the `.rpm`
+  said `nodejs >= 20` while `package.json` required `>=22.13.0`, so a Debian 13
+  machine installed a package that could not start the graph; the `deb` and
+  `rpm` cases passed because they asserted the defect. Both metadata files now
+  say 22.13, `scripts/verify-install.sh` asserts it, and
+  `tests/packaging/artifacts.test.ts` reads the floor from `engines.node`
+  instead of copying it. Carried by `packaging/debian/control.in`,
+  `packaging/rpm/arniko.spec`, `scripts/verify-install.sh` and
+  `tests/packaging/artifacts.test.ts` [arniko-M18-blocker-fixes].
+
+- **Every version surface reads one source.** `arniko --version`, the `/health`
+  payload, the TypeScript engine detail, the SARIF driver and the generated CI
+  templates each carried a `0.2.1`, so the readiness endpoint answered a
+  version the tree had stopped being. `src/version/release.ts` reads
+  `package.json` once, every surface calls it, and `action.yml`'s static
+  default is held to the same value by a test. The version doctor no longer
+  treats the compiled `/health` payload as an independent literal claim,
+  because that payload now derives the value at runtime. Carried by
+  `src/version/release.ts`, `src/app.ts`, `src/api/routes.ts`, `src/cli.ts`,
+  `src/ci/github-action.ts`, `action.yml`, `src/version/doctor.ts` and the
+  version/packaging tests [arniko-M18-blocker-fixes].
+
+- **The brew install case refuses a held port and reaps its server.** The case
+  started `python3 -m http.server` in a subshell and killed the subshell, so
+  the child survived and served a deleted `dist-pkg` on the next run; nothing
+  refused a taken port, so Homebrew could validate the formula against
+  yesterday's tarball. The server is now `exec`d (so `$!` is its pid), killed
+  and reaped on every exit path, and a held `127.0.0.1:18081` is a named
+  refusal before any download. Carried by `scripts/verify-install.sh` and
+  `tests/packaging/artifacts.test.ts` [arniko-M18-blocker-fixes].
+
 - **The built CLI is executable, and the verbatim install path works.**
   The README prescribed `pnpm link --global`, which pnpm removed in v10:
   on pnpm 12 it exits 2 and no `arniko` command reaches `PATH`. The block

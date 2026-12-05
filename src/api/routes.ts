@@ -10,6 +10,7 @@ import { normaliseScan } from '../contract/normalise.js';
 import { readableCensus } from '../coverage/census.js';
 import { JudgementProtocol } from '../judge/protocol.js';
 import { unavailableReachability } from '../judge/types.js';
+import { releaseVersion } from '../version/release.js';
 import type { Citation } from '../contract/types.js';
 
 /**
@@ -559,7 +560,7 @@ export function createScanRoutes(deps: ScanRouteDeps): Hono<ApiEnv> {
         tool: {
           driver: {
             name: 'Arniko',
-            version: '0.2.1',
+            version: releaseVersion(),
             informationUri: 'https://arniko.security'
           }
         },

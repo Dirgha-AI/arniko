@@ -35,7 +35,14 @@ compared.
   `tests/ci/github-action.test.ts` renders the workflow and asserts the pieces
   that matter: pinned action versions, `permissions: contents: read`, and the
   `fail-on` value the caller asked for.
-- **The install step names a version**, not a moving `install | sh`.
+- **The install step names a version**, not a moving `install | sh`. The
+  version is `package.json`'s through `releaseVersion()`, so the template cannot
+  name a release the tree stopped building; `action.yml`'s static default is
+  held to the same value by `tests/packaging/artifacts.test.ts`.
+- **A hash inside the template is provisional.** `RELEASE_SHA256` is not the
+  tree's tarball hash, because the template ships inside that tarball. The
+  release commit regenerates it from the built asset, and a stale pair fails the
+  install check loudly rather than running without evidence.
 - **`if: always()` belongs on the SARIF upload**, so a failing scan still
   publishes its findings.
 

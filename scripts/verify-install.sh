@@ -83,8 +83,8 @@ meta_check_deb() {
   control="$(dpkg-deb -f "$OUT/arniko_${VERSION}-1_amd64.deb")"
   grep -qxF "Version: ${VERSION}-1" <<< "$control" \
     || { detail "the .deb does not carry version ${VERSION}-1"; return 1; }
-  grep -qF 'Depends: nodejs (>= 20)' <<< "$control" \
-    || { detail "the .deb does not require nodejs 20 or newer"; return 1; }
+  grep -qF 'Depends: nodejs (>= 22.13)' <<< "$control" \
+    || { detail "the .deb does not require nodejs 22.13 or newer"; return 1; }
   # The listing goes to a file: `grep -q` closes its input on the first match, and
   # with pipefail the printer's SIGPIPE turns a match into a failure.
   local listing="$OUT/deb-listing.txt"
@@ -94,7 +94,7 @@ meta_check_deb() {
               ./usr/share/fish/vendor_completions.d/arniko.fish; do
     grep -qxF "$path" "$listing" || { detail "the .deb does not contain $path"; return 1; }
   done
-  detail "the .deb declares version ${VERSION}-1, requires nodejs (>= 20), and carries the CLI and three completions"
+  detail "the .deb declares version ${VERSION}-1, requires nodejs (>= 22.13), and carries the CLI and three completions"
 }
 
 meta_check_rpm() {
@@ -113,11 +113,11 @@ meta_check_rpm() {
     || { detail "the .rpm does not carry version ${VERSION}"; return 1; }
   grep -qxF 'NAME=arniko' <<< "$probe" \
     || { detail "the .rpm is not named arniko"; return 1; }
-  grep -qF 'nodejs >= 20' <<< "$probe" \
-    || { detail "the .rpm does not require nodejs >= 20"; return 1; }
+  grep -qF 'nodejs >= 22.13' <<< "$probe" \
+    || { detail "the .rpm does not require nodejs >= 22.13"; return 1; }
   grep -qxF '/usr/bin/arniko' <<< "$probe" \
     || { detail "the .rpm does not contain /usr/bin/arniko"; return 1; }
-  detail "the .rpm declares version ${VERSION}, requires nodejs >= 20, and carries /usr/bin/arniko"
+  detail "the .rpm declares version ${VERSION}, requires nodejs >= 22.13, and carries /usr/bin/arniko"
 }
 
 # The formula's pin against the artifact this tree produced. It reads both
@@ -193,8 +193,33 @@ case_brew() {
   # URL: the sha256 pin is left exactly as the formula carries it, and Homebrew
   # verifies it, so a formula pinned to the wrong artifact fails here.
   local port=18081
-  ( cd "$OUT" && python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1 ) &
+
+  # Refuse before any download when the port is already held. A server left by
+  # an earlier run serves a deleted dist-pkg, so Homebrew would check the current
+  # formula against yesterday's tarball and the case would pass or fail on the
+  # wrong bytes. A named refusal keeps that an environment failure, not a formula
+  # result.
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    detail "refusing to run: 127.0.0.1:$port is already held; stop the process on it and rerun"
+    return 1
+  fi
+
+  # `exec` replaces the subshell with python3, so `$!` is the server's own pid.
+  # Without it `kill $!` kills the subshell and leaks the child holding the port.
+  ( cd "$OUT" && exec python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1 ) &
   local server=$!
+  # Kill the server on every exit path, including a failed docker run or an
+  # interrupt, and reap it so the port is free when the case returns.
+  cleanup_brew_server() {
+    if [ -n "$server" ]; then
+      kill "$server" 2>/dev/null || true
+      wait "$server" 2>/dev/null || true
+      server=""
+    fi
+  }
+  trap 'cleanup_brew_server' EXIT
+  trap 'cleanup_brew_server; exit 130' INT
+  trap 'cleanup_brew_server; exit 143' TERM
   sleep 1
   local testformula="$OUT/arniko-test.rb"
   sed -e "s|https://github.com/Dirgha-AI/arniko/releases/download/v$VERSION|http://127.0.0.1:$port|" \
@@ -234,7 +259,8 @@ su - brewer -c '
 sh /probe.sh /home/linuxbrew/.linuxbrew/bin/arniko /fixture
 CONTAINER
   local status=$?
-  kill "$server" 2>/dev/null
+  cleanup_brew_server
+  trap - EXIT INT TERM
   return $status
 }
 
