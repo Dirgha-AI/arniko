@@ -158,16 +158,23 @@ case_npm() {
 }
 
 case_deb() {
-  say "deb: debian:13, apt-get install of the .deb, nodejs from the distribution"
+  say "deb: debian:13, nodejs 22.13+ from NodeSource, apt-get install of the .deb"
   meta_check_deb || return 1
   docker run --rm -v "$OUT:/artifacts:ro" -v "$FIXTURE:/fixture:ro" -v "$PROBE:/probe.sh:ro" \
     debian:13 bash -c '
       set -e
       apt-get -qq update >/dev/null
-      apt-get -qq install -y zsh fish git >/dev/null
+      apt-get -qq install -y zsh fish git curl ca-certificates gnupg >/dev/null
+      # Debian 13 ships Node 20, below the >=22.13 floor this package now
+      # declares. A case that installed the .deb there would either assert the
+      # old defect or fail on an unsatisfiable dependency; install a Node that
+      # meets the floor, then let apt prove the package installs where it says
+      # it can.
+      curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
+      apt-get -qq install -y nodejs >/dev/null
+      node --version
       apt-get -qq install -y /artifacts/arniko_'"$VERSION"'-1_amd64.deb >/dev/null
       dpkg -s arniko | grep -E "^(Package|Version|Depends):"
-      node --version
       sh /probe.sh arniko /fixture' 2>&1 | tee -a "$LOG"
   return "${PIPESTATUS[0]}"
 }
