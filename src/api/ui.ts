@@ -263,11 +263,20 @@ export function createUiRoutes(deps: UiRouteDeps): Hono<ApiEnv> {
   }
 
   function loginPage(options: { error?: string | null; csrf: string }): string {
+    // A development server accepts a documented token without configuration,
+    // and the only place that token is announced is the server log. Without
+    // this line the first screen asks for a key and never says which key it
+    // would accept. It is never shown in any other auth mode.
+    const developmentMode = deps.authenticator.status.mode === 'development-key';
     return page({
       title: 'Sign in — Arniko',
       heading: 'Sign in to the Arniko dashboard',
       subtitle: 'The dashboard reads the scans your API key can read. Paste the key once and this browser keeps it in a cookie for twelve hours.',
-      body: `<form class="login" method="post" action="/ui/session">
+      body: `${
+        developmentMode
+          ? '<p class="hint"><strong>Development mode.</strong> No API key is configured, so this server accepts the development token printed in its startup log. Do not expose this server.</p>'
+          : ''
+      }<form class="login" method="post" action="/ui/session">
 <input type="hidden" name="csrf" value="${esc(options.csrf)}">
 <label for="token">API key</label>
 <input id="token" name="token" type="password" autocomplete="current-password" required autofocus>

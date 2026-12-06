@@ -75,49 +75,54 @@ ${options.footer ? `<footer class="limits">${options.footer}</footer>` : ''}
 </html>`;
 }
 
+/**
+ * The whole look, in the page.
+ *
+ * Every colour is the Dirgha suite's warm-parchment palette. There is no
+ * external stylesheet, no webfont and no CDN request, because this page is
+ * served to air-gapped installs by the same process that answers the API. The
+ * contrasts below are asserted in `tests/api/ui-brand.test.ts`: body and muted
+ * text clear 4.5:1 against both paper tones, and the focus ring clears 3:1.
+ */
 const STYLESHEET = `
 :root {
-  --bg: #ffffff; --panel: #f7f7f8; --ink: #17181a; --muted: #5c6169;
-  --line: #d9dce1; --accent: #1a4fd6;
-  --ok-bg: #e7f5ec; --ok-ink: #125c2e;
-  --warn-bg: #fff4d6; --warn-ink: #7a4b00;
-  --bad-bg: #fdeaea; --bad-ink: #8c1d1d;
-  --muted-bg: #eceef1; --muted-ink: #4a4f57;
-  --info-bg: #e8eefc; --info-ink: #1a3f9e;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161a; --panel: #1b1e24; --ink: #e8eaed; --muted: #a2a8b3;
-    --line: #2e333c; --accent: #7fa4ff;
-    --ok-bg: #12351f; --ok-ink: #9be3b6;
-    --warn-bg: #3a2c08; --warn-ink: #ffd68a;
-    --bad-bg: #3d1717; --bad-ink: #ffb3b3;
-    --muted-bg: #24282f; --muted-ink: #b9c0ca;
-    --info-bg: #17213c; --info-ink: #b7c9ff;
-  }
+  --paper: #f4efe4;
+  --paper-warm: #ebe3d4;
+  --ink: #191612;
+  --ink-soft: #433c34;
+  --accent: #963d2b;
+  --hairline: #d8cdbc;
+  /* A border that clears 3:1 against paper, for form controls. */
+  --hairline-strong: #8a7d6d;
+  --ok-bg: #dfead9; --ok-ink: #1f5a2c;
+  --warn-bg: #f5e6c4; --warn-ink: #6a4700;
+  --bad-bg: #f3d9d1; --bad-ink: #7a2216;
+  --muted-bg: #e6dfd0; --muted-ink: #3d362e;
+  --info-bg: #dfe5ee; --info-ink: #243a5e;
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
+  margin: 0; background: var(--paper); color: var(--ink);
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 .shell { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
-a { color: var(--accent); }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
 h2 { font-size: 17px; margin: 32px 0 10px; }
 h3 { font-size: 15px; margin: 18px 0 6px; }
-.subtitle { color: var(--muted); margin: 0 0 8px; }
-.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+.subtitle { color: var(--ink-soft); margin: 0 0 8px; }
+.crumbs { font-size: 13px; color: var(--ink-soft); margin-bottom: 18px; }
 .crumbs a { text-decoration: none; }
-.notice { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 12px 14px; margin: 18px 0; }
+.notice { border: 1px solid var(--hairline); background: var(--paper-warm); border-radius: 8px; padding: 12px 14px; margin: 18px 0; }
 .notice ul { margin: 6px 0 0; padding-left: 18px; }
 .notice li { margin: 2px 0; }
 table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; }
-th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
-tbody tr:hover { background: var(--panel); }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--hairline); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-weight: 600; }
+tbody tr:hover { background: var(--paper-warm); }
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
-.muted { color: var(--muted); }
+.muted { color: var(--ink-soft); }
 .badge {
   display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px;
   font-weight: 600; white-space: nowrap; border: 1px solid transparent;
@@ -127,24 +132,25 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 .badge.bad { background: var(--bad-bg); color: var(--bad-ink); }
 .badge.muted { background: var(--muted-bg); color: var(--muted-ink); }
 .badge.info { background: var(--info-bg); color: var(--info-ink); }
-.line { background: var(--panel); border-left: 3px solid var(--line); padding: 10px 12px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+.line { background: var(--paper-warm); border-left: 3px solid var(--hairline); padding: 10px 12px; margin: 8px 0; border-radius: 0 6px 6px 0; }
 .line.gap { border-left-color: var(--warn-ink); }
 .line.fail { border-left-color: var(--bad-ink); }
 .counts { display: flex; flex-wrap: wrap; gap: 6px; }
-details { border-bottom: 1px solid var(--line); padding: 8px 0; }
+details { border-bottom: 1px solid var(--hairline); padding: 8px 0; }
 details summary { cursor: pointer; }
 details[open] summary { margin-bottom: 8px; }
 .evidence { margin: 6px 0 0 18px; }
-.evidence dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 8px; }
+.evidence dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); margin-top: 8px; }
 .evidence dd { margin: 2px 0 0; }
 .pager { margin-top: 16px; display: flex; gap: 16px; }
-.limits { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.limits { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--hairline); color: var(--ink-soft); font-size: 13px; }
 .limits ul { margin: 6px 0 0; padding-left: 18px; }
 form.login { max-width: 420px; }
-form.login label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-form.login input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+form.login label { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 6px; }
+form.login input { width: 100%; padding: 9px 10px; border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.hint { border: 1px solid var(--hairline); background: var(--paper-warm); border-radius: 8px; padding: 10px 12px; margin: 0 0 16px; font-size: 13px; }
 button { padding: 9px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-size: 14px; cursor: pointer; }
-button.quiet { background: transparent; color: var(--muted); border-color: var(--line); }
+button.quiet { background: transparent; color: var(--ink-soft); border-color: var(--hairline-strong); }
 .error { color: var(--bad-ink); }
 `;
 
