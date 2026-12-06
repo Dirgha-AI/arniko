@@ -40,6 +40,16 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 ## [Unreleased]
 
 ### Added
+- **The scan detail page shows each finding's evidence panel and what was not checked.**
+  Every finding names its scanner, scanner version, SARIF rule id, CycloneDX purl, VEX
+  digest and signed indicator as recorded in the scan record — and says "Not recorded"
+  for any field the record does not carry, rather than deriving one. Below the coverage
+  line, a "what was not checked" panel lists each requested scanner as ran to completion,
+  missing (not installed), not run, or failed to complete, with the files, unknown-state
+  findings and policy exclusions the scan could not answer for, and states plainly that
+  scanners the scan never requested are absent from the record. Carried by `src/api/ui.ts`
+  and `tests/api/ui-panels.test.ts`.
+
 - **Agent-backed scanning adapters sit behind one port and a closed allowlist.**
   `src/adapters/` runs an installed Codex CLI with a fixed argv, the prompt on
   stdin and a read-only sandbox. It captures both streams and a `run.json` in a

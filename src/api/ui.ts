@@ -16,6 +16,11 @@
  * 2. **Every finding carries the time of the evidence behind it** (ADR-0018).
  *    A stored scan describes one tree at one moment, and the page says which
  *    moment rather than presenting a five-day-old answer as the current one.
+ * 3. **Each finding's evidence panel and the scan's "what was not checked"
+ *    panel show only what the scan record carries.** Scanner version, the
+ *    SARIF rule id (`sarifRuleId` in `src/contract/sarif.ts`), the
+ *    CycloneDX purl, the VEX digest and the signed indicator are printed when
+ *    recorded and named as not recorded when they are not — never filled in.
  *
  * The page is plain HTML with an inline stylesheet and no client JavaScript. A
  * reader in an air-gapped install gets the whole surface from the one process
@@ -24,7 +29,8 @@
 
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { Hono, type Context } from 'hono';
-import { HistoryCursorError, type ArnikoOrchestrator, type ScanStatus } from '../orchestrator.js';
+import { HistoryCursorError, type ArnikoOrchestrator, type Finding, type ScanStatus } from '../orchestrator.js';
+import type { ScannerReport } from '../types/index.js';
 import type { Authenticator } from '../auth/authenticator.js';
 import type { AuditService } from '../audit/auditService.js';
 import { credentialFromRequest } from '../auth/middleware.js';
@@ -207,6 +213,289 @@ function gapsNotice(census: readonly ScanCensus[]): string | null {
   if (unstated > 0) items.push(`<li>${unstated} finding(s) whose record carries no state at all.</li>`);
   if (items.length === 0) return null;
   return `<strong>What this page cannot tell you</strong><ul>${items.join('')}</ul>`;
+}
+
+/** A non-empty string (or a finite number rendered as one) from an unknown value. */
+function textValue(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim().length > 0) return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** The first recorded text among `sources` under any of `keys`, or null. */
+function firstText(
+  sources: ReadonlyArray<Record<string, unknown> | null | undefined>,
+  keys: readonly string[]
+): string | null {
+  for (const source of sources) {
+    if (!source) continue;
+    for (const key of keys) {
+      const text = textValue(source[key]);
+      if (text !== null) return text;
+    }
+  }
+  return null;
+}
+
+function firstBool(
+  sources: ReadonlyArray<Record<string, unknown> | null | undefined>,
+  keys: readonly string[]
+): boolean | null {
+  for (const source of sources) {
+    if (!source) continue;
+    for (const key of keys) {
+      if (typeof source[key] === 'boolean') return source[key];
+    }
+  }
+  return null;
+}
+
+/**
+ * How a finding's signature stands in the record.
+ *
+ * `recorded-signed` / `recorded-unsigned`: a boolean was stored. It is badged
+ * as recorded, not as verified — verification is `arniko verify`'s job, and a
+ * page that called a stored claim proven would be upgrading it for free.
+ * `signature-recorded`: signature text was stored but no boolean. Anything
+ * else is `not-recorded`, which is the honest answer for almost every scan
+ * this record shape carries today.
+ */
+type SignedState = 'recorded-signed' | 'recorded-unsigned' | 'signature-recorded' | 'not-recorded';
+
+/** Everything the per-finding evidence panel shows, as recorded — or null per field. */
+interface FindingEvidence {
+  scanner: string;
+  scannerVersion: string | null;
+  sarifRuleId: string | null;
+  purl: string | null;
+  vexDigest: string | null;
+  signed: SignedState;
+}
+
+/**
+ * The evidence behind one finding, read from what the scan stored.
+ *
+ * Every field is looked up where the producers that write it actually put it,
+ * and only there: a dependency finding carries its purl in
+ * `metadata.purl` (`src/dependencies/findings.ts`), a scanner report may carry
+ * a version beside its tool name, and the SARIF rule id follows
+ * `sarifRuleId` (`src/contract/sarif.ts`): CWE first, then the scanner's rule.
+ * A field nothing recorded reads null here and "Not recorded" on the page;
+ * the panel never derives a version from a package version, a purl from a
+ * package name, or a signature from a digest.
+ */
+function findingEvidence(finding: Finding, report: ScannerReport | undefined): FindingEvidence {
+  const findingRecord = finding as unknown as Record<string, unknown>;
+  const metadata = recordOf(finding.metadata);
+  const reportRecord = (report ? (report as unknown as Record<string, unknown>) : null);
+  const reportMetadata = reportRecord ? recordOf(reportRecord['metadata']) : null;
+  const reportAccounting = report ? recordOf(report.accounting) : null;
+  const vexRecord =
+    recordOf(metadata?.['vex']) ?? recordOf(metadata?.['vexAttestation']) ?? recordOf(findingRecord['vex']);
+  const packageRecord = recordOf(metadata?.['package']) ?? recordOf(findingRecord['package']);
+  const componentRecord = recordOf(metadata?.['component']) ?? recordOf(findingRecord['component']);
+
+  const scannerVersion =
+    firstText([reportRecord, reportMetadata, reportAccounting], ['scannerVersion', 'toolVersion', 'version']) ??
+    firstText([findingRecord, metadata], ['scannerVersion', 'toolVersion']);
+
+  const sarifRuleId =
+    firstText([metadata, findingRecord], ['sarifRuleId']) ??
+    textValue(finding.cwe) ??
+    firstText([findingRecord, metadata], ['ruleId', 'rule']);
+
+  const purl =
+    firstText([findingRecord, metadata], ['purl', 'packagePurl', 'productPurl']) ??
+    firstText([packageRecord, componentRecord], ['purl']);
+
+  const vexDigest =
+    firstText([findingRecord, metadata, vexRecord], [
+      'vexDigest',
+      'vex_digest',
+      'attestationBlake3',
+      'attestation_blake3',
+      'blake3Digest',
+      'blake3',
+    ]) ??
+    // A bare `digest` counts only inside the VEX sub-record: at finding level
+    // that word names image and package digests, which are not VEX digests.
+    firstText([vexRecord], ['digest']);
+
+  const signedFlag = firstBool([metadata, vexRecord, findingRecord], ['signed', 'vexSigned', 'isSigned']);
+  const signatureText = firstText([metadata, vexRecord, findingRecord], [
+    'signature',
+    'vexSignature',
+    'ed25519_sig_hex',
+    'ed25519SigHex',
+  ]);
+  const signed: SignedState =
+    signedFlag === true
+      ? 'recorded-signed'
+      : signedFlag === false
+        ? 'recorded-unsigned'
+        : signatureText !== null
+          ? 'signature-recorded'
+          : 'not-recorded';
+
+  return {
+    scanner: textValue(finding.tool) ?? report?.tool ?? 'unknown',
+    scannerVersion,
+    sarifRuleId,
+    purl,
+    vexDigest,
+    signed,
+  };
+}
+
+/** The scanner version a report carries, in the same places `findingEvidence` reads. */
+function scannerVersionOf(report: ScannerReport): string | null {
+  const reportRecord = report as unknown as Record<string, unknown>;
+  return firstText(
+    [reportRecord, recordOf(reportRecord['metadata']), recordOf(report.accounting)],
+    ['scannerVersion', 'toolVersion', 'version']
+  );
+}
+
+/** One evidence-panel row: the recorded value in code, or the reason there is none. */
+function evidenceRow(label: string, value: string | null, absent: string): string {
+  return `<dt>${esc(label)}</dt><dd>${
+    value !== null ? `<code>${esc(value)}</code>` : `<span class="muted">${esc(absent)}</span>`
+  }</dd>`;
+}
+
+/** The per-finding evidence panel: six named fields, recorded or not recorded. */
+function evidenceRows(finding: Finding, report: ScannerReport | undefined): string {
+  const evidence = findingEvidence(finding, report);
+  const signedCell =
+    evidence.signed === 'recorded-signed'
+      ? badge('Signed (recorded)', 'ok')
+      : evidence.signed === 'signature-recorded'
+        ? badge('Signature recorded', 'info')
+        : evidence.signed === 'recorded-unsigned'
+          ? badge('Not signed (recorded)', 'muted')
+          : badge('Signed: not recorded', 'muted');
+  return [
+    evidenceRow('Scanner', evidence.scanner, 'Not recorded.'),
+    evidenceRow(
+      'Scanner version',
+      evidence.scannerVersion,
+      'Not recorded for this scanner in this scan record.'
+    ),
+    evidenceRow(
+      'SARIF rule id',
+      evidence.sarifRuleId,
+      'Not recorded — this finding carries no CWE and no rule id, so no SARIF rule id can be shown.'
+    ),
+    evidenceRow('CycloneDX purl', evidence.purl, 'Not recorded — no package URL (purl) was stored for this finding.'),
+    evidenceRow('VEX digest', evidence.vexDigest, 'Not recorded — no VEX digest was stored for this finding.'),
+    `<dt>Signed</dt><dd>${signedCell}</dd>`,
+  ].join('');
+}
+
+/** Whether a skip reason says the tool itself was missing, in the adapter's own words. */
+function missingLike(reason: string | undefined): boolean {
+  return reason !== undefined && /not found|not installed|binary_missing|CLI not found|is not available/i.test(reason);
+}
+
+/**
+ * The "what was not checked" panel (A4).
+ *
+ * The census line above says how much was covered; this panel is the other
+ * half, named scanner by scanner. A completed scanner is the only row that
+ * can say it ran. A skipped scanner with a missing-binary reason is missing;
+ * a skipped scanner for any other reason (disabled, unsupported target, no
+ * network) did not run, and calling it missing would invent a cause the
+ * record does not carry. A failed scanner started and did not complete, so
+ * its area was not checked to completion. The closing paragraph is load-bearing:
+ * a scanner this scan never requested is absent from the panel, and the record
+ * cannot say whether it was installed or missing — so no row, and no total,
+ * is a claim about the whole target.
+ */
+function notCheckedPanel(census: ScanCensus, scanners: readonly ScannerReport[]): string {
+  const closing = `<p><strong>What this panel cannot say.</strong> A scanner this scan did not request is not listed here, and this record cannot say whether it was installed, missing, or never asked for. Even the completed rows above speak only for the requested scanners and the files the walk saw — not for the whole target.</p>`;
+
+  const bullets: string[] = [];
+  if (!census.files.measured) {
+    bullets.push(
+      `<li>Files: the file census is not recorded (${esc(census.files.reason ?? 'no reason recorded')}), so this page cannot say which files the code analysis read or skipped.</li>`
+    );
+  } else if (census.files.indexed < census.files.seen) {
+    bullets.push(
+      `<li>Files: the code analysis did not read ${census.files.seen - census.files.indexed} of ${census.files.seen} source files (see "The files it read"), so those files were not checked by the analysis.</li>`
+    );
+  } else {
+    bullets.push(
+      `<li>Files: the code analysis read every source file the walk saw (${census.files.indexed} of ${census.files.seen}). That covers only the files the walk saw.</li>`
+    );
+  }
+  if (census.files.coverage && census.files.coverage.graph.status !== 'ready') {
+    bullets.push(
+      `<li>Code analysis: the graph itself reported status ${esc(census.files.coverage.graph.status)}${census.files.coverage.graph.reason ? ` (${esc(census.files.coverage.graph.reason)})` : ''}, so reachability answers rest on a graph that did not finish ready.</li>`
+    );
+  }
+  if (census.findings.byState.unknown > 0) {
+    bullets.push(
+      `<li>${census.findings.byState.unknown} finding(s) are at state "unknown": their reachability was not established, so they were not checked to a verdict.</li>`
+    );
+  }
+  if (census.findings.byState.unstated > 0) {
+    bullets.push(
+      `<li>${census.findings.byState.unstated} finding(s) carry no state at all in this record: nothing answered for them.</li>`
+    );
+  }
+  if (census.findings.suppressed > 0) {
+    bullets.push(
+      `<li>${census.findings.suppressed} finding(s) were excluded by a policy rule, not found absent. They are in the record under "Policy" below.</li>`
+    );
+  }
+
+  if (scanners.length === 0) {
+    return `<h2>What was not checked</h2><div class="line fail">No scanner reports are recorded for this scan, so this page cannot say which scanners were installed, which were missing, or what was checked. Treat the whole target as not checked by any scanner named here.</div><ul>${bullets.join('')}</ul>${closing}`;
+  }
+
+  const rows = scanners.map((scanner) => {
+    const version = scannerVersionOf(scanner);
+    const name = `<code>${esc(scanner.tool)}</code>${version !== null ? `<br><span class="muted">version <code>${esc(version)}</code></span>` : ''}`;
+    if (scanner.status === 'completed') {
+      const gap =
+        scanner.reason ??
+        (scanner.accounting
+          ? `accounting recorded: ${JSON.stringify(scanner.accounting)}`
+          : null);
+      return [
+        name,
+        badge('Ran to completion', 'ok'),
+        gap !== null && gap !== ''
+          ? esc(gap)
+          : '<span class="muted">No gap recorded for this scanner in this scan.</span>',
+      ];
+    }
+    if (scanner.status === 'skipped') {
+      const reason = scanner.reason ?? 'no reason recorded';
+      const verdict = missingLike(scanner.reason)
+        ? badge('Missing — not installed', 'warn')
+        : badge('Did not run', 'warn');
+      return [
+        name,
+        verdict,
+        `Was not checked by this scan: this scanner did not run (${esc(reason)}).`,
+      ];
+    }
+    const detail = scanner.failureKind ?? scanner.reason ?? 'no reason recorded';
+    return [
+      name,
+      badge('Failed — did not complete', 'bad'),
+      `Was not checked to completion: ${esc(detail)}.${scanner.findings > 0 ? ` It reported ${scanner.findings} finding(s) before stopping, and the rest of its check did not finish.` : ' It produced no completed check.'}`,
+    ];
+  });
+
+  return `<h2>What was not checked</h2><p>${census.scanners.completed} of ${census.scanners.requested} requested scanner(s) ran to completion; ${census.scanners.skipped} skipped; ${census.scanners.failed} failed. A skipped or failed scanner checked nothing to completion, whatever the scan total says.</p>${table(['Scanner', 'Installed / ran', 'What was not checked'], rows)}<ul>${bullets.join('')}</ul>${closing}`;
 }
 
 export function createUiRoutes(deps: UiRouteDeps): Hono<ApiEnv> {
@@ -436,8 +725,16 @@ ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
         )}`
       : `<div class="line gap">${esc(census.files.reason ?? 'The file census is not recorded for this scan.')}</div>`;
 
+    const scannersByTool = new Map(stated.scanners.map((scanner) => [scanner.tool, scanner]));
+
     const scannerRows = stated.scanners.map((scanner) => [
       `<code>${esc(scanner.tool)}</code>`,
+      (() => {
+        const version = scannerVersionOf(scanner);
+        return version !== null
+          ? `<code>${esc(version)}</code>`
+          : '<span class="muted">Not recorded</span>';
+      })(),
       scanner.status === 'completed'
         ? badge('Completed', 'ok')
         : scanner.status === 'skipped'
@@ -456,6 +753,7 @@ ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
       const located = typeof finding.file === 'string' && finding.file.length > 0;
       const where = located ? `${finding.file}${typeof finding.line === 'number' ? `:${finding.line}` : ''}` : 'no location';
       const evidence = [
+        evidenceRows(finding, scannersByTool.get(finding.tool)),
         `<dt>State</dt><dd>${badge(stateWord(state), TONES[state])}${
           finding.stateEvidence?.status ? ` <span class="muted">from the analysis answer <code>${esc(finding.stateEvidence.status)}</code></span>` : ''
         }</dd>`,
@@ -491,10 +789,11 @@ ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
     const body = `
 <h2>Coverage</h2>
 ${coverageLine(census)}
+${notCheckedPanel(census, stated.scanners)}
 <h2>The files it read</h2>
 ${fileSection}
 <h2>Scanners</h2>
-${stated.scanners.length === 0 ? empty('This scan has no scanner reports. A record with none cannot say whether anything ran.') : table(['Scanner', 'Status', 'Duration', 'Findings', 'Reason and accounting'], scannerRows)}
+${stated.scanners.length === 0 ? empty('This scan has no scanner reports. A record with none cannot say whether anything ran.') : table(['Scanner', 'Version', 'Status', 'Duration', 'Findings', 'Reason and accounting'], scannerRows)}
 <h2>Findings</h2>
 ${stated.findings.length === 0
   ? census.verdict === 'nothing_analysed'
