@@ -18,12 +18,17 @@ import { queryBundle } from './query.js';
 import type { PoolItem, PoolState } from './types.js';
 import { verifyBundle } from './verify.js';
 
-const DIM = '\x1b[2m';
-const BOLD = '\x1b[1m';
-const RED = '\x1b[31m';
-const GREEN = '\x1b[32m';
-const YELLOW = '\x1b[33m';
-const RESET = '\x1b[0m';
+// ANSI colour codes — only on a real terminal. Piped/redirected output
+// (files, CI logs, agent harnesses) must be plain text: escape bytes in
+// captured help break parsers and waste tokens (audit F11). Same gate as
+// src/cli.ts. NO_COLOR is honoured per https://no-color.org.
+const useColor = !process.env.NO_COLOR && Boolean(process.stdout.isTTY || process.stderr.isTTY);
+const DIM = useColor ? '\x1b[2m' : '';
+const BOLD = useColor ? '\x1b[1m' : '';
+const RED = useColor ? '\x1b[31m' : '';
+const GREEN = useColor ? '\x1b[32m' : '';
+const YELLOW = useColor ? '\x1b[33m' : '';
+const RESET = useColor ? '\x1b[0m' : '';
 
 interface PoolArgs {
   action: 'publish' | 'verify' | 'query' | 'cost' | 'sample' | 'help';

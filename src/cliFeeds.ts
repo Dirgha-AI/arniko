@@ -20,12 +20,17 @@ import {
   type FeedId,
 } from './feeds/index.js';
 
-const DIM = '\x1b[2m';
-const BOLD = '\x1b[1m';
-const RED = '\x1b[31m';
-const YELLOW = '\x1b[33m';
-const GREEN = '\x1b[32m';
-const RESET = '\x1b[0m';
+// ANSI colour codes — only on a real terminal. Piped/redirected output
+// (files, CI logs, agent harnesses) must be plain text: escape bytes in
+// captured help break parsers and waste tokens (audit F11). Same gate as
+// src/cli.ts. NO_COLOR is honoured per https://no-color.org.
+const useColor = !process.env.NO_COLOR && Boolean(process.stdout.isTTY || process.stderr.isTTY);
+const DIM = useColor ? '\x1b[2m' : '';
+const BOLD = useColor ? '\x1b[1m' : '';
+const RED = useColor ? '\x1b[31m' : '';
+const YELLOW = useColor ? '\x1b[33m' : '';
+const GREEN = useColor ? '\x1b[32m' : '';
+const RESET = useColor ? '\x1b[0m' : '';
 
 interface FeedsArgs {
   action: 'status' | 'refresh' | 'help';
