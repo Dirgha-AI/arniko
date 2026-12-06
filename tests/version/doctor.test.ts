@@ -21,7 +21,9 @@ function checkout(): string {
   write(root, 'docs/docker.md', 'ghcr.io/dirgha-ai/arniko:0.2.1\n');
   write(root, 'docs/ci.md', 'ARNIKO_TARBALL: dirgha-arniko-0.2.1.tgz\n');
   write(root, 'INSTALL-OFFLINE.md', '# Installing Arniko v0.2.1 with no network\n');
-  write(root, 'dist/app.js', "const body = { status: 'ok', version: '0.2.1', commit: buildCommit() };\n");
+  // The compiled `/health` payload derives its version from package.json now, so
+  // this fixture matches the real build rather than carrying a literal claim.
+  write(root, 'dist/app.js', "const body = { status: 'ok', version: (0, release_js_1.releaseVersion)(), commit: buildCommit() };\n");
   write(root, 'dist/index.js', '/**\n * @dirgha/arniko v0.2.1 - Security scanner\n */\n');
   return root;
 }
@@ -60,6 +62,17 @@ describe('the version doctor', () => {
     expect(report.drift).toEqual([]);
     expect(report.problems).toEqual([]);
     expect(report.consistent).toBe(true);
+  });
+
+  it('does not call a /health payload that derives its version an unread claim', () => {
+    const root = checkout();
+    const report = inspectVersions(root, { git: GIT });
+    // The payload reads package.json at runtime, so there is no independent
+    // literal to compare and no problem to report; the entry header still names
+    // the build's version and agrees with the package.
+    expect(report.problems).toEqual([]);
+    expect(report.artifact.sources.map((claim) => claim.path)).not.toContain('dist/app.js');
+    expect(report.artifact.version).toBe('0.2.1');
   });
 
   it('names a built artifact that was compiled at another version', () => {

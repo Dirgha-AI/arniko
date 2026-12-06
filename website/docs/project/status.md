@@ -9,7 +9,7 @@ What is shipped, what is verified, and what is waiting.
 
 ## Version
 
-`@dirgha/arniko` 0.2.1. It is not published to npm. Install from the repository.
+`@dirgha/arniko` 0.2.4. It is not published to npm. Install from the repository.
 
 The contract version is `arniko.findings/2`. A major bump is breaking. Inside
 one major, changes are additive only.

@@ -27,6 +27,27 @@ export {
   ContractValidationError,
 } from './validate.js';
 export {
+  CANONICAL_SCHEMA_URI,
+  CANONICAL_VERSION,
+  FINDING_KINDS,
+  CanonicalValidationError,
+  assertCanonicalDocument,
+  canonicalFindingId,
+  canonicalFindings,
+  canonicalIssues,
+  claimOf,
+  compareCanonicalFindings,
+  compareClaims,
+  findingKind,
+  mergeClaims,
+  semanticCanonicalIssues,
+  type CanonicalDocument,
+  type CanonicalFinding,
+  type CanonicalSource,
+  type CanonicalSummary,
+  type FindingKind,
+} from './canonicalFinding.js';
+export {
   projectFinding,
   projectForAgents,
   contractPart,

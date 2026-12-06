@@ -16,7 +16,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -107,20 +107,30 @@ describe('completion scripts', () => {
 
   // One case per shell, so a missing interpreter skips the one shell it cannot
   // check instead of quietly passing for all three. `scripts/verify-install.sh`
-  // checks all three again inside a container that has them.
+  // checks all three again inside a container that has them. The skip is in the
+  // test name, because `pnpm test` prints a skipped title and nothing else: a
+  // reader has to be able to tell `shell_not_installed` from a suite that never
+  // collected the case.
   for (const shell of SHELLS) {
-    it(`is valid syntax in ${shell}`, (context) => {
-      const available = spawnSync(shell, ['--version'], { encoding: 'utf8' }).status === 0;
-      if (!available) {
-        context.skip();
-        return;
-      }
+    const available = spawnSync(shell, ['--version'], { encoding: 'utf8' }).status === 0;
+    it.skipIf(!available)(`is valid syntax in ${shell}${available ? '' : ' [skipped: shell_not_installed]'}`, () => {
       const path = join(workdir, `completion.${shell}`);
       writeFileSync(path, run(['completion', shell]).stdout);
       const parsed = syntaxCheck(shell, path);
       expect({ shell, detail: parsed.detail }).toEqual({ shell, detail: '' });
     }, 120_000);
   }
+
+  it('regenerates the checked-in scripts byte for byte, so they cannot drift', () => {
+    const files = { bash: 'arniko.bash', zsh: '_arniko', fish: 'arniko.fish' } as const;
+    for (const shell of SHELLS) {
+      const first = run(['completion', shell]).stdout;
+      const second = run(['completion', shell]).stdout;
+      expect({ shell, deterministic: first === second }).toEqual({ shell, deterministic: true });
+      expect({ shell, checkedIn: readFileSync(join(repoRoot, 'packaging', 'completions', files[shell]), 'utf8') })
+        .toEqual({ shell, checkedIn: first });
+    }
+  }, 120_000);
 
   it('offers every command the help text lists', () => {
     const offered = new Set(COMMANDS.map((command) => command.name));

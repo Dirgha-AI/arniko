@@ -1,6 +1,6 @@
 {
   "name": "@dirgha/arniko",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Arniko \u2014 TypeScript + Rust code and supply-chain security scanner (part of the Dirgha Suite). Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and Lokahi policy checks.",
   "type": "module",
   "main": "dist/index.js",
@@ -51,7 +51,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "node scripts/build-native.mjs && tsc",
+    "build": "node scripts/build-native.mjs && tsc && node scripts/chmod-cli.mjs",
     "build:native": "node scripts/build-native.mjs",
     "gate": "pnpm lint && pnpm lint:docs && pnpm typecheck && pnpm typecheck:tests && pnpm build && pnpm test",
     "gate:rust": "cargo test --workspace",

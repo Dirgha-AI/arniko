@@ -1,3 +1,5 @@
+import { releaseVersion } from '../version/release.js';
+
 /**
  * The workflow snippets users paste, generated from the same options the CLI
  * takes.
@@ -18,17 +20,24 @@
  *
  * What replaces it is the tarball this version was cut as, checked against the
  * sha256 that release published in its SHA256SUMS before npm sees it. The URL
- * is not written into the template: v0.2.1 has not been published, so any URL
- * this file hardcoded would be a link to nothing. The customer sets
- * `ARNIKO_TARBALL_URL` once — the GitHub release once the tag is out, or the
- * internal mirror an air-gapped estate keeps — and the step fails with that
- * instruction rather than downloading whatever is at a guess.
+ * is not written into the template as a default: until the tag is published a
+ * hardcoded URL would be a link to nothing, and a guessed one worse. The
+ * customer sets `ARNIKO_TARBALL_URL` once — the GitHub release once the tag is
+ * out, or the internal mirror an air-gapped estate keeps — and the step fails
+ * with that instruction rather than downloading whatever is at a guess.
  *
- * Bump VERSION and SHA256 together with a release. A stale pair fails the
- * install loudly instead of quietly running last year's scanner. The sha256
- * below still belongs to the unpublished v0.3.0 pilot build; regenerate it from
- * the real 0.2.1 asset with `./scripts/package.sh pins <asset>` once the release
- * exists.
+ * `RELEASE_VERSION` is not a copy: it is `package.json`'s version through the
+ * one reader the CLI and `/health` use, so it cannot lag the tree.
+ *
+ * The sha256 does not live here. This file is inside the tarball that hash
+ * describes: writing the asset's hash into the asset changes the asset, so a
+ * constant here can never name the bytes it ships in, and a constant that
+ * claimed to would be a claim with no provenance. The install step therefore
+ * requires `ARNIKO_TARBALL_SHA256`, exactly as `action.yml` takes its required
+ * `sha256` input. `scripts/package.sh pins <asset>` writes the same hash beside
+ * the Homebrew formula in `packaging/homebrew/dirgha-arniko-<version>.tgz.sha256`,
+ * which is not packed; `tests/packaging/artifacts.test.ts` holds the version
+ * sites and that formula/sidecar pair together.
  *
  * When `v${RELEASE_VERSION}` is published, the requirement becomes a default:
  * drop the `:?` guard and let `ARNIKO_TARBALL_URL` fall back to
@@ -36,11 +45,10 @@
  * required variable is the honest form — a default pointing at nothing is the
  * defect this template keeps being corrected for.
  */
-const RELEASE_VERSION = '0.2.1';
+const RELEASE_VERSION = releaseVersion();
 const RELEASE_TARBALL = `dirgha-arniko-${RELEASE_VERSION}.tgz`;
-const RELEASE_SHA256 = '0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8';
 
-/** The URL, once v0.2.1 is published, the pin above refers to. */
+/** The URL, once this release is published, the pin above refers to. */
 const RELEASE_URL_EXAMPLE = `https://github.com/Dirgha-AI/arniko/releases/download/v${RELEASE_VERSION}`;
 
 /** Install Arniko from the pinned tarball, checking the hash before npm sees it. */
@@ -50,10 +58,11 @@ function installStep(): string {
           # ${RELEASE_URL_EXAMPLE} once the tag is published, or your own mirror.
           ARNIKO_TARBALL_URL: \${{ vars.ARNIKO_TARBALL_URL }}
           ARNIKO_TARBALL: ${RELEASE_TARBALL}
-          ARNIKO_SHA256: ${RELEASE_SHA256}
+          ARNIKO_SHA256: \${{ vars.ARNIKO_TARBALL_SHA256 }}
         run: |
           set -euo pipefail
           : "\${ARNIKO_TARBALL_URL:?set the repository variable ARNIKO_TARBALL_URL to the URL that serves ${RELEASE_TARBALL}}"
+          : "\${ARNIKO_SHA256:?set the repository variable ARNIKO_TARBALL_SHA256 to the sha256 of ${RELEASE_TARBALL} published with the release}"
           curl -fsSL "$ARNIKO_TARBALL_URL/$ARNIKO_TARBALL" -o "$ARNIKO_TARBALL"
           echo "$ARNIKO_SHA256  $ARNIKO_TARBALL" | sha256sum -c -
           npm install -g "./$ARNIKO_TARBALL"`;
@@ -62,6 +71,7 @@ function installStep(): string {
 /** The same install for GitLab, whose node image is the one tool the job knows it has. */
 function installBeforeScript(): string {
   return `    - ': "\${ARNIKO_TARBALL_URL:?set the CI variable ARNIKO_TARBALL_URL to the URL that serves ${RELEASE_TARBALL}}"'
+    - ': "\${ARNIKO_SHA256:?set the CI variable ARNIKO_TARBALL_SHA256 to the sha256 of ${RELEASE_TARBALL} published with the release}"'
     - node -e 'fetch(process.env.ARNIKO_TARBALL_URL + "/" + process.env.ARNIKO_TARBALL,{redirect:"follow"}).then(async (r) => { if (!r.ok) throw new Error("download failed: HTTP " + r.status); require("fs").writeFileSync(process.env.ARNIKO_TARBALL, Buffer.from(await r.arrayBuffer())); })'
     - echo "$ARNIKO_SHA256  $ARNIKO_TARBALL" | sha256sum -c -
     - npm install -g "./$ARNIKO_TARBALL"`;
@@ -146,7 +156,8 @@ arniko:
   image: node:22
   variables:
     ARNIKO_TARBALL: ${RELEASE_TARBALL}
-    ARNIKO_SHA256: ${RELEASE_SHA256}
+    # ARNIKO_TARBALL_URL and ARNIKO_TARBALL_SHA256 come from the project's CI
+    # variables: this file ships inside the tarball they name.
   before_script:
 ${installBeforeScript()}
   script:

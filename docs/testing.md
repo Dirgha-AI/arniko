@@ -84,19 +84,27 @@ pnpm test:coverage                         # coverage against the configured flo
 pnpm gate:rust                             # cargo test --workspace, when a crate changed
 ```
 
-Some suites need more than the repository. On this machine the gate ran **72
-files and 1,123 tests, with 41 tests in 7 files skipped**, each for a named
-reason:
+Some suites need more than the repository. The gate prints its own file, test and
+skip totals for the tree it ran on; they move with every commit and are not
+copied here. Each skip is a named requirement, in one of these groups:
 
-| Skipped file | Tests | Needs |
-|---|---|---|
-| `tests/e2e/scanners-real.test.ts` | 7 | scanner binaries on `PATH` |
-| `tests/e2e/toolchain.test.ts` | 9 | the testbed image (Docker with every scanner) |
-| `tests/cost/calibration.test.ts` | 4 | `opengrep` and `betterleaks`, for the timing |
-| `tests/e2e/api.test.ts` | 2 | a server configured by environment (`BASE`, `API_KEY`) |
-| `tests/e2e/graph.test.ts` | 2 | `opengrep`, so the real scanner drives the graph |
-| `tests/e2e/secrets.test.ts` | 2 | `betterleaks` and `trufflehog` |
-| `tests/e2e-scan.test.ts` | 2 | any scanner binary, for the end-to-end scan |
+| Suites | Needs |
+|---|---|
+| `tests/e2e/scanners-real.test.ts`, `tests/e2e/graph.test.ts`, `tests/e2e-scan.test.ts` | scanner binaries on `PATH` (`opengrep`, and for the end-to-end scan any one scanner) |
+| `tests/e2e/toolchain.test.ts` | the testbed image (Docker with every scanner) |
+| `tests/cost/calibration.test.ts` | `opengrep` and `betterleaks`, for the timing |
+| `tests/e2e/api.test.ts` | a server configured by environment (`BASE`, `API_KEY`) |
+| `tests/e2e/secrets.test.ts` | `betterleaks` and `trufflehog` |
+
+**A missing scanner binary is a named skip, never a pass.** When a suite cannot
+run because `opengrep`, `betterleaks`, `trivy`, `trufflehog` or another scanner
+is absent, the test names that binary in its skip condition, and the release
+records the skip.
+
+The adapter reports the scanner as `skipped` with the same reason, so a scan that
+did not run is not described as a clean one. Install the binary and re-run the
+gate when the missing tool is part of the claim being released. Do not delete the
+test. Do not loosen its assertion to make the gate green.
 
 Two suites skip when the build is absent and run when it is there.
 `tests/e2e/mcp.test.ts` needs `dist/`, and `tests/vex-native.test.ts` needs the
@@ -169,6 +177,7 @@ definition, and the table says so rather than flattering it.
 |---|---|---|---|---|
 | `src/` (root files) | `cli`, `cli-outcome`, `orchestrator` ×4, `e2e-scan`, `contract/cli-streams` | The built binary as a child process: `--all`, absent binaries, JSON/SARIF on stdout and logs on stderr, exit codes; policy rewrite; persistence failure surfaced; the scan result | 55.1 overall — `orchestrator.ts` 91.1, `app.ts` 74.8, `server.ts` 34.0, `cli.ts` 0 (see below) | **Tested** — `orchestrator.ts` floored at 89 |
 | `src/scanners/` | 11 files under `tests/scanners` | Every CLI adapter through a stub binary against the false-clean shapes; parsers against captured real output; licence gate; severity normalisation; coverage vocabulary | 81.5 | **Tested** — floored at 78, the strongest suite here |
+| `src/adapters/` | `tests/adapters/registry`, `codex`, `run`, `wiring` | The closed allowlist and its planned entries; a dry run that starts no process; a missing binary and a refused probe; a timeout, an output cap, a non-zero exit and an agent that reports its own failed turn; the prompt on stdin; the scratch record; and the scan wiring - off by default, an enabled advisory that leaves the deterministic findings and verdict alone, an unknown id and a named command refused, and a timeout that fails the advisory only | not measured here | **Covers its invariants** - no floor |
 | `src/secrets/` | `tests/secrets/pack`, `tests/benchmark/shipped-packs` | The pack's own contract (version header, dangling component, unexplained suppression), detection and pairing, the denylist's reason per entry, the probe guarantees (fixed https endpoint, header-only, scrubbed reasons, budget), the false-clean failure when the pack cannot load, and every rule against its vulnerable, safe and negative fixture | 72.0 | **Covers its invariants** — no floor |
 | `src/graph/` | `tests/graph/reachability`, `tests/graph/scan-contract`, `tests/e2e/graph`, `tests/scanners/coverage-vocabulary` | The four states in two languages, cross-file flow, callbacks, framework entries, incremental rebuild with a deleted file, `not_analysed` with no entry points, and the mapping to contract states | 80.9 | **Covers its invariants** — no floor |
 | `src/rules/` | `tests/rules/` | The pack header and fixture naming, the six states, the engine's three ways of producing no answer, the real-engine pack and its flipped safe twin, the exit-code split between 1 and 2, and the command's completion entry | 93.1 | **Covers its invariants** — no floor |
@@ -202,7 +211,7 @@ definition, and the table says so rather than flattering it.
 | `src/cli/` | `tests/packaging/completion`, `tests/packaging/artifacts` | The command and flag table against the real parser and the real dispatch, in both directions; a flag the parser refuses, to prove that check would notice one; the syntax of each shell script; the committed completion files against what the binary prints | not measured here | **Covers its invariants** — no floor |
 | `src/detectors/` | `tests/detectors/ruleEngine`, `tests/orchestrator-policy` | `suppress` and `escalate`, schema refusals, cannot-invent, persistence after a rewrite | 93.5 | **Covers its invariants** — no floor |
 | `src/autofix/` | `tests/autofix/autofix` | Each of the five classes against a vulnerable fixture and its corrected twin; every refusal asserted on its reason; an unparseable file producing no patch; an unsupported language and a missing file reading as gaps rather than as clean; a patch that does not re-parse being discarded; two findings in one file becoming one patch and a collision being rejected; the diff applied by `git apply`, including a file with no trailing newline | 83.2 over `src/autofix/**`, counting the type-only `types.ts` at 0 | **Covers its invariants** — no floor, because the figure is local and not from CI |
-| `src/exporters/` | none of its own — through `tests/contract`, `tests/mcp/findings` | The agent report as an alias of the contract, SARIF from the contract | 88.9 | **Covered indirectly** — no test names it |
+| `src/exporters/` | `tests/exporters/attestation`, `tests/exporters/bundle`, `tests/exporters/cli`, plus `tests/contract`, `tests/mcp/findings` | The agent report as an alias of the contract, SARIF from the contract; the bundle's entries, digests and derived completeness; one digest for one scan across entry order and line endings; a one-byte payload tamper and a bad signature both failing; an unsigned bundle exiting 3 rather than reading as valid; `arniko export` writing a file and returning 0, 1 or 2, including a tampered archive the check must reject and a scanner figure that agrees with the archive but not with the document; no network import on the verify path | not measured here | **Covers its invariants** - no floor; the 88.9% figure predates the bundle |
 | `src/security/` | `tests/security/sif`, `tests/security/lokahi-gate` | Intent classification and alerting; the WASM gate with and without the artifact, and the recorded checksum | 76.0 | **Covers its invariants** — no floor — but `sif.ts`, `dast-authorization.ts` and `tool-attestation.ts` have **no caller** |
 | `src/audit/` | none of its own — through `tests/api-*` | Rows written on create and on denial, read back | 96.0 | **Covered indirectly** — no floor |
 | `src/vex/` | `vex-native`, `vex-absence`, `vex-health` | Sign, verify, tamper rejected, the absence error naming the build command, `/health` reporting | 70.5 | **Covers its invariants** — no floor; `vex-native` skips without the addon |

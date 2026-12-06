@@ -29,6 +29,82 @@ runs offline and a hand-edited schema fails a test. The JUnit check runs a real
 XSD engine, which needs a JDK; set `ARNIKO_REQUIRE_SCHEMA_TOOLS=1` to make a
 missing JDK a failure instead of a skip. CI sets it.
 
+## The export bundle
+
+`arniko export` takes a document `arniko scan --format json` wrote and produces
+one ZIP. It scans nothing and adds no finding. The ZIP is the bundle
+`src/exporters/bundle.ts` defines.
+
+| Entry | What it holds | Who reads it |
+|---|---|---|
+| `findings.json` | canonical findings, merged across scanners by rule and location | a tool that needs the findings |
+| `summary.json` | counts, scanner coverage and the completeness verdict | a dashboard or a reviewer |
+| `manifest.json` | schema, product and scan identity, entry digests, counts | a consumer checking the archive |
+| `attestation.json` | the bundle digest, tool and scanner versions, the adapters that ran, and the finding and claim counts | `arniko verify`, an auditor |
+| `attestation.sig.json` | the detached Ed25519 signature, present only when a key is configured | `arniko verify` |
+
+The manifest is share-safe. It names the target kind and its digest, never the
+path, and it carries no finding text. The attestation adds no path, hostname,
+secret or clock either.
+
+The bundle digest is one SHA-256 over `manifest.json` and every payload entry.
+Entry names are sorted and JSON line endings are folded to LF before hashing, so
+the same scan and the same inputs produce the same digest whatever order the
+archive lists the entries in and whichever platform wrote it.
+
+`--check` reads the written archive back. It compares every finding figure with
+`findings.json`, every scanner and coverage figure with the document the archive
+was built from, each declared size and sha256 with the stored bytes, and the
+attestation's digest and signature with the bytes on disk. A library caller that
+does not hold the document still gets the checks its own entries can support.
+
+`arniko verify <bundle>` does the offline half: it recomputes the digest from the
+stored bytes, checks every declared entry, and checks the attestation signature
+when the bundle has one. It never makes a network call. With
+`--public-key <file>` the signature must verify under that Ed25519 key; without
+it the key embedded in the signature is used, which proves the bundle is
+unchanged since signing but not who signed it.
+
+A failed check names the entry or figure, exits 1 and calls the archive
+unverified. It does not repair the file.
+
+With no signing key the bundle is explicitly `unsigned`. `arniko verify` reports
+an intact unsigned bundle as `unsigned` and exits 3: the digest matches, but
+nothing attests that the bytes did not change before the archive was handed over.
+Unsigned is never `valid`.
+
+Completeness comes from evidence. A bundle is complete only when the scan
+completed and every requested scanner completed. A skipped scanner, a failed
+scanner or a failed code analysis makes the bundle partial, and `partialReasons`
+names each one. The command writes a partial archive and exits 1; ADR-0033
+records why it does not withhold the artifact.
+
+```bash
+arniko scan --format json --output scan.json
+arniko export scan.json --out bundle.zip --check
+ARNIKO_ATTESTATION_KEY_FILE=signer.pem arniko export scan.json --out bundle.zip
+arniko verify bundle.zip --public-key signer.pub.pem
+```
+
+### Exit codes
+
+`arniko export`:
+
+| Code | Meaning |
+|---|---|
+| 0 | the bundle is complete, and `--check` passed when it was asked |
+| 1 | the document is invalid, the signing key is unusable, or the scan is partial; a partial archive is still written and marked |
+| 2 | the command line is unusable, and nothing was written |
+
+`arniko verify <bundle>`:
+
+| Code | Meaning |
+|---|---|
+| 0 | the bundle is signed and every digest, entry and figure matches |
+| 1 | something does not match: a payload byte, a declared entry, the signature or a pinned key |
+| 2 | the command line is unusable |
+| 3 | the bundle is intact but unsigned; it is not verified |
+
 ## What a format does with an excluded finding
 
 An excluded finding never leaves the document. How each format says so:

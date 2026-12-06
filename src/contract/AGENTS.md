@@ -8,6 +8,10 @@ TypeScript half in `src/contract/types.ts`. Every surface — CLI table, CLI JSO
 MCP, SARIF, the pull request comment — projects from a validated document. A
 surface that needs a field the contract lacks changes the contract first.
 
+`canonicalFinding.ts` projects that document into the de-duplicated canonical
+form (`schema/canonical-findings-1.schema.json`, `arniko.canonical-findings/1`).
+It is a projection, not a second output contract (ADR-0032).
+
 ## Invariants
 
 - **The schema and the types describe the same document.** `tests/contract/schema-types.test.ts`
@@ -36,6 +40,11 @@ surface that needs a field the contract lacks changes the contract first.
   and the validator rejects a rule that matched nothing.
 - **Nothing here is written by a model.** Judges annotate; the state comes from
   the deterministic layer.
+- **A canonical finding is a claim record.** The merge key is kind, location,
+  normalised rule and excerpt digest, and the representative claim supplies the
+  state, severity and path as one whole. `summary.claims` minus
+  `summary.findings` equals the absorbed claims. `canonicalFinding.ts` validates
+  the derived ids and counts before the document leaves the module.
 
 ## Tests
 
@@ -48,8 +57,9 @@ pnpm vitest run tests/contract tests/graph/scan-contract.test.ts
 
 `schema-types`, `determinism`, `model-swap` (a model change leaves every
 consumer-visible field byte-identical), `present`, `projection`, `sarif`,
-`cli-streams`. Coverage floor: **90% lines** for `src/contract/**`, pinned from
-the CI-measured figure.
+`cli-streams`, `canonical-finding` (kinds, the merge, idempotence and the
+canonical schema). Coverage floor: **90% lines** for `src/contract/**`, pinned
+from the CI-measured figure.
 
 ## Owner
 

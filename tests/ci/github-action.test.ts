@@ -208,13 +208,25 @@ exit 0
 
   it('pins the install to a version and a hash instead of the registry\'s latest', () => {
     const workflow = generateGitHubAction();
+    const pipeline = generateGitLabCI();
+    // The version is package.json's, read the same way the template reads it, so
+    // bumping the manifest moves the pin and this expectation together.
+    const releaseVersion = (JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
 
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
-    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.2\.1\.tgz/);
-    // The hash belongs to the unpublished v0.3.0 pilot build and must be
-    // regenerated from the real 0.2.1 asset before the tag is published. Written
-    // out here so an edit to the template that leaves the pin behind fails.
-    expect(workflow).toContain('ARNIKO_SHA256: 0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8');
+    expect(workflow).toContain(`ARNIKO_TARBALL: dirgha-arniko-${releaseVersion}.tgz`);
+    expect(pipeline).toContain(`ARNIKO_TARBALL: dirgha-arniko-${releaseVersion}.tgz`);
+    expect(workflow).toContain(`Install Arniko ${releaseVersion}`);
+    // The hash is checked before npm sees the file, and it is the customer's
+    // value rather than a constant here: this template ships inside the tarball
+    // that hash names, so any constant written into it would describe different
+    // bytes than the ones it is inside. A missing hash is a named refusal, not
+    // an install that runs without evidence.
+    expect(workflow).toContain('ARNIKO_SHA256: ${{ vars.ARNIKO_TARBALL_SHA256 }}');
+    expect(workflow).toContain('ARNIKO_SHA256:?');
+    expect(pipeline).toContain('ARNIKO_SHA256:?');
+    expect(workflow).not.toMatch(/^ {10}ARNIKO_SHA256: [0-9a-f]{64}$/m);
+    expect(pipeline).not.toMatch(/^ {4}ARNIKO_SHA256: [0-9a-f]{64}$/m);
     expect(workflow).toMatch(/sha256sum -c -/);
     expect(workflow).not.toMatch(/\|\s*sh\b/);
   });
@@ -223,8 +235,8 @@ exit 0
     const workflow = generateGitHubAction();
     const pipeline = generateGitLabCI();
 
-    // v0.2.1 is not published, so a hardcoded download URL would be a link to
-    // nothing. The step names the variable it needs and refuses to run without
+    // v0.2.4 is not published yet, so a hardcoded download URL would be a link
+    // to nothing. The step names the variable it needs and refuses to run without
     // it, rather than fetching whatever answers at a guessed address.
     expect(workflow).toContain('ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}');
     expect(workflow).toContain('ARNIKO_TARBALL_URL:?');

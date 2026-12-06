@@ -107,6 +107,24 @@ Arniko also invokes external scanner CLIs when present on the PATH
 Each such tool remains under its own license; Arniko wraps their
 output but does not redistribute them.
 
+The agent adapter port (`src/adapters/`) invokes external coding-agent CLIs when
+the operator installs them. The reference adapter is Codex CLI, Apache-2.0
+(https://github.com/openai/codex), read 2026-12-05. Arniko runs it as a separate
+process and neither links nor redistributes it. The adapter records the version
+the installed binary reports; Arniko pins nothing it does not ship. Claude Code
+and Grok Build are planned entries and are not invoked until their terms and
+invocation are verified.
+
+Every adapter run executes under bubblewrap (bwrap), the unprivileged sandbox
+maintained by the Flatpak project (https://github.com/containers/bubblewrap/).
+Its licence is LGPL-2.0-or-later, read from the Ubuntu 0.9.0 package's own
+copyright file on 2026-12-05. Arniko invokes bwrap as a separate process, links
+no part of it and ships none of its code, so the LGPL's relinking obligations do
+not attach to Arniko's own work. Redistributing the bwrap binary would require
+passing on the LGPL and a source offer for that binary. It is optional at run
+time: a host without it reports every enabled adapter as `adapter_error` rather
+than running the agent unconfined.
+
 ────────────────────────────────────────────────────────────────────
 External scanner CLIs invoked by Arniko
 ────────────────────────────────────────────────────────────────────

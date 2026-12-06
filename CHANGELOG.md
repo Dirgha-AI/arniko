@@ -1,12 +1,214 @@
 # Changelog
 
+## [0.2.4] - 2026-12-05
+
+Patch release on the 0.2.x line. Since 0.2.3 it carries the M5–M13 chain recorded
+under [Unreleased] below: kritt parity (canonical findings, the deterministic
+ranker and the export bundle), declarative scan and verify workflows, agent
+adapters behind one closed port, those adapters sandboxed and wired into scan
+advisories, headless bundle export with an archive check, declarative
+post-scripts, reports and PoCs in the bundle, a bundle attestation with an
+offline verifier, and the gate-green fix that blocks a tag on a red gate. Each
+[Unreleased] entry names the files that carry it.
+
+This release also closes the stale release pin. `action.yml` and
+`src/ci/github-action.ts` had named 0.2.1 with the sha256 of an unpublished
+pilot build while `package.json` was 0.2.3. The version now has one source:
+`action.yml` defaults to 0.2.4, and the workflow template, `arniko --version`,
+`/health`, the TypeScript engine detail and the SARIF driver all read
+`releaseVersion()` from `package.json` rather than carrying a copy. The formula
+and the versioned sidecar carry the sha256 of the `dirgha-arniko-0.2.4.tgz`
+asset built on `dirgha-server` with `./scripts/package.sh tgz`, written only by
+`./scripts/package.sh pins <asset>`. The generated workflow takes the hash from
+`vars.ARNIKO_TARBALL_SHA256` and refuses to install without it, because a
+constant inside the tarball cannot be the hash of the tarball it ships in.
+`tests/packaging/artifacts.test.ts` now fails if the version sites, the formula
+and the sidecar disagree.
+
+Known environment limits. The release asset and the gate ran on `dirgha-server`
+(Linux, Node 22): that host has no cargo, so `scripts/package.sh` built the
+tarball without the native VEX addon and said so, and the tests that need the
+addon, a missing scanner binary, the testbed image or another absent capability
+skip with the reason named. A missing scanner is a named skip, never a clean
+run. No tag was cut or published by this change; the auditor tags `v0.2.4` only
+after re-verifying the gate and the asset hash.
+
 ## [0.2.3] - 2026-12-04
 
 Patch release after independent verification rejected v0.2.2 documentation facts. arniko-M3-readme replaces host-specific test counts and mirrored benchmark figures with links to their generated sources, and links CHANGELOG.md. The previous tag remains in history.
 
 ## [Unreleased]
 
+### Added
+- **Agent-backed scanning adapters sit behind one port and a closed allowlist.**
+  `src/adapters/` runs an installed Codex CLI with a fixed argv, the prompt on
+  stdin and a read-only sandbox. It captures both streams and a `run.json` in a
+  per-run scratch directory. A request cannot name a binary, an argument, a
+  shell, an environment or a working directory outside the run root. A dry run
+  starts nothing. A missing binary, a failed turn or an unreadable stream is
+  `skipped` or `failed`, never a run with nothing found. Claude Code and Grok
+  Build are listed as planned and are skipped until their argv is verified.
+  Carried by `src/adapters/`, `tests/adapters/` and ADR-0028.
+
+- **A scan can ask an allowlisted agent for a second opinion, and it arrives as
+  an advisory, not a finding.** `adapters.enabled` turns on the port; the config
+  is a closed shape of ids, timeout and scratch root, and an unknown id or a
+  named command is refused before a process starts. The agent runs after the
+  deterministic scanners and its message is stored beside their findings with
+  the run id, binary, argv, prompt digest and scratch directory. The findings,
+  scanner reports, risk score and scan status are untouched: a failed or missing
+  agent is recorded as such and cannot make a good scan read clean or fail.
+  Carried by `src/adapters/wiring.ts`, `src/orchestrator.ts`,
+  `tests/adapters/wiring.test.ts` and ADR-0029.
+
+- **Canonical findings, de-duplication, a deterministic severity ranker and an
+  export bundle.** `arniko.canonical-findings/1` is a projection of
+  `arniko.findings/2` that merges one finding reported by several scanners while
+  keeping every claim; the id is the merge key, so runs agree. The ranker takes
+  JSON rules and records the components of each priority. The bundle ZIP carries
+  canonical findings, a summary and a share-safe manifest, and marks a scan
+  partial with named reasons when its evidence is incomplete. Carried by
+  `src/contract/canonicalFinding.ts`, `src/scoring/rank.ts`,
+  `src/exporters/bundle.ts`, `src/exporters/zipWrite.ts` and
+  `schema/canonical-findings-1.schema.json`. The open-kritt feature matrix and
+  the parity backlog are in `docs/parity/open-kritt.md`; ADR-0032 records the
+  projection and merge decisions. The record was renumbered from 0028 on this
+  branch, where ADR-0028 already names the agent adapter port.
+
+- **`arniko export` writes the findings bundle from a completed scan, and
+  `--check` proves its figures.** The command validates one `arniko.findings/2`
+  document and writes the ZIP `src/exporters/bundle.ts` defines, with no scan and
+  no new finding. A partial scan is written, marked partial, and exits 1 with
+  every reason named; an invalid document writes nothing and exits 1; a usage
+  error exits 2. `--check` reads the archive back and compares every finding
+  figure with the canonical findings, every scanner and coverage figure with the
+  document the bundle was built from, and each declared size and sha256 with the
+  stored bytes. Carried by `src/exporters/cli.ts`,
+  `src/exporters/bundleCheck.ts` and `tests/exporters/cli.test.ts`; the format is
+  documented in `docs/formats.md`, and ADR-0033 records why a partial export is
+  written rather than withheld. The record was renumbered from 0029 on this
+  branch, where ADR-0029 names the agent advisory.
+
+- **A bundle carries an attestation a stranger can verify offline.** Every export
+  now holds `attestation.json`: one SHA-256 over the manifest and every payload
+  entry, the tool and scanner versions, the adapter ids that actually ran, and the
+  finding and claim counts, with no path, hostname, clock or secret. Entry names
+  are sorted and JSON line endings folded to LF, so one scan exports to one
+  digest. A configured Ed25519 key adds a detached `attestation.sig.json`; with no
+  key the bundle says `unsigned`. `arniko verify <bundle>` recomputes the digest,
+  checks every declared entry and the signature when present, and exits 0 only
+  for a signed bundle that matches, 3 for an intact unsigned one, and 1 for any
+  mismatch. `--public-key` pins the signer, so a valid signature becomes a
+  statement about authorship. Ed25519 comes from `node:crypto`: no new
+  dependency and no network call on the verify path. Carried by
+  `src/exporters/attestation.ts`, `src/exporters/bundle.ts`,
+  `src/exporters/bundleCheck.ts`, `src/exporters/cli.ts`,
+  `tests/exporters/attestation.test.ts`, `tests/exporters/cli.test.ts` and
+  ADR-0031.
+
+- **`arniko doctor` answers "can this machine scan" in one command.** It
+  reports the Node version against the `>=22.13.0` engine requirement, each
+  default-set CLI scanner on `PATH` with its version or the exact install
+  command when absent, the rule source the next scan would use (from the
+  same planner a scan runs, with a missing `OPENGREP_RULES` path named),
+  and the advisory database path with the `arniko deps update` fix when it
+  is missing. It reuses `spawnTool` and `planRuleSources` rather than
+  re-probing a second way, writes nothing, and exits 1 when any check
+  fails. The design and the dry-run evidence are in `docs/ux-output.md` and
+  `docs/competitive-dryrun-2026-12.md`. Carried by `src/cli/doctor.ts`,
+  `src/cli.ts`, `src/cli/completion.ts`, `tests/cli-doctor.test.ts` and
+  `GLOSSARY.md` [arniko-M15-readiness-ux].
+
+- **The 0.2.4 tag decision has a written verdict.** `docs/readiness-verdict-2026-12-05.md`
+  records the timed clean-archive quickstart, the three-fixture shootout, the
+  per-channel install table and a **NO-GO** with seven blockers by file and
+  line. The install matrix passed per case, but no single run passed all
+  seven, and no release artifact is published [arniko-M15b-readiness-recover].
+
 ### Fixed
+- **The packaged channels declare the Node floor the CLI needs, and the install
+  suite checks that floor.** The `.deb` said `nodejs (>= 20)` and the `.rpm`
+  said `nodejs >= 20` while `package.json` required `>=22.13.0`, so a Debian 13
+  machine installed a package that could not start the graph; the `deb` and
+  `rpm` cases passed because they asserted the defect. Both metadata files now
+  say 22.13, `scripts/verify-install.sh` asserts it, and
+  `tests/packaging/artifacts.test.ts` reads the floor from `engines.node`
+  instead of copying it. Carried by `packaging/debian/control.in`,
+  `packaging/rpm/arniko.spec`, `scripts/verify-install.sh` and
+  `tests/packaging/artifacts.test.ts` [arniko-M18-blocker-fixes].
+
+- **Every version surface reads one source.** `arniko --version`, the `/health`
+  payload, the TypeScript engine detail, the SARIF driver and the generated CI
+  templates each carried a `0.2.1`, so the readiness endpoint answered a
+  version the tree had stopped being. `src/version/release.ts` reads
+  `package.json` once, every surface calls it, and `action.yml`'s static
+  default is held to the same value by a test. The version doctor no longer
+  treats the compiled `/health` payload as an independent literal claim,
+  because that payload now derives the value at runtime. Carried by
+  `src/version/release.ts`, `src/app.ts`, `src/api/routes.ts`, `src/cli.ts`,
+  `src/ci/github-action.ts`, `action.yml`, `src/version/doctor.ts` and the
+  version/packaging tests [arniko-M18-blocker-fixes].
+
+- **The brew install case refuses a held port and reaps its server.** The case
+  started `python3 -m http.server` in a subshell and killed the subshell, so
+  the child survived and served a deleted `dist-pkg` on the next run; nothing
+  refused a taken port, so Homebrew could validate the formula against
+  yesterday's tarball. The server is now `exec`d (so `$!` is its pid), killed
+  and reaped on every exit path, and a held `127.0.0.1:18081` is a named
+  refusal before any download. Carried by `scripts/verify-install.sh` and
+  `tests/packaging/artifacts.test.ts` [arniko-M18-blocker-fixes].
+
+- **The built CLI is executable, and the verbatim install path works.**
+  The README prescribed `pnpm link --global`, which pnpm removed in v10:
+  on pnpm 12 it exits 2 and no `arniko` command reaches `PATH`. The block
+  now uses `npm link`, measured end to end in a clean directory. Under
+  that fix sat a second failure: `tsc` writes `dist/cli.js` mode 0644, so
+  a linked bin exited 126 before any Arniko code ran. `pnpm build` and
+  `prepare` now run `scripts/chmod-cli.mjs`, and the `Dockerfile` build
+  stage copies it, without which the image build failed with
+  `MODULE_NOT_FOUND`. The formula pin was regenerated for the new
+  tarball with `scripts/package.sh pins`. Evidence and timings are in
+  `docs/competitive-dryrun-2026-12.md`. Carried by `README.md`,
+  `package.json`, `scripts/chmod-cli.mjs`, `scripts/prepare.mjs`,
+  `Dockerfile` and `packaging/homebrew/` [arniko-M15-readiness-ux].
+
+- **Terminal colour is off when the output is not a terminal.** Every ANSI
+  code in `src/cli.ts` was unconditional, so a piped table and a captured
+  log contained escape bytes and `NO_COLOR` was ignored. One predicate now
+  gates all of them: colour only when stdout is a TTY, `NO_COLOR` is unset
+  and `TERM` is not `dumb`. Machine formats were already document-only on
+  stdout; their stderr progress is plain when piped now too. SARIF and JSON
+  bytes are unchanged. Carried by `src/cli.ts` and
+  `tests/cli-doctor.test.ts` [arniko-M15-readiness-ux].
+
+- **The full gate is green, and a red gate now blocks a tag.** The two failures
+  were real. The Homebrew formula still named v0.2.1 while `package.json` was
+  0.2.3, and the loop end-to-end fixture read its replayed scanner report from an
+  environment variable that the scanner-environment allowlist deliberately
+  strips, so the stand-in exited 0 with nothing on stdout and no document was
+  ever built. The formula now names 0.2.3 with a pin recorded in both the formula
+  and `packaging/homebrew/dirgha-arniko-0.2.3.tgz.sha256` (written by
+  `scripts/package.sh pins`), and the fixture embeds each report in the stand-in
+  script. The release checklist in `docs/distribution.md` and `LAUNCH.md` now
+  says a red gate blocks the tag and that a missing scanner binary is a named
+  skip, never a clean run; `docs/testing.md` carries the same rule. Carried by
+  `packaging/homebrew/`, `scripts/package.sh`, `tests/loop/fixture.ts`,
+  `tests/packaging/`, `docs/distribution.md`, `docs/testing.md` and `LAUNCH.md`.
+
+- **An agent adapter no longer shells out on the host.** Every adapter run and
+  its version probe now execute under a bubblewrap sandbox: the network
+  namespace is removed unless `adapters.network: egress` explicitly keeps it,
+  the host is mounted read-only, and the agent's only writable directory is a
+  disposable copy of the target at `/work` that is deleted after the run,
+  including when it fails or times out. `RLIMIT_CPU` and `RLIMIT_AS` are applied
+  through `prlimit` where it exists, and the run record says `null` for a limit
+  the platform could not enforce. A backend that cannot start, a copy that
+  cannot be made or removed is `failed`/`adapter_error` with `executed: false`
+  when no agent ran: never a finding, a skip or a scan with nothing found.
+  Carried by `src/adapters/sandbox.ts`, `src/adapters/run.ts`,
+  `tests/adapters/sandbox.test.ts`, `tests/adapters/sandbox.linux.test.ts` and
+  ADR-0030.
+
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and
   the side-by-side benchmark table are each replaced by a link and a qualitative

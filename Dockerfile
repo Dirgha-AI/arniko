@@ -26,6 +26,7 @@ COPY wasm ./wasm
 # image ships the TypeScript engine only; /health says so. Rebuild with a Rust stage
 # if a container needs the native signer.
 COPY scripts/build-native.mjs ./scripts/build-native.mjs
+COPY scripts/chmod-cli.mjs ./scripts/chmod-cli.mjs
 RUN pnpm build
 
 FROM node:22.20.0-alpine3.21 AS runtime

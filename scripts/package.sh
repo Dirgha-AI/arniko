@@ -249,6 +249,10 @@ update_pins() {
     -e "s|releases/download/v[0-9][^/]*/dirgha-arniko-[0-9][^\"]*\.tgz|releases/download/v$VERSION/dirgha-arniko-$VERSION.tgz|" \
     -e "s|sha256 \"[0-9a-f]*\"|sha256 \"$sha\"|" \
     "$formula"
+  # The formula and this record are two copies of one fact. The test that reads
+  # both fails if a pin updates one and not the other, so a release cannot carry
+  # a formula whose hash disagrees with the checksum it publishes.
+  printf '%s  %s\n' "$sha" "$TARBALL" > "$ROOT/packaging/homebrew/$TARBALL.sha256"
   printf 'version %s\nsha256  %s\n' "$VERSION" "$sha"
 }
 

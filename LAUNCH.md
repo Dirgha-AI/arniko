@@ -36,6 +36,16 @@ adapters, 449 IaC checks.
 | 4 | CLI smoke | `arniko --version`; `scan --sarif tests/fixtures`; `sbom --format cyclonedx-json`; `verify --finding … --cwe …` | All verified in the audit (186 planted findings found on vulnerable fixtures; verify needs Docker limits to go beyond `inconclusive`) |
 | 5 | Supply chain | `pnpm audit --prod` | 0 known vulnerabilities; lockfile passes policy |
 
+**A red gate blocks the tag.** `pnpm gate` must pass on the exact commit being
+tagged; a failure is fixed or entered in `docs/defects.md` with an owner and
+re-run, never waived in the release notes. A skipped test is a named gap, not a
+pass: it says which binary or service was missing, the release records the skip,
+and the release notes name every scanner that did not run. If a scanner binary
+(`opengrep`, `betterleaks`, `trivy`, `trufflehog`, ...) is absent, install it and
+re-run; the adapter reports it as `skipped` with the reason, and neither the
+gate nor a scan may describe that as clean. `docs/distribution.md` carries the
+same rule in the release checklist.
+
 **Blocking caveat for the pilot record:** on this workspace host the root
 cgroup is in threaded mode, so Docker cannot apply `--memory/--cpus/--pids-limit`.
 That means the proof path (`--prove`, `verify`) runs `inconclusive` here and 34

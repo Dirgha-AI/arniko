@@ -129,6 +129,11 @@ export const COMMANDS: CompletionCommand[] = [
     flags: ['--target', '--output', '--format'],
   },
   {
+    name: 'export',
+    summary: 'Write the shareable findings bundle for a completed scan document',
+    flags: ['--out', '-o', '--check'],
+  },
+  {
     name: 'shield',
     summary: 'Check a prompt or read the shield metrics',
     flags: ['--check', '--metrics', '--target', '--format'],
@@ -171,6 +176,13 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'pre-commit',
     summary: 'Gate the staged change before a commit, against HEAD',
     flags: ['--target', '--fail-on', '--tools', '--all', '--graph', '--no-graph'],
+  },
+  {
+    name: 'install',
+    summary: 'Install skills, rules, permissions and an MCP entry into an agent harness',
+    // Self-parsing, so the table cannot vouch for its flags; name only, as with
+    // feeds, pool and energy.
+    flags: [],
   },
   {
     name: 'review',
@@ -248,6 +260,11 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'version-doctor',
     summary: 'Report version drift across package.json, git, docs and the build',
     flags: ['--check', '--json', '--root'],
+  },
+  {
+    name: 'doctor',
+    summary: 'Check Node, scanner binaries, rule source and advisory DB before a scan',
+    flags: ['--json'],
   },
   // `feeds`, `pool` and `energy` parse their own arguments and accept a flag
   // they do not know: `arniko feeds --formt json` runs as though nothing were

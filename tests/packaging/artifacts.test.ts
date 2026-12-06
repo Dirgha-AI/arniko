@@ -20,7 +20,11 @@ import { parse as parseYaml } from 'yaml';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
-const version = (JSON.parse(read('package.json')) as { version: string }).version;
+const manifest = JSON.parse(read('package.json')) as { version: string; engines?: { node?: string } };
+const version = manifest.version;
+// `>=22.13.0` in package.json is `22.13` in Debian/RPM dependency syntax: both
+// compare below 22.13.0, so a distribution's 22.13.x satisfies the floor.
+const nodeFloor = /^>=\s*(\d+\.\d+)(?:\.\d+)?$/.exec(manifest.engines?.node ?? '')?.[1] ?? '';
 
 describe('the Homebrew formula', () => {
   const formula = read('packaging/homebrew/arniko.rb');
@@ -36,9 +40,53 @@ describe('the Homebrew formula', () => {
     expect(sha).not.toBe('0'.repeat(64));
   });
 
+  it('records the same sha256 in the formula and the versioned checksum file', () => {
+    // Two copies of one fact: the formula Homebrew reads and the checksum a
+    // downloader verifies. `scripts/package.sh pins` writes both. A release that
+    // updates one and not the other would publish a hash that disagrees with the
+    // file, so this fails on either half drifting.
+    const checksumPath = `packaging/homebrew/dirgha-arniko-${version}.tgz.sha256`;
+    const record = read(checksumPath).trim();
+    const [sha, name] = record.split(/\s+/);
+    expect(name).toBe(`dirgha-arniko-${version}.tgz`);
+    expect(sha).toMatch(/^[0-9a-f]{64}$/);
+    expect(formula).toContain(`sha256 "${sha}"`);
+  });
+
   it('proves the install with a scan rather than a version check alone', () => {
     expect(formula).toContain('arniko scan');
     expect(formula).toContain('leak.js');
+  });
+
+  it('never lets the release pins disagree across package, action, template, formula and sidecar', () => {
+    // The anti-stale guard. `package.json` is the one version every other claim
+    // must name; the formula and the versioned `.sha256` sidecar are two copies
+    // of one hash, written only by `scripts/package.sh pins <asset>`. An edit to
+    // any one site that leaves the others behind fails here instead of
+    // publishing a pair that installs loudly or not at all. This is the defect
+    // the 0.2.1 pins shipped: `action.yml` still named 0.2.1 while `package.json`
+    // had moved on twice.
+    //
+    // The workflow template is deliberately not a hash site. It ships inside the
+    // tarball the hash names, so a constant in it cannot be that tarball's hash:
+    // writing the hash in changes the bytes a rebuild produces. It must instead
+    // take the hash from the repository/CI variable, and refuse when it is unset.
+    const action = parseYaml(read('action.yml')) as {
+      inputs: Record<string, { default?: string } | undefined>;
+    };
+    const template = read('src/ci/github-action.ts');
+    const formulaSha256 = /^ {2}sha256 "([0-9a-f]*)"$/m.exec(formula)?.[1] ?? '';
+    const [sidecarSha256, sidecarName] = read(`packaging/homebrew/dirgha-arniko-${version}.tgz.sha256`)
+      .trim()
+      .split(/\s+/);
+
+    expect(action.inputs.version?.default).toBe(version);
+    expect(formula).toContain(`v${version}/dirgha-arniko-${version}.tgz`);
+    expect(sidecarName).toBe(`dirgha-arniko-${version}.tgz`);
+    expect(sidecarSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(sidecarSha256).toBe(formulaSha256);
+    expect(template).not.toMatch(/^const RELEASE_SHA256 = '[0-9a-f]{64}';$/m);
+    expect(template).toContain('ARNIKO_SHA256:?');
   });
 });
 
@@ -50,8 +98,14 @@ describe('the Debian and RPM metadata', () => {
   });
 
   it('requires the node version the package declares', () => {
-    expect(read('packaging/debian/control.in')).toContain('Depends: nodejs (>= 20)');
-    expect(read('packaging/rpm/arniko.spec')).toContain('Requires:       nodejs >= 20');
+    // The floor is read from `engines.node`, not copied into this test: a
+    // package that declares one floor and installs on another is the defect
+    // that made the deb/rpm cases pass while the graph could not start.
+    expect(nodeFloor).toBe('22.13');
+    expect(read('packaging/debian/control.in')).toContain(`Depends: nodejs (>= ${nodeFloor})`);
+    expect(read('packaging/rpm/arniko.spec')).toContain(`Requires:       nodejs >= ${nodeFloor}`);
+    expect(read('packaging/debian/control.in')).not.toContain('nodejs (>= 20)');
+    expect(read('packaging/rpm/arniko.spec')).not.toContain('nodejs >= 20\n');
   });
 
   it('installs the completions the package builds', () => {
@@ -97,6 +151,14 @@ describe('the GitHub Action', () => {
     const url = action.inputs['tarball-url'] as { default?: string } | undefined;
     expect(url).toBeDefined();
     expect(url?.default).toBeUndefined();
+  });
+
+  it('defaults the version to the package version, so the pin cannot lag the tree', () => {
+    // `package.json` is the one release version. The action default is a static
+    // YAML value, so this test is the guard that keeps it from naming a version
+    // the tree stopped building (it last named 0.2.1 while the tree was 0.2.3).
+    const versionInput = action.inputs.version as { default?: string } | undefined;
+    expect(versionInput?.default).toBe(version);
   });
 
   it('wires every input the gate script reads to an input it declares', () => {
@@ -165,5 +227,17 @@ describe('the verification harness', () => {
     const probe = read('packaging/verify/probe.sh');
     expect(probe).toContain('leak.js:1');
     expect(probe).toContain('FAILURES=$((FAILURES + 1))');
+  });
+
+  it('refuses a held brew port and reaps the server it started', () => {
+    const harness = read('scripts/verify-install.sh');
+    // A server left by an earlier run serves a deleted dist-pkg, so Homebrew
+    // would validate the formula against yesterday's tarball. The refusal names
+    // the port before any download.
+    expect(harness).toContain('is already held; stop the process on it and rerun');
+    // `exec` is what makes `$!` the python process instead of the subshell;
+    // without it `kill $!` leaves the child holding the port.
+    expect(harness).toContain('exec python3 -m http.server');
+    expect(harness).toContain('cleanup_brew_server');
   });
 });

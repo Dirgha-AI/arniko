@@ -88,6 +88,6 @@ approximate.
 
 ## Version
 
-The package is `@dirgha/arniko` at 0.2.1. It is not published to npm. Install it
+The package is `@dirgha/arniko` at 0.2.4. It is not published to npm. Install it
 from the repository, as the quickstart does. The contract version it emits is
 `arniko.findings/2`.

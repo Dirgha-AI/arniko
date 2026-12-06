@@ -2,9 +2,8 @@
 // @ts-nocheck
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs';
-import { isAbsolute, resolve, relative, dirname, join } from 'path';
+import { dirname, isAbsolute, resolve, relative, join } from 'path';
 import { homedir } from 'os';
-import { fileURLToPath } from 'url';
 import { ScanOrchestrator } from './orchestrator.js';
 import { scanners } from './scanners/index.js';
 import { RULES_ENV } from './scanners/opengrep.js';
@@ -27,10 +26,12 @@ import { scanDependencies } from './dependencies/scan.js';
 import { updateAdvisoryDatabase } from './dependencies/database/update.js';
 import { ECOSYSTEMS } from './dependencies/ecosystems.js';
 import { handleBankingCommand } from './knowledge/banking-cli.js';
+import { renderMcpScanReport, scanMcpTarget, serializePinDocument } from './mcp-scan/index.js';
 import { handleEnergyCommand } from './knowledge/cli.js';
 import { GRAPH_INDEX_ENV } from './graph/index-location.js';
 import { GRAPH_ENV, openScanGraph, type GraphReachabilityProvider } from './graph/scan.js';
 import { analysisCoverage } from './graph/coverage.js';
+import { releaseVersion } from './version/release.js';
 import { normaliseScan } from './contract/normalise.js';
 import { parseBaseline, serializeBaseline, writeBaseline } from './contract/baseline.js';
 import { applySuppressions } from './contract/suppress.js';
@@ -188,8 +189,10 @@ interface ParsedArgs {
   history: boolean;
   /** An explicit directory for the graph index. */
   graphIndex: string | null;
-  /** `--baseline`: a file of accepted findings. */
+  /** `--baseline`: a file of accepted findings. For `mcp-scan`, the pin file. */
   baseline: string | null;
+  /** `--pin`: where `mcp-scan` writes its snapshot pin document. */
+  pin: string | null;
   /** `--write-baseline`: where this run's findings become a baseline. */
   writeBaseline: string | null;
   /** `--baseline-reason`: recorded on every entry `--write-baseline` writes. */
@@ -216,6 +219,10 @@ interface ParsedArgs {
   sarif: string | null;
   summary: string | null;
   policy: string | null;
+  /** `arniko verify <bundle> --public-key <file>`: the key that must have signed. */
+  publicKey: string | null;
+  /** `arniko verify <bundle> --json`: the bundle verdict as a machine document. */
+  json: boolean;
   version: boolean;
   help: boolean;
   /**
@@ -231,8 +238,9 @@ interface ParsedArgs {
   /**
    * The first argument after the command that is not a flag.
    *
-   * Only `completion` reads it today, where it is the shell name. It is kept
-   * out of `command` so a stray word after a command is not mistaken for one.
+   * `completion` reads it as the shell name, and `verify` reads it as the bundle
+   * path when no `--finding` was given. It is kept out of `command` so a stray
+   * word after a command is not mistaken for one.
    */
   positional: string | null;
 }
@@ -319,20 +327,26 @@ interface ScanState {
   policy?: Array<{ ruleId: string; action: 'suppress' | 'escalate'; matched: number }>;
 }
 
-// ANSI color codes — only on a real terminal. Piped/redirected output
-// (files, CI logs, agent harnesses) must be plain text: escape bytes in
-// captured help break parsers and waste tokens (audit F11). NO_COLOR is
-// honoured per https://no-color.org.
-const useColor = !process.env.NO_COLOR && Boolean(process.stdout.isTTY || process.stderr.isTTY);
-const COLORS = {
-  critical: useColor ? '\x1b[31m' : '',
-  high: useColor ? '\x1b[33m' : '',
-  medium: useColor ? '\x1b[34m' : '',
-  low: useColor ? '\x1b[90m' : '',
-  reset: useColor ? '\x1b[0m' : '',
-  bold: useColor ? '\x1b[1m' : '',
-  dim: useColor ? '\x1b[2m' : ''
-};
+// ANSI colour codes, emitted only on a terminal. A piped table, a captured
+// log and a `NO_COLOR` environment all get plain text: escape bytes in a
+// file a pipeline reads are noise, and a reader who set NO_COLOR has said
+// so already. One predicate serves every writer in this module, so stdout
+// (table) and stderr (machine-format progress) cannot disagree. The codes
+// themselves stay local constants: a colour library would earn nothing for
+// six sequences, and the dependency set stays curated (POLICY.md).
+const COLOR_ENABLED =
+  !('NO_COLOR' in process.env) && process.env.TERM !== 'dumb' && process.stdout.isTTY === true;
+const COLORS = COLOR_ENABLED
+  ? {
+      critical: '\x1b[31m', // Red
+      high: '\x1b[33m',     // Yellow
+      medium: '\x1b[34m',   // Blue
+      low: '\x1b[90m',      // Gray
+      reset: '\x1b[0m',
+      bold: '\x1b[1m',
+      dim: '\x1b[2m'
+    }
+  : { critical: '', high: '', medium: '', low: '', reset: '', bold: '', dim: '' };
 
 // Parse CLI arguments manually
 function parseArgs(): ParsedArgs {
@@ -370,6 +384,7 @@ function parseArgs(): ParsedArgs {
     history: false,
     proveTimeoutMs: 60_000,
     baseline: null,
+    pin: null,
     writeBaseline: null,
     baselineReason: null,
     vex: [],
@@ -386,6 +401,8 @@ function parseArgs(): ParsedArgs {
     sarif: null,
     summary: null,
     policy: null,
+    publicKey: null,
+    json: false,
     positional: null,
     version: false,
     help: false,
@@ -440,6 +457,21 @@ function parseArgs(): ParsedArgs {
           i++;
         }
         break;
+      // These two belong to `verify <bundle>`. On any other command they stay
+      // unknown flags, so `arniko scan --json` is still a usage error rather
+      // than a flag the scan silently drops.
+      case '--public-key':
+        if (result.command === 'verify' && nextArg && !nextArg.startsWith('-')) {
+          result.publicKey = nextArg;
+          i++;
+        } else {
+          result.unknownFlags.push(arg);
+        }
+        break;
+      case '--json':
+        if (result.command === 'verify') result.json = true;
+        else result.unknownFlags.push(arg);
+        break;
       case '--graph-state':
         if (nextArg) {
           result.graphState = nextArg;
@@ -490,6 +522,14 @@ function parseArgs(): ParsedArgs {
           i++;
         } else {
           result.errors.push('--baseline needs a file path');
+        }
+        break;
+      case '--pin':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.pin = nextArg;
+          i++;
+        } else {
+          result.errors.push('--pin needs a file path');
         }
         break;
       case '--write-baseline':
@@ -719,17 +759,12 @@ function parseArgs(): ParsedArgs {
   return result;
 }
 
-// Read the version from the package's own manifest (dist/cli.js -> ../package.json),
-// never from the working directory: a globally installed CLI runs inside the
+// The version comes from the package's own manifest through one reader shared
+// with `/health`, the SARIF driver and the generated CI templates. It is never
+// read from the working directory: a globally installed CLI runs inside the
 // user's project, where package.json is theirs.
 function packageVersion(): string {
-  try {
-    const pkgPath = resolve(dirname(fileURLToPath(import.meta.url)), '../package.json');
-    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-    return pkg.version || '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
+  return releaseVersion();
 }
 
 function showVersion(): void {
@@ -748,6 +783,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
   cost      Preview a scan's CPU time and model tokens before it runs
   sbom      Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  export    Write the shareable findings bundle for a completed scan document
   shield    Security shield operations (input validation/metrics)
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
   context   Measure how exposed each deployed service is, from manifests
@@ -759,12 +795,13 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
   mcp       Serve Arniko's tools over MCP on stdin/stdout (for agent harnesses)
   lsp       Serve findings as editor diagnostics over LSP on stdin/stdout
-  verify    Run an executable check for one finding and print the proof record
+  verify    Run an executable check for one finding, or verify an export bundle offline
   compliance Map a scan's findings to the controls six frameworks name
   dashboard Start web dashboard
   graph     Code graph: build it, then trace or classify findings against it
   benchmark Score the benchmark corpus: recall, precision, false negatives
   version-doctor  Report version drift across package.json, git, docs and the build
+  doctor    Check Node, scanner binaries, rule source and advisory DB before a scan
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
@@ -871,11 +908,15 @@ ${COLORS.bold}SHIELD OPTIONS:${COLORS.reset}
   --metrics              Show shield metrics and statistics
 
 ${COLORS.bold}VERIFY OPTIONS:${COLORS.reset}
+  <bundle.zip>           With no --finding: verify an export bundle offline
+  --public-key <file>    The Ed25519 key the bundle's signature must verify under
+  --json                 Print the bundle verdict as JSON
   --finding <file:line>  The finding to verify, relative to the project root
   --cwe <id>             CWE with a template: CWE-89, CWE-78, CWE-22, CWE-95
   --graph-state <state>  The graph's answer for this finding; 'unreachable' refuses to verify
   --graph-reason <text>  The graph's sentence for that state, carried into the record
-  Exit code: 0 proven, 1 not-reproducible, 2 inconclusive
+  Exit code: 0 proven or valid-and-signed, 1 not-reproducible or does not verify,
+             2 inconclusive or usage, 3 intact but unsigned
 
 ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --base <ref|dir>       What the change starts from: a commit, tag or branch
@@ -941,6 +982,20 @@ ${COLORS.bold}RULES OPTIONS:${COLORS.reset}
                          Exit code: 0 all rules pass, 1 a rule or pack failed,
                          2 nothing was measured (no pack, no engine)
 
+${COLORS.bold}MCP-SCAN OPTIONS:${COLORS.reset}
+  arniko mcp-scan <target> [--baseline <pins.json>] [--pin <out.json>]
+                          [--format table|json|sarif]
+                          Offline, zero-egress: reads .mcp.json/mcp.json,
+                          SKILL.md files and tools/list snapshots. It never
+                          connects to or executes a server from the target.
+  --baseline <pins.json>  Approved SHA-256 snapshot pins to compare against;
+                          drift, additions and removals are W003 findings
+  --pin <out.json>        Write the current snapshot pins to this file, for
+                          a later scan to compare against
+  --format <type>         table (default), json or sarif
+  Exit code: 0 no findings in the analysed subset, 1 findings present,
+             2 nothing was scanned or the pin baseline could not be read
+
 ${COLORS.bold}GRAPH OPTIONS:${COLORS.reset}
   arniko graph build    [--target <dir>] [--db <path>] [--full]
   arniko graph trace    --finding <file:line> [--cwe CWE-78] [--db <path>]
@@ -1005,8 +1060,11 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko ci --base origin/main --head HEAD --only-introduced   # what this change added
   arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.0         # two trees, no git needed
   arniko verify --finding src/users.ts:12 --cwe CWE-89
+  arniko verify results.zip                         # recompute the bundle digest
+  arniko verify results.zip --public-key signer.pem # and prove who signed it
   arniko shield --check "user input here"
   arniko mcp                                 # MCP server over stdio
+  arniko mcp-scan . --baseline mcp-pins.json # offline MCP/SKILL.md scan with pin drift
   arniko dashboard --port 3010
   arniko operator --namespace security       # scan ArnikoScan resources on a schedule
   arniko graph build --target .                        # index call + value flow
@@ -2222,8 +2280,35 @@ async function handleDashboard(args: ParsedArgs): Promise<number> {
 
 // Verify one finding by executing a generated check in a sandbox.
 async function handleVerify(args: ParsedArgs): Promise<number> {
+  // One command, two artifacts: a finding to execute, or a bundle to read
+  // offline. A positional path selects the bundle; `--finding` selects the
+  // executable check. Combining them is a refusal, not an order of precedence.
+  if (args.positional !== null) {
+    if (args.finding) {
+      console.error(
+        `${COLORS.high}verify takes a finding or a bundle, not both${COLORS.reset} ` +
+          `(got --finding and ${args.positional})`,
+      );
+      return 2;
+    }
+    const forwarded = [
+      args.positional,
+      ...(args.publicKey ? ['--public-key', args.publicKey] : []),
+      ...(args.json ? ['--json'] : []),
+    ];
+    return (await import('./exporters/cli.js')).handleBundleVerify(forwarded);
+  }
+
   if (!args.finding) {
-    console.error(`${COLORS.high}--finding <file:line> is required${COLORS.reset}`);
+    console.error(
+      `${COLORS.high}--finding <file:line> is required, or a bundle path to verify${COLORS.reset}`,
+    );
+    return 2;
+  }
+  if (args.json || args.publicKey) {
+    console.error(
+      `${COLORS.high}--json and --public-key verify a bundle; --finding verifies a finding${COLORS.reset}`,
+    );
     return 2;
   }
   const match = /^(.*):(\d+)$/.exec(args.finding);
@@ -2501,7 +2586,55 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'doctor', 'export']);
+
+/** Every top-level verb, so `--help` can name the verb it is helping with. */
+const TOP_LEVEL_VERBS = new Set([
+  'scan', 'cost', 'sbom', 'export', 'iac', 'compliance', 'context', 'shield',
+  'mcp', 'mcp-scan', 'lsp', 'dashboard', 'operator', 'graph', 'loop', 'deps',
+  'energy', 'banking', 'rules', 'verify', 'benchmark', 'version-doctor',
+  'doctor', 'feeds', 'pool', 'ci', 'review', 'install', 'pre-commit',
+  'completion', 'check',
+]);
+
+/**
+ * Clean verb help for a command with no help of its own (T-335).
+ *
+ * The verb is named first, then the top-level help follows, so
+ * `arniko scan --help` and `arniko ci --help` say which command was asked
+ * about instead of only ever printing the general text — and nothing runs.
+ */
+function showVerbHelp(command: string): void {
+  if (command === 'mcp-scan') {
+    console.log(
+      'Usage: arniko mcp-scan <target> [--baseline <pins.json>] [--pin <out.json>] [--format table|json|sarif]\n' +
+        '  Scan MCP configs (.mcp.json, mcp.json), SKILL.md files and saved tools/list\n' +
+        '  snapshots offline. Zero egress: no server is contacted or executed.\n' +
+        '  --baseline <pins.json>  Approved SHA-256 snapshot pins; drift is a W003 finding\n' +
+        '  --pin <out.json>        Write the current snapshot pins to this file\n' +
+        '  --format <type>         table (default), json or sarif\n' +
+        '  Exit code: 0 no findings in the analysed subset, 1 findings present,\n' +
+        '             2 nothing was scanned or the pin baseline could not be read',
+    );
+    return;
+  }
+  console.log(`Usage: arniko ${command} [options]\n`);
+  showHelp();
+}
+
+/**
+ * The arguments after the verb, wherever the verb actually sits.
+ *
+ * `dispatchArgv` assumed the verb is the first argument; a global
+ * flag before it (`arniko --format json graph build`) handed the verb
+ * itself to the command as a subcommand.
+ */
+function argvAfterVerb(command: string | null): string[] {
+  const argv = process.argv.slice(2);
+  if (command === null) return argv;
+  const index = argv.indexOf(command);
+  return index >= 0 ? argv.slice(index + 1) : argv.slice(1);
+}
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2747,6 +2880,44 @@ async function handleDepsCommand(argv: string[]): Promise<number> {
   }
 }
 
+/**
+ * `arniko mcp-scan <target>` — the first-party, zero-egress MCP/SKILL.md
+ * scanner in `src/mcp-scan/`. Static by construction: the target's configs
+ * are read, never contacted or executed.
+ *
+ * Exit codes mirror the scanner contract: 1 when findings are present, 0
+ * only when files were scanned and none matched, 2 when nothing was
+ * scanned or the pin baseline could not be read — an empty target is not
+ * a pass.
+ */
+async function handleMcpScan(args: ParsedArgs): Promise<number> {
+  const format = args.format;
+  if (format !== 'table' && format !== 'json' && format !== 'sarif') {
+    console.error(
+      `${COLORS.critical}--format ${format} is not a format \`arniko mcp-scan\` writes; use one of table, json or sarif.${COLORS.reset}`,
+    );
+    return 2;
+  }
+  const target = args.targetGiven ? args.target : (args.positional ?? args.target);
+  let result;
+  try {
+    result = scanMcpTarget(target, args.baseline ?? undefined);
+  } catch (error) {
+    console.error(
+      `${COLORS.critical}arniko mcp-scan could not run: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
+    );
+    return 2;
+  }
+  if (args.pin) {
+    const pinPath = resolve(args.pin);
+    mkdirSync(dirname(pinPath), { recursive: true });
+    writeFileSync(pinPath, serializePinDocument(result.pinDocument));
+  }
+  process.stdout.write(`${renderMcpScanReport(result, format)}\n`);
+  if (result.scannedFiles.length === 0) return 2;
+  return result.findings.length > 0 ? 1 : 0;
+}
+
 // Main entry point
 /**
  * Commands that slice `process.argv` themselves.
@@ -2772,6 +2943,8 @@ const SELF_PARSING = new Set([
   'review',
   'install',
   'version-doctor',
+  'doctor',
+  'export',
 ]);
 
 async function main(): Promise<void> {
@@ -2787,9 +2960,19 @@ async function main(): Promise<void> {
   // `arniko pool --help` describe the subcommands, not the top-level CLI, so
   // `--help` is passed through to them rather than short-circuiting here.
   const hasOwnHelp = args.command !== null && SELF_HELPING.has(args.command);
-  if ((args.help && !hasOwnHelp) || !args.command) {
+  if (!args.command) {
     showHelp();
     process.exit(args.help ? 0 : 1);
+  }
+  // T-335: `--help`/`-h` after any verb prints help and runs nothing. A
+  // verb with help of its own is delegated below but only ever sees a bare
+  // `--help` (see `dispatchArgv`), so a subcommand form such as
+  // `arniko graph build --help` or `arniko deps scan --help` cannot run the
+  // subcommand under cover of asking for its help.
+  if (args.help && !hasOwnHelp) {
+    if (TOP_LEVEL_VERBS.has(args.command)) showVerbHelp(args.command);
+    else showHelp();
+    process.exit(0);
   }
 
   // The commands that parse their own arguments own their own vocabulary; for
@@ -2846,6 +3029,11 @@ async function main(): Promise<void> {
 
   let exitCode = 0;
 
+  // T-335: a self-helping command asked for help receives exactly
+  // `['--help']` — never its subcommand, and never `-h`, which several of
+  // those parsers do not recognise and would treat as a reason to run.
+  const dispatchArgv = args.help ? ['--help'] : argvAfterVerb(args.command);
+
   try {
     switch (args.command) {
       case 'scan':
@@ -2856,6 +3044,11 @@ async function main(): Promise<void> {
         break;
       case 'sbom':
         exitCode = await handleSbom(args);
+        break;
+      case 'export':
+        exitCode = await (await import('./exporters/cli.js')).handleExportCommand(
+          dispatchArgv,
+        );
         break;
       case 'iac':
         exitCode = await handleIac(args);
@@ -2872,6 +3065,9 @@ async function main(): Promise<void> {
       case 'mcp':
         exitCode = await handleMcp();
         break;
+      case 'mcp-scan':
+        exitCode = await handleMcpScan(args);
+        break;
       case 'lsp':
         exitCode = await handleLsp();
         break;
@@ -2879,53 +3075,56 @@ async function main(): Promise<void> {
         exitCode = await handleDashboard(args);
         break;
       case 'operator':
-        exitCode = await (await import('./operator/cli.js')).handleOperatorCommand(process.argv.slice(3));
+        exitCode = await (await import('./operator/cli.js')).handleOperatorCommand(dispatchArgv);
         break;
       case 'graph':
-        exitCode = await (await import('./graph/cli.js')).handleGraphCommand(process.argv.slice(3));
+        exitCode = await (await import('./graph/cli.js')).handleGraphCommand(dispatchArgv);
         break;
       case 'loop':
-        exitCode = await (await import('./loop/cli.js')).handleLoopCommand(process.argv.slice(3));
+        exitCode = await (await import('./loop/cli.js')).handleLoopCommand(dispatchArgv);
         break;
       case 'deps':
-        exitCode = await handleDepsCommand(process.argv.slice(3));
+        exitCode = await handleDepsCommand(dispatchArgv);
         break;
       case 'energy':
-        exitCode = await handleEnergyCommand(process.argv.slice(3));
+        exitCode = await handleEnergyCommand(dispatchArgv);
         break;
       case 'banking':
-        exitCode = await handleBankingCommand(process.argv.slice(3));
+        exitCode = await handleBankingCommand(dispatchArgv);
         break;
       case 'rules':
-        exitCode = await (await import('./rules/cli.js')).handleRulesCommand(process.argv.slice(3));
+        exitCode = await (await import('./rules/cli.js')).handleRulesCommand(dispatchArgv);
         break;
       case 'verify':
         exitCode = await handleVerify(args);
         break;
       case 'benchmark':
         exitCode = await (await import('./benchmark/cli.js')).handleBenchmarkCommand(
-          process.argv.slice(3),
+          dispatchArgv,
         );
         break;
       case 'version-doctor':
         exitCode = await (await import('./version/cli.js')).handleVersionDoctorCommand(
-          process.argv.slice(3),
+          dispatchArgv,
         );
         break;
+      case 'doctor':
+        exitCode = await (await import('./cli/doctor.js')).handleDoctorCommand(dispatchArgv);
+        break;
       case 'feeds':
-        exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(process.argv.slice(3));
+        exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(dispatchArgv);
         break;
       case 'pool':
-        exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));
+        exitCode = await (await import('./pool/cli.js')).handlePoolCommand(dispatchArgv);
         break;
       case 'ci':
         exitCode = await handleCi(args);
         break;
       case 'review':
-        exitCode = await (await import('./review/cli.js')).handleReviewCommand(process.argv.slice(3));
+        exitCode = await (await import('./review/cli.js')).handleReviewCommand(dispatchArgv);
         break;
       case 'install':
-        exitCode = await (await import('./install/cli.js')).handleInstallCommand(process.argv.slice(3));
+        exitCode = await (await import('./install/cli.js')).handleInstallCommand(dispatchArgv);
         break;
       case 'pre-commit':
         exitCode = await handlePreCommit(args);
@@ -2934,7 +3133,7 @@ async function main(): Promise<void> {
         exitCode = await handleCompletion(args);
         break;
       case 'check':
-        exitCode = await (await import('./extensions/cli.js')).handleCheckCommand(process.argv.slice(3));
+        exitCode = await (await import('./extensions/cli.js')).handleCheckCommand(dispatchArgv);
         break;
       default:
         console.error(`Unknown command: ${args.command}`);
@@ -2944,6 +3143,14 @@ async function main(): Promise<void> {
   } catch (error) {
     console.error(`${COLORS.critical}Error: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`);
     exitCode = 1;
+  }
+
+  // T-335: asking for help is not a failure. `arniko loop --help` prints
+  // its help and returns 1 (its handler treats a missing subcommand as a
+  // usage error even when the help flag is set); with help normalised to a
+  // bare `--help` above, that 1 can only be the help path, so it is 0.
+  if (args.help && args.command !== null && SELF_HELPING.has(args.command) && exitCode === 1) {
+    exitCode = 0;
   }
 
   process.exit(exitCode);

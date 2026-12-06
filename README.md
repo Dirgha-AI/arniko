@@ -49,11 +49,14 @@ git clone https://github.com/Dirgha-AI/arniko.git
 cd arniko
 pnpm install --frozen-lockfile
 pnpm build
-pnpm link --global          # puts `arniko` on your PATH
+npm link          # puts `arniko` on your PATH
 arniko --version
+arniko doctor     # Node, scanner binaries, rules, advisory DB; names each fix
 ```
 
-The package is `@dirgha/arniko` and it is not on npm, so there is no `npm install -g`. `pnpm link --global` is what makes the plain `arniko` command in the examples below work; without it, run `node dist/cli.js` in place of `arniko`.
+The package is `@dirgha/arniko` and it is not on npm, so there is no `npm install -g @dirgha/arniko`. The `npm link` step is what makes the plain `arniko` command in the examples below work. Without it, run `node dist/cli.js` in place of `arniko`. Older text used `pnpm link --global`. pnpm removed that flag in v10. On pnpm 12 it exits 2 and no `arniko` command appears. That failure was measured verbatim on 2026-12-05. See [`docs/competitive-dryrun-2026-12.md`](docs/competitive-dryrun-2026-12.md).
+
+No build on this machine? The container path builds from the same clone with `docker build -t arniko .`. The image carries no scanner binaries. CLI scanners report `skipped` with the install command named. In-process scanners still run. See [`docs/docker.md`](docs/docker.md). One honesty note: the container install case could not complete on the 2026-12-05 dry-run host. Its disk was 100% full and the image build ran out of space at the runtime layer. The build stage, including `pnpm build`, succeeded. See [`docs/competitive-dryrun-2026-12.md`](docs/competitive-dryrun-2026-12.md).
 
 `pnpm build` compiles TypeScript and then tries to build the native VEX addon. It skips that step when no Rust toolchain is present, and `/health` reports which engine the process loaded. Set `ARNIKO_SKIP_NATIVE_BUILD=1` to skip it deliberately.
 

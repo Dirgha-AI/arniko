@@ -28,6 +28,7 @@ and that department answers for its invariants wherever they are used.
 | Module | Owner |
 |---|---|
 | `src/scanners/` | 1 — Scanners and adapters |
+| `src/adapters/` | 1 — Scanners and adapters |
 | `src/secrets/` | 1 — Scanners and adapters |
 | `src/detectors/` | 1 — Scanners and adapters |
 | `src/orchestrator.ts` | 1 — Scanners and adapters |

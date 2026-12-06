@@ -36,6 +36,14 @@ export { Tracer, normalizePath, stateLabel, fnLabel } from './trace.js';
 export { annotateFinding, annotateFindings, summarize } from './classify.js';
 export type { AnnotatedFinding, GraphAnnotation, StateSummary } from './classify.js';
 export { handleGraphCommand } from './cli.js';
+export { classifyDepReachability, classifyDependencyReachability } from './depReachability.js';
+export type {
+  DepAdvisoryInput,
+  DepReachabilityOptions,
+  DepReachabilityResult,
+  DepReachabilityState,
+  DepSourceFile,
+} from './depReachability.js';
 export { assembleGraph, resolveBindings, Resolver } from './build.js';
 export { createSinkMatcher, SINK_CWE, CWE_TO_SINK_KINDS, sinkKindsForCwe, cweNumber } from './sinks.js';
 export { isSourceCall } from './sources.js';
