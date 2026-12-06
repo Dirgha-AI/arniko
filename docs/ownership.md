@@ -54,6 +54,7 @@ and that department answers for its invariants wherever they are used.
 | `src/db/` | 5 — Platform and API |
 | `src/observability/` | 5 — Platform and API |
 | `src/mcp/` | 5 — Platform and API |
+| `src/mcp-scan/` | 1 — Scanners and adapters |
 | `src/operator/` | 5 — Platform and API |
 | `src/integrations/` | 5 — Platform and API |
 | `src/services/` | 5 — Platform and API, pending a decision on billing |
