@@ -263,19 +263,25 @@ export function createUiRoutes(deps: UiRouteDeps): Hono<ApiEnv> {
   }
 
   function loginPage(options: { error?: string | null; csrf: string }): string {
-    // In development-key mode the server log already names the token; the
-    // page a first-time local user actually sees must name it too, or the
-    // dashboard is a dead end (audit F7). Null in every real mode.
-    const devKey = deps.authenticator.developmentKeyHint();
+    // A development server accepts a documented token without configuration,
+    // and the only place that token is announced is the server log. Without
+    // this line the first screen asks for a key and never says which key it
+    // would accept. It is never shown in any other auth mode. The token
+    // itself is not printed here: it can be set by ARNIKO_DEV_API_KEY, and a
+    // credential is never served to an unauthenticated page.
+    const developmentMode = deps.authenticator.status.mode === 'development-key';
     return page({
       title: 'Sign in — Arniko',
       heading: 'Sign in to the Arniko dashboard',
       subtitle: 'The dashboard reads the scans your API key can read. Paste the key once and this browser keeps it in a cookie for twelve hours.',
-      body: `<form class="login" method="post" action="/ui/session">
+      body: `${
+        developmentMode
+          ? '<p class="hint"><strong>Development mode.</strong> No API key is configured, so this server accepts the development token printed in its startup log. Do not expose this server.</p>'
+          : ''
+      }<form class="login" method="post" action="/ui/session">
 <input type="hidden" name="csrf" value="${esc(options.csrf)}">
 <label for="token">API key</label>
 <input id="token" name="token" type="password" autocomplete="current-password" required autofocus>
-${devKey ? `<p>Development mode: no API key is configured on this server, so the documented development token <code>${esc(devKey)}</code> signs you in as owner of the <code>development</code> organisation. Do not expose this server beyond your own machine in this mode.</p>` : ''}
 ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
 <p><button type="submit">Sign in</button></p>
 </form>`,

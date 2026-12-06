@@ -153,7 +153,7 @@ Templates exist for CWE-89, CWE-78, CWE-22 and CWE-95, with vitest, jest and pyt
 
 ## Limits
 
-These are the boundaries that decide what a scan can be trusted to say. [`website/docs/project/limits.md`](website/docs/project/limits.md) states each with the file that decided it.
+These are the boundaries that decide what a scan can be trusted to say. [`docs/LIMITS.md`](docs/LIMITS.md) is the short repository list, and [`website/docs/project/limits.md`](website/docs/project/limits.md) states each with the file that decided it.
 
 - **No single sign-on.** Access is bearer API keys resolved to a user, an organization and a role. No SAML, OIDC or SCIM.
 - **No high availability.** One API process serves scans. No leader election, no shared queue, no replicas.
@@ -276,16 +276,21 @@ cargo test --workspace   # the Rust crates
 Arniko targets Linux. CI runs the suite on `ubuntu-24.04`, and the release
 artifacts are built and verified there.
 
-The suite is not green on Windows, and the failures are environmental rather
-than product defects. They fall into three groups. Some are fixtures that run
-through a POSIX shell. Others need a scanner binary the machine does not have, or
-the Java runtime the JVM reachability tests use.
+macOS is best-effort. CI does not run there, and no release artifact is verified
+on it.
+
+Windows is not a supported native target. The suite is not green on Windows, and
+the failures are environmental rather than product defects. They fall into three
+groups.
+
+Some fixtures run through a POSIX shell. Others need a scanner binary the machine
+does not have, or the Java runtime the JVM reachability tests use.
 
 The suite's count belongs to the run that produced it, not to this file.
 [`website/docs/project/status.md`](website/docs/project/status.md) records what was verified and which checks a reader can repeat.
 
-On Windows, run the suite in WSL2 or a Linux container. That is the supported
-path, and it is what CI runs.
+On Windows, run the suite in WSL2 or a Linux container. That is the only
+supported Windows path, and it is what CI runs.
 
 Three gates come before a pull request is merged.
 
