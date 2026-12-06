@@ -2,6 +2,13 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Changed
+
+- Refreshed the README to the standard twelve-section structure with a unified banner, removed volatile facts (sibling versions, test counts, and benchmark figures now link to their canonical homes), and completed the community-health files (support, issue templates, pull request template, funding, and code ownership). No source code changed.
+
+
 ## [0.2.1] — 2026-11-28
 
 Public suite release reconciling the `v0.3.0-pilot.1` security, reachability, IaC, SBOM/VEX, LSP, autofix, and CI-diff work onto the `Dirgha-AI/arniko` `0.2.x` public line (patch increment over `v0.2.0`).

@@ -1,97 +1,29 @@
 <div align="center">
-  <img src="assets/banner.png" alt="Arniko — code, infrastructure and supply-chain scanning that states what it proved" width="100%">
-
-  <h1>Arniko</h1>
-
-  <p><strong>Security scanning that separates a clean repository from a scan that never ran.</strong></p>
+  <img src="assets/banner.svg" alt="Arniko banner: security scanning that states what it proved" width="100%">
 </div>
 
-Arniko runs local security scanners over a repository, an infrastructure tree or a container image, traces code-graph reachability to decide whether a finding can actually be reached, and records which scanners really ran.
+# Arniko
 
-A standard static scanner returns a flat list of alerts. It does not say whether a request can reach the flagged code, and it does not say whether every scanner you asked for actually executed. A missing scanner binary and a genuinely clean repository produce the same empty output, so "nothing found" is the least trustworthy result a scanner can give you.
+Security scanner that reports reachability, execution proof, and scanner coverage in one verifiable document.
 
-Arniko is built so that result cannot happen quietly. Every finding carries a state and the evidence that state requires, and every requested scanner appears in the coverage summary — including the ones that did not run. When no scanner completes, the run names the reason and exits non-zero.
+## What is Arniko?
 
-Two findings from one rule show the difference:
+Arniko runs existing local scanners over a repository, an infrastructure tree, or a container image, then traces code-graph reachability to decide whether a finding can actually be reached. Every finding carries a state and the evidence that state requires, every requested scanner appears in the coverage summary, and a run where no scanner completes fails instead of reporting clean.
 
-```
-STATE       | SEVERITY      | CONFIDENCE        | FILE:LINE      | FIRST HOP    | SCANNER
-------------+---------------+-------------------+----------------+--------------+---------
-Reachable   | high severity | medium confidence | src/app.ts:8   | GET /convert | opengrep
-Unreachable | high severity | high confidence   | src/app.ts:13  | -            | opengrep
-```
+## Who is it for?
 
-The first sits in a route handler a request reaches. The second sits in a function nothing calls. The scanner saw both as the same line of text.
+- Security and platform teams that need findings tied to evidence, not flat alert lists.
+- Engineering teams gating pull requests and releases on what can actually be reached.
+- Regulated enterprises that must show which scanners ran, which were skipped, and why.
+- Auditors who need one document that the CLI, JSON, SARIF, and MCP views all project from.
 
-**Contents** · [What it does](#what-it-does) · [Install](#install) · [Run a scan](#run-a-scan) · [Read the output](#read-the-output) · [Coverage](#coverage-a-scanner-that-did-not-run-is-not-a-clean-result) · [Reachability](#reachability-is-measured-not-asserted) · [Proof layer](#the-proof-layer) · [Limits](#limits) · [Detection](#what-it-detects) · [Commands](#commands) · [API and Docker](#api-and-docker) · [Configuration](#configuration) · [Development](#development) · [Credits](#credits)
+## How it works
 
-## What it does
-
-- **Runs 30 registered adapters.** Source code, secrets, container images, infrastructure, model and prompt surfaces, supply chain. Three transports: a scanner CLI on `PATH`, an HTTP service, and eight adapters that run in process. The registry is `scanners` in [`src/scanners/index.ts`](src/scanners/index.ts).
-- **Emits one document.** Every scan writes `arniko.findings/2`, a JSON Schema 2020-12 document. The CLI table, the JSON, SARIF and the MCP tools are projections of it, so they cannot disagree.
-- **Gives every finding a state.** `exploitable`, `reachable`, `present`, `unreachable`, `not_applicable` or `unknown`. Each state requires specific evidence, and the schema rejects a document that claims a state without it.
-- **Answers reachability from code.** A tree-sitter graph over fourteen languages traces a finding back to a route, a command or a request handler, and records the path hop by hop.
-- **Proves before it claims.** A generated check runs in a container. A finding becomes `exploitable` only when that check produced the effect, and `arniko scan --prove` runs those checks on the findings a path was proved for.
-- **Checks both sides of a pull request.** `arniko ci` scans the diff and reports what changed. A new finding is a regression, and a retired one is a fix or a deleted file.
-- **Reports coverage.** Every requested scanner appears in the output, including the ones that did not run, with a finite reason.
-- **Checks infrastructure as code.** Terraform, Terraform state, Kubernetes manifests, Dockerfiles, CloudFormation, ARM templates and exported Azure resources, Cloud Asset Inventory exports, and the IAM policy documents of all three clouds. A pack of 449 declarative checks judges them. Each one carries a violation, a compliant twin and an absence case as a fixture. Most name the Checkov check they reimplement, and [`docs/iac-coverage.md`](docs/iac-coverage.md) says which. A value the reader cannot evaluate reports `unknown` with the expression quoted. A file it cannot parse is named. A file it sets aside, such as an unrendered template, is named too. A tree with no resource to judge is `skipped`, never `completed`.
-- **Writes a real SBOM.** CycloneDX 1.5 or SPDX 2.3 from the manifests and lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer and NuGet. Hashes come from the lockfile and licenses from what the tree states. A license it could not read is omitted and counted, and a dependency the tree does not pin is listed as unresolved rather than written at a guessed version.
-- **Orders the queue.** Severity, reachability, exposure, exploitability and asset value multiply into a triage order, with an SLA class per finding.
-
-## Install
-
-Node 22.13 or newer and pnpm. The graph stores its index in `node:sqlite`, which is built into Node from 22.13. The CLI needs no database and no configuration file.
-
-```bash
-git clone https://github.com/Dirgha-AI/arniko.git
-cd arniko
-pnpm install --frozen-lockfile
-pnpm build
-pnpm link --global          # puts `arniko` on your PATH
-arniko --version
-```
-
-The package is `@dirgha/arniko` and it is not on npm, so there is no `npm install -g`. `pnpm link --global` is what makes the plain `arniko` command in the examples below work; without it, run `node dist/cli.js` in place of `arniko`.
-
-`pnpm build` compiles TypeScript and then tries to build the native VEX addon. It skips that step when no Rust toolchain is present, and `/health` reports which engine the process loaded. Set `ARNIKO_SKIP_NATIVE_BUILD=1` to skip it deliberately.
-
-Packaged installs are built and checked, and none of them is published yet. The formula, the `.deb`, the `.rpm`, the container image and the GitHub Action come from `scripts/package.sh`. `scripts/verify-install.sh` installs each one into a clean container and runs a scan there. [`docs/distribution.md`](docs/distribution.md) lists the paths, the checksums and what each one installs.
-
-Scanner binaries are separate. Arniko runs the ones on `PATH` and reports the rest as skipped, so a scan without them is honest but short. Put the binary somewhere already on your `PATH`:
-
-```bash
-curl -fsSL -o /usr/local/bin/opengrep \
-  https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86
-chmod +x /usr/local/bin/opengrep
-opengrep --version
-```
-
-That URL is the Linux x86 build. Replace the asset name for macOS or ARM.
-
-## Run a scan
-
-```bash
-arniko scan --target .                                  # default tool set
-arniko scan --target . --tools opengrep,betterleaks      # two engines
-arniko scan --target . --all                            # everything runnable here
-arniko scan --target . --format sarif --output out.sarif
-arniko scan --target . --no-graph                        # scanner output only
-arniko scan --image alpine:3.19                          # a container image
-```
-
-With `--format json` or `--format sarif`, stdout carries the document and nothing else. Progress and the scanner summary go to stderr, so the output pipes.
-
-Opengrep fetches rules from a registry unless it is pointed at a local set. Air-gapped installs set `OPENGREP_RULES` to a rule file or directory. A rule source that does not exist is reported `skipped` with the path named.
-
-`arniko scan --image <ref>` scans a container image instead, through trivy. The run reports the digest the reference resolved to, and the OS with whether it is end-of-support. It reports how many packages were matched and the advisory database's version, build time, directory and freshness. It also prints one line for each thing it could not inspect.
-
-An image reference that does not exist is a failure, not an empty result. An image can carry no package axis: no operating system, no installed-package database, or a distribution version no advisory feed covers. It still gets the rest of its analysis, and the report says `Packages: not applicable` with the reason.
-
-Findings an expired database did produce are still reported, with `stale` beside them. A stale answer labeled stale is worth more than no answer. Only an *empty* result against one is refused.
-
-Trivy's database is the operator's. `trivy image --download-db-only` writes it into `TRIVY_CACHE_DIR`, and then `TRIVY_SKIP_DB_UPDATE=true` keeps a scan offline. Arniko passes `--cache-dir` itself, from `TRIVY_CACHE_DIR` and then `~/.cache/trivy`. A cache configured only in a `trivy.yaml` is not the one a scan will use, so an air-gapped install sets `TRIVY_CACHE_DIR`.
-
-## Read the output
+1. Registered scanner adapters run against the target: source, secrets, infrastructure, containers, and supply chain.
+2. A tree-sitter code graph traces each finding back to a route, command, or request handler, hop by hop.
+3. Every finding receives a state backed by the evidence that state requires, and coverage is reported for every requested scanner.
+4. Optional executable checks run in isolated containers, and only an executed check can produce the strongest state.
+5. The CLI table, JSON, SARIF, junit, GitLab, GitHub, checkstyle, and CSV outputs are projections of one scan document, so they cannot disagree.
 
 | State | Claims | Required evidence |
 |---|---|---|
@@ -102,214 +34,99 @@ Trivy's database is the operator's. `trivy image --download-db-only` writes it i
 | `not_applicable` | A policy rule excluded it | The rule id |
 | `unknown` | It could not be analyzed | The reason |
 
-Nothing is ever called clean. A run reports findings in an analyzed subset and names the subset. `unknown` is never folded into `unreachable`, because "we could not tell" and "we looked and found nothing" are different facts.
+A scanner that did not run is never folded into a clean result. A non-zero exit carrying a report is not a failure, exit zero with an empty report is a failure, an unparseable report is a parse error, and only the tool's own declaration may call a report clean. When no scanner completes, the run names the reason and exits non-zero.
 
-## Coverage: a scanner that did not run is not a clean result
+## Install / quick start
 
-One module decides what "nothing found" means for every adapter, so no adapter gets to decide it alone.
-
-1. A non-zero exit that carries a report is not a failure. TruffleHog exits 183 when it finds secrets.
-2. Exit 0 with an empty report is a failure, not a clean scan.
-3. A report that does not parse is a parse error, including valid JSON of the wrong shape.
-4. A tool that writes only diagnostics to stderr has failed, and its last line becomes the reason.
-5. Only the tool's own declaration may call a report clean.
-
-Run the same scan with the binary removed and the run says so:
-
-```text
-SCANNER  | STATUS    | DURATION | FINDINGS
----------+-----------+----------+---------
-opengrep | skipped   | -        | 0
-  opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation
-1 scanner(s) skipped and did not check anything: opengrep
-
-Scan did not run: no scanner completed a scan: opengrep skipped (...)
-```
-
-The exit code is 1. No findings table is printed.
-
-## Reachability is measured, not asserted
-
-The graph parses the repository with tree-sitter, builds a call graph and a value-flow graph, and traces a finding to an entry point. No model is called.
-
-The repository records a validation against four known vulnerabilities, each from a published advisory naming the pre-fix file and line. One was answered with a full path. One was answered with the right function and no proven value path. Two were missed, and each miss is explained in [`src/graph/README.md`](src/graph/README.md).
-
-Treat `unreachable` as "the graph found no route". It is not a claim that no route exists. An unresolved call counts as no route, and only 41% of internal calls in the measured repository resolved to a function that repository defines.
-
-## The proof layer
-
-`exploitable` is the one state Arniko refuses to infer. A check is generated from the finding's CWE, run in a container with no network, and read from the report the framework wrote. Three verdicts exist, and `inconclusive` is not a soft `proven`.
+Node 22.13 or newer and pnpm. The CLI needs no database and no configuration file.
 
 ```bash
-arniko verify --finding src/users.ts:12 --cwe CWE-89
-```
-
-Templates exist for CWE-89, CWE-78, CWE-22 and CWE-95, with vitest, jest and pytest. Every other CWE returns `inconclusive` with the reason. Docker is required, because a result produced without isolation has to mean something.
-
-## Limits
-
-These are the boundaries that decide what a scan can be trusted to say. [`website/docs/project/limits.md`](website/docs/project/limits.md) states each with the file that decided it.
-
-- **No single sign-on.** Access is bearer API keys resolved to a user, an organization and a role. No SAML, OIDC or SCIM.
-- **No high availability.** One API process serves scans. No leader election, no shared queue, no replicas.
-- **No hosted tier.** Nothing is published at a public address, and the license gate that would govern a hosted service has no service to govern.
-- **No comparison against another engine.** Arniko wraps engines that already exist. `arniko benchmark` scores a corpus of 52 cases against labels this project wrote, never against a rival tool: 97.6% of vulnerable cases caught, 44.0% precision, one published miss. The labels are ours, so the figure measures how well Arniko finds what Arniko decided a vulnerability looks like, and it is not comparable with an external suite.
-- **Reachability covers fourteen languages**, with JSX partial: TypeScript, JavaScript, Python, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust. Rust call graphs read `crate::` paths, `impl` methods and the handler declarations of Actix, Axum, Rocket, Warp and Tonic.
-- **Compliance mapping is evidence, not certification.** `arniko compliance` maps findings to SOC 2, ISO 27001:2022, PCI DSS 4.0.1, NIS2 Article 21, IEC 62443-4-2 and NIST SP 800-53 Rev. 5 controls. That mapping is material for your own review. It is not a claim that this project holds a certification or a report; SOC 2, ISO 27001 and an independent penetration test are scheduled work, not yet obtained. The same status is published in the [DPA](https://dirgha.ai/dpa) and on the [security page](https://dirgha.ai/security).
-
-## What it detects
-
-Two numbers decide what a scan is worth, and both depend on which rules ran. File-level recall and false-positive rate on the OWASP Benchmark suites, same tree, same scorer; only the rule pack differs:
-
-| suite | shipped pack — what a default install runs | pinned `semgrep-rules`, opt-in | `p/security-audit`, opt-in |
-| --- | --- | --- | --- |
-| OWASP Python 0.1 | 59.3% / 15.8% | 42.9% / 30.2% | 32.3% / 23.4% |
-| OWASP Java 1.2 | 68.3% / 18.4% | 93.9% / 23.5% | 93.4% / 17.7% |
-
-Each cell is TPR / FPR. The shipped pack is more precise on both suites, and on Python it now finds more than either opt-in pack. Java recall is close behind `p/security-audit` and still behind the pinned registry pack, at a quarter of its false positives. The per-class table in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) says which classes that costs you.
-
-Every figure here is a row in [`docs/benchmarks.md`](docs/benchmarks.md) naming its corpus, rule configuration and digest, the command that reproduces it, its date and the engine version that stamped it.
-
-## Commands
-
-| Command | Purpose |
-|---|---|
-| `scan` | Run scanners against a target |
-| `ci` | Scan both sides of a pull request, diff, gate, and print the comment |
-| `cost` | Preview CPU seconds and model tokens before a scan |
-| `verify` | Run one executable check and print the proof record |
-| `sbom` | Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem in the tree |
-| `compliance` | Map a scan's findings to the controls six frameworks name |
-| `iac` | Check Terraform, Kubernetes, Dockerfiles, CloudFormation, ARM and GCP asset exports |
-| `context` | Measure how exposed each deployed service is |
-| `benchmark` | Score the labeled corpus: recall, precision, false negatives |
-| `loop` | Compare two scan documents: state transitions and tasks |
-| `graph` | Build the code graph, trace or classify findings |
-| `mcp` | Serve four read-only tools over MCP on stdin and stdout |
-| `shield` | Check one input string, or print shield metrics |
-| `dashboard` | Start the HTTP API |
-
-Exit codes for `scan`: 0 when the run completed and nothing crossed the gate, 1 when the gate failed or no scanner completed. A usage error returns 2: an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline. The gate is `--fail-on <severity>`, `critical` by default, and it does not count a finding a baseline or a VEX document excluded. A machine format (`json`, `sarif`, `junit`, `gitlab`, `github`, `checkstyle`, `csv`) writes the document to stdout and everything else to stderr.
-
-The nine formats, baselines, `arniko:ignore` comments and VEX in and out are in [`docs/formats.md`](docs/formats.md).
-
-`arniko compliance` reads one scan document and writes the report an auditor asks for: the controls each framework reaches, the findings under each, and every finding the table cannot place.
-
-```bash
-arniko scan --tools opengrep,trivy --format json -o scan.json
-arniko compliance --findings scan.json -o compliance.md
-arniko compliance --findings scan.json --frameworks nis2,iec62443 --format json
-```
-
-The report lists the scanners that failed or never ran before it lists any control, because a quiet control is only quiet when the scanner ran. [`docs/compliance.md`](docs/compliance.md) describes the model.
-
-## API and Docker
-
-The API needs a bearer token for every `/api/*` request, carries organizations, projects and roles, and answers 404 for another tenant's scan. `/health`, `/ready` and `/metrics` are unauthenticated by design.
-
-```bash
-docker build -t arniko .
-docker run --rm -p 3010:3010 \
-  -e ARNIKO_DATABASE_URL=postgres://user:pass@host:5432/arniko \
-  -e ARNIKO_API_KEYS=replace-with-a-long-random-string \
-  arniko
-```
-
-The image installs no scanner binaries, so a scan inside it reports every CLI adapter skipped. Extend it with the ones you intend to use. With `ARNIKO_DATABASE_URL` set, the container applies the migrations in `drizzle/` and verifies every column the code reads. A database it cannot use aborts startup, instead of serving a deployment that cannot persist a scan.
-
-## Configuration
-
-The CLI reads no configuration file. The server reads its settings from the environment, and every one of them has a default except a credential in production.
-
-```bash
-ARNIKO_DATABASE_URL=postgres://user:pass@host:5432/arniko
-ARNIKO_API_KEYS=key1,key2           # at least 16 characters each; hashed at boot
-ARNIKO_DEPLOYMENT=self-hosted       # or hosted, which applies the license gate
-ARNIKO_GRAPH=0                      # turn reachability off for every scan
-ARNIKO_GRAPH_INDEX=./.arniko        # where the graph index lives
-OPENGREP_RULES=./rules              # opengrep rule files, for offline scans
-ARNIKO_POLICY_RULES=./rules.json    # suppress or escalate after the scan
-```
-
-[`website/docs/reference/configuration.md`](website/docs/reference/configuration.md) lists the rest, including the log level, the shutdown budget and the alert integrations.
-
-### Your own checks
-
-Policy rules reclassify what a scanner reported. A check finds something new, and you can write one without forking Arniko. A declarative document names files and a text pattern. An infrastructure pack judges Terraform, Kubernetes, CloudFormation, Dockerfile and IAM resources in the format the shipped pack already uses.
-
-A plugin module covers the rest. Each is proven by fixtures that must fire on a vulnerable file and stay quiet on a clean one.
-
-```bash
-arniko check test .arniko/checks     # fail if a check does not fire on its fixture
-arniko scan --target . --tools custom
-```
-
-The format, the plugin entry point, the compatibility contract and the harness are in [`docs/extensions.md`](docs/extensions.md).
-
-## Documentation
-
-The site in `website/` builds from this repository.
-
-```bash
-pnpm docs:build     # install into website/, then build
-pnpm docs:serve     # serve the built site
-pnpm docs:check     # sentence register and external links
-```
-
-`pnpm docs:check` enforces two measurements. Median sentence length and its 90th percentile, because documentation is written to a register rather than a taste. And every external URL, because a dead link in this file is a dead link a reader finds before we do.
-
-Nothing is published at the site's target address today. The build is what `pnpm docs:build` produces.
-
-## Development
-
-```bash
+git clone https://github.com/Dirgha-AI/arniko.git
+cd arniko
 pnpm install --frozen-lockfile
-pnpm typecheck       # tsc --noEmit
-pnpm lint            # biome
-pnpm test            # vitest
-pnpm test:coverage   # vitest with the coverage floor
-cargo test --workspace   # the Rust crates
+pnpm build
+pnpm link --global          # puts `arniko` on your PATH
+arniko --version
 ```
 
-### Platform
+The package is not published to npm, so there is no global npm install. Without the global link, run the built CLI in place of the `arniko` command. Scanner binaries are separate: Arniko runs the ones on your `PATH` and reports the rest as skipped. Install Opengrep from its [installation instructions](https://github.com/opengrep/opengrep#installation) and confirm it answers on `PATH`; replace the asset for your platform.
 
-Arniko targets Linux. CI runs the suite on `ubuntu-24.04`, and the release
-artifacts are built and verified there.
+```bash
+arniko scan --target .                                  # default tool set
+arniko scan --target . --tools opengrep,betterleaks      # two engines
+arniko scan --target . --all                            # everything runnable here
+arniko scan --target . --format sarif --output out.sarif
+arniko scan --target . --no-graph                        # scanner output only
+arniko scan --image your-registry/your-image:your-tag    # a container image
+```
 
-The suite is not green on Windows, and the failures are environmental rather
-than product defects. They fall into three groups. Some are fixtures that run
-through a POSIX shell. Others need a scanner binary the machine does not have, or
-the Java runtime the JVM reachability tests use.
+With a machine format, stdout carries only the document and everything else goes to stderr, so the output pipes. See [`docs/formats.md`](docs/formats.md) for formats, baselines, ignore comments, and VEX handling, and [`docs/distribution.md`](docs/distribution.md) for packaged installs.
 
-A full run on the author's Windows host reports 403 failures in 4,125 tests. The
-count moves with the machine, not with the code.
+## Trust and limits
 
-On Windows, run the suite in WSL2 or a Linux container. That is the supported
-path, and it is what CI runs.
+- Nothing is ever called clean. A run reports findings in an analyzed subset and names the subset.
+- Treat `unreachable` as the graph found no route, not as proof that no route exists. An unresolved call counts as no route.
+- The labeled benchmark corpus was labeled by this project, so its figures measure performance against those labels and are not comparable with an external suite. Method and dated results live in [`docs/benchmarks.md`](docs/benchmarks.md).
+- Compliance mapping is evidence for your own review, not a certification. SOC 2, ISO 27001, and an independent penetration test are scheduled work, not yet obtained.
+- There is no single sign-on, no high-availability mode, and no hosted tier in this repository.
+- Linux is the supported platform for the full suite. On Windows, run it in WSL2 or a Linux container.
 
-Three gates come before a pull request is merged.
+## How it fits the Dirgha suite
 
-1. **Tests.** Every new behavior has a test, and that test fails against the code before the change.
-2. **An adversarial audit, by the author, against the author's own work.** Look for the failure classes this repository has already shipped. A failed analysis can read as clean. A state can outrun its evidence. A cache can go stale. A claim can rest on no command.
-3. **A review by somebody who did not write the change.** Findings are fixed or rebutted with a reason, never dropped.
+Arniko is the verifiable security segment of the Dirgha spine: open scanning whose results carry their evidence, so downstream decisions can check what was actually proved.
 
-`tests/scanners/false-clean-contract.test.ts` drives every CLI adapter through the adversarial shapes. `tests/contract/schema-types.test.ts` validates one fixture set against both the schema and the TypeScript types.
+- [Dirgha](https://github.com/Dirgha-AI/dirgha) is the deployable runtime that can invoke Arniko scanning locally or through its gateway profiles.
+- [Lokahi](https://github.com/Dirgha-AI/lokahi) is the policy gate that can consume scan evidence when deciding whether an action may proceed.
+- [Abundance](https://github.com/Dirgha-AI/abundance) is the payment segment whose pre-spend checks can fail closed on scanner results.
+- [Dirgha Skills](https://github.com/Dirgha-AI/dirgha-skills) distributes open agent skills, including review procedures that pair with scan evidence.
 
-## Credits
+## Frequently asked questions
 
-Written and maintained by Salik Shah.
+### What happens when a scanner binary is missing?
 
-Sabin Ranjit builds and reviews the verification harness, the proof layer that decides when a finding may be called exploitable.
+The scanner is reported as skipped with the reason, the coverage summary names it, and if no scanner completes the run fails with a non-zero exit instead of printing an empty findings table.
 
-The LLM vulnerability taxonomy and several attack primitives derive from [DeepTeam](https://github.com/confident-ai/deepteam) by Confident AI (Apache-2.0). Full attribution is in [`NOTICE`](NOTICE).
+### Can Arniko prove a vulnerability is exploitable?
 
-## License
+Only when an executable check runs in an isolated container and produces the effect. Templates exist for a small set of weakness classes; every other case returns inconclusive with the reason rather than guessing.
 
-Apache-2.0 OR MPL-2.0. Full text in [`LICENSE`](LICENSE) and [`LICENSE-MPL-2.0`](LICENSE-MPL-2.0).
+### Does an unreachable finding mean the code is safe?
 
-Copyright Salik Shah | Dirgha AI. The "Dirgha" name, logo and product family are trademarks of Dirgha AI. The code is open; the brand is not. A fork must rename the product and remove the branding before distribution. Nominal use, as in "a fork of Arniko", is fine.
+No. It means the graph analysis completed and found no route. If analysis could not determine reachability, the state is `unknown`, and the reason is recorded.
 
-- Security issues: [`hello@dirgha.ai`](mailto:hello@dirgha.ai), never a public issue. See [`SECURITY.md`](SECURITY.md).
-- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [`CLA`](CLA.md).
-- Repository: https://github.com/Dirgha-AI/arniko
-- Part of the [Dirgha Suite](https://github.com/Dirgha-AI), alongside [Dirgha](https://github.com/Dirgha-AI/dirgha), [Lokahi](https://github.com/Dirgha-AI/lokahi) and [Abundance](https://github.com/Dirgha-AI/abundance).
+### How do CI, SARIF, and MCP outputs stay consistent?
+
+They are projections of the same scan document, `arniko.findings/2`, so the table, JSON, SARIF, and MCP tools cannot disagree about a finding or its state.
+
+### Where are benchmark results published?
+
+Measured results, including corpus, rule configuration, reproducing command, and date, live in [`docs/benchmarks.md`](docs/benchmarks.md) and are linked from the canonical links below rather than repeated here.
+
+## Canonical links
+
+- [Benchmarks](docs/benchmarks.md)
+- [Formats](docs/formats.md)
+- [Compliance model](docs/compliance.md)
+- [Distribution](docs/distribution.md)
+- [Extensions](docs/extensions.md)
+- [Project limits](website/docs/project/limits.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Security](SECURITY.md)
+- [Support](SUPPORT.md)
+- [License](LICENSE) and [LICENSE-MPL-2.0](LICENSE-MPL-2.0)
+- [Third-party notices](NOTICE)
+- [Releases](https://github.com/Dirgha-AI/arniko/releases)
+
+Report vulnerabilities privately to [hello@dirgha.ai](mailto:hello@dirgha.ai) with `SECURITY` in the subject. See [SECURITY.md](SECURITY.md).
+
+---
+
+<div align="center">
+
+[Website](https://dirgha.ai) · [GitHub](https://github.com/Dirgha-AI) · [X](https://x.com/salik) · [Sponsor](https://github.com/sponsors/Dirgha-AI) · [Contact](mailto:hello@dirgha.ai)
+
+<sub>Dirgha builds open runtime, security, and payment infrastructure for enterprise agents and robots.</sub>
+
+</div>
