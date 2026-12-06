@@ -403,6 +403,94 @@ interface MemScan {
 }
 
 /**
+ * The run evidence an adapter recorded in its result metadata, lifted onto
+ * the scanner report: the scanner version, the VEX digest, and whether the
+ * run's report/attestation was signed and whether that signature was
+ * verified. This is the same lifting `ruleUsageOf` does for rule packs, for
+ * the fields the evidence panel calls "Not recorded" when they never land.
+ *
+ * Every field is optional and stays absent when the adapter recorded
+ * nothing: an absent version is not a version read off a package, an absent
+ * `signed` is not unsigned, and `signatureVerified` is set only from an
+ * explicit recorded boolean — a stored signature never verifies itself.
+ * Keys mirror what the panel reads (`src/api/ui.ts`): `scannerVersion`,
+ * `toolVersion`, `version` at the top level; the VEX record under `vex` (or
+ * `vexAttestation`) carrying `digest`/`attestation_blake3`; `signed`,
+ * `vexSigned`, `isSigned`; signature text `signature`, `vexSignature`,
+ * `ed25519_sig_hex`.
+ */
+interface RunEvidence {
+  version?: string;
+  vexDigest?: string;
+  signed?: boolean;
+  signatureVerified?: boolean;
+  /** The run's VEX record as recorded, attached to findings that carry none. */
+  vex?: Record<string, unknown>;
+}
+
+function evidenceRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function evidenceText(record: Record<string, unknown> | undefined, keys: readonly string[]): string | undefined {
+  if (!record) return undefined;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return undefined;
+}
+
+function evidenceBool(record: Record<string, unknown> | undefined, keys: readonly string[]): boolean | undefined {
+  if (!record) return undefined;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'boolean') return value;
+  }
+  return undefined;
+}
+
+const VEX_DIGEST_KEYS = ['vexDigest', 'vex_digest', 'attestationBlake3', 'attestation_blake3', 'blake3Digest', 'blake3'] as const;
+const SIGNATURE_KEYS = ['signature', 'vexSignature', 'ed25519_sig_hex', 'ed25519SigHex'] as const;
+
+function evidenceOf(raw: ScannerResult): RunEvidence {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const rawRecord = raw as unknown as Record<string, unknown>;
+  const metadata = evidenceRecord(raw.metadata);
+  const vex = evidenceRecord(metadata?.['vex']) ?? evidenceRecord(metadata?.['vexAttestation']);
+
+  const version =
+    evidenceText(metadata, ['scannerVersion', 'toolVersion', 'version']) ??
+    evidenceText(rawRecord, ['scannerVersion', 'toolVersion', 'version']);
+
+  const vexDigest =
+    evidenceText(metadata, VEX_DIGEST_KEYS) ??
+    evidenceText(vex, [...VEX_DIGEST_KEYS, 'digest']) ??
+    evidenceText(rawRecord, VEX_DIGEST_KEYS);
+
+  const signed =
+    evidenceBool(metadata, ['signed', 'vexSigned', 'isSigned']) ??
+    evidenceBool(vex, ['signed', 'vexSigned', 'isSigned']) ??
+    (evidenceText(metadata, SIGNATURE_KEYS) !== undefined || evidenceText(vex, SIGNATURE_KEYS) !== undefined
+      ? true
+      : undefined);
+
+  const signatureVerified =
+    evidenceBool(metadata, ['signatureVerified', 'vexVerified']) ??
+    evidenceBool(vex, ['signatureVerified', 'verified']);
+
+  return {
+    ...(version !== undefined ? { version } : {}),
+    ...(vexDigest !== undefined ? { vexDigest } : {}),
+    ...(signed !== undefined ? { signed } : {}),
+    ...(signatureVerified !== undefined ? { signatureVerified } : {}),
+    ...(vex ? { vex } : {}),
+  };
+}
+
+/**
  * The rule packs an adapter recorded, lifted onto its report.
  *
  * An adapter that applies rules says which ones; an adapter that applies none —
@@ -1406,6 +1494,7 @@ export class ArnikoOrchestrator {
     let mapped: Finding[] = [];
     let accounting: Record<string, unknown> | undefined;
     let ruleSets: ScannerReport['ruleSets'];
+    let runEvidence: RunEvidence = {};
 
     try {
       const raw = await this.runScanner(tool, targetId, targetType);
@@ -1419,6 +1508,7 @@ export class ArnikoOrchestrator {
         mapped = this.mapFindings(raw, tool);
         accounting = this.accountingOf(raw);
         ruleSets = ruleUsageOf(raw.metadata);
+        runEvidence = evidenceOf(raw);
       }
     } catch (error) {
       outcome = 'failed';
@@ -1443,6 +1533,12 @@ export class ArnikoOrchestrator {
         findings: mapped.length,
         reason,
         ...(failureKind ? { failureKind } : {}),
+        ...(runEvidence.version !== undefined ? { version: runEvidence.version } : {}),
+        ...(runEvidence.vexDigest !== undefined ? { vexDigest: runEvidence.vexDigest } : {}),
+        ...(runEvidence.signed !== undefined ? { signed: runEvidence.signed } : {}),
+        ...(runEvidence.signatureVerified !== undefined
+          ? { signatureVerified: runEvidence.signatureVerified }
+          : {}),
         ...(accounting ? { accounting } : {}),
         ...(ruleSets ? { ruleSets } : {}),
       },
@@ -1475,6 +1571,25 @@ export class ArnikoOrchestrator {
    */
   private mapFindings(raw: ScannerResult, tool: string): Finding[] {
     const items: ScannerResult['findings'] = Array.isArray(raw) ? raw : raw?.findings ?? [];
+    // The run's VEX record, when the adapter recorded one at run level. A
+    // finding that carries no VEX record of its own inherits the run's, so
+    // the per-finding evidence panel and the stored finding row show the
+    // digest and signed state the run recorded; a finding's own record
+    // always wins over the run's.
+    const runEvidence = evidenceOf(raw);
+    const runVex: Record<string, unknown> | undefined =
+      runEvidence.vex ??
+      (runEvidence.vexDigest !== undefined ||
+      runEvidence.signed !== undefined ||
+      runEvidence.signatureVerified !== undefined
+        ? {
+            ...(runEvidence.vexDigest !== undefined ? { digest: runEvidence.vexDigest } : {}),
+            ...(runEvidence.signed !== undefined ? { signed: runEvidence.signed } : {}),
+            ...(runEvidence.signatureVerified !== undefined
+              ? { verified: runEvidence.signatureVerified }
+              : {}),
+          }
+        : undefined);
     return items.map((f: ScannerResult['findings'][number]) => {
       const location = (f.location ?? {}) as { file?: string; line?: number };
       const cvssScore = (f as { cvss?: { v3Score?: number } }).cvss?.v3Score;
@@ -1487,6 +1602,12 @@ export class ArnikoOrchestrator {
         (f as { ruleId?: string }).ruleId ??
         (f.metadata?.['ruleId'] as string | undefined) ??
         f.cwe;
+      let metadata = f.metadata;
+      if (typeof cvssScore === 'number' || (runVex !== undefined && !('vex' in (f.metadata ?? {})))) {
+        metadata = { ...(f.metadata ?? {}) };
+        if (typeof cvssScore === 'number') metadata['cvssScore'] = cvssScore;
+        if (runVex !== undefined && !('vex' in metadata)) metadata['vex'] = { ...runVex };
+      }
       return {
         tool: f.tool && f.tool !== 'custom' ? String(f.tool) : tool,
         severity: normaliseSeverity(f.severity),
@@ -1509,10 +1630,7 @@ export class ArnikoOrchestrator {
         ...(f.ruleSources ? { ruleSources: f.ruleSources } : {}),
         // The risk model reads a measured CVSS base from metadata; a container
         // adapter that parsed one puts it on the finding, not in metadata.
-        metadata:
-          typeof cvssScore === 'number'
-            ? { ...(f.metadata ?? {}), cvssScore }
-            : f.metadata,
+        metadata,
       };
     });
   }

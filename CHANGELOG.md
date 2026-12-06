@@ -40,6 +40,17 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 ## [Unreleased]
 
 ### Added
+- **Run evidence now reaches the scan record, so the evidence panel can show it.**
+  The orchestrator lifts the scanner version, VEX digest and signed/verified state an
+  adapter records in its result metadata onto the scanner report (`version`, `vexDigest`,
+  `signed`, `signatureVerified` on `ScannerReport`) and the run's VEX record onto each
+  finding's metadata; the contract normaliser falls back to the report's version when no
+  `scannerVersions` input is given, and checkov records the `checkov_version` its report
+  names. Nothing recorded stays absent — the detail page still says "Not recorded" — and a
+  stored signature is badged verified only when verification was itself recorded. Carried by
+  `src/orchestrator.ts`, `src/types/index.ts`, `src/contract/normalise.ts`,
+  `src/scanners/checkov.ts`, `src/api/ui.ts` and `tests/api/ui-evidence-recorded.test.ts`.
+
 - **The scan detail page shows each finding's evidence panel and what was not checked.**
   Every finding names its scanner, scanner version, SARIF rule id, CycloneDX purl, VEX
   digest and signed indicator as recorded in the scan record — and says "Not recorded"

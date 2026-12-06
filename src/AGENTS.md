@@ -32,6 +32,12 @@ exports. Nothing else belongs here; a new module gets a directory.
   the built binary as a child process and asserts the first two.
 - **No `console.*` in the request path.** The logger in `src/observability` is
   the only writer.
+- **The orchestrator lifts run evidence, it does not invent it.** What an adapter
+  records in its result metadata — scanner version, VEX digest, signed/verified
+  state, rule packs, image accounting — is copied onto the scanner report and the
+  findings in `runOneScanner`/`mapFindings`, so every read path (detail page,
+  contract document, attestation) shows what the run recorded. Absent stays
+  absent: the panel's "Not recorded" is the honest rendering of that absence.
 
 ## Tests
 

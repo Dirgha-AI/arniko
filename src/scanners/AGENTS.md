@@ -34,6 +34,13 @@ happened: it found something, it ran and found nothing, or it broke.
   directory exists to prevent.
 - **Severity is normalised once**, by `normaliseSeverity` in `contract.ts`, which
   maps numeric CVSS and the dozen label spellings tools use onto five levels.
+- **Run evidence travels in result metadata, under the enlisted keys.** An adapter that
+  knows its own version, a VEX digest, or the signed/verified state of its report records
+  them in the `ScanResult` metadata (`scannerVersion`/`toolVersion`/`version`, a `vex`
+  record, `signed`, `signatureVerified`); the orchestrator lifts them onto the scanner
+  report and the findings (`evidenceOf` in `src/orchestrator.ts`). Nothing recorded stays
+  absent — a version is never read off a package, and a signature is never its own
+  verification.
 - **A licence is a field on the registry entry.** A hosted deployment
   (`ARNIKO_DEPLOYMENT=hosted`) does not run a tool whose licence forbids it, and
   reports `skipped` with the licence named. A missing licence record is not

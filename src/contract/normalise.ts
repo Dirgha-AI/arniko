@@ -539,7 +539,9 @@ function assemble(
       const skipped = report.status === 'skipped';
       return {
         id: report.tool,
-        version: input.scannerVersions?.[report.tool] ?? null,
+        // An explicit contract input wins; otherwise the version the run
+        // recorded on its report. Nothing recorded either way stays null.
+        version: input.scannerVersions?.[report.tool] ?? report.version ?? null,
         status: report.status,
         skipReason: skipped ? skipReasonFor(report.reason) : null,
         // The adapter's own classification when it made one; the reason's

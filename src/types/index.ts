@@ -128,6 +128,13 @@ export interface ScanResult {
    * that reading only for a failure nobody classified.
    */
   failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  /**
+   * Run-level facts an adapter records beside its findings. The orchestrator
+   * lifts the evidence keys — `scannerVersion`/`toolVersion`/`version`, a VEX
+   * record under `vex` (or a top-level `vexDigest`), and the signed/verified
+   * state — onto the scanner report and each finding (see `evidenceOf` in
+   * `src/orchestrator.ts`). Everything else stays unload-bearing metadata.
+   */
   metadata?: Record<string, unknown>;
 }
 
@@ -162,6 +169,32 @@ export interface ScannerReport {
   status: 'completed' | 'skipped' | 'failed';
   durationMs: number;
   findings: number;
+  /**
+   * The scanner version this run recorded, when the adapter named one (in its
+   * result metadata, under `scannerVersion`/`toolVersion`/`version`). Absent
+   * means nobody recorded one — never a stand-in read off a package version.
+   * The orchestrator lifts it from the adapter's `ScanResult` metadata; see
+   * `runOneScanner` in `src/orchestrator.ts`.
+   */
+  version?: string;
+  /**
+   * The VEX attestation digest for this run, when the adapter recorded one
+   * (in its result metadata, at the top level or inside a `vex` record).
+   */
+  vexDigest?: string;
+  /**
+   * Whether this run's report/attestation was signed, when recorded. Absent
+   * means not recorded, which is not the same fact as `false` (recorded
+   * unsigned). A signature's presence records `true`; nothing here claims
+   * the signature was checked — that is `signatureVerified`.
+   */
+  signed?: boolean;
+  /**
+   * Whether the recorded signature was verified, when verification actually
+   * ran and its outcome was recorded. Only ever set from an explicit
+   * recorded boolean: a stored signature is not its own verification.
+   */
+  signatureVerified?: boolean;
   reason?: string;
   /** How a failed run stopped, when the adapter classified it. */
   failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';

@@ -129,6 +129,12 @@ export class CheckovScanner {
       if (unread) return unread;
 
       const completedAt = new Date();
+      // Every framework block's summary names the checkov build that wrote
+      // it; record the first one named, where the orchestrator lifts run
+      // evidence from. A capture naming no version records none.
+      const scannerVersion = run.report
+        .map((report) => report.summary?.checkov_version)
+        .find((version) => typeof version === 'string' && version.length > 0);
       return {
         scanId: randomUUID(),
         status: 'completed',
@@ -138,7 +144,11 @@ export class CheckovScanner {
         startedAt,
         completedAt,
         durationMs: completedAt.getTime() - startedAt.getTime(),
-        metadata: { parsingErrors: parsingErrors.length, frameworks: run.report.length },
+        metadata: {
+          parsingErrors: parsingErrors.length,
+          frameworks: run.report.length,
+          ...(scannerVersion !== undefined ? { scannerVersion } : {}),
+        },
       };
     } catch (error) {
       return {

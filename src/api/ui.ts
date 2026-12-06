@@ -260,13 +260,21 @@ function firstBool(
  * How a finding's signature stands in the record.
  *
  * `recorded-signed` / `recorded-unsigned`: a boolean was stored. It is badged
- * as recorded, not as verified — verification is `arniko verify`'s job, and a
- * page that called a stored claim proven would be upgrading it for free.
+ * as recorded, not as verified — a stored claim is not its own proof, and a
+ * page that called it proven would be upgrading it for free.
+ * `recorded-signed-verified`: a stored boolean says the signature was
+ * verified. Only that recorded boolean earns the verified badge; signature
+ * text alone never does.
  * `signature-recorded`: signature text was stored but no boolean. Anything
  * else is `not-recorded`, which is the honest answer for almost every scan
  * this record shape carries today.
  */
-type SignedState = 'recorded-signed' | 'recorded-unsigned' | 'signature-recorded' | 'not-recorded';
+type SignedState =
+  | 'recorded-signed'
+  | 'recorded-signed-verified'
+  | 'recorded-unsigned'
+  | 'signature-recorded'
+  | 'not-recorded';
 
 /** Everything the per-finding evidence panel shows, as recorded — or null per field. */
 interface FindingEvidence {
@@ -298,6 +306,13 @@ function findingEvidence(finding: Finding, report: ScannerReport | undefined): F
   const reportAccounting = report ? recordOf(report.accounting) : null;
   const vexRecord =
     recordOf(metadata?.['vex']) ?? recordOf(metadata?.['vexAttestation']) ?? recordOf(findingRecord['vex']);
+  // The run-level VEX/signed evidence the orchestrator recorded on the
+  // scanner report (`ScannerReport.vexDigest`/`signed`/`signatureVerified`,
+  // or a `vex` record beside them). Per-finding values above win; these are
+  // the fallback for what the run recorded but the finding did not repeat.
+  const reportVexRecord = reportRecord
+    ? (recordOf(reportRecord['vex']) ?? recordOf(reportMetadata?.['vex']))
+    : null;
   const packageRecord = recordOf(metadata?.['package']) ?? recordOf(findingRecord['package']);
   const componentRecord = recordOf(metadata?.['component']) ?? recordOf(findingRecord['component']);
 
@@ -325,23 +340,45 @@ function findingEvidence(finding: Finding, report: ScannerReport | undefined): F
     ]) ??
     // A bare `digest` counts only inside the VEX sub-record: at finding level
     // that word names image and package digests, which are not VEX digests.
-    firstText([vexRecord], ['digest']);
+    firstText([vexRecord], ['digest']) ??
+    firstText([reportRecord, reportVexRecord], [
+      'vexDigest',
+      'vex_digest',
+      'attestationBlake3',
+      'attestation_blake3',
+      'blake3Digest',
+      'blake3',
+    ]) ??
+    firstText([reportVexRecord], ['digest']);
 
-  const signedFlag = firstBool([metadata, vexRecord, findingRecord], ['signed', 'vexSigned', 'isSigned']);
-  const signatureText = firstText([metadata, vexRecord, findingRecord], [
+  const signedFlag = firstBool(
+    [metadata, vexRecord, findingRecord, reportRecord, reportVexRecord],
+    ['signed', 'vexSigned', 'isSigned']
+  );
+  const signatureText = firstText([metadata, vexRecord, findingRecord, reportRecord, reportVexRecord], [
     'signature',
     'vexSignature',
     'ed25519_sig_hex',
     'ed25519SigHex',
   ]);
+  // Verification is its own recorded boolean, never inferred from a stored
+  // signature: `verified` counts only inside a VEX record, where it names
+  // the signature check, not whatever a generic `verified` means elsewhere.
+  const verifiedFlag =
+    firstBool([metadata, vexRecord, findingRecord, reportRecord, reportVexRecord], [
+      'signatureVerified',
+      'vexVerified',
+    ]) ?? firstBool([vexRecord, reportVexRecord], ['verified']);
   const signed: SignedState =
-    signedFlag === true
-      ? 'recorded-signed'
-      : signedFlag === false
-        ? 'recorded-unsigned'
-        : signatureText !== null
-          ? 'signature-recorded'
-          : 'not-recorded';
+    verifiedFlag === true && signedFlag !== false
+      ? 'recorded-signed-verified'
+      : signedFlag === true
+        ? 'recorded-signed'
+        : signedFlag === false
+          ? 'recorded-unsigned'
+          : signatureText !== null
+            ? 'signature-recorded'
+            : 'not-recorded';
 
   return {
     scanner: textValue(finding.tool) ?? report?.tool ?? 'unknown',
@@ -373,13 +410,15 @@ function evidenceRow(label: string, value: string | null, absent: string): strin
 function evidenceRows(finding: Finding, report: ScannerReport | undefined): string {
   const evidence = findingEvidence(finding, report);
   const signedCell =
-    evidence.signed === 'recorded-signed'
-      ? badge('Signed (recorded)', 'ok')
-      : evidence.signed === 'signature-recorded'
-        ? badge('Signature recorded', 'info')
-        : evidence.signed === 'recorded-unsigned'
-          ? badge('Not signed (recorded)', 'muted')
-          : badge('Signed: not recorded', 'muted');
+    evidence.signed === 'recorded-signed-verified'
+      ? badge('Signed (verified)', 'ok')
+      : evidence.signed === 'recorded-signed'
+        ? badge('Signed (recorded)', 'ok')
+        : evidence.signed === 'signature-recorded'
+          ? badge('Signature recorded', 'info')
+          : evidence.signed === 'recorded-unsigned'
+            ? badge('Not signed (recorded)', 'muted')
+            : badge('Signed: not recorded', 'muted');
   return [
     evidenceRow('Scanner', evidence.scanner, 'Not recorded.'),
     evidenceRow(

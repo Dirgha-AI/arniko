@@ -239,6 +239,9 @@ describe('checkov run path (captured output replayed through a stub binary)', ()
     expect(result.status).toBe('completed');
     expect(result.findings.length).toBe(14);
     expect(result.findings[0]).toMatchObject({ tool: 'checkov', severity: 'medium' });
+    // The capture's summary names the version that produced it; the run
+    // records it where the orchestrator lifts run evidence from.
+    expect(result.metadata?.['scannerVersion']).toBe('3.4.7');
   });
 });
 

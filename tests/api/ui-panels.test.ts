@@ -161,6 +161,54 @@ describe('A3: the per-finding evidence panel', () => {
     expect(html).toContain('Signature recorded');
   });
 
+  it('reads version, VEX digest and signed state recorded on the scanner report itself', async () => {
+    const html = await detailPage({
+      scanners: [
+        {
+          tool: 'opengrep',
+          status: 'completed',
+          durationMs: 10,
+          findings: 1,
+          version: '7.7.7',
+          vexDigest: 'sha256:reportvex',
+          signed: true,
+          signatureVerified: true,
+        },
+      ],
+      findings: [finding({})],
+      analysis: measured(12, 11),
+    });
+
+    expect(html).toContain('<code>7.7.7</code>');
+    expect(html).toContain('<code>sha256:reportvex</code>');
+    expect(html).toContain('Signed (verified)');
+    expect(html).not.toContain('Not recorded for this scanner in this scan record.');
+    expect(html).not.toContain('no VEX digest was stored for this finding');
+    expect(html).not.toContain('Signed: not recorded');
+  });
+
+  it('badges a report that records unsigned as not signed, and unverified signed as recorded only', async () => {
+    const unsigned = await detailPage({
+      scanners: [
+        { tool: 'opengrep', status: 'completed', durationMs: 10, findings: 1, signed: false },
+      ],
+      findings: [finding({})],
+      analysis: measured(12, 11),
+    });
+    expect(unsigned).toContain('Not signed (recorded)');
+    expect(unsigned).not.toContain('Signed (verified)');
+
+    const signedOnly = await detailPage({
+      scanners: [
+        { tool: 'opengrep', status: 'completed', durationMs: 10, findings: 1, signed: true },
+      ],
+      findings: [finding({})],
+      analysis: measured(12, 11),
+    });
+    expect(signedOnly).toContain('Signed (recorded)');
+    expect(signedOnly).not.toContain('Signed (verified)');
+  });
+
   it('says not recorded for every field the record does not carry, instead of inventing one', async () => {
     const html = await detailPage({
       scanners: [{ tool: 'opengrep', status: 'completed', durationMs: 10, findings: 1 }],
