@@ -143,6 +143,19 @@ export class Authenticator {
     }
   }
 
+  /**
+   * The development token to show a local browser, or null in every other
+   * mode. Only the already-public development credential, and only when
+   * this process actually resolved to development-key mode at start() —
+   * a login page naming a token that authenticates nobody would be worse
+   * than silence (audit F7). Null before start() by construction.
+   */
+  developmentKeyHint(): string | null {
+    return this.mode === 'development-key'
+      ? (this.developmentKey ?? DEFAULT_DEVELOPMENT_KEY)
+      : null;
+  }
+
   private async ensureTenant(): Promise<void> {
     if (!this.store) return;
     try {

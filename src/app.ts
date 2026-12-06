@@ -333,6 +333,10 @@ export function createApp(deps: AppDependencies): Hono<ApiEnv> {
   // without a bearer token, and a person at a browser cannot send one. The route
   // resolves the same authenticator from a form-posted cookie, and answers the
   // same 401 when there is no principal behind it.
+  // A browser landing on the API root gets sent to the dashboard instead of
+  // a bare 404 (audit F7). API clients never GET / expecting data.
+  app.get('/', (c) => c.redirect('/ui'));
+
   app.route('/', createUiRoutes({
     orchestrator: deps.orchestrator,
     authenticator: deps.authenticator,

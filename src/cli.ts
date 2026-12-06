@@ -319,15 +319,19 @@ interface ScanState {
   policy?: Array<{ ruleId: string; action: 'suppress' | 'escalate'; matched: number }>;
 }
 
-// ANSI color codes
+// ANSI color codes — only on a real terminal. Piped/redirected output
+// (files, CI logs, agent harnesses) must be plain text: escape bytes in
+// captured help break parsers and waste tokens (audit F11). NO_COLOR is
+// honoured per https://no-color.org.
+const useColor = !process.env.NO_COLOR && Boolean(process.stdout.isTTY || process.stderr.isTTY);
 const COLORS = {
-  critical: '\x1b[31m', // Red
-  high: '\x1b[33m',     // Yellow
-  medium: '\x1b[34m',   // Blue
-  low: '\x1b[90m',      // Gray
-  reset: '\x1b[0m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m'
+  critical: useColor ? '\x1b[31m' : '',
+  high: useColor ? '\x1b[33m' : '',
+  medium: useColor ? '\x1b[34m' : '',
+  low: useColor ? '\x1b[90m' : '',
+  reset: useColor ? '\x1b[0m' : '',
+  bold: useColor ? '\x1b[1m' : '',
+  dim: useColor ? '\x1b[2m' : ''
 };
 
 // Parse CLI arguments manually
@@ -2191,7 +2195,10 @@ async function handleDashboard(args: ParsedArgs): Promise<number> {
 
   console.log(`${COLORS.bold}Starting Arniko API + dashboard...${COLORS.reset}`);
   console.log(`Port: ${args.port}`);
-  console.log(`URL: http://localhost:${args.port}`);
+  // The browser UI lives at /ui; the API root answers 404 by design. Print
+  // the URL a person should open, not the API root (audit F7).
+  console.log(`Dashboard: http://localhost:${args.port}/ui`);
+  console.log(`API: http://localhost:${args.port}/api/arniko`);
 
   try {
     // Startup resolves a credential and applies the audit chain before it
