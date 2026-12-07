@@ -1,22 +1,21 @@
 /**
- * The reviewer seam, and its two implementations.
+ * The reviewer seam.
  *
  * A reviewer is given a brief and returns candidates. It is not given a shell, a
- * network client or a write handle: the `ReadTool` list below is the whole of its
- * surface, and the provider driver only turns an answer into validated
- * candidates. Everything that decides a state lives in `verify.ts` and
- * `outcome.ts`, because a model proposes and the deterministic layer judges.
+ * network client beyond the configured provider transport, or a write handle:
+ * the `ReadTool` list below is the whole of its surface, and the provider driver
+ * only turns an answer into validated candidates. Everything that decides a
+ * state lives in `verify.ts` and `outcome.ts`, because a model proposes and the
+ * deterministic layer judges.
  *
  * `none` is a real implementation, not a stub. It reports itself unavailable, and
  * the run writes a deterministic receipt that cannot say "passed" on scanner
  * output alone. That is the phase-1 posture in
  * `mission-control/ARNIKO-VS-OPENQODEX-PARITY.md` §8.3, rule 3.
  *
- * The provider transport is injected. This module opens no socket and reads no
- * API key: a deployment wires its own client, and a test wires a function. The
- * repository's rule is that no model output enters the contract above `present`,
- * so the transport is the only thing this seam trusts, and it trusts it to return
- * text, not a verdict.
+ * The fetch transport below is deliberately narrow: it opens a socket only when
+ * a provider reviewer asks a question, reads its key from the environment, and
+ * returns text. It does not decide reachability, quotes or verdicts.
  */
 
 import { ModelAnswerSchema, type ModelFinding } from './types.js';
@@ -102,6 +101,161 @@ export interface ProviderResponse {
 
 export interface ProviderTransport {
   complete(request: ProviderRequest): Promise<ProviderResponse>;
+}
+
+export interface FetchProviderTransportOptions {
+  /** OpenAI-compatible base URL, for example `https://provider.example/v1`. */
+  baseUrl: string;
+  /** Optional bearer key. Read from the environment by the CLI; never logged. */
+  apiKey?: string | null;
+  /** Injectable for tests. Defaults to `globalThis.fetch`. */
+  fetchImpl?: typeof fetch;
+  /** Per-question timeout when the caller supplies no signal. Defaults to 120s. */
+  timeoutMs?: number;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function chatCompletionsUrl(baseUrl: string): string {
+  const value = baseUrl.trim();
+  if (!value) {
+    throw new ReviewUsageError('a provider reviewer needs ARNIKO_REVIEWER_BASE_URL');
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ReviewUsageError('ARNIKO_REVIEWER_BASE_URL is not a valid URL');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new ReviewUsageError('ARNIKO_REVIEWER_BASE_URL must use http or https');
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new ReviewUsageError(
+      'ARNIKO_REVIEWER_BASE_URL must not contain credentials, a query string, or a fragment',
+    );
+  }
+  const pathname = url.pathname.replace(/\/+$/, '');
+  url.pathname = pathname.endsWith('/chat/completions') ? pathname : `${pathname}/chat/completions`;
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
+function messageContent(message: Record<string, unknown>): string | null {
+  const content = message.content;
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return null;
+  const parts: string[] = [];
+  for (const part of content) {
+    const record = asRecord(part);
+    if (!record || typeof record.text !== 'string') return null;
+    parts.push(record.text);
+  }
+  return parts.join('');
+}
+
+/**
+ * An OpenAI-compatible chat-completions transport built on `fetch` only.
+ *
+ * It returns the model's text and usage. It does not parse findings: that is the
+ * strict model-answer schema in `providerReviewer`, and the quote check below it.
+ */
+export function createFetchProviderTransport(options: FetchProviderTransportOptions): ProviderTransport {
+  const endpoint = chatCompletionsUrl(options.baseUrl);
+  const doFetch = options.fetchImpl ?? globalThis.fetch;
+  if (typeof doFetch !== 'function') {
+    throw new ReviewUsageError('this runtime has no fetch implementation for a provider reviewer');
+  }
+  const timeoutMs = options.timeoutMs ?? 120_000;
+  const apiKey = options.apiKey?.trim() || null;
+
+  return {
+    async complete(request: ProviderRequest): Promise<ProviderResponse> {
+      const headers: Record<string, string> = {
+        'content-type': 'application/json',
+        accept: 'application/json',
+      };
+      if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+
+      const signal =
+        request.signal ??
+        (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined);
+
+      let response: Response;
+      try {
+        response = await doFetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: request.model,
+            messages: [
+              { role: 'system', content: request.system },
+              { role: 'user', content: request.prompt },
+            ],
+            temperature: 0,
+          }),
+          ...(signal ? { signal } : {}),
+        });
+      } catch (error) {
+        throw new ReviewUnavailableError(
+          `provider transport failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+
+      if (!response.ok) {
+        throw new ReviewUnavailableError(`provider transport failed: HTTP ${response.status}`);
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new ReviewUnavailableError('provider transport returned invalid JSON');
+      }
+
+      const root = asRecord(payload);
+      const choices = Array.isArray(root?.choices) ? root.choices : null;
+      const firstChoice = choices?.length ? asRecord(choices[0]) : null;
+      const message = firstChoice ? asRecord(firstChoice.message) : null;
+      const text = message ? messageContent(message) : null;
+      if (!text) {
+        throw new ReviewUnavailableError('provider transport returned no assistant message content');
+      }
+
+      const usage = root ? asRecord(root.usage) : null;
+      return {
+        text,
+        inputTokens: numberOrNull(usage?.prompt_tokens),
+        outputTokens: numberOrNull(usage?.completion_tokens),
+      };
+    },
+  };
+}
+
+/**
+ * The CLI's environment transport.
+ *
+ * Returns `null` when no base URL is configured, so `createReviewer` keeps its
+ * existing refusal. A present but invalid base URL is a usage error.
+ */
+export function createFetchProviderTransportFromEnv(
+  env: Record<string, string | undefined> = globalThis.process?.env ?? {},
+): ProviderTransport | null {
+  const baseUrl = env.ARNIKO_REVIEWER_BASE_URL?.trim() || '';
+  if (!baseUrl) return null;
+  return createFetchProviderTransport({
+    baseUrl,
+    apiKey: env.ARNIKO_REVIEWER_API_KEY?.trim() || null,
+  });
 }
 
 const SYSTEM_PROMPT = [
@@ -253,7 +407,7 @@ export function parseReviewerSpec(spec: string): ReviewerSpec {
   const match = /^(?:provider|model):(.+)$/.exec(value);
   if (match?.[1]) return { kind: 'provider', model: match[1].trim() };
   throw new ReviewUsageError(
-    `"${spec}" is not a reviewer this build knows: use none, or provider:<model> (this build ships the none driver and the provider seam)`,
+    `"${spec}" is not a reviewer this build knows: use none, or provider:<model> with ARNIKO_REVIEWER_BASE_URL set`,
   );
 }
 
@@ -267,7 +421,7 @@ export function createReviewer(spec: string, options: { transport?: ProviderTran
   if (parsed.kind === 'none') return noneReviewer();
   if (!options.transport) {
     throw new ReviewUsageError(
-      `--reviewer ${spec} needs a provider transport, and this build ships none; use --reviewer none`,
+      `--reviewer ${spec} needs a provider transport; set ARNIKO_REVIEWER_BASE_URL or use --reviewer none`,
     );
   }
   return providerReviewer({ model: parsed.model, transport: options.transport });

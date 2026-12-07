@@ -6,11 +6,14 @@ Run deterministic pre-push review: snapshot the target, scan it, build a bounded
 
 ## Invariants
 
-- A model finding is `present` at most.
+- A model finding is `present` at most from the model answer alone.
 - `reachable` requires a non-empty recorded graph path.
 - `exploitable` requires the existing executed-proof state transition.
-- Quotes must match the immutable snapshot exactly.
+- Quotes must match the immutable snapshot exactly; `checkQuote` decides.
 - Reviewer answers must validate against the strict schema.
+- The provider transport is fetch-only, reads its key from the environment, and
+  opens a socket only when a provider reviewer asks a question.
+- `--offline` refuses a provider reviewer instead of opening a socket.
 - Receipts verify without network access.
 - The CLI writes machine output to stdout and diagnostics to stderr.
 

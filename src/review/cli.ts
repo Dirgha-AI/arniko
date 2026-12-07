@@ -21,7 +21,12 @@ import { isGitRepository } from '../ci/git.js';
 import { openScanGraph } from '../graph/scan.js';
 import { scanTree } from '../ci/scan.js';
 import type { GraphMode } from '../graph/scan.js';
-import { ReviewUsageError, createReviewer } from './reviewer.js';
+import {
+  ReviewUsageError,
+  createFetchProviderTransportFromEnv,
+  createReviewer,
+  parseReviewerSpec,
+} from './reviewer.js';
 import {
   receiptJson,
   receiptSarif,
@@ -134,12 +139,15 @@ USAGE
   --head <ref>        The change (default: HEAD)
   --all               Review every file in the head tree; no base is needed
   --target <dir>      The repository (default: the working directory)
-  --reviewer <spec>   none (default) or provider:<model>. A provider needs a
-                      transport this build does not ship, so phase 1 is none
+  --reviewer <spec>   none (default) or provider:<model>. A provider uses an
+                      OpenAI-compatible chat-completions endpoint from
+                      ARNIKO_REVIEWER_BASE_URL; ARNIKO_REVIEWER_API_KEY and
+                      ARNIKO_REVIEWER_MODEL are optional.
   --tools <list>      Comma-separated scanners (default: ${DEFAULT_REVIEW_TOOLS.join(',')})
   --graph, --no-graph Analyse reachability with the code graph (default: on)
-  --offline           Never open a socket: answer the OSV pass from cache, and
-                      report a cache miss as unchecked rather than clean
+  --offline           Never open a socket: refuses a provider reviewer, answers
+                      the OSV pass from cache, and reports a cache miss as
+                      unchecked rather than clean
   --osv-cache <dir>   Where OSV answers are cached (default: ARNIKO_OSV_CACHE,
                       then $XDG_CACHE_HOME/arniko/osv, then ~/.cache/arniko/osv)
   --format <type>     md (default) or json; stdout carries one document
@@ -209,10 +217,21 @@ export async function handleReviewCommand(argv: string[]): Promise<number> {
       throw new ParsedError('--all and --base name two different review scopes; give one');
     }
 
-    const reviewerSpec = text(parsed.flags, 'reviewer') ?? 'none';
-    // A provider spec without a transport is a usage error inside createReviewer,
-    // and it is deliberately not caught here: the message explains the phase.
-    const reviewer = createReviewer(reviewerSpec);
+    const offline = parsed.flags.offline === true;
+    let reviewerSpec = text(parsed.flags, 'reviewer') ?? 'none';
+    const envModel = process.env.ARNIKO_REVIEWER_MODEL?.trim() || '';
+    if ((reviewerSpec === 'provider' || reviewerSpec === 'provider:') && envModel) {
+      reviewerSpec = `provider:${envModel}`;
+    }
+    const parsedReviewer = parseReviewerSpec(reviewerSpec);
+    if (parsedReviewer.kind === 'provider' && offline) {
+      throw new ReviewUsageError(
+        '--offline refuses a provider reviewer: a provider transport opens a socket; use --reviewer none or drop --offline',
+      );
+    }
+    const transport =
+      parsedReviewer.kind === 'provider' ? createFetchProviderTransportFromEnv(process.env) : null;
+    const reviewer = createReviewer(reviewerSpec, transport ? { transport } : {});
 
     const graphMode: GraphMode =
       parsed.flags['no-graph'] === true ? 'off' : parsed.flags.graph === true ? 'on' : 'auto';
@@ -233,7 +252,6 @@ export async function handleReviewCommand(argv: string[]): Promise<number> {
     }
     const maxUnits = numberFlag(text(parsed.flags, 'max-units'), 'max-units');
 
-    const offline = parsed.flags.offline === true;
     const cacheFlag = text(parsed.flags, 'osv-cache');
     const dependencyOptions = {
       ...(offline ? { offline: true } : {}),

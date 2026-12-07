@@ -19,11 +19,25 @@ afterEach(() => {
   for (const dir of worked.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function review(args: string[]): { status: number | null; stdout: string; stderr: string } {
+function review(
+  args: string[],
+  env: Record<string, string> = {},
+): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(
     process.execPath,
     [join(process.cwd(), 'node_modules/tsx/dist/cli.mjs'), 'src/cli.ts', 'review', ...args],
-    { encoding: 'utf8', cwd: process.cwd(), env: { ...process.env, ARNIKO_GRAPH: 'off' } },
+    {
+      encoding: 'utf8',
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        ARNIKO_GRAPH: 'off',
+        ARNIKO_REVIEWER_BASE_URL: '',
+        ARNIKO_REVIEWER_API_KEY: '',
+        ARNIKO_REVIEWER_MODEL: '',
+        ...env,
+      },
+    },
   );
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
@@ -62,5 +76,15 @@ describe('arniko review', () => {
     const result = review(['--all', '--reviewer', 'provider:gpt-4.1']);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('needs a provider transport');
+  });
+
+  it('refuses a provider reviewer with --offline even when a transport is configured', () => {
+    const result = review(['--all', '--reviewer', 'provider:test-model', '--offline'], {
+      ARNIKO_REVIEWER_BASE_URL: 'https://provider.invalid/v1',
+      ARNIKO_REVIEWER_API_KEY: 'test-key',
+    });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('--offline refuses a provider reviewer');
+    expect(result.stdout).toBe('');
   });
 });

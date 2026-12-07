@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ReviewUnavailableError,
   ReviewUsageError,
+  createFetchProviderTransport,
+  createFetchProviderTransportFromEnv,
   createReviewer,
   extractJson,
   noneReviewer,
@@ -112,6 +114,88 @@ describe('providerReviewer', () => {
     const answer = await session.ask('review');
     expect(answer.accepted).toBe(false);
     expect(answer.reason).toContain('severty');
+  });
+});
+
+describe('createFetchProviderTransport', () => {
+  function jsonResponse(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
+
+  it('posts a chat-completions request and returns content plus usage', async () => {
+    let seenUrl = '';
+    let seenInit: RequestInit | undefined;
+    const transport = createFetchProviderTransport({
+      baseUrl: 'https://provider.invalid/v1/',
+      apiKey: 'test-key',
+      fetchImpl: async (input: RequestInfo | URL, init?: RequestInit) => {
+        seenUrl = String(input);
+        seenInit = init;
+        return jsonResponse({
+          choices: [{ message: { content: '{"findings":[],"summary":"ok"}' } }],
+          usage: { prompt_tokens: 12, completion_tokens: 3 },
+        });
+      },
+    });
+
+    const response = await transport.complete({ model: 'test-model', system: 'system', prompt: 'review' });
+
+    expect(seenUrl).toBe('https://provider.invalid/v1/chat/completions');
+    expect(seenInit?.method).toBe('POST');
+    expect((seenInit?.headers as Record<string, string>).authorization).toBe('Bearer test-key');
+    const body = JSON.parse(String(seenInit?.body)) as {
+      model: string;
+      temperature: number;
+      messages: Array<{ role: string; content: string }>;
+    };
+    expect(body.model).toBe('test-model');
+    expect(body.temperature).toBe(0);
+    expect(body.messages).toEqual([
+      { role: 'system', content: 'system' },
+      { role: 'user', content: 'review' },
+    ]);
+    expect(response.text).toContain('"findings"');
+    expect(response.inputTokens).toBe(12);
+    expect(response.outputTokens).toBe(3);
+  });
+
+  it('reports HTTP failure without leaking the response body', async () => {
+    const transport = createFetchProviderTransport({
+      baseUrl: 'https://provider.invalid/v1',
+      fetchImpl: async () => new Response('secret-body', { status: 503 }),
+    });
+    let message = '';
+    try {
+      await transport.complete({ model: 'test-model', system: 's', prompt: 'p' });
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain('HTTP 503');
+    expect(message).not.toContain('secret-body');
+  });
+
+  it('rejects a completion with no assistant content', async () => {
+    const transport = createFetchProviderTransport({
+      baseUrl: 'https://provider.invalid/v1',
+      fetchImpl: async () => jsonResponse({ choices: [{ message: { content: 42 } }] }),
+    });
+    await expect(
+      transport.complete({ model: 'test-model', system: 's', prompt: 'p' }),
+    ).rejects.toBeInstanceOf(ReviewUnavailableError);
+  });
+
+  it('builds a transport from the environment and refuses an invalid base URL', () => {
+    expect(createFetchProviderTransportFromEnv({})).toBeNull();
+    expect(
+      createFetchProviderTransportFromEnv({ ARNIKO_REVIEWER_BASE_URL: 'https://provider.invalid/v1' }),
+    ).not.toBeNull();
+    expect(() => createFetchProviderTransport({ baseUrl: 'not a url' })).toThrow(ReviewUsageError);
+    expect(() =>
+      createFetchProviderTransport({ baseUrl: 'https://user:pass@provider.invalid/v1' }),
+    ).toThrow(ReviewUsageError);
   });
 });
 
