@@ -63,6 +63,25 @@ const CLEAN_SCRIPT = '#!/bin/sh\necho hello\n';
 const PRIVATE_KEY_LINE = '-----BEGIN RSA PRIVATE KEY-----\n';
 // arniko.secret.github-token: gh[pousr]_ plus 36+ token characters.
 const GITHUB_TOKEN_LINE = 'token = "ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"\n';
+// arniko.secret.basic-auth-url-password (severity: medium in the pack): a
+// password in a URL authority. Split so this test file is not itself a hit.
+const MEDIUM_LINE =
+  'url = "https://demo-user:' + 'Xq7mZ2pL9wRt' + '@db.example.com"\n';
+// arniko.secret.anthropic-key (severity: high in the pack), the same shape
+// tests/secrets/pack.test.ts proves against the pack.
+const HIGH_LINE =
+  'ANTHROPIC_API_KEY="sk-ant-' + 'api03-aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0fI3lO6rU"\n';
+
+function mediumSkill(): string {
+  return fixture({ 'SKILL.md': `# demo skill\n\n${MEDIUM_LINE}` });
+}
+
+function highSkill(): string {
+  return fixture({
+    'SKILL.md': CLEAN_SKILL,
+    'scripts/run.py': `#!/usr/bin/env python3\n${HIGH_LINE}`,
+  });
+}
 
 describe('arniko skill scan', () => {
   it('prints scoped help for both the group and the subcommand, exit 0', () => {
@@ -192,5 +211,121 @@ describe('arniko skill scan', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('verdict: clean');
     expect(result.stdout).not.toContain('example.md');
+  });
+
+  it('help documents --fail-on and the threshold fields', () => {
+    const result = skill(['scan', '--help']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('--fail-on <severity>');
+    expect(result.stdout).toContain('thresholdTripped');
+    expect(result.stdout).toContain('failOn');
+  });
+
+  it('--fail-on high exits 0 on medium-only findings, still prints them, and does not call them clean', () => {
+    const dir = mediumSkill();
+    const human = skill(['scan', dir, '--fail-on', 'high']);
+    expect(human.status).toBe(0);
+    expect(human.stdout).toContain('medium (1)');
+    expect(human.stdout).toContain('SKILL.md:3');
+    expect(human.stdout).toContain('arniko.secret.basic-auth-url-password');
+    expect(human.stdout).toContain('1 finding(s) below fail-on threshold high');
+    expect(human.stdout).toContain('verdict: findings');
+    expect(human.stdout).not.toContain('verdict: clean');
+    expect(human.stdout).not.toContain('Xq7mZ2pL9wRt');
+
+    const json = skill(['scan', dir, '--fail-on', 'high', '--json']);
+    expect(json.status).toBe(0);
+    const doc = JSON.parse(json.stdout) as {
+      verdict: string;
+      failOn?: string;
+      thresholdTripped?: boolean;
+      findings: Array<{ severity: string; ruleId: string }>;
+      counts: Record<string, number>;
+    };
+    // verdict is by presence, not by threshold: findings exist, so it is
+    // "findings" even though the exit code is 0.
+    expect(doc.verdict).toBe('findings');
+    expect(doc.failOn).toBe('high');
+    expect(doc.thresholdTripped).toBe(false);
+    expect(doc.findings).toHaveLength(1);
+    expect(doc.findings[0]).toMatchObject({
+      severity: 'medium',
+      ruleId: 'arniko.secret.basic-auth-url-password',
+    });
+    expect(doc.counts.medium).toBe(1);
+  });
+
+  it('--fail-on high exits 1 on a high finding and reports thresholdTripped', () => {
+    const dir = highSkill();
+    const human = skill(['scan', dir, '--fail-on', 'high']);
+    expect(human.status).toBe(1);
+    expect(human.stdout).toContain('high (1)');
+    expect(human.stdout).toContain('arniko.secret.anthropic-key');
+    expect(human.stdout).toContain('verdict: findings');
+    expect(human.stdout).not.toContain('below fail-on threshold');
+    expect(human.stdout).not.toContain('sk-ant-api03');
+
+    const json = skill(['scan', '--json', '--fail-on', 'high', dir]);
+    expect(json.status).toBe(1);
+    const doc = JSON.parse(json.stdout) as {
+      verdict: string;
+      failOn?: string;
+      thresholdTripped?: boolean;
+      findings: Array<{ severity: string }>;
+    };
+    expect(doc.verdict).toBe('findings');
+    expect(doc.failOn).toBe('high');
+    expect(doc.thresholdTripped).toBe(true);
+    expect(doc.findings[0]?.severity).toBe('high');
+  });
+
+  it('--fail-on critical exits 0 on a high-only finding', () => {
+    const dir = highSkill();
+    const result = skill(['scan', dir, '--fail-on', 'critical', '--json']);
+    expect(result.status).toBe(0);
+    const doc = JSON.parse(result.stdout) as {
+      verdict: string;
+      failOn?: string;
+      thresholdTripped?: boolean;
+      findings: unknown[];
+    };
+    expect(doc.verdict).toBe('findings');
+    expect(doc.failOn).toBe('critical');
+    expect(doc.thresholdTripped).toBe(false);
+    expect(doc.findings).toHaveLength(1);
+  });
+
+  it('an unrecognised or missing --fail-on value exits 2', () => {
+    const dir = fixture({ 'SKILL.md': CLEAN_SKILL });
+    const human = skill(['scan', dir, '--fail-on', 'bogus']);
+    expect(human.status).toBe(2);
+    expect(human.stderr).toContain('--fail-on bogus');
+    expect(human.stdout).toBe('');
+
+    const json = skill(['scan', dir, '--fail-on', 'bogus', '--json']);
+    expect(json.status).toBe(2);
+    const doc = JSON.parse(json.stdout) as { verdict: string; error?: string };
+    expect(doc.verdict).toBe('error');
+    expect(doc.error).toContain('bogus');
+
+    const missing = skill(['scan', dir, '--fail-on']);
+    expect(missing.status).toBe(2);
+    expect(missing.stderr).toContain('--fail-on needs a value');
+  });
+
+  it('without --fail-on, any finding still fails and JSON carries no threshold fields', () => {
+    const dir = mediumSkill();
+    const result = skill(['scan', dir, '--json']);
+    expect(result.status).toBe(1);
+    const doc = JSON.parse(result.stdout) as {
+      verdict: string;
+      failOn?: string;
+      thresholdTripped?: boolean;
+      findings: unknown[];
+    };
+    expect(doc.verdict).toBe('findings');
+    expect(doc.findings).toHaveLength(1);
+    expect('failOn' in doc).toBe(false);
+    expect('thresholdTripped' in doc).toBe(false);
   });
 });
