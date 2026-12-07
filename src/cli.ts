@@ -1030,6 +1030,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   ci        Check a pull request: scan head and base, diff the findings, gate
   review    Review a change before a push: brief, verifier session and receipt
   install   Install skills, rules, permissions and an MCP entry into an agent harness
+  skill     Scan a skill directory (SKILL.md plus its bundled scripts) and print a verdict (arniko skill scan --help)
   pre-commit  Gate the staged index against HEAD; the hook a commit runs
   completion  Print the bash, zsh or fish completion script
   deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
@@ -2785,7 +2786,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'skill']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -3056,6 +3057,7 @@ const SELF_PARSING = new Set([
   'review',
   'install',
   'version-doctor',
+  'skill',
 ]);
 
 async function main(): Promise<void> {
@@ -3217,6 +3219,9 @@ async function main(): Promise<void> {
         break;
       case 'install':
         exitCode = await (await import('./install/cli.js')).handleInstallCommand(process.argv.slice(3));
+        break;
+      case 'skill':
+        exitCode = await (await import('./skill/cli.js')).handleSkillCommand(process.argv.slice(3));
         break;
       case 'pre-commit':
         exitCode = await handlePreCommit(args);
