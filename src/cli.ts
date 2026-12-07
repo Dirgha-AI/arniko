@@ -771,49 +771,14 @@ function showVersion(): void {
   console.log(packageVersion());
 }
 
-// Show help text
-function showHelp(): void {
-  console.log(`
-${COLORS.bold}@dirgha/arniko${COLORS.reset} - Security scanning CLI
+// Per-command sections of the top-level help, as constants so `showHelp` and
+// the scoped `<verb> --help` text share one source and cannot drift apart.
+// `showHelp` interpolates them in the order they originally appeared inline,
+// which keeps the top-level `--help` output byte-identical. The sections for
+// iac, mcp, lsp, completion and pre-commit were never in the top-level text
+// (no OPTIONS block existed for them), so they serve scoped help only.
 
-${COLORS.bold}USAGE:${COLORS.reset}
-  arniko <command> [options]
-
-${COLORS.bold}COMMANDS:${COLORS.reset}
-  scan      Run security scanners against target
-  cost      Preview a scan's CPU time and model tokens before it runs
-  sbom      Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for
-  export    Write the shareable findings bundle for a completed scan document
-  shield    Security shield operations (input validation/metrics)
-  iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
-  context   Measure how exposed each deployed service is, from manifests
-  ci        Check a pull request: scan head and base, diff the findings, gate
-  review    Review a change before a push: brief, verifier session and receipt
-  install   Install skills, rules, permissions and an MCP entry into an agent harness
-  pre-commit  Gate the staged index against HEAD; the hook a commit runs
-  completion  Print the bash, zsh or fish completion script
-  deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
-  mcp       Serve Arniko's tools over MCP on stdin/stdout (for agent harnesses)
-  lsp       Serve findings as editor diagnostics over LSP on stdin/stdout
-  verify    Run an executable check for one finding, or verify an export bundle offline
-  compliance Map a scan's findings to the controls six frameworks name
-  dashboard Start web dashboard
-  graph     Code graph: build it, then trace or classify findings against it
-  benchmark Score the benchmark corpus: recall, precision, false negatives
-  version-doctor  Report version drift across package.json, git, docs and the build
-  doctor    Check Node, scanner binaries, rule source and advisory DB before a scan
-  feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
-  pool      Publish, verify and query the public threat-intelligence pool
-  loop      Compare two scan documents: state transitions, KPIs, proposed tasks
-  energy    Annotate a scan with energy domain knowledge from the knowledge graph
-  banking   Annotate a scan with banking domain knowledge from the knowledge graph
-  check     Write, lint, test and run your own checks (arniko check --help)
-  rules     Rule packs: run every rule against its fixtures
-
-${COLORS.bold}OPTIONS:${COLORS.reset}
-  --version, -v          Show version number
-  --help, -h             Show this help message
-
+const HELP_SCAN_OPTIONS = `
 ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --tools <list>         Comma-separated scanner names (opengrep,bearer,betterleaks,...)
   --target <path>        Target directory to scan (default: .)
@@ -830,7 +795,9 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --all                  Run every registered scanner except the ones whose
                          licence needs a condition you confirm (codeql); name
                          those with --tools
+`;
 
+const HELP_SUPPRESSION_AND_THE_GATE = `
 ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --baseline <file>      Read accepted findings from a baseline. Every exclusion
                          keeps its reason and is named in the coverage line
@@ -875,7 +842,9 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          cache, so a scan never writes inside the scanned tree.
                          ${GRAPH_INDEX_ENV} does the same from the environment
                          ${GRAPH_ENV}=0/off is the same as --no-graph for every scan
+`;
 
+const HELP_COST_OPTIONS = `
 ${COLORS.bold}COST OPTIONS:${COLORS.reset}
   --target <path>        Directory to measure (default: .)
   --diff [rev]           Price only the files changed against rev (default: HEAD)
@@ -884,29 +853,39 @@ ${COLORS.bold}COST OPTIONS:${COLORS.reset}
                          whose licence needs a condition you confirm (codeql)
   --token-price <usd>    USD per million model tokens, when a provider price is known
   --format <type>        Output format: json, table (default: table)
+`;
 
+const HELP_SBOM_OPTIONS = `
 ${COLORS.bold}SBOM OPTIONS:${COLORS.reset}
   --target <path>        Project directory holding pnpm-lock.yaml (default: .)
   --output, -o <path>    Write the document to a file or directory (default: bom.cdx.json)
                          Without this flag the document goes to stdout
+`;
 
+const HELP_COMPLIANCE_OPTIONS = `
 ${COLORS.bold}COMPLIANCE OPTIONS:${COLORS.reset}
   --findings <file>      A contract document from \`arniko scan --format json\`
   --frameworks <list>    Frameworks to report: soc2,iso27001,pci-dss,nis2,iec62443,nist800-53
                          (default: all six)
   --format <type>        Output format: md, json (default: md)
   --output, -o <file>    Write the document to a file instead of stdout
+`;
 
+const HELP_CONTEXT_OPTIONS = `
 ${COLORS.bold}CONTEXT OPTIONS:${COLORS.reset}
   --target <path>        Directory holding the deployment manifests (default: .)
   --format <type>        Output format: table, json (default: table)
   --output, -o <file>    Write output to file instead of stdout
   --findings <file>      Scan results (JSON) to give an exposure factor to each finding
+`;
 
+const HELP_SHIELD_OPTIONS = `
 ${COLORS.bold}SHIELD OPTIONS:${COLORS.reset}
   --check <prompt>       Check user prompt for security issues
   --metrics              Show shield metrics and statistics
+`;
 
+const HELP_VERIFY_OPTIONS = `
 ${COLORS.bold}VERIFY OPTIONS:${COLORS.reset}
   <bundle.zip>           With no --finding: verify an export bundle offline
   --public-key <file>    The Ed25519 key the bundle's signature must verify under
@@ -917,7 +896,9 @@ ${COLORS.bold}VERIFY OPTIONS:${COLORS.reset}
   --graph-reason <text>  The graph's sentence for that state, carried into the record
   Exit code: 0 proven or valid-and-signed, 1 not-reproducible or does not verify,
              2 inconclusive or usage, 3 intact but unsigned
+`;
 
+const HELP_CI_OPTIONS = `
 ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --base <ref|dir>       What the change starts from: a commit, tag or branch
                          (e.g. origin/main), or a directory to compare as a tree
@@ -948,7 +929,9 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --all                  Every scanner except the ones whose licence needs
                          confirmation (see scan --all)
   --graph / --no-graph   Reachability analysis, as for scan
+`;
 
+const HELP_CI_EXIT_CODES = `
 ${COLORS.bold}CI EXIT CODES:${COLORS.reset}
   0  no finding in scope matched the fail policy, or the policy was 'none' and
      nothing was asked to judge (the summary says not_gated)
@@ -960,6 +943,9 @@ ${COLORS.bold}CI EXIT CODES:${COLORS.reset}
      the base stopped at head, the head run could not repeat an analysis the base
      run performed, or a finding left the head scan with nothing showing it was
      fixed
+`;
+
+const HELP_BENCHMARK_OPTIONS = `
 ${COLORS.bold}BENCHMARK OPTIONS:${COLORS.reset}
   --corpus <dir>         Corpus root (default: benchmark/corpus)
   --rules <dir>          Opengrep rule pack (default: <corpus>/../rules)
@@ -969,10 +955,14 @@ ${COLORS.bold}BENCHMARK OPTIONS:${COLORS.reset}
   --only <list>          Only these categories, comma-separated
   --jobs <n>             Trees scanned at once (default: 2)
   --no-graph             Score scanner output alone
+`;
 
+const HELP_DASHBOARD_OPTIONS = `
 ${COLORS.bold}DASHBOARD OPTIONS:${COLORS.reset}
   --port, -p <number>    Port for dashboard server (default: 3010)
+`;
 
+const HELP_RULES_OPTIONS = `
 ${COLORS.bold}RULES OPTIONS:${COLORS.reset}
   arniko rules test [path] [--format table|json] [--engine <path>] [--timeout <s>]
                          Runs every rule in every pack under <path> against its
@@ -981,7 +971,9 @@ ${COLORS.bold}RULES OPTIONS:${COLORS.reset}
                          <fixtures>/<rule>/{vulnerable,safe,negative}/.
                          Exit code: 0 all rules pass, 1 a rule or pack failed,
                          2 nothing was measured (no pack, no engine)
+`;
 
+const HELP_MCP_SCAN_OPTIONS = `
 ${COLORS.bold}MCP-SCAN OPTIONS:${COLORS.reset}
   arniko mcp-scan <target> [--baseline <pins.json>] [--pin <out.json>]
                           [--format table|json|sarif]
@@ -996,11 +988,16 @@ ${COLORS.bold}MCP-SCAN OPTIONS:${COLORS.reset}
   Exit code: 0 no findings in the analysed subset, 1 findings present,
              2 nothing was scanned or the pin baseline could not be read
 
+`;
+
+const HELP_GRAPH_OPTIONS = `
 ${COLORS.bold}GRAPH OPTIONS:${COLORS.reset}
   arniko graph build    [--target <dir>] [--db <path>] [--full]
   arniko graph trace    --finding <file:line> [--cwe CWE-78] [--db <path>]
   arniko graph classify --findings <scan.json> [--out <file>] [--db <path>]
+`;
 
+const HELP_ENERGY_OPTIONS = `
 ${COLORS.bold}ENERGY OPTIONS:${COLORS.reset}
   arniko energy annotate --scan <scan.json|-> [--graph <dir>] [--target <dir>] [--out <file>]
   arniko energy records  [--graph <dir>] [--format table|json]
@@ -1009,7 +1006,9 @@ ${COLORS.bold}ENERGY OPTIONS:${COLORS.reset}
                          --graph reads another directory, ARNIKO_ENERGY_GRAPH reads one
                          from the environment, and both win over the shipped copy.
                          A repository it does not hold is reported as unrecognised.
+`;
 
+const HELP_BANKING_OPTIONS = `
 ${COLORS.bold}BANKING OPTIONS:${COLORS.reset}
   arniko banking annotate --scan <scan.json|-> [--graph <dir>] [--target <dir>] [--out <file>]
   arniko banking records  [--graph <dir>] [--format table|json]
@@ -1017,6 +1016,135 @@ ${COLORS.bold}BANKING OPTIONS:${COLORS.reset}
                          shipped with the package: 114 records, read with no setup.
                          --graph reads another directory, ARNIKO_BANKING_GRAPH reads one
                          from the environment, and both win over the shipped copy.
+`;
+
+const HELP_IAC_OPTIONS = `
+${COLORS.bold}IAC OPTIONS:${COLORS.reset}
+  --target <path>        Directory to scan (default: .)
+  --framework <id>       One framework only: ${IAC_FRAMEWORKS.join(', ')}
+  --format <type>        Output format: table (default), json
+  --output, -o <file>    Write output to file instead of stdout
+  Exit code: 0 no check failed, 1 a check failed, 2 nothing was analysed
+             or the check pack could not be loaded
+`;
+
+const HELP_MCP_OPTIONS = `
+${COLORS.bold}MCP OPTIONS:${COLORS.reset}
+  (none)                 Takes no options: it serves Arniko's tools over MCP
+                         on stdin/stdout, protocol messages on stdout only
+`;
+
+const HELP_LSP_OPTIONS = `
+${COLORS.bold}LSP OPTIONS:${COLORS.reset}
+  (none)                 Takes no options: it serves findings as editor
+                         diagnostics over LSP on stdin/stdout
+`;
+
+const HELP_COMPLETION_OPTIONS = `
+${COLORS.bold}COMPLETION OPTIONS:${COLORS.reset}
+  <shell>                bash, zsh or fish (also: --shell <shell>)
+                         bash  source <(arniko completion bash)
+                         zsh   arniko completion zsh > "\${fpath[1]}/_arniko"
+                         fish  arniko completion fish > ~/.config/fish/completions/arniko.fish
+  Exit code: 0 the script was printed, 1 no shell was named, 2 unknown shell
+`;
+
+const HELP_PRECOMMIT_OPTIONS = `
+${COLORS.bold}PRE-COMMIT OPTIONS:${COLORS.reset}
+  --target <path>        Directory of the git repository (default: .)
+  --fail-on <policy>     Gate the staged index against HEAD. A bare severity
+                         blocks a new finding at that severity in any state but
+                         not_applicable; 'none' turns the gate off. Default: high
+  --only-introduced      Show only what the staged index introduced
+  --scope <diff|head>    Judge the diff (default) or every staged finding
+  --policy <file>        Post-scan rules, as for ci
+  --sarif <file>         Write SARIF for the staged scan
+  --summary <file>       Write the machine-readable summary (${COLORS.bold}arniko.ci/2${COLORS.reset})
+  --output, -o <file>    Write the pull request comment to a file (default: stdout)
+  --tools <list>         Scanners to run (default: the scan default set)
+  --all                  Every scanner except the ones whose licence needs
+                         confirmation (see scan --all)
+  --graph / --no-graph   Reachability analysis, as for scan
+                         Exit codes are the ci gate's, below.
+`;
+
+// Show help text
+function showHelp(): void {
+  console.log(`
+${COLORS.bold}@dirgha/arniko${COLORS.reset} - Security scanning CLI
+
+${COLORS.bold}USAGE:${COLORS.reset}
+  arniko <command> [options]
+
+${COLORS.bold}COMMANDS:${COLORS.reset}
+  scan      Run security scanners against target
+  cost      Preview a scan's CPU time and model tokens before it runs
+  sbom      Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  export    Write the shareable findings bundle for a completed scan document
+  shield    Security shield operations (input validation/metrics)
+  iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
+  context   Measure how exposed each deployed service is, from manifests
+  ci        Check a pull request: scan head and base, diff the findings, gate
+  review    Review a change before a push: brief, verifier session and receipt
+  install   Install skills, rules, permissions and an MCP entry into an agent harness
+  skill     Scan a skill directory (SKILL.md plus its bundled scripts) and print a verdict (arniko skill scan --help)
+  pre-commit  Gate the staged index against HEAD; the hook a commit runs
+  completion  Print the bash, zsh or fish completion script
+  deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
+  mcp       Serve Arniko's tools over MCP on stdin/stdout (for agent harnesses)
+  mcp-scan  Offline MCP/SKILL.md scan with pin drift (arniko mcp-scan --help)
+  lsp       Serve findings as editor diagnostics over LSP on stdin/stdout
+  verify    Run an executable check for one finding and print the proof record
+  compliance Map a scan's findings to the controls six frameworks name
+  dashboard Start web dashboard
+  graph     Code graph: build it, then trace or classify findings against it
+  benchmark Score the benchmark corpus: recall, precision, false negatives
+  version-doctor  Report version drift across package.json, git, docs and the build
+  doctor    Check Node, scanner binaries, rule source and advisory DB before a scan
+  feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
+  pool      Publish, verify and query the public threat-intelligence pool
+  loop      Compare two scan documents: state transitions, KPIs, proposed tasks
+  energy    Annotate a scan with energy domain knowledge from the knowledge graph
+  banking   Annotate a scan with banking domain knowledge from the knowledge graph
+  check     Write, lint, test and run your own checks (arniko check --help)
+  rules     Rule packs: run every rule against its fixtures
+
+${COLORS.bold}OPTIONS:${COLORS.reset}
+  --version, -v          Show version number
+  --help, -h             Show this help message
+
+${HELP_SCAN_OPTIONS}
+
+${HELP_SUPPRESSION_AND_THE_GATE}
+
+${HELP_COST_OPTIONS}
+
+${HELP_SBOM_OPTIONS}
+
+${HELP_COMPLIANCE_OPTIONS}
+
+${HELP_CONTEXT_OPTIONS}
+
+${HELP_SHIELD_OPTIONS}
+
+${HELP_VERIFY_OPTIONS}
+
+${HELP_MCP_SCAN_OPTIONS}
+
+${HELP_CI_OPTIONS}
+
+${HELP_CI_EXIT_CODES}
+${HELP_BENCHMARK_OPTIONS}
+
+${HELP_DASHBOARD_OPTIONS}
+
+${HELP_RULES_OPTIONS}
+
+${HELP_GRAPH_OPTIONS}
+
+${HELP_ENERGY_OPTIONS}
+
+${HELP_BANKING_OPTIONS}
 
 ${COLORS.bold}SCANNER ENVIRONMENT:${COLORS.reset}
   Default rule source  Arniko's own pack (rules/first-party): six classes for
@@ -1074,6 +1202,169 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko rules test                                    # test the packs in this repo
   arniko rules test rules/python-web.yml --format json  # one pack, for a pipeline
 `);
+}
+
+/**
+ * Scoped help for the commands that read the shared argument parser, so they
+ * cannot print their own help the way SELF_HELPING commands do: `arniko scan
+ * --help` prints the command's purpose, usage line, its section(s) of the
+ * top-level help and its example lines, and exits 0 without running the
+ * command. Answered in main() at the same gate as SELF_HELPING, before
+ * dispatch, so a server command such as `dashboard` or `mcp` never starts
+ * on `--help`. The purpose and example strings are the COMMANDS and
+ * EXAMPLES lines of the top-level help, kept identical to them.
+ */
+const SCOPED_HELP: Record<string, { purpose: string; usage: string; sections: string[]; examples?: string[] }> = {
+  "scan": {
+    purpose: "Run security scanners against target",
+    usage: "arniko scan [options]",
+    sections: [HELP_SCAN_OPTIONS, HELP_SUPPRESSION_AND_THE_GATE],
+    examples: [
+      "  arniko scan --tools garak,opengrep --target ./src --format table",
+      "  arniko scan --tools opengrep,bearer --target . --no-graph  # two SAST engines",
+      "  arniko scan --all --target . --output results.json",
+      "  arniko scan --format junit --output junit.xml       # a CI that reads JUnit",
+      "  arniko scan --format csv --output findings.csv",
+      "  arniko scan --baseline accepted.json --fail-on-new  # only new findings fail",
+      "  arniko scan --write-baseline accepted.json --baseline-reason \"legacy admin path\"",
+      "  arniko scan --vex supplier.vex.json --emit-vex ours.vex.json",
+      "  arniko scan --image alpine:3.19 --tools trivy         # OS packages in an image",
+    ],
+  },
+  "cost": {
+    purpose: "Preview a scan's CPU time and model tokens before it runs",
+    usage: "arniko cost [options]",
+    sections: [HELP_COST_OPTIONS],
+    examples: [
+      "  arniko cost --target . --tools opengrep,betterleaks",
+      "  arniko cost --target . --diff origin/main       # what a pull-request scan costs",
+    ],
+  },
+  "sbom": {
+    purpose: "Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for",
+    usage: "arniko sbom [options]",
+    sections: [HELP_SBOM_OPTIONS],
+    examples: [
+      "  arniko sbom > bom.cdx.json",
+      "  arniko sbom --format spdx-json --output bom.spdx.json   # SPDX 2.3 for a PHP or Ruby stack",
+      "  arniko sbom --target . --output sbom/",
+    ],
+  },
+  "shield": {
+    purpose: "Security shield operations (input validation/metrics)",
+    usage: "arniko shield --check <prompt>",
+    sections: [HELP_SHIELD_OPTIONS],
+    examples: [
+      "  arniko shield --check \"user input here\"",
+    ],
+  },
+  "iac": {
+    purpose: "Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies",
+    usage: "arniko iac [options]",
+    sections: [HELP_IAC_OPTIONS],
+    examples: [
+      "  arniko iac --target ./infra                          # Terraform, state, Kubernetes, Dockerfile, CloudFormation, ARM, Azure and GCP exports, IAM and RBAC policies",
+    ],
+  },
+  "context": {
+    purpose: "Measure how exposed each deployed service is, from manifests",
+    usage: "arniko context [options]",
+    sections: [HELP_CONTEXT_OPTIONS],
+    examples: [
+      "  arniko context --target . --format json",
+    ],
+  },
+  "ci": {
+    purpose: "Check a pull request: scan head and base, diff the findings, gate",
+    usage: "arniko ci --base <ref|dir> --head <ref|dir> [options]",
+    sections: [HELP_CI_OPTIONS, HELP_CI_EXIT_CODES],
+    examples: [
+      "  arniko ci --base origin/main --head HEAD --fail-on exploitable:critical,reachable:critical",
+      "  arniko ci --base origin/main --head HEAD --sarif arniko.sarif --summary arniko-ci.json -o comment.md",
+      "  arniko ci --base origin/main --head HEAD --only-introduced   # what this change added",
+      "  arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.0         # two trees, no git needed",
+    ],
+  },
+  "compliance": {
+    purpose: "Map a scan's findings to the controls six frameworks name",
+    usage: "arniko compliance --findings <file> [options]",
+    sections: [HELP_COMPLIANCE_OPTIONS],
+  },
+  "verify": {
+    purpose: "Run an executable check for one finding and print the proof record",
+    usage: "arniko verify --finding <file:line> [--cwe <id>] [options]",
+    sections: [HELP_VERIFY_OPTIONS],
+    examples: [
+      "  arniko verify --finding src/users.ts:12 --cwe CWE-89",
+    ],
+  },
+  "dashboard": {
+    purpose: "Start web dashboard",
+    usage: "arniko dashboard [options]",
+    sections: [HELP_DASHBOARD_OPTIONS],
+    examples: [
+      "  arniko dashboard --port 3010",
+    ],
+  },
+  "mcp": {
+    purpose: "Serve Arniko's tools over MCP on stdin/stdout (for agent harnesses)",
+    usage: "arniko mcp",
+    sections: [HELP_MCP_OPTIONS],
+    examples: [
+      "  arniko mcp                                 # MCP server over stdio",
+    ],
+  },
+  "lsp": {
+    purpose: "Serve findings as editor diagnostics over LSP on stdin/stdout",
+    usage: "arniko lsp",
+    sections: [HELP_LSP_OPTIONS],
+  },
+  "completion": {
+    purpose: "Print the bash, zsh or fish completion script",
+    usage: "arniko completion <bash|zsh|fish>",
+    sections: [HELP_COMPLETION_OPTIONS],
+  },
+  "pre-commit": {
+    purpose: "Gate the staged index against HEAD; the hook a commit runs",
+    usage: "arniko pre-commit [options]",
+    sections: [HELP_PRECOMMIT_OPTIONS, HELP_CI_EXIT_CODES],
+  },
+  "rules": {
+    purpose: "Rule packs: run every rule against its fixtures",
+    usage: "arniko rules test [path] [options]",
+    sections: [HELP_RULES_OPTIONS],
+    examples: [
+      "  arniko rules test                                    # test the packs in this repo",
+      "  arniko rules test rules/python-web.yml --format json  # one pack, for a pipeline",
+    ],
+  },
+  "energy": {
+    purpose: "Annotate a scan with energy domain knowledge from the knowledge graph",
+    usage: "arniko energy <annotate|records> [options]",
+    sections: [HELP_ENERGY_OPTIONS],
+  },
+  "banking": {
+    purpose: "Annotate a scan with banking domain knowledge from the knowledge graph",
+    usage: "arniko banking <annotate|records> [options]",
+    sections: [HELP_BANKING_OPTIONS],
+  },
+};
+
+function showScopedHelp(command: string): void {
+  const scoped = SCOPED_HELP[command];
+  if (!scoped) return;
+  const parts = [
+    `arniko ${command} — ${scoped.purpose}`,
+    '',
+    `${COLORS.bold}USAGE:${COLORS.reset}`,
+    `  ${scoped.usage}`,
+    '',
+    scoped.sections.join('\n\n'),
+  ];
+  if (scoped.examples && scoped.examples.length > 0) {
+    parts.push('', `${COLORS.bold}EXAMPLES:${COLORS.reset}`, ...scoped.examples);
+  }
+  console.log(parts.join('\n'));
 }
 
 // The contract document for this run. Every output format is a projection of it,
@@ -2586,7 +2877,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'doctor', 'export']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'doctor', 'export', 'skill']);
 
 /** Every top-level verb, so `--help` can name the verb it is helping with. */
 const TOP_LEVEL_VERBS = new Set([
@@ -2594,7 +2885,7 @@ const TOP_LEVEL_VERBS = new Set([
   'mcp', 'mcp-scan', 'lsp', 'dashboard', 'operator', 'graph', 'loop', 'deps',
   'energy', 'banking', 'rules', 'verify', 'benchmark', 'version-doctor',
   'doctor', 'feeds', 'pool', 'ci', 'review', 'install', 'pre-commit',
-  'completion', 'check',
+  'completion', 'check', 'skill',
 ]);
 
 /**
@@ -2945,6 +3236,7 @@ const SELF_PARSING = new Set([
   'version-doctor',
   'doctor',
   'export',
+  'skill',
 ]);
 
 async function main(): Promise<void> {
@@ -2960,6 +3252,13 @@ async function main(): Promise<void> {
   // `arniko pool --help` describe the subcommands, not the top-level CLI, so
   // `--help` is passed through to them rather than short-circuiting here.
   const hasOwnHelp = args.command !== null && SELF_HELPING.has(args.command);
+  // A command in SCOPED_HELP reads the shared parser, so it has no help of
+  // its own to pass `--help` through to: answer here, with its scoped
+  // section of the top-level help, before anything is dispatched.
+  if (args.help && args.command !== null && Object.hasOwn(SCOPED_HELP, args.command)) {
+    showScopedHelp(args.command);
+    process.exit(0);
+  }
   if (!args.command) {
     showHelp();
     process.exit(args.help ? 0 : 1);
@@ -2989,8 +3288,19 @@ async function main(): Promise<void> {
   // A flag Arniko cannot honour is a usage error and nothing runs: a scan that
   // ignored `--format junit` because of a typo would hand a pipeline a document
   // it cannot parse while reporting success.
-  if (args.errors.length > 0) {
-    for (const problem of args.errors) console.error(`${COLORS.critical}${problem}${COLORS.reset}`);
+  //
+  // One exception: `arniko skill scan` parses `--format` itself (json|sarif,
+  // in `src/skill/cli.ts`) and reports its own usage errors, including the
+  // JSON error object a `--json` caller is owed. The shared parser's verdict
+  // on that one flag must not pre-empt it, so for `skill` a `--format` error
+  // is left to the command that owns the flag; every other error still
+  // refuses here.
+  const blockingErrors =
+    args.command === 'skill'
+      ? args.errors.filter((problem) => !problem.startsWith('--format '))
+      : args.errors;
+  if (blockingErrors.length > 0) {
+    for (const problem of blockingErrors) console.error(`${COLORS.critical}${problem}${COLORS.reset}`);
     console.error(`Run "arniko --help" for the options this command accepts.`);
     process.exit(2);
   }
@@ -3125,6 +3435,9 @@ async function main(): Promise<void> {
         break;
       case 'install':
         exitCode = await (await import('./install/cli.js')).handleInstallCommand(dispatchArgv);
+        break;
+      case 'skill':
+        exitCode = await (await import('./skill/cli.js')).handleSkillCommand(process.argv.slice(3));
         break;
       case 'pre-commit':
         exitCode = await handlePreCommit(args);
