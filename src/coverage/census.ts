@@ -83,6 +83,14 @@ export interface CensusInput {
   status: 'pending' | 'running' | 'completed' | 'failed';
   targetType: string | null;
   targetId: string | null;
+  /**
+   * The scanners the scan's request named, when the record carries them.
+   * Coverage counts from this list, not from the reports present: a
+   * requested scanner with no report is an incomplete scanner here, never
+   * an invisible one. Absent means the record does not carry the request,
+   * and the reports present are the only count available.
+   */
+  requestedScanners?: readonly string[];
   scanners: readonly ScannerReport[];
   findings: readonly CensusFinding[];
   /** `metadata.analysis` as stored, or null when the record does not carry one. */
@@ -308,6 +316,32 @@ export function scanCensus(input: CensusInput): ScanCensus {
       detail: incompleteDetail(report),
     }));
 
+  // Requested is counted from the request when the record carries it, not
+  // from the reports present: a scanner the request named but no report
+  // records did not run to completion in this record, and saying so is the
+  // difference between a gap and a clean-looking denominator.
+  // The request list leads; a reported scanner the list does not name (a
+  // legacy record whose request was never stored) still counts, so the
+  // denominator never falls below the scanners the record shows ran.
+  const requestedList = [
+    ...new Set([
+      ...(input.requestedScanners ?? []).filter((tool) => typeof tool === 'string' && tool.length > 0),
+      ...scanners.map((report) => report.tool),
+    ]),
+  ];
+  const reportedTools = new Set(scanners.map((report) => report.tool));
+  const absentIncomplete: IncompleteScanner[] = requestedList
+    .filter((tool) => !reportedTools.has(tool))
+    .map((tool) => ({
+      id: tool,
+      tool,
+      status: 'failed' as const,
+      failureKind: null,
+      detail: 'requested, no scanner report recorded',
+    }));
+  const allIncomplete: IncompleteScanner[] = [...incomplete, ...absentIncomplete];
+  const requested = requestedList.length;
+
   const record = readAnalysisRecord(input.analysis === undefined ? null : { analysis: input.analysis });
   const readable = readableCensus(input.analysis);
   const measured = readable !== null;
@@ -352,7 +386,7 @@ export function scanCensus(input: CensusInput): ScanCensus {
     ? 'nothing_analysed'
     : !files.measured
       ? 'not_measured'
-      : completed < scanners.length ||
+      : completed < requested ||
           skipped > 0 ||
           failed > 0 ||
           files.indexed < files.seen ||
@@ -368,7 +402,7 @@ export function scanCensus(input: CensusInput): ScanCensus {
       scanId: input.scanId,
       status: input.status,
       target: { type: input.targetType, id: input.targetId },
-      scanners: { requested: scanners.length, completed, skipped, failed, incomplete },
+      scanners: { requested, completed, skipped, failed, incomplete: allIncomplete },
       files,
       findings: {
         total: input.findings.length,
@@ -379,16 +413,16 @@ export function scanCensus(input: CensusInput): ScanCensus {
           .reduce((total, rule) => total + rule.matched, 0),
       },
       verdict,
-      line: `This scan has not finished, so it has no coverage verdict yet. ${completed} of ${scanners.length} scanner(s) have reported so far.`,
+      line: `This scan has not finished, so it has no coverage verdict yet. ${completed} of ${requested} scanner(s) have reported so far.`,
     };
   }
 
   // A record with no scanner reports does not say the scan asked for none: it says
   // nothing about scanners at all, which is a gap in the record and reads as one.
   const scannersHalf =
-    scanners.length === 0
+    requested === 0
       ? 'Coverage: this scan record carries no scanner reports, so nothing in it establishes that a scanner ran.'
-      : scannerCoverageSentence(scanners.length, completed, incomplete);
+      : scannerCoverageSentence(requested, completed, allIncomplete);
   const filesHalf = files.measured
     ? analysisLine(files.coverage)
     : files.applies
@@ -411,7 +445,7 @@ export function scanCensus(input: CensusInput): ScanCensus {
     scanId: input.scanId,
     status: input.status,
     target: { type: input.targetType, id: input.targetId },
-    scanners: { requested: scanners.length, completed, skipped, failed, incomplete },
+    scanners: { requested, completed, skipped, failed, incomplete: allIncomplete },
     files,
     findings: {
       total: input.findings.length,

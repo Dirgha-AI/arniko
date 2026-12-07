@@ -170,10 +170,12 @@ export interface ScannerReport {
   durationMs: number;
   findings: number;
   /**
-   * The scanner version this run recorded, when the adapter named one (in its
-   * result metadata, under `scannerVersion`/`toolVersion`/`version`). Absent
-   * means nobody recorded one — never a stand-in read off a package version.
-   * The orchestrator lifts it from the adapter's `ScanResult` metadata; see
+   * The scanner version this run recorded, when the adapter named one under
+   * an explicit key (`scannerVersion`/`toolVersion`) in its result metadata.
+   * A generic `version` metadata key is never accepted as the scanner
+   * version, and the value must look like a version. Absent means nobody
+   * recorded one — never a stand-in read off a package version. The
+   * orchestrator lifts it from the adapter's `ScanResult` metadata; see
    * `runOneScanner` in `src/orchestrator.ts`.
    */
   version?: string;
@@ -185,10 +187,17 @@ export interface ScannerReport {
   /**
    * Whether this run's report/attestation was signed, when recorded. Absent
    * means not recorded, which is not the same fact as `false` (recorded
-   * unsigned). A signature's presence records `true`; nothing here claims
-   * the signature was checked — that is `signatureVerified`.
+   * unsigned). Only an explicit recorded boolean sets this: signature text
+   * alone never does (that is `signatureTextPresent`), and nothing here
+   * claims the signature was checked — that is `signatureVerified`.
    */
   signed?: boolean;
+  /**
+   * Signature text was present in the run's recorded evidence. Presence of
+   * text only: this is not a claim that anything was signed, and it must
+   * never be read as `signed`.
+   */
+  signatureTextPresent?: boolean;
   /**
    * Whether the recorded signature was verified, when verification actually
    * ran and its outcome was recorded. Only ever set from an explicit

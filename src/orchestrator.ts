@@ -299,6 +299,13 @@ export interface ScanResult {
   targetId?: string;
   targetType?: string;
   findings: Finding[];
+  /**
+   * The scanners this scan's request named, as recorded at acceptance and
+   * de-duplicated. A requested scanner with no report is absent from
+   * `scanners` but still present here, so coverage counts it instead of
+   * letting it vanish. Absent only on a record that predates it.
+   */
+  requestedScanners?: string[];
   /** One entry per requested scanner: what ran, how long, and why not. */
   scanners: ScannerReport[];
   /**
@@ -413,16 +420,22 @@ interface MemScan {
  * nothing: an absent version is not a version read off a package, an absent
  * `signed` is not unsigned, and `signatureVerified` is set only from an
  * explicit recorded boolean — a stored signature never verifies itself.
+ * `signed` likewise comes only from an explicit recorded boolean: signature
+ * text alone records `signatureTextPresent`, never `signed`. A generic
+ * `verified` inside a VEX record counts as signature verification only when
+ * a signed boolean was also explicitly recorded.
  * Keys mirror what the panel reads (`src/api/ui.ts`): `scannerVersion`,
- * `toolVersion`, `version` at the top level; the VEX record under `vex` (or
- * `vexAttestation`) carrying `digest`/`attestation_blake3`; `signed`,
- * `vexSigned`, `isSigned`; signature text `signature`, `vexSignature`,
- * `ed25519_sig_hex`.
+ * `toolVersion` at the top level (a generic `version` key is not a scanner
+ * version); the VEX record under `vex` (or `vexAttestation`) carrying
+ * `digest`/`attestation_blake3`; `signed`, `vexSigned`, `isSigned`;
+ * signature text `signature`, `vexSignature`, `ed25519_sig_hex`.
  */
 interface RunEvidence {
   version?: string;
   vexDigest?: string;
   signed?: boolean;
+  /** Signature text was present — never a claim that anything was signed. */
+  signatureTextPresent?: boolean;
   signatureVerified?: boolean;
   /** The run's VEX record as recorded, attached to findings that carry none. */
   vex?: Record<string, unknown>;
@@ -455,36 +468,67 @@ function evidenceBool(record: Record<string, unknown> | undefined, keys: readonl
 const VEX_DIGEST_KEYS = ['vexDigest', 'vex_digest', 'attestationBlake3', 'attestation_blake3', 'blake3Digest', 'blake3'] as const;
 const SIGNATURE_KEYS = ['signature', 'vexSignature', 'ed25519_sig_hex', 'ed25519SigHex'] as const;
 
+/**
+ * What a scanner version looks like: `9.9.9`, `v1.2`, `1.2.3-rc.1`, but not a
+ * package name, a path, or prose that happened to sit under a version-shaped
+ * key. Only explicit keys (`scannerVersion`, `toolVersion`) are read, and
+ * only values in this shape are lifted: anything else stay not recorded.
+ */
+const SCANNER_VERSION_PATTERN = /^v?\d+(?:\.\d+){0,4}(?:[-+][0-9A-Za-z][0-9A-Za-z.+_-]*)?$/;
+
+function evidenceVersion(record: Record<string, unknown> | undefined, keys: readonly string[]): string | undefined {
+  if (!record) return undefined;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value !== 'string') continue;
+    const trimmed = value.trim();
+    if (trimmed.length > 0 && trimmed.length <= 64 && SCANNER_VERSION_PATTERN.test(trimmed)) return trimmed;
+  }
+  return undefined;
+}
+
 function evidenceOf(raw: ScannerResult): RunEvidence {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const rawRecord = raw as unknown as Record<string, unknown>;
   const metadata = evidenceRecord(raw.metadata);
   const vex = evidenceRecord(metadata?.['vex']) ?? evidenceRecord(metadata?.['vexAttestation']);
 
+  // Explicit scanner-version keys only, and only version-shaped values: a
+  // generic `version` key names many things that are not this scanner.
   const version =
-    evidenceText(metadata, ['scannerVersion', 'toolVersion', 'version']) ??
-    evidenceText(rawRecord, ['scannerVersion', 'toolVersion', 'version']);
+    evidenceVersion(metadata, ['scannerVersion', 'toolVersion']) ??
+    evidenceVersion(rawRecord, ['scannerVersion', 'toolVersion']);
 
   const vexDigest =
     evidenceText(metadata, VEX_DIGEST_KEYS) ??
     evidenceText(vex, [...VEX_DIGEST_KEYS, 'digest']) ??
     evidenceText(rawRecord, VEX_DIGEST_KEYS);
 
+  // `signed` only from an explicit recorded boolean. Signature text is
+  // recorded separately as `signatureTextPresent` and never sets `signed`:
+  // the text is not kept, so a `signed:true` inferred from it could never
+  // be checked against anything.
   const signed =
     evidenceBool(metadata, ['signed', 'vexSigned', 'isSigned']) ??
-    evidenceBool(vex, ['signed', 'vexSigned', 'isSigned']) ??
-    (evidenceText(metadata, SIGNATURE_KEYS) !== undefined || evidenceText(vex, SIGNATURE_KEYS) !== undefined
+    evidenceBool(vex, ['signed', 'vexSigned', 'isSigned']);
+  const signatureTextPresent =
+    evidenceText(metadata, SIGNATURE_KEYS) !== undefined || evidenceText(vex, SIGNATURE_KEYS) !== undefined
       ? true
-      : undefined);
+      : undefined;
 
+  // A generic `verified` boolean inside a VEX record counts as signature
+  // verification only when a signed boolean was explicitly recorded too;
+  // the explicit verification keys stand on their own as recorded.
   const signatureVerified =
     evidenceBool(metadata, ['signatureVerified', 'vexVerified']) ??
-    evidenceBool(vex, ['signatureVerified', 'verified']);
+    evidenceBool(vex, ['signatureVerified']) ??
+    (signed === true ? evidenceBool(vex, ['verified']) : undefined);
 
   return {
     ...(version !== undefined ? { version } : {}),
     ...(vexDigest !== undefined ? { vexDigest } : {}),
     ...(signed !== undefined ? { signed } : {}),
+    ...(signatureTextPresent !== undefined ? { signatureTextPresent } : {}),
     ...(signatureVerified !== undefined ? { signatureVerified } : {}),
     ...(vex ? { vex } : {}),
   };
@@ -1536,6 +1580,9 @@ export class ArnikoOrchestrator {
         ...(runEvidence.version !== undefined ? { version: runEvidence.version } : {}),
         ...(runEvidence.vexDigest !== undefined ? { vexDigest: runEvidence.vexDigest } : {}),
         ...(runEvidence.signed !== undefined ? { signed: runEvidence.signed } : {}),
+        ...(runEvidence.signatureTextPresent !== undefined
+          ? { signatureTextPresent: runEvidence.signatureTextPresent }
+          : {}),
         ...(runEvidence.signatureVerified !== undefined
           ? { signatureVerified: runEvidence.signatureVerified }
           : {}),
@@ -1577,19 +1624,26 @@ export class ArnikoOrchestrator {
     // digest and signed state the run recorded; a finding's own record
     // always wins over the run's.
     const runEvidence = evidenceOf(raw);
+    const derivedRunVex: Record<string, unknown> = {
+      ...(runEvidence.vexDigest !== undefined ? { digest: runEvidence.vexDigest } : {}),
+      ...(runEvidence.signed !== undefined ? { signed: runEvidence.signed } : {}),
+      ...(runEvidence.signatureVerified !== undefined
+        ? { verified: runEvidence.signatureVerified }
+        : {}),
+      ...(runEvidence.signatureTextPresent !== undefined
+        ? { signatureTextPresent: runEvidence.signatureTextPresent }
+        : {}),
+    };
+    // Merge, never shadow: the lifted run-level fields (which may have been
+    // recorded beside the VEX record, in the run metadata) complete the
+    // stamped record, so a VEX record with no signed/verified keys of its
+    // own does not hide what the run recorded about them. Where the lifted
+    // fields are defined they are the chosen precedence, so they are what
+    // the stamped record carries.
     const runVex: Record<string, unknown> | undefined =
-      runEvidence.vex ??
-      (runEvidence.vexDigest !== undefined ||
-      runEvidence.signed !== undefined ||
-      runEvidence.signatureVerified !== undefined
-        ? {
-            ...(runEvidence.vexDigest !== undefined ? { digest: runEvidence.vexDigest } : {}),
-            ...(runEvidence.signed !== undefined ? { signed: runEvidence.signed } : {}),
-            ...(runEvidence.signatureVerified !== undefined
-              ? { verified: runEvidence.signatureVerified }
-              : {}),
-          }
-        : undefined);
+      runEvidence.vex || Object.keys(derivedRunVex).length > 0
+        ? { ...(runEvidence.vex ?? {}), ...derivedRunVex }
+        : undefined;
     return items.map((f: ScannerResult['findings'][number]) => {
       const location = (f.location ?? {}) as { file?: string; line?: number };
       const cvssScore = (f as { cvss?: { v3Score?: number } }).cvss?.v3Score;
@@ -2093,6 +2147,7 @@ export class ArnikoOrchestrator {
         targetId: mem.targetId,
         targetType: mem.targetType,
         findings,
+        requestedScanners: [...new Set(mem.tools)],
         scanners: mem.scanners,
         risk: mem.risk ?? scoreScan(findings, options),
         policy: mem.policy,
@@ -2126,6 +2181,7 @@ export class ArnikoOrchestrator {
       targetType: scan.targetType,
       findings,
       risk: scoreScan(findings, options),
+      requestedScanners: [...new Set((scan.tools ?? []).filter((tool) => typeof tool === 'string' && tool.length > 0))],
       scanners: reconciled?.scanners ?? (scan.metadata?.['scanners'] as ScannerReport[] | undefined) ?? [],
       policy: (scan.metadata?.['policy'] as RuleApplication[] | undefined) ?? undefined,
       analysis: reconciled?.analysis ?? readAnalysisRecord(scan.metadata),
@@ -2217,6 +2273,8 @@ export class ArnikoOrchestrator {
       completedAt: Date | null;
       durationMs: number | null;
       error: string | null;
+      /** The scanners the request named, when the record carries them. */
+      requestedScanners?: readonly string[];
       scanners: ScannerReport[];
       findings: Finding[];
       /** The reachability answers the scan was scored with, when the row carries them. */
@@ -2261,6 +2319,7 @@ export class ArnikoOrchestrator {
           status: outcome,
           targetType: scan.targetType,
           targetId: scan.targetId,
+          requestedScanners: scan.requestedScanners,
           scanners: scan.scanners,
           findings: this.withStates(scan.findings, scan.snapshot),
           analysis: scan.analysis,
@@ -2292,6 +2351,7 @@ export class ArnikoOrchestrator {
       const rows = page.slice(0, limit).map((scan) =>
         row({
           ...scan,
+          requestedScanners: scan.tools,
           projectId: scan.projectId ?? null,
           startedAt: scan.createdAt,
           completedAt: scan.completedAt ?? null,
@@ -2339,6 +2399,7 @@ export class ArnikoOrchestrator {
     const rows = visible.map((scan) =>
       row({
         ...scan,
+        requestedScanners: scan.tools,
         projectId: scan.projectId ?? null,
         startedAt: scan.startedAt ?? null,
         completedAt: scan.completedAt ?? null,

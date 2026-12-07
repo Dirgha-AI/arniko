@@ -257,14 +257,47 @@ function firstBool(
 }
 
 /**
+ * What a scanner version looks like: `9.9.9`, `v1.2`, `1.2.3-rc.1`. Only
+ * explicit keys (`scannerVersion`/`toolVersion`, plus a scanner report's own
+ * typed `version` field) are read as a scanner version, and only values in
+ * this shape render as one — a generic `version` key in metadata names the
+ * package, the image and a dozen other things that are not this scanner.
+ */
+const SCANNER_VERSION_PATTERN = /^v?\d+(?:\.\d+){0,4}(?:[-+][0-9A-Za-z][0-9A-Za-z.+_-]*)?$/;
+
+function scannerVersionValue(value: unknown): string | null {
+  const text = textValue(value);
+  if (text === null) return null;
+  const trimmed = text.trim();
+  return trimmed.length <= 64 && SCANNER_VERSION_PATTERN.test(trimmed) ? trimmed : null;
+}
+
+function firstScannerVersion(
+  sources: ReadonlyArray<Record<string, unknown> | null | undefined>,
+  keys: readonly string[]
+): string | null {
+  for (const source of sources) {
+    if (!source) continue;
+    for (const key of keys) {
+      const version = scannerVersionValue(source[key]);
+      if (version !== null) return version;
+    }
+  }
+  return null;
+}
+
+/**
  * How a finding's signature stands in the record.
  *
  * `recorded-signed` / `recorded-unsigned`: a boolean was stored. It is badged
  * as recorded, not as verified — a stored claim is not its own proof, and a
  * page that called it proven would be upgrading it for free.
- * `recorded-signed-verified`: a stored boolean says the signature was
- * verified. Only that recorded boolean earns the verified badge; signature
- * text alone never does.
+ * `recorded-signed-verified`: both stored booleans are present — `signed`
+ * explicitly true AND a verification boolean explicitly true. Either one
+ * alone never earns this badge.
+ * `recorded-verification`: a verification boolean was stored but no signed
+ * boolean was. It is badged as verification recorded with the signature not
+ * recorded, never as signed.
  * `signature-recorded`: signature text was stored but no boolean. Anything
  * else is `not-recorded`, which is the honest answer for almost every scan
  * this record shape carries today.
@@ -272,13 +305,15 @@ function firstBool(
 type SignedState =
   | 'recorded-signed'
   | 'recorded-signed-verified'
+  | 'recorded-verification'
+  | 'recorded-verification-unsigned'
   | 'recorded-unsigned'
   | 'signature-recorded'
   | 'not-recorded';
 
 /** Everything the per-finding evidence panel shows, as recorded — or null per field. */
 interface FindingEvidence {
-  scanner: string;
+  scanner: string | null;
   scannerVersion: string | null;
   sarifRuleId: string | null;
   purl: string | null;
@@ -292,8 +327,10 @@ interface FindingEvidence {
  * Every field is looked up where the producers that write it actually put it,
  * and only there: a dependency finding carries its purl in
  * `metadata.purl` (`src/dependencies/findings.ts`), a scanner report may carry
- * a version beside its tool name, and the SARIF rule id follows
- * `sarifRuleId` (`src/contract/sarif.ts`): CWE first, then the scanner's rule.
+ * a version beside its tool name under an explicit version key, and the SARIF
+ * rule id follows `src/contract/sarif.ts`: CWE first, then the scanner's rule
+ * — the contract's synthetic `${scanner}-${id}` fallback is not a recorded
+ * value, so the panel reads null there instead of inventing one.
  * A field nothing recorded reads null here and "Not recorded" on the page;
  * the panel never derives a version from a package version, a purl from a
  * package name, or a signature from a digest.
@@ -316,14 +353,17 @@ function findingEvidence(finding: Finding, report: ScannerReport | undefined): F
   const packageRecord = recordOf(metadata?.['package']) ?? recordOf(findingRecord['package']);
   const componentRecord = recordOf(metadata?.['component']) ?? recordOf(findingRecord['component']);
 
+  // The report's own typed `version` field is a scanner version; a generic
+  // `version` key anywhere else (metadata, accounting, the finding) is not.
   const scannerVersion =
-    firstText([reportRecord, reportMetadata, reportAccounting], ['scannerVersion', 'toolVersion', 'version']) ??
-    firstText([findingRecord, metadata], ['scannerVersion', 'toolVersion']);
+    firstScannerVersion([reportRecord], ['scannerVersion', 'toolVersion', 'version']) ??
+    firstScannerVersion([reportMetadata, reportAccounting], ['scannerVersion', 'toolVersion']) ??
+    firstScannerVersion([findingRecord, metadata], ['scannerVersion', 'toolVersion']);
 
+  // Aligned with `sarifRuleId` in `src/contract/sarif.ts`: CWE first, then
+  // the scanner's own rule id.
   const sarifRuleId =
-    firstText([metadata, findingRecord], ['sarifRuleId']) ??
-    textValue(finding.cwe) ??
-    firstText([findingRecord, metadata], ['ruleId', 'rule']);
+    textValue(finding.cwe) ?? firstText([findingRecord, metadata], ['ruleId', 'rule']);
 
   const purl =
     firstText([findingRecord, metadata], ['purl', 'packagePurl', 'productPurl']) ??
@@ -361,27 +401,40 @@ function findingEvidence(finding: Finding, report: ScannerReport | undefined): F
     'ed25519_sig_hex',
     'ed25519SigHex',
   ]);
+  const signatureTextPresent = firstBool(
+    [metadata, vexRecord, findingRecord, reportRecord, reportVexRecord],
+    ['signatureTextPresent']
+  );
   // Verification is its own recorded boolean, never inferred from a stored
-  // signature: `verified` counts only inside a VEX record, where it names
-  // the signature check, not whatever a generic `verified` means elsewhere.
+  // signature. The explicit verification keys stand on their own as recorded
+  // verification; a generic `verified` counts only inside a VEX record (where
+  // it names the signature check) and only when `signed` was also explicitly
+  // recorded true — alone it is not signature verification.
   const verifiedFlag =
     firstBool([metadata, vexRecord, findingRecord, reportRecord, reportVexRecord], [
       'signatureVerified',
       'vexVerified',
-    ]) ?? firstBool([vexRecord, reportVexRecord], ['verified']);
+    ]) ?? (signedFlag === true ? firstBool([vexRecord, reportVexRecord], ['verified']) : null);
+  // "Signed (verified)" needs both booleans, explicitly recorded. A lone
+  // verification boolean is verification recorded with no signed boolean,
+  // and signature text is a signature recorded — neither is signed.
   const signed: SignedState =
-    verifiedFlag === true && signedFlag !== false
+    signedFlag === true && verifiedFlag === true
       ? 'recorded-signed-verified'
-      : signedFlag === true
-        ? 'recorded-signed'
-        : signedFlag === false
-          ? 'recorded-unsigned'
-          : signatureText !== null
-            ? 'signature-recorded'
-            : 'not-recorded';
+      : verifiedFlag === true && signedFlag === false
+        ? 'recorded-verification-unsigned'
+        : verifiedFlag === true
+          ? 'recorded-verification'
+          : signedFlag === true
+            ? 'recorded-signed'
+            : signedFlag === false
+              ? 'recorded-unsigned'
+              : signatureText !== null || signatureTextPresent === true
+                ? 'signature-recorded'
+                : 'not-recorded';
 
   return {
-    scanner: textValue(finding.tool) ?? report?.tool ?? 'unknown',
+    scanner: textValue(finding.tool) ?? textValue(report?.tool),
     scannerVersion,
     sarifRuleId,
     purl,
@@ -393,9 +446,12 @@ function findingEvidence(finding: Finding, report: ScannerReport | undefined): F
 /** The scanner version a report carries, in the same places `findingEvidence` reads. */
 function scannerVersionOf(report: ScannerReport): string | null {
   const reportRecord = report as unknown as Record<string, unknown>;
-  return firstText(
-    [reportRecord, recordOf(reportRecord['metadata']), recordOf(report.accounting)],
-    ['scannerVersion', 'toolVersion', 'version']
+  return (
+    firstScannerVersion([reportRecord], ['scannerVersion', 'toolVersion', 'version']) ??
+    firstScannerVersion(
+      [recordOf(reportRecord['metadata']), recordOf(report.accounting)],
+      ['scannerVersion', 'toolVersion']
+    )
   );
 }
 
@@ -412,13 +468,17 @@ function evidenceRows(finding: Finding, report: ScannerReport | undefined): stri
   const signedCell =
     evidence.signed === 'recorded-signed-verified'
       ? badge('Signed (verified)', 'ok')
-      : evidence.signed === 'recorded-signed'
-        ? badge('Signed (recorded)', 'ok')
-        : evidence.signed === 'signature-recorded'
-          ? badge('Signature recorded', 'info')
-          : evidence.signed === 'recorded-unsigned'
-            ? badge('Not signed (recorded)', 'muted')
-            : badge('Signed: not recorded', 'muted');
+      : evidence.signed === 'recorded-verification'
+        ? badge('Verification recorded (signature not recorded)', 'info')
+        : evidence.signed === 'recorded-verification-unsigned'
+          ? badge('Verification recorded (not signed)', 'info')
+          : evidence.signed === 'recorded-signed'
+            ? badge('Signed (recorded)', 'ok')
+            : evidence.signed === 'signature-recorded'
+              ? badge('Signature recorded', 'info')
+              : evidence.signed === 'recorded-unsigned'
+                ? badge('Not signed (recorded)', 'muted')
+                : badge('Signed: not recorded', 'muted');
   return [
     evidenceRow('Scanner', evidence.scanner, 'Not recorded.'),
     evidenceRow(
@@ -437,9 +497,14 @@ function evidenceRows(finding: Finding, report: ScannerReport | undefined): stri
   ].join('');
 }
 
-/** Whether a skip reason says the tool itself was missing, in the adapter's own words. */
+/**
+ * Whether a skip reason says the tool itself was missing, in the adapter's
+ * own words. Only genuine missing/not-installed phrasing counts: "is not
+ * available" also describes a disabled scanner, an unreachable service or an
+ * unsupported target, none of which says the binary is missing.
+ */
 function missingLike(reason: string | undefined): boolean {
-  return reason !== undefined && /not found|not installed|binary_missing|CLI not found|is not available/i.test(reason);
+  return reason !== undefined && /not found|not installed|binary[ _-]?missing/i.test(reason);
 }
 
 /**
@@ -456,7 +521,11 @@ function missingLike(reason: string | undefined): boolean {
  * cannot say whether it was installed or missing — so no row, and no total,
  * is a claim about the whole target.
  */
-function notCheckedPanel(census: ScanCensus, scanners: readonly ScannerReport[]): string {
+function notCheckedPanel(
+  census: ScanCensus,
+  scanners: readonly ScannerReport[],
+  requestedScanners?: readonly string[]
+): string {
   const closing = `<p><strong>What this panel cannot say.</strong> A scanner this scan did not request is not listed here, and this record cannot say whether it was installed, missing, or never asked for. Even the completed rows above speak only for the requested scanners and the files the walk saw — not for the whole target.</p>`;
 
   const bullets: string[] = [];
@@ -494,11 +563,18 @@ function notCheckedPanel(census: ScanCensus, scanners: readonly ScannerReport[])
     );
   }
 
-  if (scanners.length === 0) {
+  // A scanner the request named but no report records is a row here, not an
+  // invisible gap in the denominator.
+  const reportedTools = new Set(scanners.map((scanner) => scanner.tool));
+  const absentRequested = [
+    ...new Set((requestedScanners ?? []).filter((tool) => typeof tool === 'string' && tool.length > 0)),
+  ].filter((tool) => !reportedTools.has(tool));
+
+  if (scanners.length === 0 && absentRequested.length === 0) {
     return `<h2>What was not checked</h2><div class="line fail">No scanner reports are recorded for this scan, so this page cannot say which scanners were installed, which were missing, or what was checked. Treat the whole target as not checked by any scanner named here.</div><ul>${bullets.join('')}</ul>${closing}`;
   }
 
-  const rows = scanners.map((scanner) => {
+  const scannerRows = scanners.map((scanner) => {
     const version = scannerVersionOf(scanner);
     const name = `<code>${esc(scanner.tool)}</code>${version !== null ? `<br><span class="muted">version <code>${esc(version)}</code></span>` : ''}`;
     if (scanner.status === 'completed') {
@@ -533,6 +609,13 @@ function notCheckedPanel(census: ScanCensus, scanners: readonly ScannerReport[])
       `Was not checked to completion: ${esc(detail)}.${scanner.findings > 0 ? ` It reported ${scanner.findings} finding(s) before stopping, and the rest of its check did not finish.` : ' It produced no completed check.'}`,
     ];
   });
+
+  const absentRows = absentRequested.map((tool) => [
+    `<code>${esc(tool)}</code>`,
+    badge('No report recorded', 'warn'),
+    'Was requested for this scan but no scanner report is recorded for it, so it checked nothing to completion in this record.',
+  ]);
+  const rows = [...scannerRows, ...absentRows];
 
   return `<h2>What was not checked</h2><p>${census.scanners.completed} of ${census.scanners.requested} requested scanner(s) ran to completion; ${census.scanners.skipped} skipped; ${census.scanners.failed} failed. A skipped or failed scanner checked nothing to completion, whatever the scan total says.</p>${table(['Scanner', 'Installed / ran', 'What was not checked'], rows)}<ul>${bullets.join('')}</ul>${closing}`;
 }
@@ -730,6 +813,7 @@ ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
       status: details.status,
       targetType: details.targetType ?? null,
       targetId: details.targetId ?? null,
+      requestedScanners: details.requestedScanners,
       scanners: stated.scanners,
       findings: stated.findings,
       analysis: details.analysis ?? null,
@@ -828,7 +912,7 @@ ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
     const body = `
 <h2>Coverage</h2>
 ${coverageLine(census)}
-${notCheckedPanel(census, stated.scanners)}
+${notCheckedPanel(census, stated.scanners, details.requestedScanners)}
 <h2>The files it read</h2>
 ${fileSection}
 <h2>Scanners</h2>
