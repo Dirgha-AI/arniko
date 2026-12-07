@@ -83,6 +83,42 @@ function highSkill(): string {
   });
 }
 
+interface SarifDoc {
+  version: string;
+  $schema: string;
+  runs: Array<{
+    tool: {
+      driver: {
+        name: string;
+        version?: string;
+        rules: Array<{
+          id: string;
+          name?: string;
+          shortDescription?: { text: string };
+          defaultConfiguration?: { level: string };
+        }>;
+      };
+    };
+    results: Array<{
+      ruleId: string;
+      level: string;
+      message: { text: string };
+      locations: Array<{
+        physicalLocation: {
+          artifactLocation: { uri: string };
+          region: { startLine: number };
+        };
+      }>;
+      properties?: Record<string, unknown>;
+    }>;
+    invocations?: Array<{ executionSuccessful: boolean }>;
+  }>;
+}
+
+function parseSarif(stdout: string): SarifDoc {
+  return JSON.parse(stdout) as SarifDoc;
+}
+
 describe('arniko skill scan', () => {
   it('prints scoped help for both the group and the subcommand, exit 0', () => {
     for (const args of [['--help'], ['scan', '--help']]) {
@@ -327,5 +363,175 @@ describe('arniko skill scan', () => {
     expect(doc.findings).toHaveLength(1);
     expect('failOn' in doc).toBe(false);
     expect('thresholdTripped' in doc).toBe(false);
+  });
+
+  it('--format sarif emits a clean SARIF log with empty results, exit 0', () => {
+    const dir = fixture({ 'SKILL.md': CLEAN_SKILL, 'scripts/run.sh': CLEAN_SCRIPT });
+    const result = skill(['scan', dir, '--format', 'sarif']);
+    expect(result.status).toBe(0);
+    const doc = parseSarif(result.stdout);
+    expect(doc.version).toBe('2.1.0');
+    expect(doc.$schema).toBe(
+      'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json',
+    );
+    expect(doc.runs).toHaveLength(1);
+    const run = doc.runs[0] as SarifDoc['runs'][number];
+    expect(run.tool.driver.name).toBe('arniko');
+    expect(typeof run.tool.driver.version).toBe('string');
+    expect(run.tool.driver.rules).toEqual([]);
+    expect(run.results).toEqual([]);
+    // Empty results here mean "ran, nothing found", per the house invocation.
+    expect(run.invocations).toEqual([{ executionSuccessful: true }]);
+  });
+
+  it('--format sarif maps findings to results and rules, severity to level, exit 1', () => {
+    const dir = fixture({
+      'SKILL.md': `# demo skill\n\n${PRIVATE_KEY_LINE}`,
+      'scripts/run.py': `#!/usr/bin/env python3\n${MEDIUM_LINE}`,
+    });
+    const result = skill(['scan', dir, '--format', 'sarif']);
+    expect(result.status).toBe(1);
+    const doc = parseSarif(result.stdout);
+    const run = doc.runs[0] as SarifDoc['runs'][number];
+
+    // Results keep the findings sort (critical before medium) and carry the
+    // rule, the mapped level, the message and the scanned location. The
+    // original severity survives the level mapping as arniko/severity.
+    expect(run.results).toHaveLength(2);
+    expect(run.results[0]).toMatchObject({
+      ruleId: 'arniko.secret.private-key-block',
+      level: 'error',
+      locations: [
+        { physicalLocation: { artifactLocation: { uri: 'SKILL.md' }, region: { startLine: 3 } } },
+      ],
+      properties: { 'arniko/severity': 'critical' },
+    });
+    expect(run.results[1]).toMatchObject({
+      ruleId: 'arniko.secret.basic-auth-url-password',
+      level: 'warning',
+      locations: [
+        {
+          physicalLocation: {
+            artifactLocation: { uri: 'scripts/run.py' },
+            region: { startLine: 2 },
+          },
+        },
+      ],
+      properties: { 'arniko/severity': 'medium' },
+    });
+    for (const sarifResult of run.results) {
+      expect(typeof sarifResult.message.text).toBe('string');
+      expect(sarifResult.message.text.length).toBeGreaterThan(0);
+    }
+    expect(run.results[0]?.message.text).not.toContain('BEGIN');
+
+    // Rules are the unique ruleIds present, sorted by id, with the rule's
+    // description as shortDescription and its level as the default.
+    expect(run.tool.driver.rules.map((rule) => rule.id)).toEqual([
+      'arniko.secret.basic-auth-url-password',
+      'arniko.secret.private-key-block',
+    ]);
+    const [mediumRule, criticalRule] = run.tool.driver.rules;
+    expect(mediumRule?.name).toBe('arnikosecretbasicauthurlpassword');
+    expect(mediumRule?.defaultConfiguration?.level).toBe('warning');
+    expect(typeof mediumRule?.shortDescription?.text).toBe('string');
+    expect(criticalRule?.name).toBe('arnikosecretprivatekeyblock');
+    expect(criticalRule?.defaultConfiguration?.level).toBe('error');
+    expect(typeof criticalRule?.shortDescription?.text).toBe('string');
+  });
+
+  it('--fail-on threshold still governs the exit code under --format sarif', () => {
+    const medium = skill(['scan', mediumSkill(), '--format', 'sarif', '--fail-on', 'high']);
+    expect(medium.status).toBe(0);
+    const mediumDoc = parseSarif(medium.stdout);
+    expect(mediumDoc.runs[0]?.results).toHaveLength(1);
+    expect(mediumDoc.runs[0]?.results[0]?.level).toBe('warning');
+
+    const high = skill(['scan', highSkill(), '--format', 'sarif', '--fail-on', 'high']);
+    expect(high.status).toBe(1);
+    const highDoc = parseSarif(high.stdout);
+    expect(highDoc.runs[0]?.results).toHaveLength(1);
+    expect(highDoc.runs[0]?.results[0]).toMatchObject({
+      ruleId: 'arniko.secret.anthropic-key',
+      level: 'error',
+      properties: { 'arniko/severity': 'high' },
+    });
+  });
+
+  it('--format json prints byte-identical output to --json', () => {
+    const dir = fixture({ 'SKILL.md': `# demo skill\n\n${PRIVATE_KEY_LINE}` });
+    const asJson = skill(['scan', dir, '--json']);
+    const asFormat = skill(['scan', dir, '--format', 'json']);
+    expect(asFormat.status).toBe(asJson.status);
+    expect(asFormat.stdout).toBe(asJson.stdout);
+  });
+
+  it('--format combined with --json is a usage error, exit 2', () => {
+    const dir = fixture({ 'SKILL.md': CLEAN_SKILL });
+    for (const format of ['sarif', 'json']) {
+      const result = skill(['scan', dir, '--format', format, '--json']);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toBe('');
+      const doc = JSON.parse(result.stdout) as { verdict: string; error?: string };
+      expect(doc.verdict).toBe('error');
+      expect(doc.error).toContain('--format and --json cannot be used together');
+    }
+  });
+
+  it('an unrecognised or missing --format value exits 2', () => {
+    const dir = fixture({ 'SKILL.md': CLEAN_SKILL });
+    const human = skill(['scan', dir, '--format', 'bogus']);
+    expect(human.status).toBe(2);
+    expect(human.stderr).toContain('--format bogus');
+    expect(human.stdout).toBe('');
+
+    const json = skill(['scan', dir, '--format', 'bogus', '--json']);
+    expect(json.status).toBe(2);
+    const doc = JSON.parse(json.stdout) as { verdict: string; error?: string };
+    expect(doc.verdict).toBe('error');
+    expect(doc.error).toContain('bogus');
+
+    const missing = skill(['scan', dir, '--format']);
+    expect(missing.status).toBe(2);
+    expect(missing.stderr).toContain('--format needs a value');
+
+    const empty = skill(['scan', dir, '--format=']);
+    expect(empty.status).toBe(2);
+    expect(empty.stderr).toContain('--format needs a value');
+
+    // `table` is a format `arniko scan` writes, so the shared parser accepts
+    // it; this verb writes only json and sarif and must refuse it itself.
+    const table = skill(['scan', dir, '--format', 'table']);
+    expect(table.status).toBe(2);
+    expect(table.stderr).toContain('--format table');
+    expect(table.stdout).toBe('');
+  });
+
+  it('an error verdict under --format sarif stays the JSON error object, exit 2', () => {
+    const missing = join(tmpdir(), 'arniko-skill-no-such-dir-xyz');
+    const result = skill(['scan', missing, '--format', 'sarif']);
+    expect(result.status).toBe(2);
+    const doc = JSON.parse(result.stdout) as {
+      verdict: string;
+      findings: unknown[];
+      error?: string;
+      runs?: unknown;
+      $schema?: string;
+    };
+    // The documented decision: existing JSON error shape, no SARIF log, so an
+    // empty/absent SARIF can never be misread as a clean scan.
+    expect(doc.verdict).toBe('error');
+    expect(doc.findings).toEqual([]);
+    expect(doc.error).toContain('no such directory');
+    expect('runs' in doc).toBe(false);
+    expect('$schema' in doc).toBe(false);
+  });
+
+  it('help documents --format sarif and its conflict with --json', () => {
+    const result = skill(['scan', '--help']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('--format <json|sarif>');
+    expect(result.stdout).toContain('SARIF 2.1.0');
+    expect(result.stdout).toContain('cannot be used together');
   });
 });

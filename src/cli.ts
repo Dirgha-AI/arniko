@@ -3099,8 +3099,19 @@ async function main(): Promise<void> {
   // A flag Arniko cannot honour is a usage error and nothing runs: a scan that
   // ignored `--format junit` because of a typo would hand a pipeline a document
   // it cannot parse while reporting success.
-  if (args.errors.length > 0) {
-    for (const problem of args.errors) console.error(`${COLORS.critical}${problem}${COLORS.reset}`);
+  //
+  // One exception: `arniko skill scan` parses `--format` itself (json|sarif,
+  // in `src/skill/cli.ts`) and reports its own usage errors, including the
+  // JSON error object a `--json` caller is owed. The shared parser's verdict
+  // on that one flag must not pre-empt it, so for `skill` a `--format` error
+  // is left to the command that owns the flag; every other error still
+  // refuses here.
+  const blockingErrors =
+    args.command === 'skill'
+      ? args.errors.filter((problem) => !problem.startsWith('--format '))
+      : args.errors;
+  if (blockingErrors.length > 0) {
+    for (const problem of blockingErrors) console.error(`${COLORS.critical}${problem}${COLORS.reset}`);
     console.error(`Run "arniko --help" for the options this command accepts.`);
     process.exit(2);
   }

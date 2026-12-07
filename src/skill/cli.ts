@@ -40,10 +40,32 @@
  * `--fail-on` is given, the JSON gains two additive fields, `failOn` (the
  * threshold severity) and `thresholdTripped` (whether any finding reached
  * it); with no flag neither field is present and the output is unchanged.
+ *
+ * `--format <fmt>` selects the machine-readable output, mirroring the
+ * `arniko scan --format` flag name and its canonical `sarif` value
+ * (`src/cli.ts`, `src/exporters/registry.ts`): `json` prints exactly the
+ * `--json` verdict object, byte for byte, and `sarif` prints a SARIF 2.1.0
+ * log to the same stdout for code-scanning consumers. With neither flag the
+ * human report is unchanged. `--format` and `--json` are two spellings of
+ * one choice, so giving both is a usage error (exit 2), never a silent
+ * precedence. An unrecognised format is likewise a usage error (exit 2).
+ * Format is presentation only: the verdict and the `--fail-on` exit-code
+ * decision are identical in every format.
+ *
+ * The SARIF log follows the house projection in `src/contract/sarif.ts`:
+ * driver name `arniko`, and severity levels critical/high -> `error`,
+ * medium -> `warning`, low/info -> `note`. Skill findings carry no rule
+ * title or help URI (only the rule's description, kept as `message`), so a
+ * rule's `shortDescription` is that message and `helpUri` is omitted rather
+ * than invented. An error verdict (exit 2) is reported as the existing JSON
+ * error object even under `--format sarif`: it is the shape machines already
+ * parse from this verb, and a SARIF log with empty results would read as a
+ * clean scan that never ran.
  */
 
-import { existsSync, lstatSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
+import type { SarifDocument } from '../contract/sarif.js';
 import { SEVERITIES, type Severity } from '../contract/types.js';
 import { severityRank } from '../scanners/contract.js';
 import { walkTextFiles } from '../secrets/detect.js';
@@ -90,7 +112,7 @@ interface ScanReport {
 const USAGE = `arniko skill — scan a skill directory with Arniko's review pipeline
 
 USAGE
-  arniko skill scan <path> [--json] [--fail-on <severity>]
+  arniko skill scan <path> [--json] [--format <json|sarif>] [--fail-on <severity>]
 
   <path>       A directory holding a SKILL.md and the scripts it bundles
   --json       Print one machine-readable verdict object to stdout:
@@ -99,6 +121,16 @@ USAGE
                findings, never by the --fail-on threshold. With --fail-on the
                object also carries failOn (the threshold severity) and
                thresholdTripped (whether any finding reached it)
+  --format <fmt>
+               Output format for a machine-readable run: json prints exactly
+               the --json verdict object above; sarif prints a SARIF 2.1.0 log
+               (driver "arniko"; critical/high map to level error, medium to
+               warning, low/info to note) to stdout for code scanning. With
+               neither --format nor --json the human report is printed.
+               --format and --json cannot be used together, and an
+               unrecognised format is a usage error (exit 2). Exit codes and
+               the verdict are the same in every format; an error verdict is
+               always the JSON object above, even under --format sarif
   --fail-on <severity>
                Fail (exit 1) only on a finding at or above this severity:
                critical, high, medium, low or info. Findings below it are
@@ -118,8 +150,9 @@ EXIT CODES
   1  findings — at least one finding at or above the --fail-on threshold, or
      (with no --fail-on) at least one finding at any severity
   2  usage or target error (no such directory, no SKILL.md, an unrecognised
-     --fail-on value), or the scan could not complete; with --json the
-     verdict object says "error"
+     --fail-on or --format value, or --format combined with --json), or the
+     scan could not complete; with --json or --format the verdict object
+     says "error"
 `;
 
 function emptyCounts(): ScanReport['counts'] {
@@ -129,6 +162,9 @@ function emptyCounts(): ScanReport['counts'] {
 function toPosix(path: string): string {
   return path.split(sep).join('/');
 }
+
+/** The machine-readable formats `--format` writes; null means not given. */
+type SkillFormat = 'json' | 'sarif';
 
 interface Parsed {
   subcommand: string | null;
@@ -140,6 +176,10 @@ interface Parsed {
   failOn: Severity | null;
   /** Why the `--fail-on` value was rejected, when it was given but unusable. */
   failOnError: string | null;
+  /** The validated `--format` value, or null when the flag was not given. */
+  format: SkillFormat | null;
+  /** Why the `--format` value was rejected, when it was given but unusable. */
+  formatError: string | null;
 }
 
 function parseFailOnValue(
@@ -155,6 +195,19 @@ function parseFailOnValue(
   };
 }
 
+function parseFormatValue(
+  raw: string,
+): { format: SkillFormat; error: null } | { format: null; error: string } {
+  const format = raw.trim().toLowerCase();
+  if (format === 'json' || format === 'sarif') {
+    return { format, error: null };
+  }
+  return {
+    format: null,
+    error: `--format ${raw}: "${raw}" is not a format this command writes. Use one of json, sarif.`,
+  };
+}
+
 function parse(argv: string[]): Parsed {
   const positional: string[] = [];
   const unknown: string[] = [];
@@ -163,6 +216,8 @@ function parse(argv: string[]): Parsed {
   let endOfOptions = false;
   let failOn: Severity | null = null;
   let failOnError: string | null = null;
+  let format: SkillFormat | null = null;
+  let formatError: string | null = null;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i] as string;
     if (endOfOptions) {
@@ -208,6 +263,33 @@ function parse(argv: string[]): Parsed {
       }
       continue;
     }
+    if (arg === '--format') {
+      // As with `--fail-on`: a flag typed with no value is a mistake, not a
+      // request for a default, and the next flag is not swallowed as its value.
+      const next = argv[i + 1];
+      if (next === undefined || next.startsWith('-')) {
+        format = null;
+        formatError = '--format needs a value: json, sarif';
+      } else {
+        i += 1;
+        const parsedFormat = parseFormatValue(next);
+        format = parsedFormat.format;
+        formatError = parsedFormat.error;
+      }
+      continue;
+    }
+    if (arg.startsWith('--format=')) {
+      const raw = arg.slice('--format='.length);
+      if (raw.trim() === '') {
+        format = null;
+        formatError = '--format needs a value: json, sarif';
+      } else {
+        const parsedFormat = parseFormatValue(raw);
+        format = parsedFormat.format;
+        formatError = parsedFormat.error;
+      }
+      continue;
+    }
     if (arg.startsWith('-') && arg.length > 1) {
       unknown.push(arg);
       continue;
@@ -215,7 +297,7 @@ function parse(argv: string[]): Parsed {
     positional.push(arg);
   }
   const [first, ...rest] = positional;
-  return { subcommand: first ?? null, positional: rest, json, help, unknown, failOn, failOnError };
+  return { subcommand: first ?? null, positional: rest, json, help, unknown, failOn, failOnError, format, formatError };
 }
 
 function severityOf(finding: ScanFinding): Severity {
@@ -232,6 +314,100 @@ function sortFindings(findings: SkillFinding[]): SkillFinding[] {
       a.line - b.line ||
       a.ruleId.localeCompare(b.ruleId),
   );
+}
+
+/** Severity -> SARIF level, the same mapping `src/contract/sarif.ts` projects with. */
+const SARIF_LEVELS: Record<Severity, 'error' | 'warning' | 'note'> = {
+  critical: 'error',
+  high: 'error',
+  medium: 'warning',
+  low: 'note',
+  info: 'note',
+};
+
+/**
+ * The package's own version, for the SARIF driver. Read from this package's
+ * manifest, never the working directory's: a globally installed CLI runs
+ * inside the user's project, where package.json is theirs. Mirrors
+ * `packageVersion` in `src/cli.ts`.
+ */
+function toolVersion(): string {
+  try {
+    const pkg = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    ) as { version?: unknown };
+    return typeof pkg.version === 'string' && pkg.version ? pkg.version : '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+/**
+ * The scan report as a SARIF 2.1.0 log, in the shape the house projection
+ * (`src/contract/sarif.ts`, used by `arniko scan --format sarif`) emits:
+ * driver `arniko`, rules sorted by id, one result per finding in the
+ * findings' own sorted order, and an invocation recording that the scan ran
+ * (so empty results mean "checked, nothing found", not "nothing ran").
+ *
+ * A skill finding carries no rule title or help URI, only the rule's
+ * description (kept as `message`), so each rule's `shortDescription` is the
+ * first finding's message under it and `helpUri` is omitted. No run
+ * `properties` are written: the house fields name a contract scan id and
+ * coverage this verb does not have, and inventing them would be worse than
+ * omitting them. The original severity survives the level mapping as the
+ * `arniko/severity` result property, as in the house projection.
+ */
+function sarifDocument(report: ScanReport): SarifDocument {
+  const byRule = new Map<string, SkillFinding[]>();
+  for (const finding of report.findings) {
+    const bucket = byRule.get(finding.ruleId);
+    if (bucket) bucket.push(finding);
+    else byRule.set(finding.ruleId, [finding]);
+  }
+  const rules = [...byRule.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([id, findings]) => {
+      const first = findings[0] as SkillFinding;
+      const name = id.replace(/[^a-zA-Z0-9]/g, '');
+      return {
+        id,
+        name: name || id,
+        shortDescription: { text: first.message || id },
+        defaultConfiguration: { level: SARIF_LEVELS[first.severity] },
+      };
+    });
+  return {
+    version: '2.1.0',
+    $schema:
+      'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json',
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: 'arniko',
+            version: toolVersion(),
+            informationUri: 'https://github.com/Dirgha-AI/arniko',
+            rules,
+          },
+        },
+        results: report.findings.map((finding) => ({
+          ruleId: finding.ruleId,
+          level: SARIF_LEVELS[finding.severity],
+          message: { text: finding.message },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri: finding.file },
+                region: { startLine: finding.line },
+              },
+            },
+          ],
+          properties: { 'arniko/severity': finding.severity },
+        })),
+        invocations: [{ executionSuccessful: true }],
+      },
+    ],
+  };
 }
 
 function renderHuman(report: ScanReport, scanned: string[]): string {
@@ -319,25 +495,40 @@ export async function handleSkillCommand(argv: string[]): Promise<number> {
     writeStdout(USAGE);
     return 0;
   }
+  // A machine-format caller (--json or --format) gets the JSON error object
+  // on stdout for every failure from here on, including under --format sarif:
+  // it is the error shape this verb's machines already parse.
+  const wantsJsonError = parsed.json || parsed.format !== null;
   if (parsed.subcommand === null) {
-    return fail('', 'arniko skill needs a subcommand: scan <path> (try --help)', parsed.json, parsed.failOn);
+    return fail('', 'arniko skill needs a subcommand: scan <path> (try --help)', wantsJsonError, parsed.failOn);
   }
   if (parsed.subcommand !== 'scan') {
     return fail(
       '',
       `unknown skill subcommand: ${parsed.subcommand} (the only one is: scan <path>)`,
-      parsed.json,
+      wantsJsonError,
       parsed.failOn,
     );
   }
   if (parsed.failOnError !== null) {
-    return fail(parsed.positional[0] ?? '', parsed.failOnError, parsed.json);
+    return fail(parsed.positional[0] ?? '', parsed.failOnError, wantsJsonError);
+  }
+  if (parsed.formatError !== null) {
+    return fail(parsed.positional[0] ?? '', parsed.formatError, wantsJsonError, parsed.failOn);
+  }
+  if (parsed.format !== null && parsed.json) {
+    return fail(
+      parsed.positional[0] ?? '',
+      '--format and --json cannot be used together: pick one output format (json or sarif)',
+      true,
+      parsed.failOn,
+    );
   }
   if (parsed.unknown.length > 0) {
     for (const flag of parsed.unknown) console.error(`Unknown option: ${flag}`);
     console.error('Run "arniko skill scan --help" for the options this command accepts.');
     // A JSON caller still gets one parseable object on stdout, not prose.
-    if (parsed.json) {
+    if (wantsJsonError) {
       return fail(
         parsed.positional[0] ?? '',
         `unknown option: ${parsed.unknown.join(' ')}`,
@@ -351,7 +542,7 @@ export async function handleSkillCommand(argv: string[]): Promise<number> {
     return fail(
       parsed.positional[0] ?? '',
       'arniko skill scan needs exactly one <path>: a directory holding SKILL.md',
-      parsed.json,
+      wantsJsonError,
       parsed.failOn,
     );
   }
@@ -362,18 +553,18 @@ export async function handleSkillCommand(argv: string[]): Promise<number> {
   try {
     stat = statSync(root);
   } catch {
-    return fail(root, `${root}: no such directory`, parsed.json, parsed.failOn);
+    return fail(root, `${root}: no such directory`, wantsJsonError, parsed.failOn);
   }
   if (!stat.isDirectory()) {
-    return fail(root, `${root}: not a directory; skill scan reads a skill directory`, parsed.json, parsed.failOn);
+    return fail(root, `${root}: not a directory; skill scan reads a skill directory`, wantsJsonError, parsed.failOn);
   }
 
   const manifest = join(root, 'SKILL.md');
   if (!existsSync(manifest)) {
-    return fail(root, `${root}: no SKILL.md; not a skill directory`, parsed.json, parsed.failOn);
+    return fail(root, `${root}: no SKILL.md; not a skill directory`, wantsJsonError, parsed.failOn);
   }
   if (lstatSync(manifest).isSymbolicLink()) {
-    return fail(root, `${manifest}: SKILL.md is a symbolic link; not followed`, parsed.json, parsed.failOn);
+    return fail(root, `${manifest}: SKILL.md is a symbolic link; not followed`, wantsJsonError, parsed.failOn);
   }
 
   const { files, skippedSymlinks } = selectFiles(root);
@@ -389,7 +580,7 @@ export async function handleSkillCommand(argv: string[]): Promise<number> {
       return fail(
         root,
         `${root}: the scan could not complete: ${error instanceof Error ? error.message : String(error)}`,
-        parsed.json,
+        wantsJsonError,
         parsed.failOn,
       );
     }
@@ -397,7 +588,7 @@ export async function handleSkillCommand(argv: string[]): Promise<number> {
       return fail(
         root,
         `${root}: the scan could not complete: ${result.error ?? 'the scanner reported failure'}`,
-        parsed.json,
+        wantsJsonError,
         parsed.failOn,
       );
     }
@@ -440,7 +631,9 @@ export async function handleSkillCommand(argv: string[]): Promise<number> {
       : { failOn: parsed.failOn, thresholdTripped: thresholdTripped as boolean }),
   };
 
-  if (parsed.json) {
+  if (parsed.format === 'sarif') {
+    writeStdout(`${JSON.stringify(sarifDocument(report), null, 2)}\n`);
+  } else if (parsed.json || parsed.format === 'json') {
     writeStdout(`${JSON.stringify(report, null, 2)}\n`);
   } else {
     writeStdout(renderHuman(report, scanned));
