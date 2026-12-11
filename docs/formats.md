@@ -168,8 +168,9 @@ say the analysis did not happen.
 | exit code | meaning |
 |---|---|
 | `0` | the run completed and nothing crossed the gate |
-| `1` | the gate failed, or the scan itself failed |
-| `2` | a usage or configuration error: an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline |
+| `1` | the gate failed, or the scan itself failed after its scanners ran |
+| `2` | inconclusive: no scanner completed (the named reason is printed), some requested scanners did not complete, every finding is `unknown`, or `--prove` was requested and the proof layer was unavailable or inconclusive |
+| `3` | a usage or configuration error: an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline |
 
 The gate prints one sentence on every format and every path, to stderr where
 stdout carries a document.

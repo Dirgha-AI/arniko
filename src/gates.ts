@@ -54,7 +54,7 @@ export type FailOnSpec =
   | { kind: 'severity'; severity: Severity }
   | { kind: 'states'; rules: FailOnRule[] };
 
-/** A `--fail-on` value that cannot be read. The CLI turns this into exit 2. */
+/** A `--fail-on` value that cannot be read. The CLI turns this into exit 3 (usage). */
 export class GateUsageError extends Error {
   constructor(message: string) {
     super(message);

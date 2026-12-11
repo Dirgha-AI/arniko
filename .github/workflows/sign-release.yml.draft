@@ -1,0 +1,127 @@
+# DRAFT — NOT ENABLED. The `.yml.draft` suffix means GitHub ignores this
+# file. Rename to `sign-release.yml` only after Salik reviews it; enabling
+# it makes every published release produce keyless-signed SBOMs.
+#
+# What it would do: on a published release, build arniko, generate the
+# CycloneDX 1.5 and SPDX 2.3 SBOMs with arniko's own `sbom` command, sign
+# both with cosign keylessly (OIDC identity = this workflow, no key
+# material in the repo), verify the signatures, and attach the SBOMs,
+# signatures and certificates to the release.
+#
+# Why keyless: the alternative is a long-lived cosign private key in repo
+# secrets. Keyless needs no key to protect; the trade-off is that
+# verification must pin the certificate identity (the workflow ref) so a
+# signature from any other workflow does not verify. The verify step
+# below carries that identity as a regexp — tighten it to the exact
+# repo + workflow + ref form once this file is renamed, and re-check the
+# cosign version pin (`cosign-version:`) against the then-latest release
+# before enabling. All action refs are full-SHA pinned, as in ci.yml.
+#
+# Local equivalent (cosign is NOT installed on the dev host as of
+# 2026-12-11; install from https://docs.sigstore.dev/cosign/installation/
+# or `go install github.com/sigstore/cosign/v3/cmd/cosign@latest`):
+#
+#   # keyless, interactive browser OIDC as Salik:
+#   cosign sign-blob --yes sbom.cdx.json \
+#     --output-signature sbom.cdx.json.sig \
+#     --output-certificate sbom.cdx.json.cert
+#   cosign verify-blob --certificate sbom.cdx.json.cert \
+#     --signature sbom.cdx.json.sig sbom.cdx.json
+#
+#   # offline alternative with Salik's own key (never commit cosign.key):
+#   cosign generate-key-pair
+#   cosign sign-blob --key cosign.key sbom.cdx.json \
+#     --output-signature sbom.cdx.json.sig
+#   cosign verify-blob --key cosign.pub \
+#     --signature sbom.cdx.json.sig sbom.cdx.json
+name: Sign release (draft)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign-sbom:
+    name: sign the release SBOMs (keyless)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # attach SBOMs/signatures to the release
+      id-token: write # cosign keyless OIDC identity
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install and build (no native addon needed for the SBOM command)
+        run: |
+          pnpm install --frozen-lockfile
+          ARNIKO_SKIP_NATIVE_BUILD=1 pnpm build
+
+      - name: Generate SBOMs with arniko itself
+        run: |
+          node dist/cli.js sbom --target . --format cyclonedx-json --output sbom.cdx.json
+          node dist/cli.js sbom --target . --format spdx-json --output sbom.spdx.json
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+        with:
+          cosign-release: v3.1.6
+
+      # Keyless signing: identity is this workflow run via OIDC; there is
+      # no key to create, store, or rotate. `--yes` skips the publish prompt.
+      - name: Sign both SBOMs (keyless)
+        run: |
+          cosign sign-blob --yes sbom.cdx.json \
+            --output-signature sbom.cdx.json.sig \
+            --output-certificate sbom.cdx.json.cert
+          cosign sign-blob --yes sbom.spdx.json \
+            --output-signature sbom.spdx.json.sig \
+            --output-certificate sbom.spdx.json.cert
+
+      # Fail the release rather than publish unverifiable artifacts: the
+      # certificate identity must be this repo's signing workflow. Tighten
+      # the regexp (exact ref) before enabling; see the header note.
+      - name: Verify the signatures against this workflow's identity
+        run: |
+          identity="https://github.com/${{ github.repository }}/.github/workflows/sign-release.yml@refs/tags/${{ github.ref_name }}"
+          for f in sbom.cdx.json sbom.spdx.json; do
+            cosign verify-blob \
+              --certificate-identity "$identity" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --signature "$f.sig" "$f"
+          done
+
+      - name: Attach SBOMs, signatures and certificates to the release
+        if: github.event_name == 'release'
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            sbom.cdx.json sbom.cdx.json.sig sbom.cdx.json.cert \
+            sbom.spdx.json sbom.spdx.json.sig sbom.spdx.json.cert \
+            --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Store as workflow artifacts (manual dispatch path)
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: signed-sboms
+          path: |
+            sbom.cdx.json
+            sbom.cdx.json.sig
+            sbom.cdx.json.cert
+            sbom.spdx.json
+            sbom.spdx.json.sig
+            sbom.spdx.json.cert

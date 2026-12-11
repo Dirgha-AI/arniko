@@ -92,6 +92,22 @@ exit 0
   return directory;
 }
 
+/** Put a clean stand-in opengrep on PATH: the scan completes and finds nothing. */
+function fakeOpenGrepClean(): string {
+  const directory = mkdtempSync(join(tmpdir(), 'arniko-cli-clean-bin-'));
+  const executable = join(directory, 'opengrep');
+  writeFileSync(
+    executable,
+    `#!/bin/sh
+if [ "$1" = "--version" ]; then echo "1.186.0"; exit 0; fi
+printf '%s' '{"version":"1.186.0","results":[],"errors":[],"paths":{"scanned":["src/config.ts"]}}'
+exit 0
+`
+  );
+  chmodSync(executable, 0o755);
+  return directory;
+}
+
 beforeAll(() => {
   if (!existsSync(cli)) {
     throw new Error(`No built CLI at ${cli}. The integration tests run the shipped binary; run \`pnpm build\` first.`);
@@ -139,7 +155,8 @@ describe('arniko scan, as a user runs it', () => {
     // An empty PATH is the honest way to say "no scanner binary exists here".
     const run = runCli(['--target', fixture, '--tools', 'betterleaks,opengrep'], { PATH: '' });
 
-    expect(run.status).toBe(1);
+    // No scanner completed: inconclusive (2), with the named reason kept.
+    expect(run.status).toBe(2);
     expect(run.output).toMatch(/CLI not found/);
     expect(run.output).toMatch(/Scan did not run/);
 
@@ -193,7 +210,7 @@ describe('arniko scan, as a user runs it', () => {
     // And the human summary beside it says so in words, with no clean claim.
     expect(run.stderr).toMatch(/Scan did not run/);
     expect(run.stderr).not.toMatch(/No findings/);
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
   });
 
   it('reports the findings of a completed scan on stdout as JSON', () => {
@@ -209,7 +226,43 @@ describe('arniko scan, as a user runs it', () => {
     expect(document.scan.status).toBe('completed');
     expect(document.findings.length).toBeGreaterThan(0);
     expect(document.findings[0]?.location?.file).toBe('src/config.ts');
-    expect(run.status).toBe(0);
+    // The sole finding is `unknown` at high severity: below the default
+    // critical gate, so it does not trip it — but a run whose every finding
+    // is unknown decided nothing, which is inconclusive (2), not a pass.
+    expect(run.status).toBe(2);
+  });
+
+  it('exits 2 (inconclusive) when a requested scanner did not complete, even though the scan found nothing', () => {
+    // opengrep completes clean; betterleaks is not on this PATH at all. Before
+    // the exit-code contract this run exited 0: a clean table over a scanner
+    // that never looked. Partial coverage is inconclusive, not a pass.
+    const binDirectory = fakeOpenGrepClean();
+    const run = runCli(['--target', fixture, '--tools', 'opengrep,betterleaks', '--no-graph'], {
+      PATH: binDirectory,
+    });
+
+    expect(run.status).toBe(2);
+    expect(run.output).toMatch(/1 scanner\(s\) skipped and did not check anything: betterleaks/);
+    expect(run.stderr).toContain(
+      'Gate: not judged. The scan is inconclusive: some requested scanners did not complete.'
+    );
+    expect(run.stderr).not.toContain('Gate: passed');
+  });
+
+  it('exits 2 (inconclusive) when --prove was requested but the proof layer is unavailable', () => {
+    // The same clean scan without --prove passes (0); asking for proofs with
+    // the graph off asks for a layer that cannot run, so the run is
+    // inconclusive rather than a pass the proof never earned.
+    const binDirectory = fakeOpenGrepClean();
+    const env = { PATH: `${binDirectory}:${process.env['PATH'] ?? ''}` };
+
+    const plain = runCli(['--target', fixture, '--tools', 'opengrep', '--no-graph'], env);
+    expect(plain.status).toBe(0);
+
+    const proven = runCli(['--target', fixture, '--tools', 'opengrep', '--no-graph', '--prove'], env);
+    expect(proven.status).toBe(2);
+    expect(proven.output).toMatch(/Prove: not attempted \(the graph is off/);
+    expect(proven.stderr).toContain('the proof layer was unavailable or inconclusive where --prove was requested');
   });
 
   it('marks a failed scan failed inside the SARIF it writes, and exits nonzero', () => {
@@ -227,7 +280,7 @@ describe('arniko scan, as a user runs it', () => {
     expect(invocation?.executionSuccessful).toBe(false);
     expect(invocation?.toolExecutionNotifications?.[0]?.message.text).toMatch(/no scanner completed a scan/);
     expect(document.runs[0]?.results).toEqual([]);
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
   });
 });
 
@@ -346,7 +399,7 @@ exit ${exitCode}
   it('refuses --image with --target instead of picking one of them', () => {
     const run = runCli(['--image', 'alpine:3.19', '--target', fixture]);
 
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(3);
     expect(run.output).toMatch(/--image and --target name two different targets/);
   });
 
@@ -357,14 +410,14 @@ exit ${exitCode}
       TRIVY_CACHE_DIR: freshCache(),
     });
 
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(3);
     expect(run.output).toMatch(/--all scans a directory; with --image, name the tools/);
   });
 
   it('refuses an --image with no reference rather than falling back to a directory scan', () => {
     const run = runCli(['--image', '']);
 
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(3);
     expect(run.output).toMatch(/--image needs an image reference/);
   });
 
@@ -375,7 +428,7 @@ exit ${exitCode}
       TRIVY_CACHE_DIR: freshCache(),
     });
 
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
     expect(run.output).toMatch(/Scan did not run/);
     expect(run.output).toMatch(/exited with code 1/);
     expect(run.output).not.toMatch(/No findings detected/i);
@@ -470,7 +523,7 @@ describe('arniko scan --history', () => {
       { http_proxy: '', https_proxy: '', all_proxy: '', no_proxy: '*' }
     );
 
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
     expect(run.stdout).toContain('[REDACTED]');
     // Both streams: the banner goes to stderr, and a credential in a CI log is
     // the same problem as one in the artifact.
@@ -481,7 +534,7 @@ describe('arniko scan --history', () => {
     const empty = mkdtempSync(join(tmpdir(), 'arniko-cli-not-a-repo-'));
     const run = runCli(['--target', empty, '--tools', 'arniko-secrets', '--history', '--no-graph']);
 
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
     expect(run.output).toMatch(/Scan did not run/);
     expect(run.output).toMatch(/not a git repository/);
     expect(run.output).not.toMatch(/No findings detected/i);
