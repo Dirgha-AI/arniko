@@ -154,6 +154,10 @@ function scan(
   report: string,
   out: string,
   trufflehogReport?: string,
+  // The exit codes this scan is expected to produce. Default is a clean pass;
+  // the one scan that asks for a scanner it has removed names the contract's
+  // inconclusive code instead (see the head-without-secrets scan below).
+  expectedStatuses: readonly number[] = [0],
 ): void {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -169,8 +173,14 @@ function scan(
     ['exec', 'tsx', CLI, 'scan', '--tools', tools.join(','), '--format', 'json', '--target', target, '--output', out],
     { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env },
   );
-  if (result.status !== 0) {
+  if (result.status === null || !expectedStatuses.includes(result.status)) {
     throw new Error(`scan failed (${result.status}):\n${result.stderr}\n${result.stdout}`);
+  }
+  // An expected non-zero exit still has to have written its document: the CLI
+  // writes `--output` before it returns the exit code, so a missing file here
+  // means the scan broke rather than concluded inconclusively.
+  if (!fs.existsSync(out)) {
+    throw new Error(`scan exited ${result.status} but wrote no document to ${out}:\n${result.stderr}\n${result.stdout}`);
   }
 }
 
@@ -280,9 +290,15 @@ export function buildLoopFixture(): LoopFixture {
 
   scan(work, root, ['opengrep'], reportB, documents.head);
   // The head scan asks for trufflehog with no binary on PATH, which is how a CI
-  // image loses a scanner without anyone deciding to stop looking.
+  // image loses a scanner without anyone deciding to stop looking. Partial
+  // coverage is inconclusive under the exit-code contract (`src/cliOutcome.ts`,
+  // rule 4), so this scan is expected to exit 2. The document is still written,
+  // with trufflehog skipped, which is what the loop tests below assert on.
+  // (This assumes no system trufflehog is on PATH, as in the CI node jobs:
+  // installing one would quietly un-remove the scanner this scan exists to
+  // lose, so the fix for the exit code is here, not a CI install step.)
   fs.rmSync(path.join(bin, 'trufflehog'));
-  scan(work, root, ['opengrep', 'trufflehog'], reportB, documents.headWithoutSecrets);
+  scan(work, root, ['opengrep', 'trufflehog'], reportB, documents.headWithoutSecrets, undefined, [2]);
 
   return {
     root,
