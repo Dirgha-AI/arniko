@@ -108,7 +108,7 @@
     "ajv": "^8.20.0",
     "drizzle-orm": "^0.45.2",
     "fast-xml-parser": "5.12.1",
-    "hono": "^4.6.0",
+    "hono": "^4.13.23",
     "pg": "^8.13.0",
     "smol-toml": "1.9.1",
     "tree-sitter": "0.25.1",
