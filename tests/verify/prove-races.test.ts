@@ -11,26 +11,31 @@
  * the point: the tests pin that attachment follows the finding being proved,
  * not the order proofs happen to finish in.
  *
- * Execution model under test (`src/verify/prove.ts` at 20ac1a0):
- * - Scheduling: one `for...of` loop (prove.ts:96) awaiting the provider probe
- *   (:106) and then the verifier (:123) per finding. Concurrency 1, no pool.
+ * Execution model under test (`src/verify/prove.ts`):
+ * - Scheduling: one `for...of` loop (prove.ts:97) awaiting the provider probe
+ *   (:109) and then the verifier (:146) per finding. Concurrency 1, no pool.
  *   The only production caller (`src/cli.ts:1441`) awaits the whole pass
  *   before building the contract document from the same finding objects.
  * - Attachment: synchronously after the await, gated on the verdict, by
- *   loop-variable object reference (`finding.proof = ...`, prove.ts:137-139).
+ *   loop-variable object reference (`finding.proof = ...`, prove.ts:183-185).
  *   No finding id, file:line key, or epoch/version field is consulted.
- * - Timeout: `timeoutMs` is only forwarded (prove.ts:44,133). The deadline
+ * - Timeout: `timeoutMs` is only forwarded (prove.ts:45,149). The deadline
  *   lives in the sandbox (`src/verify/sandbox.ts:87` execFile timeout +
  *   SIGKILL, :286-288 container kill) and a timeout becomes an `inconclusive`
  *   record (`src/verify/verifier.ts:87-91`). `prove.ts` imposes no deadline
  *   of its own on a hanging executor, and takes no cancellation signal.
  * - Crash: the real verifier maps container failures to `inconclusive`
  *   records (verifier.ts:250-277) per the `Verifier` contract ("Never throws
- *   for a finding it cannot verify", `src/verify/types.ts`). `prove.ts` has
- *   no try/catch around probe or verify, so a throwing executor aborts the
- *   pass — pinned as a counterexample in R2b below.
+ *   for a finding it cannot verify", `src/verify/types.ts`). `prove.ts` now
+ *   catches per finding, mirroring `src/benchmark/proof.ts`: a throwing
+ *   verify becomes an `inconclusive` record for that finding only and the
+ *   pass continues (R2 below); a throwing probe attempted no proof, so that
+ *   finding is skipped like a non-analysed probe and the pass continues.
+ *   Before the fix, at 8925190, prove.ts had no try/catch around either
+ *   await, so a throwing executor aborted the whole pass — the original R2
+ *   counterexample, kept as a trace in the R2 test below.
  * - Shared state: none in `prove.ts` (the outcome counters are call-local,
- *   :77). Below this layer each run gets a randomUUID runId and a mkdtemp
+ *   :78). Below this layer each run gets a randomUUID runId and a mkdtemp
  *   scratch tree (verifier.ts:149,255; sandbox.ts:231-232); the sandbox
  *   module caches one docker probe promise and one image-id map process-wide
  *   (sandbox.ts:101,159), shared by concurrent `verifyFinding` calls.
@@ -199,7 +204,7 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
   });
 
   it('R1 (scheduling pin): within one pass, the next verification does not start until the previous resolves', async () => {
-    // Pins prove.ts:96-145: `for...of` + await probe + await verify, so a
+    // Pins prove.ts:97-191: `for...of` + await probe + await verify, so a
     // single pass has concurrency 1 and cannot complete out of order at all.
     // If this pass is ever parallelised, this test must be rewritten with it.
     const findings = threeFindings();
@@ -265,21 +270,22 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
     expect(findings[2]?.proof).toEqual({ kind: 'executable_proof', ref: 'run-30' });
   });
 
-  it('R2 COUNTEREXAMPLE (pinned): a throwing executor aborts the pass — later siblings are never attempted', async () => {
-    // Counterexample to "the run completes with a named failure" for
-    // executors that throw instead of returning an inconclusive record.
-    // prove.ts:123 awaits verify with no try/catch (and :106 the same for the
-    // probe), so the rejection propagates: findings already proved keep
-    // their refs, the crashed finding gains none, and every finding after
-    // it in this pass is silently unattempted. The shipped caller
-    // (cli.ts:1441) does not catch either; the top-level handler exits 1
-    // with no document. The real verifier is contracted never to throw for
-    // an unverifiable finding (types.ts `Verifier`), and its ordinary
-    // container-failure paths return inconclusive records — so this needs
-    // an executor that breaks that contract, e.g. an unexpected throw from
-    // the check-writing/scratch paths inside verifier.ts:258-303, which has
-    // a finally but no catch. The benchmark path does catch
-    // (src/benchmark/proof.ts wraps verifyFinding); prove.ts does not.
+  it('R2 (fixed): a throwing executor makes only its finding inconclusive — later siblings are still attempted', async () => {
+    // Fixed counterexample (pinned failing at 8925190, passing now): prove.ts
+    // awaited verify with no try/catch, so the rejection propagated — findings
+    // already proved kept their refs, the crashed finding gained none, and
+    // every finding after it in the pass was silently unattempted
+    // (`started` stopped at [12, 20], the outcome was never returned, and the
+    // shipped caller at cli.ts:1441 does not catch either, so the top-level
+    // handler exited 1 with no document). The real verifier is contracted
+    // never to throw for an unverifiable finding (types.ts `Verifier`), and
+    // its ordinary container-failure paths return inconclusive records — so
+    // this needs an executor that breaks that contract, e.g. an unexpected
+    // throw from the check-writing/scratch paths inside verifier.ts:258-303,
+    // which has a finally but no catch. prove.ts now mirrors the benchmark
+    // path (src/benchmark/proof.ts:171-175): the throw becomes an
+    // `inconclusive` record for that finding, attaches nothing through the
+    // unchanged proven gate, and the pass continues with its siblings.
     const findings = threeFindings();
     const deferreds = new Map<number, Deferred<ProofRecord>>([
       [12, deferred<ProofRecord>()],
@@ -294,7 +300,6 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
       provider: provenProvider(),
       verify: deferredByLine(deferreds, started),
     });
-    const rejection = expect(pass).rejects.toThrow('container crashed');
 
     await flush();
     expect(started).toEqual([12]);
@@ -302,12 +307,67 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
     await flush();
     expect(started).toEqual([12, 20]);
     deferreds.get(20)?.reject(new Error('container crashed: docker daemon unavailable'));
-    await rejection;
+    await flush();
+    // The pass did not abort: the sibling after the crash was attempted too.
+    expect(started).toEqual([12, 20, 30]);
+    deferreds.get(30)?.resolve(rec(30, 'proven', 'run-30'));
+    const outcome = await pass;
 
-    expect(started).toEqual([12, 20]);
+    expect(outcome).toMatchObject({
+      candidates: 3,
+      attempted: 3,
+      proven: 2,
+      notReproducible: 0,
+      inconclusive: 1,
+      skippedForCap: 0,
+    });
+    expect(proveLine(outcome)).toBe(
+      'Prove: attempted 3 of 3 finding(s) with a proven value path, 2 proven, 0 not reproducible, 1 inconclusive.',
+    );
+    expect(findings[0]?.proof).toEqual({ kind: 'executable_proof', ref: 'run-12' });
+    // The throwing finding is inconclusive: no proof attaches to it.
+    expect(findings[1]?.proof).toBeUndefined();
+    expect(findings[2]?.proof).toEqual({ kind: 'executable_proof', ref: 'run-30' });
+  });
+
+  it('R2 (fixed, probe): a throwing probe skips only its finding — no proof was attempted, so nothing is counted inconclusive', async () => {
+    // The probe/verify split: a probe throw is not a failed proof attempt.
+    // prove.ts treats it like a non-analysed probe (the judge protocol's
+    // "a provider that errors did not run"): that finding is skipped without
+    // inflating candidates/attempted/inconclusive, and later siblings are
+    // still attempted and proved.
+    const findings = threeFindings();
+    const provider: ReachabilityProvider = {
+      id: 'graph',
+      version: '1',
+      async probe(query) {
+        if (query.line === 20) throw new Error('graph crashed: index unavailable');
+        return {
+          status: 'analysed' as const,
+          analysisId: 'graph_test',
+          reachable: true,
+          sinkConfirmed: true,
+          path: [],
+        };
+      },
+    };
+    const started: number[] = [];
+    const outcome = await proveScanFindings(findings, {
+      target: '/tmp/app',
+      limit: 5,
+      timeoutMs: 1000,
+      provider,
+      verify: async (request) => {
+        started.push(request.finding.line);
+        return rec(request.finding.line, 'proven', `run-${request.finding.line}`);
+      },
+    });
+
+    expect(started).toEqual([12, 30]);
+    expect(outcome).toMatchObject({ candidates: 2, attempted: 2, proven: 2, notReproducible: 0, inconclusive: 0 });
     expect(findings[0]?.proof).toEqual({ kind: 'executable_proof', ref: 'run-12' });
     expect(findings[1]?.proof).toBeUndefined();
-    expect(findings[2]?.proof).toBeUndefined();
+    expect(findings[2]?.proof).toEqual({ kind: 'executable_proof', ref: 'run-30' });
   });
 
   it('R3: duplicate findings at the same file:line from two scanners, proved concurrently, keep distinct refs', async () => {
@@ -405,7 +465,7 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
     // proveScanFindings (cli.ts:1441) before contractFor builds the document
     // (cli.ts:1460), so no reported document exists mid-proof. This test
     // stands in for the general shape anyway: a snapshot is a copy, and
-    // attachment mutates only the live finding object (prove.ts:139).
+    // attachment mutates only the live finding object (prove.ts:185).
     const findings: ProvableFinding[] = [
       { tool: 'opengrep', file: 'app.py', line: 12, cwe: 'CWE-78', title: 'Command injection' },
     ];
@@ -434,13 +494,13 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
 
   it('R4 COUNTEREXAMPLE (pinned): concurrent re-prove of the same finding — the last finisher overwrites, stale or not', async () => {
     // Counterexample to "no stale attach" at the API level. ProvableFinding
-    // carries no epoch/generation, and prove.ts:139 writes unconditionally
+    // carries no epoch/generation, and prove.ts:185 writes unconditionally
     // on completion, so of two passes racing on the same finding object the
     // later *finisher* wins — here the first-started (stale) pass resolves
     // last and overwrites the fresher result. Not reachable from the shipped
     // CLI, which makes one awaited pass and builds its document afterwards
     // (cli.ts:1441,1460); reachable by any concurrent caller that re-proves
-    // the same objects. A fix would need a generation check at :139.
+    // the same objects. A fix would need a generation check at :185.
     const finding: ProvableFinding = {
       tool: 'opengrep',
       file: 'app.py',
