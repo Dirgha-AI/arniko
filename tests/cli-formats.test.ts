@@ -117,13 +117,13 @@ describe('--format reaches the renderer', () => {
     // spdx-json rendered a table, so a pipeline that wanted an SBOM got a report
     // it could not parse and an exit code of 0.
     const run = runCli([...scanOnce, '--format', 'spdx-json'], scannerPathEnv(bin));
-    expect(run.status).toBe(2);
+    expect(run.status).toBe(3);
     expect(run.stderr).toContain('arniko sbom --format spdx-json');
   });
 
   it('refuses a format Arniko does not write, instead of quietly rendering the table', () => {
     const run = runCli([...scanOnce, '--format', 'rdjson'], scannerPathEnv(bin));
-    expect(run.status).toBe(2);
+    expect(run.status).toBe(3);
     expect(run.output).toContain('--format rdjson is not a format Arniko writes');
     expect(run.output).toContain('junit');
     // Nothing was scanned: a usage error must not look like a report.
@@ -192,13 +192,13 @@ describe('baselines and gates', () => {
 
   it('refuses --fail-on-new without a baseline, and --write-baseline without a reason', () => {
     const withoutBaseline = runCli([...scanOnce, '--fail-on-new'], scannerPathEnv(bin));
-    expect(withoutBaseline.status).toBe(2);
+    expect(withoutBaseline.status).toBe(3);
     expect(withoutBaseline.output).toContain('--fail-on-new needs --baseline');
 
     const withoutReason = runCli([...scanOnce, '--write-baseline', join(directory, 'x.json')], {
       ...scannerPathEnv(bin),
     });
-    expect(withoutReason.status).toBe(2);
+    expect(withoutReason.status).toBe(3);
     expect(withoutReason.output).toContain('--write-baseline needs --baseline-reason');
   });
 
@@ -208,7 +208,7 @@ describe('baselines and gates', () => {
     const run = runCli(['--tools', 'opengrep', '--no-graph', '--target', fixture, '--fail-on'], {
       ...scannerPathEnv(bin),
     });
-    expect(run.status).toBe(2);
+    expect(run.status).toBe(3);
     expect(run.stderr).toContain('--fail-on needs a value');
   });
 
@@ -227,11 +227,11 @@ describe('baselines and gates', () => {
     expect(run.stderr).not.toContain('Gate: failed');
   });
 
-  it('refuses a baseline file it cannot use, with exit 2 rather than a report', () => {
+  it('refuses a baseline file it cannot use, with exit 3 rather than a report', () => {
     const broken = join(directory, 'broken.json');
     writeFileSync(broken, '{"schema":"wrong","entries":[]}');
     const run = runCli([...scanOnce, '--baseline', broken], scannerPathEnv(bin));
-    expect(run.status).toBe(2);
+    expect(run.status).toBe(3);
     expect(run.stderr).toContain('cannot be used');
     expect(run.stderr).toContain('schema');
   });
@@ -352,11 +352,11 @@ describe('VEX', () => {
     expect(run.output).toContain('Gate: passed');
   });
 
-  it('refuses a VEX file it cannot read, with exit 2', () => {
+  it('refuses a VEX file it cannot read, with exit 3', () => {
     const broken = join(directory, 'broken.vex.json');
     writeFileSync(broken, '{"csaf_version":"2.0","document":{},"vulnerabilities":[]}');
     const run = runCli([...scanOnce, '--vex', broken], scannerPathEnv(bin));
-    expect(run.status).toBe(2);
+    expect(run.status).toBe(3);
     expect(run.stderr).toContain('CSAF 2.0 advisory');
   });
 });

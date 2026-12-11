@@ -49,7 +49,7 @@ describe('arniko scan --image, against a real image', () => {
         expect(document.findings.every((finding) => finding.scanner === 'trivy')).toBe(true);
       } else {
         expect(document.scan.error, plain).toMatch(/inspected no packages/);
-        expect(run.status).toBe(1);
+        expect(run.status).toBe(2);
       }
       console.log(plain.split('\n').filter((line) => /Image:|Advisory|Covered|Not inspected|findings in the analysed|Coverage/.test(line)).join('\n'));
     },
@@ -62,7 +62,7 @@ describe('arniko scan --image, against a real image', () => {
       const run = runCli(['scan', '--image', 'alpine:0.0-does-not-exist-arniko'], { timeoutMs: 600_000 });
 
       const output = run.stdout + run.stderr;
-      expect(run.status).toBe(1);
+      expect(run.status).toBe(2);
       expect(output).toMatch(/Scan did not run/);
       expect(output).toMatch(/MANIFEST_UNKNOWN|manifest unknown|not found/);
       expect(output).not.toMatch(/No findings detected/i);

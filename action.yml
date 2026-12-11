@@ -72,7 +72,7 @@ inputs:
 
 outputs:
   exit-code:
-    description: The `arniko ci` exit code. 0 passed, 1 the policy matched, 2 could not run, 3 the answer is not trustworthy.
+    description: The `arniko ci` exit code. 0 passed, 1 the policy matched, 2 inconclusive, 3 could not run.
     value: ${{ steps.gate.outputs.exit-code }}
   sarif-file:
     description: The SARIF file this run wrote.

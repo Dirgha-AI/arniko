@@ -146,11 +146,11 @@ describe('arniko pre-commit', () => {
     expect(stdout).toContain('leak.js');
   }, 120_000);
 
-  it('exits 2 outside a git repository instead of passing', () => {
+  it('exits 3 outside a git repository instead of passing', () => {
     const dir = mkdtempSync(join(tmpdir(), 'arniko-notgit-'));
     made.push(dir);
     const { status, stderr } = run(dir, ['pre-commit']);
-    expect(status).toBe(2);
+    expect(status).toBe(3);
     expect(stderr).toContain('not a git repository');
   }, 120_000);
 
