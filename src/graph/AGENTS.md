@@ -27,8 +27,10 @@ or explicitly unable to answer.
   `not_analysed` with the sites named. The test for that is the callee's shape,
   not its first character: only a function literal with its body in the same file
   is an immediately-invoked function. A call to an external name (`print`,
-  `res.send`) is not one of them; recording those would make nothing unreachable
-  and the state useless.
+  `res.send`, `[…].sort`, `new Date(…).getTime`, `readFile(…).then` or
+  `table[...].indexOf` while no repo function has that name) is not one, and a
+  function it is handed by name gets an edge from the caller. In `'a' +
+  config.get<T>(k)` the callee is the right-most operand, not the concatenation.
 - **An unresolved site protects everything below its candidate.** The site's
   candidate is not the only function it could reach: control continues into that
   function's own calls. Keying the site by the candidate alone left a sink one
@@ -64,6 +66,14 @@ or explicitly unable to answer.
   into `$XDG_CACHE_HOME/arniko/graph/<target key>`, because its tools are
   advertised read-only. When the cache would sit inside the target, the analysis
   reports `mcp_index_inside_target` and findings stay `present`.
+- **A handler factory's entries are what it returns, never the factory.**
+  `app.use(login())` runs `login` once at registration; the request runs the
+  literal it returns (`FuncRec.returnedBy`). An unresolved factory gives no
+  entry. Every handler of a registration is an entry, so Express's `next()` in
+  one is the router, not a value (decision 0028); `next` elsewhere stays open.
+  `tests/graph/express-factories.test.ts` covers these and the above.
+- **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
+  Parse rows are reused by SHA, so a resolver bump alone never reparses them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the

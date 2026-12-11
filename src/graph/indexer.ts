@@ -125,8 +125,28 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * map, a Tonic trait method, `fn main` and a `pub extern "C" fn` give. An index
  * built before it has no Rust records at all, so every Rust file the walk now
  * counts would keep the answer of a graph that never read it.
+ *
+ * 14 reads two Express shapes in TypeScript and JavaScript. A call made on the
+ * result of another call, `db.query(sql).then(cb)`, now records the inner call,
+ * so the line has its sink and the call its edge. A route registered with a
+ * handler factory, `app.post('/login', login())`, now makes the functions
+ * `login` returns its entry points. An index built before it has neither the
+ * calls nor the `returnedBy` records, so it would keep answering `not_modelled`
+ * and `unknown` for code a request reaches.
+ * 15 places a method called on a call's result, `readFile(p).then(cb)`, as
+ * external when the repository defines no function by that name. It was a call
+ * through a value, so one reachable promise chain kept every absence claim in a
+ * JavaScript repository `unknown`. It also draws an edge from the caller to a
+ * function handed by name to a call it does not place, `rows.forEach(fn)`.
+ * 16 does the same for a method on an array literal, `[…].sort`, which is
+ * Array code, and on an element, `table[...].indexOf`, which is library code
+ * unless the repository defines the method's name.
+ * 17 reads a method on an object built on the spot, `new Date(…).getTime`, as
+ * library code, and binds `new Runner(…).perform` to the repository's class.
+ * 18 reads `next()` in an Express entry as the router (decision 0028), and
+ * resolves a handler or factory named through a module, `security.isAuthorized`.
  */
-const RESOLVER_VERSION = 13;
+const RESOLVER_VERSION = 18;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -149,8 +169,26 @@ const RESOLVER_VERSION = 13;
  * same reason as the C and C++ one, on top of the same number taken twice.
  * 10 adds the Rust extractor, for the same reason: a `.rs` file the walk now
  * counts was previously left unmodelled and has no parsed row to reuse.
+ * 11 records the call a chained call is made on (`db.query(sql)` in
+ * `db.query(sql).then(cb)`), and a function literal's `returnedBy` and a route's
+ * `handlerFactory`. The same TypeScript bytes now parse to more records, so a
+ * row 10 wrote would keep the sink and the entry out of the graph.
+ * 12 writes such a callee as `readFile(…).then`, receiver and method, where it
+ * was the source text with the arguments in it, and records a name passed as an
+ * argument in `fnArgs`. The record shape is unchanged, but the resolver reads
+ * both, and a row 11 wrote has neither.
+ * 13 writes an array literal in such a chain as `[…]` and an index on a call's
+ * result as `[...]`, `rows(…)[...].id`, where both were source text.
+ * 14 writes `new Date().getTime` as `new Date(…).getTime` and walks the
+ * constructor's arguments. It also takes the right-most operand as the callee
+ * of `'a' + config.get<T>(k)`, which tree-sitter parses with the whole
+ * concatenation as the function, and walks the operands before it.
+ * 15 records every handler of an Express registration, a factory with or
+ * without a path, a factory called as a method, and `app.route(path)` chains;
+ * marks the arrow an arrow returns, `() => (req, res) => …`; and keeps a
+ * destructured parameter in its position, so later parameters keep theirs.
  */
-const PARSER_VERSION = 10;
+const PARSER_VERSION = 15;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -163,9 +201,11 @@ const PARSER_VERSION = 10;
  * `ClassRec.isInterface`, which no record written before it carries. 6 adds
  * `RouteRec.handlerClass`, the type whose body registered a route: without it
  * every Swift route re-resolves against whichever method of that name the file
- * happens to declare first.
+ * happens to declare first. 7 adds `FuncRec.returnedBy` and
+ * `RouteRec.handlerFactory`: without them a route registered as
+ * `app.post('/x', login())` has no entry in any file nobody has touched.
  */
-const RECORD_VERSION = 6;
+const RECORD_VERSION = 7;
 
 interface Scanned {
   path: string;
