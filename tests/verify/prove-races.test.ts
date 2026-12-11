@@ -12,14 +12,19 @@
  * not the order proofs happen to finish in.
  *
  * Execution model under test (`src/verify/prove.ts`):
- * - Scheduling: one `for...of` loop (prove.ts:97) awaiting the provider probe
- *   (:109) and then the verifier (:146) per finding. Concurrency 1, no pool.
+ * - Scheduling: one `for...of` loop (prove.ts:143) awaiting the provider probe
+ *   (:155) and then the verifier (:194) per finding. Concurrency 1, no pool.
  *   The only production caller (`src/cli.ts:1441`) awaits the whole pass
  *   before building the contract document from the same finding objects.
- * - Attachment: synchronously after the await, gated on the verdict, by
- *   loop-variable object reference (`finding.proof = ...`, prove.ts:183-185).
- *   No finding id, file:line key, or epoch/version field is consulted.
- * - Timeout: `timeoutMs` is only forwarded (prove.ts:45,149). The deadline
+ * - Attachment: synchronously after the await, epoch gate first
+ *   (prove.ts:233-247) and then the verdict, by loop-variable object
+ *   reference (`finding.proof = ...`, prove.ts:242). A per-finding generation
+ *   is minted at pass invocation (:137-141) into a module-private WeakMap
+ *   (:81) — never a field on the finding — and an attempt that finishes after
+ *   a newer pass over its finding was invoked is `superseded`: it attaches
+ *   nothing and lands in no verdict bucket. No finding id or file:line key
+ *   is consulted.
+ * - Timeout: `timeoutMs` is only forwarded (prove.ts:45,197). The deadline
  *   lives in the sandbox (`src/verify/sandbox.ts:87` execFile timeout +
  *   SIGKILL, :286-288 container kill) and a timeout becomes an `inconclusive`
  *   record (`src/verify/verifier.ts:87-91`). `prove.ts` imposes no deadline
@@ -34,14 +39,16 @@
  *   Before the fix, at 8925190, prove.ts had no try/catch around either
  *   await, so a throwing executor aborted the whole pass — the original R2
  *   counterexample, kept as a trace in the R2 test below.
- * - Shared state: none in `prove.ts` (the outcome counters are call-local,
- *   :78). Below this layer each run gets a randomUUID runId and a mkdtemp
- *   scratch tree (verifier.ts:149,255; sandbox.ts:231-232); the sandbox
- *   module caches one docker probe promise and one image-id map process-wide
- *   (sandbox.ts:101,159), shared by concurrent `verifyFinding` calls.
+ * - Shared state: in `prove.ts` only the generation WeakMap (:81); the
+ *   outcome counters are call-local (:114). Below this layer each run gets
+ *   a randomUUID runId and a mkdtemp scratch tree (verifier.ts:149,255;
+ *   sandbox.ts:231-232); the sandbox module caches one docker probe
+ *   promise and one image-id map process-wide (sandbox.ts:101,159), shared
+ *   by concurrent `verifyFinding` calls.
  */
 
 import { describe, expect, it } from 'vitest';
+import { buildContractDocument } from '../../src/contract/normalise.js';
 import type { ReachabilityProvider } from '../../src/judge/types.js';
 import type { ProofRecord } from '../../src/verify/types.js';
 import { proveLine, proveScanFindings, type ProvableFinding } from '../../src/verify/prove.js';
@@ -204,7 +211,7 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
   });
 
   it('R1 (scheduling pin): within one pass, the next verification does not start until the previous resolves', async () => {
-    // Pins prove.ts:97-191: `for...of` + await probe + await verify, so a
+    // Pins prove.ts:143-248: `for...of` + await probe + await verify, so a
     // single pass has concurrency 1 and cannot complete out of order at all.
     // If this pass is ever parallelised, this test must be rewritten with it.
     const findings = threeFindings();
@@ -465,7 +472,7 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
     // proveScanFindings (cli.ts:1441) before contractFor builds the document
     // (cli.ts:1460), so no reported document exists mid-proof. This test
     // stands in for the general shape anyway: a snapshot is a copy, and
-    // attachment mutates only the live finding object (prove.ts:185).
+    // attachment mutates only the live finding object (prove.ts:242).
     const findings: ProvableFinding[] = [
       { tool: 'opengrep', file: 'app.py', line: 12, cwe: 'CWE-78', title: 'Command injection' },
     ];
@@ -492,15 +499,14 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
     expect(reported[0]?.proof).toBeUndefined();
   });
 
-  it('R4 COUNTEREXAMPLE (pinned): concurrent re-prove of the same finding — the last finisher overwrites, stale or not', async () => {
-    // Counterexample to "no stale attach" at the API level. ProvableFinding
-    // carries no epoch/generation, and prove.ts:185 writes unconditionally
-    // on completion, so of two passes racing on the same finding object the
-    // later *finisher* wins — here the first-started (stale) pass resolves
-    // last and overwrites the fresher result. Not reachable from the shipped
-    // CLI, which makes one awaited pass and builds its document afterwards
-    // (cli.ts:1441,1460); reachable by any concurrent caller that re-proves
-    // the same objects. A fix would need a generation check at :185.
+  it('R4 (fixed): concurrent re-prove of the same finding — stale finisher is superseded, fresh proof retained', async () => {
+    // Fixed counterexample (pinned failing at 9b5cbba, passing now): two
+    // concurrent passes over the same finding object, fresh resolves first
+    // and stale last. Before the epoch guard the stale finisher overwrote
+    // `run-fresh` with `run-stale` at prove.ts:185 and both outcomes
+    // reported proven=1. Now the generation minted at fresh-pass invocation
+    // supersedes the stale attempt: no attach, and no verdict bucket — it
+    // counts only as attempted + superseded.
     const finding: ProvableFinding = {
       tool: 'opengrep',
       file: 'app.py',
@@ -531,8 +537,233 @@ describe('proof-layer races (fake executor, deterministic completion order)', ()
 
     stale.resolve(rec(12, 'proven', 'run-stale'));
     const [staleOutcome, freshOutcome] = await Promise.all([stalePass, freshPass]);
-    expect(staleOutcome.proven).toBe(1);
-    expect(freshOutcome.proven).toBe(1);
-    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-stale' });
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-fresh' });
+    expect(staleOutcome).toMatchObject({
+      candidates: 1,
+      attempted: 1,
+      proven: 0,
+      notReproducible: 0,
+      inconclusive: 0,
+      superseded: 1,
+    });
+    expect(freshOutcome).toMatchObject({ attempted: 1, proven: 1 });
+    expect('superseded' in freshOutcome).toBe(false);
+    // proveLine: absence is byte-identical to the pre-guard line; presence appends only the superseded part.
+    expect(proveLine(freshOutcome)).toBe(
+      'Prove: attempted 1 of 1 finding(s) with a proven value path, 1 proven, 0 not reproducible, 0 inconclusive.',
+    );
+    expect(proveLine(staleOutcome)).toBe(
+      'Prove: attempted 1 of 1 finding(s) with a proven value path, 0 proven, 0 not reproducible, 0 inconclusive, 1 superseded by a newer pass.',
+    );
+  });
+
+  it('R4 (fixed, reverse order): stale resolves first after fresh was invoked — suppressed before fresh lands', async () => {
+    // Pass-start minting, not attempt-commit: fresh was invoked before the
+    // stale attempt resolves, so the stale attach is suppressed even though
+    // nothing fresher has attached yet — `proof` stays undefined until the
+    // fresh attempt lands.
+    const finding: ProvableFinding = {
+      tool: 'opengrep',
+      file: 'app.py',
+      line: 12,
+      cwe: 'CWE-78',
+      title: 'Command injection',
+    };
+    const findings = [finding];
+    const stale = deferred<ProofRecord>();
+    const fresh = deferred<ProofRecord>();
+    const started: number[] = [];
+    const verify: NonNullable<Parameters<typeof proveScanFindings>[1]['verify']> = (request) => {
+      started.push(request.finding.line);
+      return started.length === 1 ? stale.promise : fresh.promise;
+    };
+    const options = { target: '/tmp/app', limit: 5, timeoutMs: 1000, provider: provenProvider(), verify };
+
+    const stalePass = proveScanFindings(findings, options);
+    await flush();
+    expect(started).toEqual([12]);
+    const freshPass = proveScanFindings(findings, options);
+    await flush();
+    expect(started).toEqual([12, 12]);
+
+    stale.resolve(rec(12, 'proven', 'run-stale'));
+    await flush();
+    expect(finding.proof).toBeUndefined();
+
+    fresh.resolve(rec(12, 'proven', 'run-fresh'));
+    const [staleOutcome, freshOutcome] = await Promise.all([stalePass, freshPass]);
+    expect(staleOutcome).toMatchObject({ attempted: 1, proven: 0, superseded: 1 });
+    expect(freshOutcome).toMatchObject({ attempted: 1, proven: 1 });
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-fresh' });
+  });
+
+  it('R4 (fixed, sequential): a pass invoked after the previous one completed still overwrites normally', async () => {
+    // Kills any first-finisher-wins misimplementation: with no concurrency
+    // the guard is invisible — pass 2, invoked after pass 1 was awaited,
+    // attaches its own result and neither outcome is superseded.
+    const finding: ProvableFinding = {
+      tool: 'opengrep',
+      file: 'app.py',
+      line: 12,
+      cwe: 'CWE-78',
+      title: 'Command injection',
+    };
+    let call = 0;
+    const verify: NonNullable<Parameters<typeof proveScanFindings>[1]['verify']> = async () => {
+      call += 1;
+      return rec(12, 'proven', call === 1 ? 'run-1' : 'run-2');
+    };
+    const options = { target: '/tmp/app', limit: 5, timeoutMs: 1000, provider: provenProvider(), verify };
+
+    const firstOutcome = await proveScanFindings([finding], options);
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-1' });
+    const secondOutcome = await proveScanFindings([finding], options);
+
+    expect(firstOutcome).toMatchObject({ attempted: 1, proven: 1 });
+    expect(secondOutcome).toMatchObject({ attempted: 1, proven: 1 });
+    expect('superseded' in firstOutcome).toBe(false);
+    expect('superseded' in secondOutcome).toBe(false);
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-2' });
+  });
+
+  it('R4 (fixed): newest refutation wins — a stale proven record cannot resurrect a proof', async () => {
+    const finding: ProvableFinding = {
+      tool: 'opengrep',
+      file: 'app.py',
+      line: 12,
+      cwe: 'CWE-78',
+      title: 'Command injection',
+    };
+    const findings = [finding];
+    const stale = deferred<ProofRecord>();
+    const fresh = deferred<ProofRecord>();
+    const started: number[] = [];
+    const verify: NonNullable<Parameters<typeof proveScanFindings>[1]['verify']> = (request) => {
+      started.push(request.finding.line);
+      return started.length === 1 ? stale.promise : fresh.promise;
+    };
+    const options = { target: '/tmp/app', limit: 5, timeoutMs: 1000, provider: provenProvider(), verify };
+
+    const stalePass = proveScanFindings(findings, options);
+    await flush();
+    const freshPass = proveScanFindings(findings, options);
+    await flush();
+    expect(started).toEqual([12, 12]);
+
+    fresh.resolve(rec(12, 'not-reproducible', 'run-fresh-refuted'));
+    await flush();
+    expect(finding.proof).toBeUndefined();
+
+    stale.resolve(rec(12, 'proven', 'run-stale'));
+    const [staleOutcome, freshOutcome] = await Promise.all([stalePass, freshPass]);
+    expect(freshOutcome).toMatchObject({ attempted: 1, proven: 0, notReproducible: 1 });
+    expect(staleOutcome).toMatchObject({
+      attempted: 1,
+      proven: 0,
+      notReproducible: 0,
+      inconclusive: 0,
+      superseded: 1,
+    });
+    expect(finding.proof).toBeUndefined();
+  });
+
+  it('R4 (fixed, R2×R4): a stale attempt whose verifier throws counts superseded, not inconclusive', async () => {
+    const finding: ProvableFinding = {
+      tool: 'opengrep',
+      file: 'app.py',
+      line: 12,
+      cwe: 'CWE-78',
+      title: 'Command injection',
+    };
+    const findings = [finding];
+    const stale = deferred<ProofRecord>();
+    const fresh = deferred<ProofRecord>();
+    const started: number[] = [];
+    const verify: NonNullable<Parameters<typeof proveScanFindings>[1]['verify']> = (request) => {
+      started.push(request.finding.line);
+      return started.length === 1 ? stale.promise : fresh.promise;
+    };
+    const options = { target: '/tmp/app', limit: 5, timeoutMs: 1000, provider: provenProvider(), verify };
+
+    const stalePass = proveScanFindings(findings, options);
+    await flush();
+    const freshPass = proveScanFindings(findings, options);
+    await flush();
+    expect(started).toEqual([12, 12]);
+
+    fresh.resolve(rec(12, 'proven', 'run-fresh'));
+    await flush();
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-fresh' });
+
+    stale.reject(new Error('container crashed: docker daemon unavailable'));
+    const [staleOutcome, freshOutcome] = await Promise.all([stalePass, freshPass]);
+    expect(freshOutcome).toMatchObject({ attempted: 1, proven: 1 });
+    expect(staleOutcome).toMatchObject({
+      attempted: 1,
+      proven: 0,
+      notReproducible: 0,
+      inconclusive: 0,
+      superseded: 1,
+    });
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-fresh' });
+  });
+
+  it('R4 (fixed, no-leak): the generation never lands on the finding, its outcome shape, or the findings/2 document', async () => {
+    const finding: ProvableFinding = {
+      tool: 'opengrep',
+      file: 'app.py',
+      line: 12,
+      cwe: 'CWE-78',
+      title: 'Command injection',
+    };
+    const outcome = await proveScanFindings([finding], {
+      target: '/tmp/app',
+      limit: 5,
+      timeoutMs: 1000,
+      provider: provenProvider(),
+      verify: async () => rec(12, 'proven', 'run-12'),
+    });
+
+    expect(finding.proof).toEqual({ kind: 'executable_proof', ref: 'run-12' });
+    // The counter lives in the module WeakMap, off the finding entirely.
+    expect(Object.keys(finding).sort()).toEqual(['cwe', 'file', 'line', 'proof', 'title', 'tool']);
+    expect(JSON.stringify(finding)).not.toContain('generation');
+    expect(Object.keys(structuredClone(finding)).sort()).toEqual(['cwe', 'file', 'line', 'proof', 'title', 'tool']);
+    // Sequential path: the outcome deep-equals its pre-guard shape (no superseded key).
+    expect(outcome).toEqual({
+      candidates: 1,
+      attempted: 1,
+      proven: 1,
+      notReproducible: 0,
+      inconclusive: 0,
+      skippedForCap: 0,
+      unsupportedCwe: 0,
+    });
+    expect('superseded' in outcome).toBe(false);
+    expect(proveLine(outcome)).toBe(
+      'Prove: attempted 1 of 1 finding(s) with a proven value path, 1 proven, 0 not reproducible, 0 inconclusive.',
+    );
+
+    // Serialized document: the proof earns `exploitable`; no generation field leaks anywhere.
+    const document = buildContractDocument({
+      scanId: 'scan-r4-guard',
+      status: 'completed',
+      findings: [
+        {
+          ...finding,
+          tool: finding.tool ?? 'opengrep',
+          title: finding.title ?? 'Command injection',
+          severity: 'high',
+          description: 'Command injection',
+          message: 'Command injection',
+        },
+      ],
+      scanners: [{ tool: 'opengrep', status: 'completed', durationMs: 1, findings: 1 }],
+    });
+    expect(document.findings[0]?.state).toBe('exploitable');
+    expect(document.findings[0]?.stateSupport).toEqual({ kind: 'executable_proof', ref: 'run-12' });
+    expect(Object.keys(document.findings[0] ?? {}).sort()).not.toContain('generation');
+    const serialized = JSON.stringify(document);
+    expect(serialized).not.toMatch(/"(?:generation|proofGeneration|epoch|superseded)":/);
   });
 });
