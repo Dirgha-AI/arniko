@@ -336,7 +336,10 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: proof is requested, never assumed', () =>
       bin,
     );
 
-    expect(scan.status).toBe(0);
+    // Exit-code contract (`src/cliOutcome.ts`, rule 4): a proof layer that was
+    // asked for but unavailable is inconclusive (2), not a pass. `--prove` with
+    // the graph off is exactly that case — deterministic in every environment.
+    expect(scan.status).toBe(2);
     const document = JSON.parse(scan.stdout) as ContractDocument;
     // Nothing ran, so nothing is `exploitable`, and the line on stderr says why.
     expect(document.states.exploitable).toBe(0);
@@ -348,10 +351,9 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: proof is requested, never assumed', () =>
     const scan = runScan(['scan', '--tools', 'opengrep', '--format', 'json', '--target', root, '--prove'], bin);
 
     // The fixture's only taint-confirmed finding is CWE-78, which has a
-    // template, so this run does attempt it. Without Docker the verdict is
-    // inconclusive and the finding stays `reachable`: a proof that did not
-    // execute is not a proof.
-    expect(scan.status).toBe(0);
+    // template, so this run does attempt it. Without a usable sandbox the
+    // verdict is inconclusive and the finding stays `reachable`: a proof that
+    // did not execute is not a proof.
     const document = JSON.parse(scan.stdout) as ContractDocument;
     expect(scan.stderr).toMatch(/Prove: attempted 1 of 1 finding\(s\) with a proven value path/);
     const injection = document.findings.find((finding) => finding.location?.file === 'svc/router.py');
@@ -361,6 +363,13 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: proof is requested, never assumed', () =>
     } else {
       expect(injection?.stateSupport.kind).toBe('graph_path');
     }
+    // Exit-code contract (`src/cliOutcome.ts`, rule 4), tied to the outcome the
+    // prove line itself reports: an inconclusive proof where `--prove` was
+    // asked for is inconclusive (2); a proof that actually concluded — proven
+    // (`exploitable` above) or not reproducible — leaves the error-severity
+    // finding below the default critical gate, so the run passes (0).
+    const inconclusiveCount = Number(/(\d+) inconclusive/.exec(scan.stderr)?.[1] ?? NaN);
+    expect(scan.status).toBe(injection?.state === 'exploitable' || inconclusiveCount === 0 ? 0 : 2);
   }, 300_000);
 });
 
@@ -376,7 +385,10 @@ describe.skipIf(!HAS_SQLITE)('SAL-91: a graph that cannot open is a failed analy
       ARNIKO_GRAPH_INDEX: path.join(blocker, 'graph'),
     });
 
-    expect(scan.status).toBe(0);
+    // Exit-code contract (`src/cliOutcome.ts`, rule 4): every finding is
+    // `unknown` because the graph failed, so the run decided none of them and
+    // is inconclusive (2) — the document below is still the full answer.
+    expect(scan.status).toBe(2);
     const document = JSON.parse(scan.stdout) as ContractDocument;
     expect(contractIssues(document)).toEqual([]);
 
