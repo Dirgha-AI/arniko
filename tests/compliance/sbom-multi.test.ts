@@ -154,6 +154,16 @@ describe('the inventory reads every ecosystem the tree has', () => {
     expect(inventory.unresolved.find((entry) => entry.name === 'gunicorn')?.detail).toContain('>=21.0');
   });
 
+  it('reads pyproject optional-dependencies under their TOML name, and reports what it could not pin', async () => {
+    // PEP 621 spells the key `optional-dependencies`; reading the camelCase
+    // spelling instead made every extra invisible, so a tree whose core
+    // `dependencies` is empty produced an empty (but valid-looking) SBOM.
+    const inventory = await buildInventory({ root: join(FIXTURES, 'python-pyproject'), timestamp: PINNED });
+    expect(inventory.root).toMatchObject({ name: 'pyproject-fixture', version: '1.2.3' });
+    expect(inventory.packages.map((pkg) => pkg.purl).sort()).toEqual(['pkg:pypi/numpy@1.26.4', 'pkg:pypi/packaging@24.0']);
+    expect(inventory.unresolved.map((entry) => entry.name).sort()).toEqual(['django', 'requests']);
+  });
+
   it('names every dependency an unpinned manifest leaves open', async () => {
     const inventory = await buildInventory({ root: join(FIXTURES, 'unpinned'), timestamp: PINNED });
     expect(inventory.packages.map((pkg) => pkg.purl)).toEqual(['pkg:pypi/numpy@1.26.4']);
