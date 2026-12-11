@@ -76,7 +76,7 @@ describe('an unknown option is refused before anything runs', () => {
     const root = cleanRepository();
     const runWithTypo = run(['scan', '--targt', './src/clean', '--tools', 'opengrep'], root);
 
-    expect(runWithTypo.status, 'a typo exited successfully').toBe(2);
+    expect(runWithTypo.status, 'a typo exited successfully').toBe(3);
     expect(runWithTypo.stderr).toContain('Unknown option: --targt');
     // Nothing ran: no scan summary, no coverage line claiming a scan happened.
     expect(runWithTypo.stdout).not.toMatch(/Coverage:/);

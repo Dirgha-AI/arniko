@@ -63,8 +63,8 @@ fi
 
 if ! git rev-parse --verify --quiet "${base}^{commit}" >/dev/null; then
   annotate error "Arniko: the base commit '${base}' does not exist, so there is nothing to compare against. Set the base input, or check out with fetch-depth: 0."
-  set_output exit-code 2
-  exit 2
+  set_output exit-code 3
+  exit 3
 fi
 
 args=(ci --base "$base" --head "$head" --target "$target" --fail-on "$policy"
@@ -83,8 +83,8 @@ set_output summary-file "$summary"
 # A pass is only a pass when something was written to show what was judged.
 if [ "$status" -eq 0 ] && [ ! -s "$summary" ]; then
   annotate error "Arniko: exit 0 but no summary was written to ${summary}; the run judged nothing."
-  set_output exit-code 2
-  exit 2
+  set_output exit-code 3
+  exit 3
 fi
 
 case "$status" in
@@ -95,10 +95,10 @@ case "$status" in
     annotate error "Arniko failed: a finding in scope matched the policy ${policy}. See ${comment}."
     ;;
   2)
-    annotate error "Arniko could not run. The arguments, the repository or a scanner stopped it. See the log above."
+    annotate error "Arniko ran but the answer is inconclusive: the head scan did not finish, nothing the change touched was read, or a finding left the scan unverified. See ${comment}."
     ;;
   3)
-    annotate error "Arniko ran but the answer is not trustworthy: the head scan did not finish, nothing the change touched was read, or a finding left the scan unverified. See ${comment}."
+    annotate error "Arniko could not run. The arguments, the repository or a scanner stopped it. See the log above."
     ;;
   *)
     annotate error "Arniko exited ${status}, which is not one of its documented exit codes."
