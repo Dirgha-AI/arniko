@@ -20,6 +20,7 @@
  * `reachable`, not `exploitable`.
  */
 
+import { randomUUID } from 'crypto';
 import type { ReachabilityProvider } from '../judge/types.js';
 import { SUPPORTED_CWES, type ProofRecord, type SupportedCwe } from './types.js';
 import { normaliseCwe, verifyFinding } from './verifier.js';
@@ -103,14 +104,25 @@ export async function proveScanFindings(findings: ProvableFinding[], options: Pr
 
     // Only a proven value path is worth a container: a call path alone leaves
     // reachability undetermined, and verification of it would prove nothing.
-    const probe = await options.provider.probe({
-      findingId: `${finding.tool ?? 'scan'}:${finding.file}:${finding.line}`,
-      scanner: String(finding.tool ?? 'scan'),
-      rule: finding.rule ?? null,
-      file: finding.file,
-      line: finding.line,
-      title: finding.title ?? '',
-    });
+    let probe: Awaited<ReturnType<ReachabilityProvider['probe']>>;
+    try {
+      probe = await options.provider.probe({
+        findingId: `${finding.tool ?? 'scan'}:${finding.file}:${finding.line}`,
+        scanner: String(finding.tool ?? 'scan'),
+        rule: finding.rule ?? null,
+        file: finding.file,
+        line: finding.line,
+        title: finding.title ?? '',
+      });
+    } catch {
+      // A probe that throws answered nothing, and no proof was attempted for
+      // this finding, so fabricating an inconclusive proof record would
+      // misstate the outcome counts. Treat it exactly like the non-analysed
+      // probes below — a provider that errors did not run (the judge
+      // protocol's reading) — and move on, instead of aborting the pass and
+      // leaving every later sibling unattempted.
+      continue;
+    }
     if (probe.status !== 'analysed' || !probe.reachable || !probe.sinkConfirmed) continue;
     outcome.candidates += 1;
 
@@ -120,19 +132,53 @@ export async function proveScanFindings(findings: ProvableFinding[], options: Pr
     }
     outcome.attempted += 1;
 
-    const record: ProofRecord = await (options.verify ?? verifyFinding)({
-      finding: {
-        file: finding.file,
-        line: finding.line,
+    const requestFinding = {
+      file: finding.file,
+      line: finding.line,
+      cwe,
+      scanner: String(finding.tool ?? 'scan'),
+      rule: finding.rule ?? null,
+      title: finding.title ?? '',
+    };
+    let record: ProofRecord;
+    const startedAt = new Date().toISOString();
+    try {
+      record = await (options.verify ?? verifyFinding)({
+        finding: requestFinding,
+        projectRoot: options.target,
+        timeoutMs: options.timeoutMs,
+        reachabilityResult: probe,
+      });
+    } catch (error) {
+      // The verifier is contracted never to throw for a finding it cannot
+      // verify, but an executor behind the seam (or an unexpected throw in
+      // the check-writing paths, which have a finally and no catch) must not
+      // abort the whole pass. Mirror the benchmark path: record this finding
+      // inconclusive and continue with its siblings. The record carries no
+      // `execution` — nothing ran — matching the verifier's early
+      // inconclusive records, and carries the reachability summary this pass
+      // already holds, as the verifier's own inconclusive records do; it then
+      // meets the same verdict gate below, so it attaches nothing and counts
+      // as inconclusive, never as proven.
+      record = {
+        runId: randomUUID(),
+        verdict: 'inconclusive',
+        reason: `the verifier threw: ${error instanceof Error ? error.message : String(error)}`,
+        mechanism: 'function_call',
         cwe,
-        scanner: String(finding.tool ?? 'scan'),
-        rule: finding.rule ?? null,
-        title: finding.title ?? '',
-      },
-      projectRoot: options.target,
-      timeoutMs: options.timeoutMs,
-      reachabilityResult: probe,
-    });
+        finding: requestFinding,
+        reachability: {
+          id: 'graph',
+          version: 'provided',
+          status: probe.status,
+          reachable: probe.reachable,
+          sinkConfirmed: probe.sinkConfirmed,
+          analysisId: probe.analysisId,
+        },
+        startedAt,
+        finishedAt: new Date().toISOString(),
+      };
+    }
 
     if (record.verdict === 'proven') {
       outcome.proven += 1;
