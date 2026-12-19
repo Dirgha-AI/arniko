@@ -1,0 +1,110 @@
+# The sandbox stack: a tool that may only leave through the egress proxy,
+# and a proxy that forwards only what the scope predicate allows.
+#
+#   docker compose -f sandbox/docker-compose.sandbox.yml up -d --build --wait
+#   sandbox/verify-scope.sh        # the runnable proof (in-scope OK, out denied)
+#   docker compose -f sandbox/docker-compose.sandbox.yml down
+#
+# Topology — two networks, two services, and the asymmetry is the point:
+#
+#   egress   (bridge, internal: false)  proxy only. The sole NAT route out.
+#   sandbox  (bridge, internal: true)   proxy + tool. No NAT, no default
+#                                       route to the internet. This is the
+#                                       Compose spelling of
+#                                       `docker run --network=internal`:
+#                                       for a hand-run equivalent, create an
+#                                       internal network
+#                                       (`docker network create --internal`)
+#                                       and attach the tool to it alone,
+#                                       with the proxy attached to both it
+#                                       and a normal bridge network.
+#
+# The tool therefore cannot reach anything except the proxy (by service
+# name, on `sandbox`), and the proxy reaches the internet only after the
+# judgement in egress-proxy.mjs: predicate on the host, DNS resolution,
+# predicate again on the resolved address, then a connection to that
+# address. The proxy port is `expose`d, never published to the host.
+#
+# Allowlist: until the real mandate predicate lands in src/scope/ (seam a4),
+# the proxy container builds its predicate from EGRESS_ALLOW_HOSTS /
+# EGRESS_ALLOW_CIDRS (see createEnvPredicate in egress-proxy.mjs). The
+# default below names one in-scope host so verify-scope.sh runs as-is;
+# override it for anything real:
+#   EGRESS_ALLOW_HOSTS=api.example.com,*.example.com \
+#   EGRESS_ALLOW_CIDRS=10.0.0.0/8 \
+#     docker compose -f sandbox/docker-compose.sandbox.yml up -d --build
+# With neither variable set the proxy has no predicate and denies all egress.
+
+services:
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    image: ${EGRESS_PROXY_IMAGE:-arniko-egress-proxy:local}
+    environment:
+      EGRESS_PROXY_HOST: "0.0.0.0"
+      EGRESS_PROXY_PORT: "3128"
+      # The standalone seam's allowlist (see header). Empty is allowed by
+      # Compose interpolation here; empty in the container means deny-all.
+      EGRESS_ALLOW_HOSTS: ${EGRESS_ALLOW_HOSTS:-example.com}
+      EGRESS_ALLOW_CIDRS: ${EGRESS_ALLOW_CIDRS:-}
+    # Reachable by the tool on the internal network; deliberately not
+    # published to the host.
+    expose:
+      - "3128"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # Same probe as the image HEALTHCHECK: origin-form GET of the proxy's
+      # own liveness path, which forwards nowhere.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3128/__egress_health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - egress
+      - sandbox
+
+  tool:
+    build:
+      context: .
+      dockerfile: Dockerfile.tool
+    image: ${EGRESS_TOOL_IMAGE:-arniko-sandbox-tool:local}
+    # Also baked into Dockerfile.tool; repeated here so the one way out is
+    # visible in the file that enforces it. Lowercase included for curl.
+    environment:
+      HTTP_PROXY: http://proxy:3128
+      HTTPS_PROXY: http://proxy:3128
+      http_proxy: http://proxy:3128
+      https_proxy: http://proxy:3128
+      NO_PROXY: localhost,127.0.0.1,::1
+      no_proxy: localhost,127.0.0.1,::1
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The tool does not start until the proxy is healthy and judging.
+    depends_on:
+      proxy:
+        condition: service_healthy
+    networks:
+      # Internal-only: no default route out. `proxy` is the only peer.
+      - sandbox
+
+networks:
+  # The proxy's way out. Only the proxy is attached.
+  egress:
+    driver: bridge
+    internal: false
+  # The tool's only network `docker network create --internal` equivalent.
+  sandbox:
+    driver: bridge
+    internal: true
