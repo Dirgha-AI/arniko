@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-19T15:21:24.640Z",
+  "runs": 1,
+  "allExitZero": true,
+  "verdicts": [
+    {
+      "run": 1,
+      "exitCode": 0,
+      "ms": 2224.652
+    }
+  ],
+  "p50Ms": 2224.652,
+  "p95Ms": 2224.652,
+  "maxMs": 2224.652,
+  "note": "This measures the offline fixture demo (src/engage/demo.ts runOfflineDemo against the local dast-app fixture), not a model benchmark; the timings say how long the fixture pipeline took on this machine and nothing about any model."
+}
