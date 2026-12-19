@@ -127,7 +127,7 @@ export interface ScanResult {
    * contract prefers this over reading the reason's wording, and falls back to
    * that reading only for a failure nobody classified.
    */
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   metadata?: Record<string, unknown>;
 }
 
@@ -164,7 +164,7 @@ export interface ScannerReport {
   findings: number;
   reason?: string;
   /** How a failed run stopped, when the adapter classified it. */
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   /**
    * What the adapter examined and what it could not, for a target where that
    * is not obvious from a file path — a container image whose OS was not

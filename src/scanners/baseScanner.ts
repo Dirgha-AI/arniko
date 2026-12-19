@@ -1,6 +1,6 @@
 import { spawn, ChildProcess } from 'child_process';
 import { randomUUID } from 'crypto';
-import { skippedResult } from './contract.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import type { ScanTarget, ScanResult, ScanStatus, ScanTool, ScanFinding } from '../types/index.js';
 
 interface BaseScannerConfig {
@@ -38,15 +38,16 @@ export abstract class BaseScanner {
     const startTime = Date.now();
     const scanId = randomUUID();
     try {
-      const isInstalled = await this.checkInstalled();
-      if (!isInstalled) {
-        return skippedResult(
-          this.tool,
-          target,
-          startTime,
-          `${this.binaryName} is not installed (checked with \`${this.binaryName} ${this.versionFlag}\`)`
-        );
-      }
+      const probe = await probeTool(String(this.tool), this.binaryName, [this.versionFlag], 2_000);
+      const unavailable = probeUnavailable(
+        String(this.tool),
+        target,
+        startTime,
+        probe,
+        this.binaryName,
+        [this.versionFlag]
+      );
+      if (unavailable) return unavailable;
       return await this.executeScan(scanId, target, startTime);
     } catch (error) {
       return this.errorResult(scanId, target, startTime, error);
@@ -77,8 +78,7 @@ export abstract class BaseScanner {
    */
   protected async checkInstalled(): Promise<boolean> {
     try {
-      const { exitCode } = await this.spawnProcess(this.binaryName, [this.versionFlag]);
-      return exitCode === 0;
+      return (await probeTool(String(this.tool), this.binaryName, [this.versionFlag], 2_000)).kind === 'ok';
     } catch {
       return false;
     }

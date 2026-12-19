@@ -20,6 +20,7 @@ import { chmodSync, copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { scanners } from '../../src/scanners/index.js';
+import { TOOL_VERSIONS } from '../../src/scanners/versions.js';
 import { SIGNALS } from '../../src/scanners/signals.js';
 import { runTool, type ToolSignals } from '../../src/scanners/execution.js';
 import type { ScanResult } from '../../src/types/index.js';
@@ -174,11 +175,12 @@ esac
 `
     : '';
   const bin = join(binDir, `${tool}-${name}`);
+  const version = TOOL_VERSIONS[tool]?.min ?? '1.2.3';
   writeFileSync(
     bin,
     `#!/bin/sh
 for a in "$@"; do
-  if [ "$a" = "--version" ] || [ "$a" = "version" ]; then echo "1.2.3"; exit 0; fi
+  if [ "$a" = "--version" ] || [ "$a" = "version" ]; then echo "${version}"; exit 0; fi
 done
 ${gate}${options.stderr ? `printf '%s\\n' "${options.stderr}" >&2\n` : ""}${emit}exit ${options.exitCode ?? 0}
 `
@@ -454,7 +456,7 @@ exit 0
     writeFileSync(
       bin,
       `#!/bin/sh
-for a in "$@"; do if [ "$a" = "--version" ]; then echo "1"; exit 0; fi; done
+for a in "$@"; do if [ "$a" = "--version" ]; then echo "2.0.0"; exit 0; fi; done
 exec sleep 30
 `
     );
@@ -499,7 +501,7 @@ exec sleep 30
     writeFileSync(
       bin,
       `#!/bin/sh
-for a in "$@"; do if [ "$a" = "--version" ]; then echo "1"; exit 0; fi; done
+for a in "$@"; do if [ "$a" = "--version" ]; then echo "2.0.0"; exit 0; fi; done
 case "$*" in *"database create"*) exit 0 ;; esac
 out=""
 prev=""
@@ -539,7 +541,7 @@ exit 0
     const bin = join(dir, 'codeql');
     writeFileSync(
       bin,
-      '#!/bin/sh\nfor a in "$@"; do if [ "$a" = "--version" ]; then echo "1"; exit 0; fi; done\ncase "$*" in *"database create"*) exit 0 ;; esac\necho "query compilation failed" >&2\nexit 2\n'
+      '#!/bin/sh\nfor a in "$@"; do if [ "$a" = "--version" ]; then echo "2.0.0"; exit 0; fi; done\ncase "$*" in *"database create"*) exit 0 ;; esac\necho "query compilation failed" >&2\nexit 2\n'
     );
     chmodSync(bin, 0o755);
 

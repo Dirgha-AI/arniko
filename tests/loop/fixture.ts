@@ -257,7 +257,7 @@ export function buildLoopFixture(): LoopFixture {
     })}\n`,
   );
 
-  writeScanner(bin, 'opengrep', 'ARNIKO_FIXTURE_REPORT', '1.50.0', 'rules/python-web');
+  writeScanner(bin, 'opengrep', 'ARNIKO_FIXTURE_REPORT', '2.0.0', 'rules/python-web');
   writeScanner(bin, 'trufflehog', 'ARNIKO_FIXTURE_TRUFFLEHOG', '3.82.0');
 
   const documents = {

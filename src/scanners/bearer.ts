@@ -24,9 +24,9 @@ import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import * as path from 'path';
-import { normaliseSeverity, skippedResult } from './contract.js';
+import { normaliseSeverity } from './contract.js';
 import type { BearerConfig, ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 interface BearerRawFinding {
   id?: string;
@@ -131,14 +131,17 @@ export class BearerScanner {
     const scanTarget: ScanTarget =
       typeof target === 'string' ? { type: 'codebase', identifier: target } : target;
 
-    if (!(await this.checkInstalled())) {
-      return skippedResult(
-        'bearer',
-        scanTarget,
-        startedAt,
-        `bearer CLI not found (checked \`${this.binary} version\`); install from https://github.com/Bearer/bearer#get-started`
-      );
-    }
+    const probe = await probeTool('bearer', this.binary, ['version'], 20_000);
+    const unavailable = probeUnavailable(
+      'bearer',
+      scanTarget,
+      startedAt,
+      probe,
+      this.binary,
+      ['version'],
+      'install from https://github.com/Bearer/bearer#get-started'
+    );
+    if (unavailable) return unavailable;
 
     const scanPath = this.config.path ?? scanTarget.identifier;
 
@@ -239,7 +242,7 @@ export class BearerScanner {
    * `src/scanners/availability.ts`.
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['version'], 20_000);
+    return (await probeTool('bearer', this.binary, ['version'], 20_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */

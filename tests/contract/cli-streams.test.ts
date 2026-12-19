@@ -27,7 +27,7 @@ async function fakeOpenGrep(): Promise<string> {
   await writeFile(
     binary,
     `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.50.0"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
 cat "${join(repoRoot, 'tests/fixtures/output/opengrep/opengrep.json')}"
 exit 0
 `,

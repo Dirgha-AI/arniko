@@ -308,6 +308,24 @@ export function semanticIssues(document: ContractDocument): string[] {
             issues.push(`/coverage/capabilities/${capability.id}: findings requires at least one finding from its scanners`);
           }
         }
+        if (capability.status === 'binary_corrupt') {
+          const corrupt = capability.scanners.some((scannerId) => {
+            const row = document.scanners.find((scanner) => scanner.id === scannerId);
+            return row?.status === 'failed' && row.failureKind === 'version_unverified';
+          });
+          if (!corrupt) {
+            issues.push(`/coverage/capabilities/${capability.id}: binary_corrupt requires a failed scanner with version_unverified`);
+          }
+        }
+        if (capability.status === 'version_unsupported') {
+          const unsupported = capability.scanners.some((scannerId) => {
+            const row = document.scanners.find((scanner) => scanner.id === scannerId);
+            return row?.status === 'skipped' && row.skipReason === 'version_unsupported';
+          });
+          if (!unsupported) {
+            issues.push(`/coverage/capabilities/${capability.id}: version_unsupported requires a skipped scanner with version_unsupported`);
+          }
+        }
       }
       const sortedIds = [...ids].sort();
       if (JSON.stringify(coverage.inScope) !== JSON.stringify(sortedIds)) {

@@ -355,6 +355,11 @@ function toJudgeInput(id: string, finding: ContractFindingInput): JudgeInput {
  */
 export function skipReasonFor(reason: string | undefined): SkipReason {
   const text = (reason ?? '').toLowerCase();
+  // A version outside the supported range is not a missing binary: the tool is
+  // installed and answers, it is just a major nobody tested. Checked before the
+  // missing pattern because the reason carries the range text.
+  if (/version_unsupported|unsupported version|version .*(outside|unsupported|range|requires|below minimum|above maximum)/.test(text))
+    return 'version_unsupported';
   // A bare `policy` matched "Policy check failed: fetch failed" from the NeMo
   // adapter and read a server that was down as a licensing decision.
   if (/disabled|excluded|not enabled|hosted|licen[cs]e/.test(text)) return 'policy_excluded';
@@ -369,6 +374,8 @@ export function skipReasonFor(reason: string | undefined): SkipReason {
 
 export function failureKindFor(reason: string | undefined): FailureKind {
   const text = (reason ?? '').toLowerCase();
+  if (/version_unverified|version check (failed|timed out)|unparseable version|version output was not parseable/.test(text))
+    return 'version_unverified';
   if (/timeout|timed out|deadline/.test(text)) return 'timeout';
   if (/parse|invalid json|unexpected token|schema/.test(text)) return 'parse_error';
   if (/exit|non-zero|nonzero|status [1-9]/.test(text)) return 'exit_nonzero';

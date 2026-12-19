@@ -144,7 +144,7 @@ export function failedResult(
   startedAt: number | Date,
   reason: string,
   findings: ScanFinding[] = [],
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal'
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified'
 ): ScanResult {
   return { ...baseResult(tool, target, startedAt, 'failed', findings, reason), failureKind };
 }

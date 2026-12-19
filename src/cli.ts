@@ -298,6 +298,8 @@ interface ScanState {
   progress: number;
   error?: string;
   scanners?: ScannerReport[];
+  /** Versions reported by the binary probes, keyed by tool id. */
+  scannerVersions?: Record<string, string | null>;
   /**
    * Findings a policy rule suppressed, with the rule that excluded each. They are
    * not dropped from the document: an exclusion the operator wrote is a recorded
@@ -1042,6 +1044,7 @@ async function contractFor(
     // visible and re-derivable instead of absent.
     findings: [...(state.findings ?? []), ...suppressedFindings(state)],
     scanners: state.scanners ?? [],
+    scannerVersions: state.scannerVersions,
     analysis: analysisCoverage(target, graph ? graph.describe() : null),
     startedAt: state.startedAt ?? null,
     completedAt: state.completedAt ?? null,

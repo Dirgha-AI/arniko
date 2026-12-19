@@ -45,6 +45,8 @@ function statusForSkip(reason: ScannerEntry['skipReason']): CapabilityStatus {
   switch (reason) {
     case 'binary_missing':
       return 'binary_missing';
+    case 'version_unsupported':
+      return 'version_unsupported';
     case 'policy_excluded':
       return 'skipped_by_config';
     case 'unsupported_target':
@@ -92,12 +94,17 @@ export function deriveCapabilities(
     let status: CapabilityStatus;
     let reason: string | null = null;
     if (failed.length > 0) {
-      status = 'error';
+      // A failed binary probe is a corrupt install, not a generic error: every
+      // failed contributor must be the version check for the capability to be
+      // `binary_corrupt`; any other failure stays `error`.
+      const corrupt = failed.every((entry) => entry.failureKind === 'version_unverified');
+      status = corrupt ? 'binary_corrupt' : 'error';
       reason = describeNonClean(failed);
     } else if (skipped.length === entries.length) {
       // All contributors skipped: surface the most specific finite status.
       const reasons = skipped.map((entry) => entry.skipReason);
       if (reasons.every((value) => value === 'binary_missing')) status = 'binary_missing';
+      else if (reasons.every((value) => value === 'version_unsupported')) status = 'version_unsupported';
       else if (reasons.every((value) => value === 'unsupported_target')) status = 'not_applicable';
       else if (reasons.every((value) => value === 'policy_excluded')) status = 'skipped_by_config';
       else status = statusForSkip(reasons[0] ?? null);
