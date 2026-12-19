@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Arniko DAST attack pack",
+  "description": "One pack.yaml: an id, a class, a CWE, probes that each name their oracle, and the three required fixtures. Enforced by src/dast/validate.ts, which mirrors this schema and adds the named refusals (pack-without-oracle, unknown-oracle-kind, missing-fixture).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "class", "cwe", "probes", "fixtures"],
+  "properties": {
+    "id": { "type": "string", "minLength": 3 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "class": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "cwe": { "type": "string", "pattern": "^CWE-\\d+$" },
+    "owasp": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "probes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "oracle", "request"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "oracle": {
+            "type": "string",
+            "enum": ["differential", "timing", "out-of-band", "canary", "state-diff"]
+          },
+          "request": { "$ref": "#/$defs/request" },
+          "comparison": { "$ref": "#/$defs/request" },
+          "timingThresholdMs": { "type": "number", "exclusiveMinimum": 0 },
+          "expect": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "fixtures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vulnerable", "hardened", "absence"],
+      "properties": {
+        "vulnerable": { "type": "string", "minLength": 1 },
+        "hardened": { "type": "string", "minLength": 1 },
+        "absence": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "path"],
+      "properties": {
+        "method": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "body": { "type": "string" }
+      }
+    }
+  }
+}

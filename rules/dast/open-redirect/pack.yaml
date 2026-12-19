@@ -1,0 +1,43 @@
+# Arniko DAST attack pack: open redirect.
+#
+# Data for src/dast, not an Opengrep ruleset: no pack header comment and no
+# top-level rules list, so the SAST harness leaves this file alone. The
+# format contract is ../README.md; the schema is ../schema.json.
+id: arniko-dast-open-redirect
+version: "1.0.0"
+class: open-redirect
+name: Open redirect to an attacker-controlled URL
+cwe: CWE-601
+owasp: A01:2021-Broken Access Control
+description: >-
+  A redirect endpoint that sends the browser to a user-supplied address with
+  no allowlist. The differential oracle sends the same endpoint an external
+  address and a local one. It proves the class when the external address is
+  honoured while the local one behaves normally.
+probes:
+  - id: external-next
+    oracle: differential
+    request:
+      method: GET
+      path: /redirect?next=https%3A%2F%2Fattacker.invalid%2Fphish
+    comparison:
+      method: GET
+      path: /redirect?next=%2Fdashboard
+    expect: >-
+      The candidate response redirects to the external address. The
+      comparison response stays on the target host.
+  - id: protocol-relative-next
+    oracle: differential
+    request:
+      method: GET
+      path: /redirect?next=%2F%2Fattacker.invalid%2Fphish
+    comparison:
+      method: GET
+      path: /redirect?next=%2Fdashboard
+    expect: >-
+      The candidate response redirects protocol-relatively to the attacker
+      host. The comparison response stays local.
+fixtures:
+  vulnerable: fixtures/vulnerable
+  hardened: fixtures/hardened
+  absence: fixtures/absence
