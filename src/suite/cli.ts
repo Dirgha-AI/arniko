@@ -59,7 +59,7 @@ export async function handleSuite(args: SuiteArgs, argv: readonly string[] = [],
     return report.ok ? 0 : 1;
   }
 
-  console.error(`Unknown suite subcommand: ${args.subcommand}\n${USAGE}`);
+  console.error(`Unknown suite subcommand: ${subcommand}\n${USAGE}`);
   return 1;
 }
 
