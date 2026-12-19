@@ -2,21 +2,226 @@
  * `arniko engage` and `arniko attack` - the engagement and attack-pack commands.
  *
  * `engage demo` runs the offline demo against the local dast-app fixture and
- * returns its exit code. `attack` is dry-run only: it loads the shipped DAST
- * packs, finds the one whose class (or id) matches, and prints the probes it
- * would send. It issues zero requests, and refuses any invocation without
- * `--dry-run` rather than guessing.
+ * returns its exit code. `engage run --plan <file.json>` verifies the plan's
+ * mandate, runs every step through the engagement runner with the real HTTP
+ * collector, and prints a receipt head hash. `attack` is dry-run only: it loads
+ * the shipped DAST packs, finds the one whose class (or id) matches, and prints
+ * the probes it would send. It issues zero requests, and refuses any invocation
+ * without `--dry-run` rather than guessing.
  */
 
+import { readFileSync } from 'node:fs';
 import { shippedDastPacks } from '../dast/load.js';
 import { DastPackError } from '../dast/validate.js';
 import type { DastPack } from '../dast/types.js';
+import type { AttackProbe } from '../oracle/types.js';
+import { createHttpCollector, createTimingSampler } from '../oracle/collect.js';
+import { parseMandate, verifyMandate, type PublicKeyResolver } from '../scope/mandate.js';
+import { createInMemoryRateCounter, inScope } from '../scope/scope.js';
+import type { Mandate, ScopeRequest, ScopeVerdict } from '../scope/types.js';
 import { runOfflineDemo } from './demo.js';
+import type { EngagementPlan, PlanStep, RunEngagementOptions } from './plan.js';
+import { buildEngagementReceipt, type ReceiptStepInput } from './receipt.js';
+import { ENGAGE_EXIT } from './types.js';
+import { runEngagement } from './run.js';
 
 const ENGAGE_USAGE =
   'Usage: arniko engage demo [--offline]\n' +
+  '       arniko engage run --plan <file.json> [--store <dir>] [--pubkey <file.pem>]\n' +
   '  demo             run the offline demo against the local dast-app fixture\n' +
-  '  --offline        the demo runs offline (it always does; accepted for clarity)';
+  '  run              verify the plan mandate, run its steps and print the receipt head\n' +
+  '  --offline        the demo runs offline (it always does; accepted for clarity)\n' +
+  '  --plan <file>    EngagementPlan JSON: {version,id,mandate,steps}\n' +
+  '  --store <dir>    engagement store directory (default: .arniko/engagements)\n' +
+  '  --pubkey <file>  Ed25519 public key PEM that verifies the mandate';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validatePlanShape(raw: unknown): {
+  id: string;
+  mandateInput: unknown;
+  steps: PlanStep[];
+} {
+  if (!isRecord(raw)) throw new Error('plan must be a JSON object');
+  if (raw.version !== 1) throw new Error(`plan.version must be 1, got ${JSON.stringify(raw.version)}`);
+  if (typeof raw.id !== 'string' || raw.id.trim() === '') {
+    throw new Error('plan.id must be a non-empty string');
+  }
+  if (!isRecord(raw.mandate)) throw new Error('plan.mandate must be an object');
+  if (!Array.isArray(raw.steps)) throw new Error('plan.steps must be an array');
+
+  const steps: PlanStep[] = raw.steps.map((entry, index) => {
+    const where = `plan.steps[${index}]`;
+    if (!isRecord(entry)) throw new Error(`${where} must be an object`);
+    if (typeof entry.id !== 'string' || entry.id.trim() === '') {
+      throw new Error(`${where}.id must be a non-empty string`);
+    }
+    if (typeof entry.class !== 'string' || entry.class.trim() === '') {
+      throw new Error(`${where}.class must be a non-empty string`);
+    }
+    if (!isRecord(entry.probe)) throw new Error(`${where}.probe must be an object`);
+    const probe = entry.probe;
+    if (typeof probe.id !== 'string' || probe.id.trim() === '') {
+      throw new Error(`${where}.probe.id must be a non-empty string`);
+    }
+    if (typeof probe.class !== 'string' || probe.class.trim() === '') {
+      throw new Error(`${where}.probe.class must be a non-empty string`);
+    }
+    if (typeof probe.oracle !== 'string' || probe.oracle.trim() === '') {
+      throw new Error(`${where}.probe.oracle must be a non-empty string`);
+    }
+    if (
+      !isRecord(probe.request) ||
+      typeof probe.request.method !== 'string' ||
+      typeof probe.request.path !== 'string'
+    ) {
+      throw new Error(`${where}.probe.request must carry string method and path`);
+    }
+    return { id: entry.id, class: entry.class, probe: probe as unknown as AttackProbe };
+  });
+
+  return { id: raw.id, mandateInput: raw.mandate, steps };
+}
+
+function parsePlanJson(text: string): { id: string; mandate: Mandate; steps: PlanStep[] } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text) as unknown;
+  } catch (error) {
+    throw new Error(`not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+  }
+  const shape = validatePlanShape(raw);
+  let mandate: Mandate;
+  try {
+    mandate = parseMandate(shape.mandateInput);
+  } catch (error) {
+    throw new Error(`mandate cannot be verified (${error instanceof Error ? error.message : String(error)})`);
+  }
+  return { id: shape.id, mandate, steps: shape.steps };
+}
+
+interface RunArgs {
+  planPath: string | null;
+  storeDir: string;
+  pubkeyPath: string | null;
+}
+
+function parseRunArgs(argv: readonly string[]): RunArgs | string {
+  let planPath: string | null = null;
+  let storeDir = '.arniko/engagements';
+  let pubkeyPath: string | null = null;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--plan' || arg === '--store' || arg === '--pubkey') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        return `${arg} needs a value`;
+      }
+      if (arg === '--plan') planPath = value;
+      else if (arg === '--store') storeDir = value;
+      else pubkeyPath = value;
+      index += 1;
+    } else {
+      return `Unknown option for engage run: ${arg}`;
+    }
+  }
+  if (planPath === null) return '--plan is required';
+  return { planPath, storeDir, pubkeyPath };
+}
+
+async function handleEngageRun(argv: readonly string[]): Promise<number> {
+  const parsed = parseRunArgs(argv.slice(1));
+  if (typeof parsed === 'string') {
+    console.error(`${parsed}\n${ENGAGE_USAGE}`);
+    return 1;
+  }
+
+  let planText: string;
+  try {
+    planText = readFileSync(parsed.planPath, 'utf8');
+  } catch (error) {
+    console.error(
+      `Could not read plan ${parsed.planPath}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return 1;
+  }
+
+  let plan: { id: string; mandate: Mandate; steps: PlanStep[] };
+  try {
+    plan = parsePlanJson(planText);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(message.startsWith('mandate cannot be verified') ? message : `Invalid plan: ${message}`);
+    return 1;
+  }
+
+  let resolveKey: PublicKeyResolver = () => null;
+  if (parsed.pubkeyPath !== null) {
+    let pem: string;
+    try {
+      pem = readFileSync(parsed.pubkeyPath, 'utf8');
+    } catch (error) {
+      console.error(
+        `Could not read public key ${parsed.pubkeyPath}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return 1;
+    }
+    const keyId = plan.mandate.authorisedBy.keyId;
+    resolveKey = (requested) => (requested === keyId ? pem : null);
+  }
+
+  const verification = verifyMandate(plan.mandate, { resolveKey });
+  if (!verification.valid) {
+    console.error('mandate cannot be verified');
+    return 1;
+  }
+
+  const engagementPlan: EngagementPlan = {
+    version: 1,
+    id: plan.id,
+    mandate: plan.mandate,
+    steps: plan.steps,
+  };
+  const rateCounter = createInMemoryRateCounter();
+  const scopePredicate = (request: ScopeRequest): ScopeVerdict =>
+    inScope(request, plan.mandate, { resolveKey, rateCounter });
+  const collector = createHttpCollector();
+  const options: RunEngagementOptions & { resolveKey: PublicKeyResolver } = {
+    storeDir: parsed.storeDir,
+    inScope: scopePredicate,
+    collector,
+    timing: createTimingSampler(collector),
+    resolveKey,
+  };
+
+  let result;
+  try {
+    result = await runEngagement(engagementPlan, options);
+  } catch (error) {
+    console.error(`Engagement run failed: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+
+  for (const step of result.engagement.steps) {
+    console.log(`${step.id} ${step.outcome?.kind ?? 'unfinished'}`);
+  }
+  console.log(`engagement ${result.engagement.id} state=${result.engagement.state}`);
+
+  const receiptSteps: ReceiptStepInput[] = result.engagement.steps.map((step) => ({
+    stepId: step.id,
+    outcome: step.outcome?.kind ?? 'unfinished',
+  }));
+  const receipt = buildEngagementReceipt({
+    mandateDigest: result.engagement.mandateDigest,
+    steps: receiptSteps,
+  });
+  const head = receipt[receipt.length - 1]?.hash ?? '';
+  console.log(`receipt head ${head}`);
+
+  return result.engagement.state === 'complete' ? ENGAGE_EXIT.complete : ENGAGE_EXIT.failedOrPartial;
+}
 
 const ATTACK_USAGE =
   'Usage: arniko attack --class <id> --dry-run\n' +
@@ -34,6 +239,9 @@ export async function handleEngageCommand(argv: readonly string[]): Promise<numb
   if (subcommand === null) {
     console.error(ENGAGE_USAGE);
     return 1;
+  }
+  if (subcommand === 'run') {
+    return handleEngageRun(argv);
   }
   if (subcommand !== 'demo') {
     console.error(`Unknown engage subcommand: ${subcommand}\n${ENGAGE_USAGE}`);
