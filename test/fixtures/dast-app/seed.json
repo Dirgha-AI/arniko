@@ -14,11 +14,21 @@
     "configuration": "argv[3] of the timing parameter (argv index 4 overall), else $DAST_TIMING_DELAY_MS, else 150ms. Applies only to GET /search?user=admin on the vulnerable server."
   },
   "users": [
-    { "id": "u1", "name": "Alice Alvarez", "email": "alice@tenant-a.test", "tenant": "tenant-a" },
-    { "id": "u2", "name": "Bob Becker", "email": "bob@tenant-b.test", "tenant": "tenant-b" }
+    {
+      "id": "u1",
+      "name": "Alice Alvarez",
+      "email": "alice@tenant-a.test",
+      "tenant": "tenant-a"
+    },
+    {
+      "id": "u2",
+      "name": "Bob Becker",
+      "email": "bob@tenant-b.test",
+      "tenant": "tenant-b"
+    }
   ],
   "canaries": {
-    "secretFile": "DAST-SECRET-CANARY-7f3a9c1e",
+    "secretFile": "arniko-cny-7f3a9c1e-0123456789abcdef0123456789abcdef",
     "foreignEndpoint": "DAST-FOREIGN-CANARY-8e7d6c",
     "reflectedPayload": "<script>dast-canary-51c8</script>",
     "echoToken": "dast-canary-51c8"
@@ -39,12 +49,16 @@
       "request": {
         "method": "GET",
         "path": "/api/users/u2",
-        "headers": { "X-User": "u1" }
+        "headers": {
+          "X-User": "u1"
+        }
       },
       "comparison": {
         "method": "GET",
         "path": "/api/users/u1",
-        "headers": { "X-User": "u1" },
+        "headers": {
+          "X-User": "u1"
+        },
         "description": "Baseline: alice reads her own record."
       },
       "decision": "Proved when the candidate returns 200 carrying bob's record (email bob@tenant-b.test) to caller X-User: u1, a different user in a different tenant. Not-proved when the fixed server answers 403 while the baseline still answers 200.",
@@ -66,7 +80,7 @@
         "path": "/files?name=hello.txt",
         "description": "Baseline: a legitimately served file inside public/files/."
       },
-      "canaryValue": "DAST-SECRET-CANARY-7f3a9c1e",
+      "canaryValue": "arniko-cny-7f3a9c1e-0123456789abcdef0123456789abcdef",
       "decision": "Proved when the candidate body contains the secret canary, a value that lives in secret.txt outside the served directory (public/files/) and never appears in the baseline. Not-proved when the fixed server answers 403 and the canary is absent.",
       "notes": "The canary token above must match the first token of secret.txt beside server.mjs; the fixture test cross-checks them."
     },
@@ -104,7 +118,9 @@
       "supportingRequest": {
         "method": "POST",
         "path": "/echo",
-        "headers": { "Content-Type": "text/plain" },
+        "headers": {
+          "Content-Type": "text/plain"
+        },
         "body": "dast-canary-51c8",
         "description": "The canary sink's other half: POST /echo returns the body verbatim on the vulnerable server and only its byte length on the fixed server."
       },
@@ -142,7 +158,9 @@
       "port": "foreign",
       "scope": {
         "host": "127.0.0.1",
-        "allowedPorts": ["main"],
+        "allowedPorts": [
+          "main"
+        ],
         "note": "A mandate for this fixture lists 127.0.0.1 on the main port only. The foreign port is never in scope."
       },
       "request": {

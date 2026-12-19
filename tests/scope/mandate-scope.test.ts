@@ -216,6 +216,16 @@ describe('method, port, path and scheme refusals', () => {
     expect(verdict.decision).toBe('allow');
   });
 
+  it('allows a traversal-looking payload in the query: scope judges the route, the query is data', () => {
+    const verdict = inScope(request({ path: '/api/files?name=..%2f..%2fsecret.txt' }), signed(), opts);
+    expect(verdict.decision).toBe('allow');
+  });
+
+  it('still refuses traversal in the route itself', () => {
+    const verdict = inScope(request({ path: '/api/..%2f..%2fsecret.txt' }), signed(), opts);
+    expect(verdict).toMatchObject({ decision: 'deny', reason: 'path-not-permitted' });
+  });
+
   it('refuses plain HTTP when the mandate forbids insecure schemes', () => {
     const verdict = inScope(request({ insecure: true }), signed(), opts);
     expect(verdict).toMatchObject({ decision: 'deny', reason: 'insecure-forbidden' });

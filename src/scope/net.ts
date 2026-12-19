@@ -148,16 +148,26 @@ function hasDotSegment(value: string): boolean {
  */
 export function isUnsafeRequestPath(rawPath: string): boolean {
   if (typeof rawPath !== 'string' || !rawPath.startsWith('/')) return true;
-  if (CONTROL.test(rawPath) || rawPath.includes('\\')) return true;
-  if (hasDotSegment(rawPath)) return true;
+  // Control characters anywhere in the request-target are refused: they are
+  // how a path smuggles a new header or a new request line, and no payload
+  // needs them.
+  if (CONTROL.test(rawPath)) return true;
 
-  let current = rawPath;
+  // Scope judges the route. The query string is data - it is where a pentest
+  // payload legitimately lives - so a dot segment or backslash inside a query
+  // value is not an unsafe ROUTE, and decoding it here would refuse the very
+  // probes this product exists to send (a traversal payload in ?name=...).
+  const route = pathOnly(rawPath);
+  if (route.includes('\\')) return true;
+  if (hasDotSegment(route)) return true;
+
+  let current = route;
   for (let pass = 0; pass < 4; pass += 1) {
     let next: string;
     try {
       next = decodeURIComponent(current);
     } catch {
-      // A path the server may decode differently from us is not one to authorise.
+      // A route the server may decode differently from us is not one to authorise.
       return true;
     }
     if (CONTROL.test(next) || next.includes('\\')) return true;
@@ -165,7 +175,8 @@ export function isUnsafeRequestPath(rawPath: string): boolean {
     if (next === current) break;
     current = next;
   }
-  // Still encoded after the bounded passes: its meaning depends on the decoder.
+  // A route still encoded after the bounded passes has a meaning that depends
+  // on the decoder; refuse it. The query is not part of this decision.
   return current.includes('%');
 }
 
