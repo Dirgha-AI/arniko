@@ -12,25 +12,44 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020, type AnySchema, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js';
 import {
+  CONTRACT_V3_VERSION,
   FINDING_STATES,
   SEVERITIES,
+  hasDynamicEvidence,
+  type AnyContractDocument,
   type ContractDocument,
+  type ContractDocumentV3,
 } from './types.js';
 
 const SCHEMA_PATH = new URL('../../schema/findings-2.schema.json', import.meta.url);
+const SCHEMA_V3_PATH = new URL('../../schema/findings-3.schema.json', import.meta.url);
 
 export class ContractValidationError extends Error {
   readonly issues: string[];
 
-  constructor(issues: string[]) {
-    super(`the document does not satisfy arniko.findings/2:\n- ${issues.join('\n- ')}`);
+  constructor(issues: string[], readonly version: 2 | 3 = 2) {
+    super(`the document does not satisfy arniko.findings/${version}:\n- ${issues.join('\n- ')}`);
     this.name = 'ContractValidationError';
     this.issues = issues;
   }
 }
 
 let compiled: ValidateFunction | null = null;
+let compiledV3: ValidateFunction | null = null;
 let warming: Promise<void> | null = null;
+
+function compile(schemaPath: URL): ValidateFunction {
+  const schema = JSON.parse(readFileSync(fileURLToPath(schemaPath), 'utf8')) as AnySchema;
+  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+  return ajv.compile(schema);
+}
+
+/** The compiled schema for major 3, read from the published file. */
+function validatorV3(): ValidateFunction {
+  if (compiledV3) return compiledV3;
+  compiledV3 = compile(SCHEMA_V3_PATH);
+  return compiledV3;
+}
 
 /** The compiled schema. Read from disk so the published file is the one enforced. */
 function validator(): ValidateFunction {
@@ -94,7 +113,7 @@ export function contractIssues(document: unknown): string[] {
  * finding, and coverage that adds up. A document that passes JSON Schema but
  * fails these is still a lie, so it still fails.
  */
-export function semanticIssues(document: ContractDocument): string[] {
+export function semanticIssues(document: ContractDocument, version: 2 | 3 = 2): string[] {
   const issues: string[] = [];
 
   const severity = Object.fromEntries(SEVERITIES.map((key) => [key, 0])) as Record<string, number>;
@@ -180,11 +199,23 @@ export function semanticIssues(document: ContractDocument): string[] {
     // exploitable always means a route a human can walk. A path that only
     // exists because a model asserted an edge is reachable at most, until
     // verification executes and lands as executable proof.
-    if (finding.state === 'exploitable' && finding.judgement.rule !== 'executable_proof') {
-      issues.push(`/findings/${index}/judgement/rule: exploitable must resolve through executable proof`);
+    if (version === 2) {
+      if (finding.state === 'exploitable' && finding.judgement.rule !== 'executable_proof') {
+        issues.push(`/findings/${index}/judgement/rule: exploitable must resolve through executable proof`);
+      }
+      if (finding.state === 'exploitable' && inferred.length > 0 && finding.stateSupport.kind !== 'executable_proof') {
+        issues.push(`/findings/${index}/state: an inferred route cannot be called exploitable`);
+      }
     }
-    if (finding.state === 'exploitable' && inferred.length > 0 && finding.stateSupport.kind !== 'executable_proof') {
-      issues.push(`/findings/${index}/state: an inferred route cannot be called exploitable`);
+    // Major 3 widens the invariant by exactly one arm: executed proof, or an
+    // oracle's dynamic evidence that carries transcripts and a digest. Neither
+    // is a state the schema alone can tell apart from a hand-written claim, so
+    // the same rule is restated here on the parsed finding.
+    if (version === 3 && finding.state === 'exploitable') {
+      const dynamicArm = hasDynamicEvidence(finding);
+      if (!dynamicArm && finding.stateSupport.kind !== 'executable_proof') {
+        issues.push(`/findings/${index}/state: exploitable requires executable proof or oracle dynamic evidence`);
+      }
     }
   }
 
@@ -285,4 +316,41 @@ export function semanticIssues(document: ContractDocument): string[] {
 export function assertContractDocument(document: unknown): asserts document is ContractDocument {
   const issues = contractIssues(document);
   if (issues.length > 0) throw new ContractValidationError(issues);
+}
+
+/** Whether an untyped value names major 3, by its discriminator or its schema string. */
+function isMajor3(document: unknown): boolean {
+  if (typeof document !== 'object' || document === null) return false;
+  const candidate = document as { schema_version?: unknown; schema?: unknown };
+  return candidate.schema_version === 3 || candidate.schema === CONTRACT_V3_VERSION;
+}
+
+/**
+ * Issues for a major-3 document: the published schema first, then the same
+ * semantic checks as major 2 with the dynamic-evidence arm of `exploitable`
+ * understood. A document claiming `exploitable` with neither an executed proof
+ * nor oracle evidence fails both layers.
+ */
+export function contractIssuesV3(document: unknown): string[] {
+  const validate = validatorV3();
+  if (!validate(document)) {
+    return (validate.errors ?? []).map(describe);
+  }
+  return semanticIssues(document as unknown as ContractDocument, 3);
+}
+
+/**
+ * Read a document of either major: select the validator on the discriminator,
+ * validate, and return the narrowed document. A document that passes nothing
+ * throws `ContractValidationError` naming the version it claimed.
+ */
+export function readContractDocument(document: unknown): AnyContractDocument {
+  if (isMajor3(document)) {
+    const issues = contractIssuesV3(document);
+    if (issues.length > 0) throw new ContractValidationError(issues, 3);
+    return document as ContractDocumentV3;
+  }
+  const issues = contractIssues(document);
+  if (issues.length > 0) throw new ContractValidationError(issues, 2);
+  return document as ContractDocument;
 }
