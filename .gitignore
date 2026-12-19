@@ -29,6 +29,10 @@ coverage-audit/
 # stays a diff a reviewer can read.
 benchmark/results.json
 .arniko-benchmark/
+# The parity benchmark's generated scorecard and raw artifacts. They are
+# reproducible from the pinned corpus with one command, so the command is the
+# record and the output is not committed.
+benchmark/parity/out/
 
 # Local dev
 .idea/

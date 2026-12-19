@@ -1,0 +1,14 @@
+{
+  "id": "js-command-injection",
+  "category": "sast",
+  "kind": "planted",
+  "scanners": ["opengrep"],
+  "planted": [
+    {
+      "id": "request-to-shell",
+      "file": "app.js",
+      "line": 5,
+      "rule": "arniko.command-injection.javascript"
+    }
+  ]
+}
