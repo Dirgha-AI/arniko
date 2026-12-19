@@ -41,6 +41,9 @@ design anything.
 | [0025](0025-an-unenforceable-sandbox-is-not-available.md) | A sandbox that cannot enforce its limits is not available | `src/verify/` | Accepted |
 | [0026](0026-an-inconclusive-record-keeps-its-answer.md) | An inconclusive record keeps the answer it already asked for | `src/verify/` | Accepted |
 | [0027](0027-upstream-rule-sets-stay-opt-in.md) | Upstream rule sets stay opt-in, and the Python gap is closed with rules we own | `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md` | Accepted |
+| [0104](0104-the-oracle-contract.md) | An LLM may propose, and only an oracle may promote a finding | `src/oracle/`, `src/engage/`, `src/verify/` | Accepted |
+| [0105](0105-the-sandbox-and-egress-policy.md) | Scope is enforced below the agent, at the egress proxy | `src/scope/`, `src/engage/`, `src/verify/` | Accepted |
+| [0106](0106-the-dynamic-report-format.md) | Every claim in a dynamic report links a receipt id | `src/exporters/`, `src/contract/`, `src/review/`, `src/engage/`, `docs/formats.md` | Accepted |
 ## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.
