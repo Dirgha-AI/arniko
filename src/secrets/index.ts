@@ -15,13 +15,25 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { relative, resolve } from 'node:path';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { detectFile, detectTree, redact, type DetectResult, type PairedMatch } from './detect.js';
 import { describeDecode } from './decode.js';
 import { classifySource, materialiseSource, scrubUrl } from './git.js';
 import { scanHistory } from './history.js';
+import { scanAddedLines } from './addedLines.js';
 import { loadSecretPack, SECRET_PACK_ID, SECRET_PACK_LOCATOR, type CompiledPack } from './pack.js';
+import { loadGitleaksPack } from './tomlRules.js';
+import {
+  applySecretBaseline,
+  fingerprintFromSecretHash,
+  parseSecretBaseline,
+  secretHash,
+  serializeSecretBaseline,
+  writeSecretBaseline,
+  type SecretBaseline,
+  type SecretBaselineOutcome,
+} from './baseline.js';
 import { validateSecret, hasProbe } from './validate.js';
 import type { HistoryOrigin, ValidationOutcome } from './types.js';
 
@@ -33,8 +45,16 @@ export interface SecretsScannerConfig {
   timeoutMs?: number;
   maxFileBytes?: number;
   exclude?: string[];
-  /** Where the pack lives, for a caller testing a pack of its own. */
+  /**
+   * Where the pack lives, for a caller testing a pack of its own. A `.toml`
+   * path is read by the Gitleaks-compatible loader; anything else is read as
+   * Arniko's YAML pack.
+   */
   packPath?: string;
+  /** A baseline of known secret findings, matched by fingerprint. */
+  baselinePath?: string;
+  /** Write this run's findings to a baseline file after scanning. */
+  baselineWritePath?: string;
   /**
    * Read the target's git history, not only the files it holds now.
    *
@@ -53,8 +73,14 @@ export interface SecretsScannerConfig {
 
 /** How much of a history a scan will read. */
 export interface HistoryLimits {
+  /**
+   * `blobs` walks every reachable blob (the default); `added-lines` walks
+   * commit diffs and reports credentials on lines a commit added.
+   */
+  mode?: 'blobs' | 'added-lines';
   maxBlobs?: number;
   maxBlobBytes?: number;
+  maxCommits?: number;
   timeoutMs?: number;
 }
 
@@ -74,7 +100,7 @@ function strongest(a: ScanFinding['severity'], b: ScanFinding['severity']): Scan
  * The credential is redacted here and nowhere else, so there is exactly one
  * place that decides what may survive into a report.
  */
-export function toFinding(entry: PairedMatch, validation?: ValidationOutcome): ScanFinding {
+export function toFinding(entry: PairedMatch, validation?: ValidationOutcome, pack?: CompiledPack): ScanFinding {
   const { match, component } = entry;
   const rule = match.rule;
   const paired = component ? ` Paired with ${component.rule.provider} ${component.rule.id.split('.').pop()}.` : '';
@@ -89,6 +115,9 @@ export function toFinding(entry: PairedMatch, validation?: ValidationOutcome): S
         ? ` The file holds this value ${describeDecode(entry.decoded)}; the scan unwrapped it before matching.`
         : ` Its paired value in the file is ${describeDecode(entry.decoded)}; the scan unwrapped it before matching.`;
   const committed = describeCommit(entry);
+  const credential = entry.component?.secret ?? entry.match.secret;
+  const credentialHash = secretHash(credential);
+  const fingerprint = fingerprintFromSecretHash(rule.id, match.file, credentialHash);
 
   return {
     // A rule, a place and a blob are one finding. The blob is in the id because
@@ -107,16 +136,19 @@ export function toFinding(entry: PairedMatch, validation?: ValidationOutcome): S
     ruleId: rule.id,
     category: 'secrets',
     ruleSource: {
-      id: SECRET_PACK_ID,
-      origin: 'first-party',
-      licence: 'Apache-2.0 OR MPL-2.0',
-      redistributable: true,
+      id: pack?.id ?? SECRET_PACK_ID,
+      origin: pack?.licence === 'LicenseRef-Operator-Supplied' ? 'operator' : 'first-party',
+      licence: pack?.licence ?? 'Apache-2.0 OR MPL-2.0',
+      redistributable: pack?.redistributable ?? true,
       commercialUse: true,
-      ref: SECRET_PACK_LOCATOR,
+      ref: pack?.locator ?? SECRET_PACK_LOCATOR,
     },
     metadata: {
       provider: rule.provider,
       confidence: rule.confidence,
+      // A hash and a masked preview are safe to store; the credential is not.
+      secretHash: credentialHash,
+      fingerprint,
       ...(component ? { componentRuleId: component.rule.id } : {}),
       ...(entry.decoded !== undefined
         ? {
@@ -166,12 +198,13 @@ function decodeSuffix(entry: PairedMatch): string[] {
 }
 
 function blobSuffix(entry: PairedMatch): string[] {
-  return entry.origin === undefined ? [] : ['blob', entry.origin.blob.slice(0, 12)];
+  if (entry.origin === undefined || entry.origin.blob === '') return [];
+  return ['blob', entry.origin.blob.slice(0, 12)];
 }
 
 function historyMetadata(origin: HistoryOrigin) {
   return {
-    blob: origin.blob,
+    ...(origin.blob !== '' ? { blob: origin.blob } : {}),
     paths: origin.paths,
     commit: origin.introduced,
     // Null when git could not answer, because a zero would read as "no commit
@@ -193,7 +226,7 @@ export class SecretsScanner {
 
     let pack: CompiledPack;
     try {
-      pack = loadSecretPack(this.config.packPath);
+      pack = loadPack(this.config.packPath);
     } catch (error) {
       // A pack that cannot be read is a scan that checked nothing. Saying so is
       // the whole point: the alternative is a clean result over an unread tree.
@@ -212,8 +245,30 @@ export class SecretsScanner {
       };
     }
 
+    let baseline: { baseline: SecretBaseline; path: string } | null = null;
+    if (this.config.baselinePath !== undefined) {
+      try {
+        const path = this.config.baselinePath;
+        baseline = { baseline: parseSecretBaseline(readFileSync(path, 'utf8'), path), path };
+      } catch (error) {
+        return {
+          scanId,
+          status: 'failed',
+          tool: 'arniko-secrets',
+          target,
+          findings: [],
+          startedAt,
+          completedAt: new Date(),
+          durationMs: Date.now() - start,
+          error: `the secrets baseline could not be loaded: ${(error as Error).message}`,
+          failureKind: 'internal',
+          metadata: { rulePacks: [packCitation(pack)] },
+        };
+      }
+    }
+
     if (this.config.history !== undefined && this.config.history !== false) {
-      return this.scanHistoryOf(target, pack, scanId, startedAt, start);
+      return this.scanHistoryOf(target, pack, scanId, startedAt, start, baseline);
     }
 
     const root = resolve(target.identifier);
@@ -264,14 +319,15 @@ export class SecretsScanner {
         })
       : detectFile(root, pack, this.config.maxFileBytes, { decode: this.config.decode !== false });
 
-    const graded = await this.grade(detected.matches);
+    const graded = await this.grade(detected.matches, pack);
+    const applied = this.finishWithBaseline(graded.findings, baseline);
 
     return {
       scanId,
       status: 'completed',
       tool: 'arniko-secrets',
       target,
-      findings: graded.findings,
+      findings: applied.findings,
       startedAt,
       completedAt: new Date(),
       durationMs: Date.now() - start,
@@ -287,6 +343,7 @@ export class SecretsScanner {
         validation: this.config.validation === true,
         validated: graded.validated,
         needsValidation: graded.needsValidation,
+        ...applied.metadata,
       },
     };
   }
@@ -304,7 +361,8 @@ export class SecretsScanner {
     pack: CompiledPack,
     scanId: string,
     startedAt: Date,
-    start: number
+    start: number,
+    baseline: { baseline: SecretBaseline; path: string } | null
   ): Promise<ScanResult> {
     const limits = typeof this.config.history === 'object' ? this.config.history : {};
     const timeoutMs = limits.timeoutMs ?? this.config.timeoutMs;
@@ -330,13 +388,21 @@ export class SecretsScanner {
     }
 
     try {
-      const scan = scanHistory(materialised.path, pack, {
-        ...(limits.maxBlobs !== undefined ? { maxBlobs: limits.maxBlobs } : {}),
-        ...(limits.maxBlobBytes !== undefined ? { maxBlobBytes: limits.maxBlobBytes } : {}),
-        ...(this.config.exclude !== undefined ? { exclude: this.config.exclude } : {}),
-        ...(this.config.decode !== undefined ? { decode: this.config.decode } : {}),
-        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-      });
+      const addedLinesMode = limits.mode === 'added-lines';
+      const scan = addedLinesMode
+        ? scanAddedLines(materialised.path, pack, {
+            ...(limits.maxCommits !== undefined ? { maxCommits: limits.maxCommits } : {}),
+            ...(this.config.exclude !== undefined ? { exclude: this.config.exclude } : {}),
+            ...(this.config.decode !== undefined ? { decode: this.config.decode } : {}),
+            ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+          })
+        : scanHistory(materialised.path, pack, {
+            ...(limits.maxBlobs !== undefined ? { maxBlobs: limits.maxBlobs } : {}),
+            ...(limits.maxBlobBytes !== undefined ? { maxBlobBytes: limits.maxBlobBytes } : {}),
+            ...(this.config.exclude !== undefined ? { exclude: this.config.exclude } : {}),
+            ...(this.config.decode !== undefined ? { decode: this.config.decode } : {}),
+            ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+          });
 
       // A history scan is additive. The working tree holds what nobody committed
       // — an ignored `.env`, a file staged for the next commit — and that is
@@ -355,14 +421,15 @@ export class SecretsScanner {
               ...(this.config.decode !== undefined ? { decode: this.config.decode } : {}),
             });
       const entries = withoutTreeDuplicates(tree?.matches ?? [], scan.matches);
-      const graded = await this.grade(entries);
+      const graded = await this.grade(entries, pack);
+      const applied = this.finishWithBaseline(graded.findings, baseline);
 
       return {
         scanId,
         status: 'completed',
         tool: 'arniko-secrets',
         target,
-        findings: graded.findings,
+        findings: applied.findings,
         startedAt,
         completedAt: new Date(),
         durationMs: Date.now() - start,
@@ -376,13 +443,16 @@ export class SecretsScanner {
           validated: graded.validated,
           needsValidation: graded.needsValidation,
           history: {
+            mode: addedLinesMode ? 'added-lines' : 'blobs',
             commits: scan.commits,
-            blobs: scan.blobs,
+            blobs: 'blobs' in scan ? scan.blobs : 0,
+            ...(addedLinesMode ? { addedLines: (scan as ReturnType<typeof scanAddedLines>).addedLines } : {}),
             truncated: scan.truncated,
             shallow: scan.shallow,
             bare: scan.bare,
             remote: materialised.remote,
           },
+          ...applied.metadata,
         },
       };
     } catch (error) {
@@ -404,8 +474,53 @@ export class SecretsScanner {
     }
   }
 
+  /**
+   * Applies the baseline and optionally writes a fresh one.
+   *
+   * Writing happens before suppression so a refreshed baseline records every
+   * finding this run found, and suppression only removes findings the old
+   * baseline proves are the same credential. Stale entries are surfaced in
+   * metadata rather than dropped.
+   */
+  private finishWithBaseline(
+    findings: ScanFinding[],
+    baseline: { baseline: SecretBaseline; path: string } | null
+  ): { findings: ScanFinding[]; metadata: Record<string, unknown> } {
+    const metadata: Record<string, unknown> = {};
+    let remaining = findings;
+    let outcome: SecretBaselineOutcome | null = null;
+
+    if (this.config.baselineWritePath !== undefined) {
+      const written = writeSecretBaseline(findings);
+      writeFileSync(this.config.baselineWritePath, serializeSecretBaseline(written));
+      metadata['baselineWritten'] = {
+        path: this.config.baselineWritePath,
+        entries: written.entries.length,
+      };
+    }
+
+    if (baseline !== null) {
+      outcome = applySecretBaseline(findings, baseline.baseline, baseline.path);
+      remaining = outcome.findings;
+      metadata['baseline'] = {
+        path: baseline.path,
+        suppressed: outcome.suppressed.length,
+        new: outcome.findings.length,
+        stale: outcome.stale.map((row) => ({
+          source: row.source,
+          fingerprint: row.entry.fingerprint,
+          ruleId: row.entry.ruleId,
+          file: row.entry.file,
+          line: row.entry.line,
+        })),
+        refused: outcome.refused,
+      };
+    }
+    return { findings: remaining, metadata };
+  }
+
   /** Turns matches into findings, asking each provider when the caller asked. */
-  private async grade(entries: PairedMatch[]): Promise<{
+  private async grade(entries: PairedMatch[], pack?: CompiledPack): Promise<{
     findings: ScanFinding[];
     validated: number;
     needsValidation: number;
@@ -435,7 +550,7 @@ export class SecretsScanner {
           validation = { status: 'needs_validation', reason: entry.match.rule.needsValidation };
         }
       }
-      findings.push(toFinding(entry, validation));
+      findings.push(toFinding(entry, validation, pack));
     }
     return {
       findings,
@@ -529,15 +644,21 @@ function packCitation(pack: CompiledPack) {
   return {
     id: pack.id,
     version: pack.version,
-    // The pack is Arniko's own, so it is its own rule source, and the licence is
-    // the package's. A finding from it can name all of that.
+    // A loaded TOML pack carries its own citation fields; the shipped pack is
+    // Arniko's own, licensed by the package.
     source: pack.id,
-    licence: 'Apache-2.0 OR MPL-2.0',
-    redistributable: true,
-    locator: SECRET_PACK_LOCATOR,
+    licence: pack.licence ?? 'Apache-2.0 OR MPL-2.0',
+    redistributable: pack.redistributable ?? true,
+    locator: pack.locator ?? SECRET_PACK_LOCATOR,
     rules: pack.rules.length,
     digest: pack.digest,
   };
+}
+
+/** Loads the pack a path names, choosing the compatible TOML loader for `.toml`. */
+function loadPack(path: string | undefined): CompiledPack {
+  if (path !== undefined && path.toLowerCase().endsWith('.toml')) return loadGitleaksPack(path);
+  return loadSecretPack(path);
 }
 
 /** The partner credentials a composite match carried, keyed by rule id. */

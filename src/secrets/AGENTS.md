@@ -3,9 +3,12 @@
 ## Purpose
 
 Arniko's own secret detection, in process, with no binary and no network by
-default. Four files: `pack.ts` loads and compiles `rules/secrets/arniko-secrets.yml`,
-`detect.ts` runs it over a tree, `validate.ts` asks a provider whether a value is
-live, and `index.ts` turns the result into a `ScanResult`.
+default. `pack.ts` loads and compiles `rules/secrets/arniko-secrets.yml`.
+`toml.ts` and `tomlRules.ts` load a compatible TOML pack clean-room.
+`detect.ts` runs a pack over a tree. `history.ts` and `addedLines.ts` read
+committed blobs and added diff lines. `baseline.ts` diffs findings by credential
+fingerprint. `validate.ts` asks a provider whether a value is live, and
+`index.ts` turns the result into a `ScanResult`.
 
 ## Invariants
 
@@ -34,6 +37,11 @@ live, and `index.ts` turns the result into a `ScanResult`.
   file, severity decides which survives and a tie goes to the rule with more
   keyword gates. Suppressed entries never compete, because letting one win would
   delete the clean finding on that value.
+- **A baseline matches a credential, not a location.** Its fingerprint includes a
+  hash of the value, so a changed secret at the same line is new. It stores only
+  a masked preview and the fingerprint, never the raw value.
+- **A compatible TOML pack is validated before it runs.** A malformed rule or
+  allowlist throws; it never degrades to an empty rule set.
 - **A pairing rule carries a denylisted example.** Two adjacent pairs must keep
   their own secret, and a denylisted example head must never absorb the live
   secret beside it. `tests/secrets/coverage.test.ts` fails when a pairing rule
@@ -54,6 +62,13 @@ pnpm vitest run tests/secrets tests/benchmark/shipped-packs.test.ts
 - `tests/secrets/coverage.test.ts` holds the pack's shape and the pair rules.
 - `tests/secrets/validation.test.ts` answers every probe through an injected
   transport, so a verdict is tested with no network and no live credential.
+- `tests/secrets/toml-rules.test.ts` covers the compatible TOML loader and its
+  committed fixture. `tests/secrets/baseline.test.ts` covers fingerprint
+  baselines and stale entries. `tests/secrets/added-lines.test.ts` covers the
+  fixture repository history mode. `tests/secrets/redaction.test.ts` asserts the
+  raw value is absent from findings, results, baselines, contract and SARIF.
+- `tests/secrets/trufflehog-adapter.test.ts` covers the optional external
+  adapter's absence and redaction with a stub binary.
 
 ## Owner
 
