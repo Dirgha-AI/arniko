@@ -7,7 +7,7 @@ _arniko() {
   command="${COMP_WORDS[1]}"
 
   case "$prev" in
-        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) compopt -o default 2>/dev/null; return 0 ;;
+        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--store) compopt -o default 2>/dev/null; return 0 ;;
         --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
         --format)
           case "$command" in
@@ -24,7 +24,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "scan cost sbom shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool loop energy banking rules completion --help -h --version -v" -- "$cur") )
+    COMPREPLY=( $(compgen -W "scan cost sbom shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool loop aggregate energy banking rules completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -55,6 +55,7 @@ _arniko() {
     feeds) opts="" ;;
     pool) opts="" ;;
     loop) opts="--base --head --format --out --json" ;;
+    aggregate) opts="--store --run-id --at --vex --vex-product --json --from --to --by --out --title --port --host" ;;
     energy) opts="" ;;
     banking) opts="" ;;
     rules) opts="--format --engine --timeout --json" ;;

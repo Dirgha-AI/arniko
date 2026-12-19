@@ -761,6 +761,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
+  aggregate Imported runs: SARIF import, history, diff, trend, VEX, dashboard, API
   energy    Annotate a scan with energy domain knowledge from the knowledge graph
   banking   Annotate a scan with banking domain knowledge from the knowledge graph
   check     Write, lint, test and run your own checks (arniko check --help)
@@ -2540,7 +2541,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'aggregate']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2808,6 +2809,7 @@ const SELF_PARSING = new Set([
   'operator',
   'check',
   'rules',
+  'aggregate',
 ]);
 
 async function main(): Promise<void> {
@@ -2922,6 +2924,9 @@ async function main(): Promise<void> {
         break;
       case 'loop':
         exitCode = await (await import('./loop/cli.js')).handleLoopCommand(process.argv.slice(3));
+        break;
+      case 'aggregate':
+        exitCode = await (await import('./aggregate/cli.js')).handleAggregateCommand(process.argv.slice(3));
         break;
       case 'deps':
         exitCode = await handleDepsCommand(process.argv.slice(3));
