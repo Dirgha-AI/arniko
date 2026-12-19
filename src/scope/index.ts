@@ -34,6 +34,8 @@ export type { InScopeOptions, ScopeRateCounter } from './scope.js';
 
 export { isHostname, ipv4InCidr, parseCidr, parseIPv4, suffixMatchesHost } from './net.js';
 
+export { createScopeReceiptLog, verifyScopeReceiptLog, type ScopeReceipt, type ScopeReceiptFailure, type ScopeReceiptLog, type ScopeReceiptLogOptions, type ScopeReceiptSigner, type ScopeReceiptVerification, type ScopeReceiptVerifier, type VerifyScopeReceiptOptions } from './receipt.js';
+
 export type {
   BlastRadius,
   Mandate,
