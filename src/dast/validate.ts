@@ -63,6 +63,8 @@ const ProbeSchema = z.strictObject({
   request: RequestSchema,
   comparison: RequestSchema.optional(),
   timingThresholdMs: z.number().positive().optional(),
+  expectedDifference: z.enum(['structural', 'content', 'contains']).optional(),
+  expectedLiteral: z.string().min(1).optional(),
   expect: z.string().min(1).optional(),
 });
 
@@ -188,6 +190,10 @@ function toDeclared(data: PackDocument): DeclaredDastPack {
     request: probe.request,
     ...(probe.comparison !== undefined ? { comparison: probe.comparison } : {}),
     ...(probe.timingThresholdMs !== undefined ? { timingThresholdMs: probe.timingThresholdMs } : {}),
+    ...(probe.expectedDifference !== undefined
+      ? { expectedDifference: probe.expectedDifference }
+      : {}),
+    ...(probe.expectedLiteral !== undefined ? { expectedLiteral: probe.expectedLiteral } : {}),
     ...(probe.expect !== undefined ? { expect: probe.expect } : {}),
   }));
   return {

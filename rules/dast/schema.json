@@ -29,6 +29,8 @@
           "request": { "$ref": "#/$defs/request" },
           "comparison": { "$ref": "#/$defs/request" },
           "timingThresholdMs": { "type": "number", "exclusiveMinimum": 0 },
+          "expectedDifference": { "type": "string", "enum": ["structural", "content", "contains"] },
+          "expectedLiteral": { "type": "string", "minLength": 1 },
           "expect": { "type": "string", "minLength": 1 }
         }
       }

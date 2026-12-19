@@ -162,6 +162,10 @@ export function loadDastPack(directory: string): DastPack {
     request: probe.request,
     ...(probe.comparison !== undefined ? { comparison: probe.comparison } : {}),
     ...(probe.timingThresholdMs !== undefined ? { timingThresholdMs: probe.timingThresholdMs } : {}),
+    ...(probe.expectedDifference !== undefined
+      ? { expectedDifference: probe.expectedDifference }
+      : {}),
+    ...(probe.expectedLiteral !== undefined ? { expectedLiteral: probe.expectedLiteral } : {}),
   }));
 
   return {

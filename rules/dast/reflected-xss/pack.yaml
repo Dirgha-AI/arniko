@@ -1,0 +1,36 @@
+# Arniko DAST attack pack: reflected cross-site scripting.
+#
+# Data for src/dast, not an Opengrep ruleset: no pack header comment and no
+# top-level rules list, so the SAST harness leaves this file alone. The
+# format contract is ../README.md; the schema is ../schema.json.
+id: arniko-dast-reflected-xss
+version: "1.0.0"
+class: reflected-xss
+name: Reflected script payload in an HTML response
+cwe: CWE-79
+owasp: A03:2021-Injection
+description: >-
+  A search (or error) page echoes a query parameter into an HTML response.
+  A canary is a fixed token and cannot tell escaped from unescaped output, so
+  the differential oracle proves the class with a contains expectation: the
+  exact script payload must appear verbatim in the candidate body and not in
+  the baseline. Escaped output is inconclusive, never proved (decision 0036).
+probes:
+  - id: search-reflects-script
+    oracle: differential
+    expectedDifference: contains
+    expectedLiteral: "<script>arniko-xss-51c8</script>"
+    request:
+      method: GET
+      path: /search?q=%3Cscript%3Earniko-xss-51c8%3C%2Fscript%3E
+    comparison:
+      method: GET
+      path: /search?q=arniko-baseline
+    expect: >-
+      The candidate body contains the exact literal payload
+      <script>arniko-xss-51c8</script> verbatim, while the baseline body does
+      not. An HTML-escaped payload does not satisfy the literal expectation.
+fixtures:
+  vulnerable: fixtures/vulnerable
+  hardened: fixtures/hardened
+  absence: fixtures/absence
