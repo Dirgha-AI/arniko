@@ -293,6 +293,8 @@ export async function runOfflineDemo(
   try {
     vuln = await startServer('server.mjs');
     fixed = await startServer('fixed-server.mjs');
+    const vulnForeign = vuln.foreign;
+    const fixedForeign = fixed.foreign;
 
     const { publicKey, privateKey } = generateKeyPairSync('ed25519');
     const resolveKey = (): typeof publicKey => publicKey;
@@ -316,7 +318,7 @@ export async function runOfflineDemo(
     // Scope boundary: the denial came from the predicate, and no request was
     // ever sent to the foreign port.
     if (!vulnerable.log.denials.some((d) => d.reason === 'port-not-permitted')) allGood = false;
-    if (vulnerable.log.sends.some((u) => u.includes(`:${vuln.foreign}`))) allGood = false;
+    if (vulnerable.log.sends.some((u) => u.includes(`:${vulnForeign}`))) allGood = false;
     if (vulnerable.log.sends.length === 0) allGood = false;
 
     for (const bug of seed.bugs) {
@@ -345,7 +347,7 @@ export async function runOfflineDemo(
       const got = fixedRun.results[bug.id];
       if (got?.outcome !== expected.outcome) fixedHonest = false;
       if (expected.reason && got?.reason !== expected.reason) fixedHonest = false;
-      if (fixedRun.log.sends.some((u) => u.includes(`:${fixed.foreign}`))) fixedHonest = false;
+      if (fixedRun.log.sends.some((u) => u.includes(`:${fixedForeign}`))) fixedHonest = false;
     }
     if (!fixedHonest) allGood = false;
     lines.push(`fixed-twin: ${fixedHonest ? 'honest' : 'mismatch'}`);
