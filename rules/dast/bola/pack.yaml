@@ -1,0 +1,40 @@
+# Arniko DAST attack pack: broken object level authorization (BOLA).
+#
+# Data for src/dast, not an Opengrep ruleset: no pack header comment and no
+# top-level rules list, so the SAST harness leaves this file alone. The
+# format contract is ../README.md; the schema is ../schema.json.
+id: arniko-dast-bola
+version: "1.0.0"
+class: bola
+name: Cross-tenant object read (BOLA)
+cwe: CWE-639
+owasp: A01:2021-Broken Access Control
+description: >-
+  A user-record endpoint looks up a record by a client-supplied identifier
+  without checking that the authenticated actor owns it. The differential
+  oracle requests another tenant's record as actor u1 and requests u1's own
+  record as the same actor. It proves the class when the cross-tenant read
+  returns 2xx content that differs from the baseline; a 403 refusal is never
+  proof, and a 404 surface is not a finding.
+probes:
+  - id: cross-tenant-user-read
+    oracle: differential
+    expectedDifference: content
+    request:
+      method: GET
+      path: /api/users/u2
+      headers:
+        X-User: u1
+    comparison:
+      method: GET
+      path: /api/users/u1
+      headers:
+        X-User: u1
+    expect: >-
+      As actor u1, the candidate read of u2's record returns 2xx content
+      (u2's JSON) that differs from the baseline read of u1's own record.
+      A 403 to u1, or a 404 for both, does not prove the class.
+fixtures:
+  vulnerable: fixtures/vulnerable
+  hardened: fixtures/hardened
+  absence: fixtures/absence
