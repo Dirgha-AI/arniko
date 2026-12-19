@@ -93,7 +93,7 @@ describe('the shipped packs', () => {
   const byId = new Map(packs.map((pack) => [pack.id, pack]));
 
   it('load, one per directory, each with its class, CWE and probes', () => {
-    expect([...byId.keys()].sort()).toEqual(['arniko-dast-open-redirect', 'arniko-dast-path-traversal', 'arniko-dast-reflected-xss']);
+    expect([...byId.keys()].sort()).toEqual(['arniko-dast-bfla', 'arniko-dast-bola', 'arniko-dast-open-redirect', 'arniko-dast-path-traversal', 'arniko-dast-reflected-xss']);
     for (const pack of packs) {
       expect(pack.cwe, pack.id).toMatch(/^CWE-\d+$/);
       expect(pack.version, pack.id).toMatch(/^\d+\.\d+\.\d+$/);

@@ -1,0 +1,39 @@
+# Arniko DAST attack pack: broken function level authorization (BFLA).
+#
+# Data for src/dast, not an Opengrep ruleset: no pack header comment and no
+# top-level rules list, so the SAST harness leaves this file alone. The
+# format contract is ../README.md; the schema is ../schema.json.
+id: arniko-dast-bfla
+version: "1.0.0"
+class: bfla
+name: Non-admin invoking an admin function (BFLA)
+cwe: CWE-285
+owasp: A01:2021-Broken Access Control
+description: >-
+  An administrative endpoint creates users without checking that the actor
+  holds the admin role. The differential oracle sends the same request as a
+  non-admin (u1) and as an admin (admin), the baseline that must succeed. It
+  proves the class when u1 receives 2xx content that differs from the admin
+  baseline; a 403 refusal is never proof, and a 404 surface is not a finding.
+probes:
+  - id: non-admin-create-user
+    oracle: differential
+    expectedDifference: content
+    request:
+      method: POST
+      path: /api/admin/users
+      headers:
+        X-User: u1
+    comparison:
+      method: POST
+      path: /api/admin/users
+      headers:
+        X-User: admin
+    expect: >-
+      The candidate request as non-admin u1 returns 2xx content that differs
+      from the admin baseline response. A 403 to u1, or a 404 for both, does
+      not prove the class.
+fixtures:
+  vulnerable: fixtures/vulnerable
+  hardened: fixtures/hardened
+  absence: fixtures/absence
