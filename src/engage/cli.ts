@@ -1,0 +1,113 @@
+/**
+ * `arniko engage` and `arniko attack` - the engagement and attack-pack commands.
+ *
+ * `engage demo` runs the offline demo against the local dast-app fixture and
+ * returns its exit code. `attack` is dry-run only: it loads the shipped DAST
+ * packs, finds the one whose class (or id) matches, and prints the probes it
+ * would send. It issues zero requests, and refuses any invocation without
+ * `--dry-run` rather than guessing.
+ */
+
+import { shippedDastPacks } from '../dast/load.js';
+import { DastPackError } from '../dast/validate.js';
+import type { DastPack } from '../dast/types.js';
+import { runOfflineDemo } from './demo.js';
+
+const ENGAGE_USAGE =
+  'Usage: arniko engage demo [--offline]\n' +
+  '  demo             run the offline demo against the local dast-app fixture\n' +
+  '  --offline        the demo runs offline (it always does; accepted for clarity)';
+
+const ATTACK_USAGE =
+  'Usage: arniko attack --class <id> --dry-run\n' +
+  '  --class <id>     the attack class (or pack id) to list probes for\n' +
+  '  --dry-run        print the probes that would be sent; sends nothing\n' +
+  '  (no other mode is supported: attack fails closed without --dry-run)';
+
+/** `arniko engage <demo|--help>`. */
+export async function handleEngageCommand(argv: readonly string[]): Promise<number> {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(ENGAGE_USAGE);
+    return 0;
+  }
+  const subcommand = argv.find((arg) => !arg.startsWith('-')) ?? null;
+  if (subcommand === null) {
+    console.error(ENGAGE_USAGE);
+    return 1;
+  }
+  if (subcommand !== 'demo') {
+    console.error(`Unknown engage subcommand: ${subcommand}\n${ENGAGE_USAGE}`);
+    return 1;
+  }
+  // `--offline` is the only mode the demo has; unknown flags are refused
+  // rather than silently ignored.
+  for (const arg of argv) {
+    if (arg.startsWith('-') && arg !== '--offline' && arg !== '--help' && arg !== '-h') {
+      console.error(`Unknown option for engage demo: ${arg}\n${ENGAGE_USAGE}`);
+      return 1;
+    }
+  }
+  const { exitCode } = await runOfflineDemo({ quiet: false });
+  return exitCode;
+}
+
+/** `arniko attack --class <id> --dry-run`. Lists probes; sends no requests. */
+export async function handleAttackCommand(argv: readonly string[]): Promise<number> {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(ATTACK_USAGE);
+    return 0;
+  }
+
+  let classId: string | null = null;
+  let dryRun = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--class') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        console.error(`--class needs a value\n${ATTACK_USAGE}`);
+        return 1;
+      }
+      classId = value;
+      index += 1;
+    } else if (arg === '--dry-run') {
+      dryRun = true;
+    } else {
+      console.error(`Unknown option for attack: ${arg}\n${ATTACK_USAGE}`);
+      return 1;
+    }
+  }
+
+  if (!dryRun) {
+    console.error('only --dry-run is supported');
+    return 1;
+  }
+  if (classId === null) {
+    console.error(`--class is required\n${ATTACK_USAGE}`);
+    return 1;
+  }
+
+  let packs: DastPack[];
+  try {
+    packs = shippedDastPacks();
+  } catch (error) {
+    const message = error instanceof DastPackError ? error.message : error instanceof Error ? error.message : String(error);
+    console.error(`Could not load DAST packs: ${message}`);
+    return 1;
+  }
+
+  const pack = packs.find((candidate) => candidate.class === classId || candidate.id === classId);
+  if (!pack) {
+    const known = packs.map((candidate) => candidate.class).join(', ');
+    console.error(`Unknown attack class: ${classId}. Known classes: ${known}`);
+    return 1;
+  }
+
+  console.log(`dry-run: ${pack.id} (class ${pack.class}); ${pack.probes.length} probe(s), 0 requests sent`);
+  for (const probe of pack.probes) {
+    console.log(
+      `  probe ${probe.id} | class=${probe.class} | oracle=${probe.oracle} | ${probe.request.method} ${probe.request.path}`,
+    );
+  }
+  return 0;
+}
