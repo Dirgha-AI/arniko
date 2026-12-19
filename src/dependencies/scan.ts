@@ -30,7 +30,8 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
   const ecosystems: Ecosystem[] = options.ecosystems ?? [...ECOSYSTEMS];
 
   const manifests = await readManifests(options.projectPath, ecosystems);
-  const database = openAdvisoryDatabase(options.databasePath ?? null);
+  const loadDatabase = options.openDatabase ?? openAdvisoryDatabase;
+  const database = loadDatabase(options.databasePath ?? null);
 
   const assessments = new Map<Ecosystem, DatabaseAssessment>();
   for (const ecosystem of ecosystems) {

@@ -1,5 +1,5 @@
 /**
- * SBOM tests: the document must validate against the official CycloneDX 1.5
+ * SBOM tests: the document must validate against the official CycloneDX 1.6
  * schema, and every hash and licence in it must come from evidence on disk
  * (the lockfile's integrity values and each package's own package.json), not
  * from a value derived out of the component name.
@@ -20,8 +20,8 @@ import { SBOMGenerator, type CycloneDxDocument } from '../../src/compliance/sbom
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const pinnedTimestamp = new Date('2026-01-02T03:04:05.000Z');
 
-const validator = new Validation.JsonValidator(Spec.Version.v1dot5);
-const strictValidator = new Validation.JsonStrictValidator(Spec.Version.v1dot5);
+const validator = new Validation.JsonValidator(Spec.Version.v1dot6);
+const strictValidator = new Validation.JsonStrictValidator(Spec.Version.v1dot6);
 
 async function lockfileHashes(): Promise<Map<string, string>> {
   const text = await readFile(join(repoRoot, 'pnpm-lock.yaml'), 'utf8');
@@ -40,7 +40,7 @@ async function lockfileHashes(): Promise<Map<string, string>> {
   return hashes;
 }
 
-describe('SBOMGenerator — CycloneDX 1.5', () => {
+describe('SBOMGenerator — CycloneDX 1.6', () => {
   let document: CycloneDxDocument;
   let result: Awaited<ReturnType<SBOMGenerator['generate']>>;
 
@@ -53,7 +53,7 @@ describe('SBOMGenerator — CycloneDX 1.5', () => {
     document = result.document;
   });
 
-  it('validates against the official CycloneDX 1.5 JSON schema', async () => {
+  it('validates against the official CycloneDX 1.6 JSON schema', async () => {
     const serialized = JSON.stringify(document);
     expect(await validator.validate(serialized)).toBeNull();
     expect(await strictValidator.validate(serialized)).toBeNull();
@@ -72,7 +72,7 @@ describe('SBOMGenerator — CycloneDX 1.5', () => {
 
   it('carries the document fields GitHub dependency submission requires', () => {
     expect(document.bomFormat).toBe('CycloneDX');
-    expect(document.specVersion).toBe('1.5');
+    expect(document.specVersion).toBe('1.6');
     expect(document.version).toBe(1);
     expect(document.serialNumber).toMatch(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(document.metadata.timestamp).toBe(pinnedTimestamp.toISOString());
@@ -387,7 +387,7 @@ describe('arniko sbom', () => {
 
     const parsed = JSON.parse(stdout) as CycloneDxDocument;
     expect(parsed.bomFormat).toBe('CycloneDX');
-    expect(parsed.specVersion).toBe('1.5');
+    expect(parsed.specVersion).toBe('1.6');
     expect(parsed.components.length).toBeGreaterThan(100);
   }, 120_000);
 

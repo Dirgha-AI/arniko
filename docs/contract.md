@@ -294,7 +294,7 @@ projection is tested.
   and the judges' provenance hashes. A finding a policy excluded is emitted with
   `suppressions` naming the rule. SARIF's levels remain a triage alarm
   (`critical`/`high` → `error`); the state is what is actually known.
-- **CycloneDX 1.5** (`src/compliance/sbom-generator.ts`) describes the
+- **CycloneDX 1.6** (`src/compliance/sbom-generator.ts`) describes the
   components in the tree — the SBOM and VEX half of the picture. It does not
   carry findings, and it is not generated from this document.
 - **CSAF 2.0** (`src/vex/`, signed by the Rust engine) is the advisory
