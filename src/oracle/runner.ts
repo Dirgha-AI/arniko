@@ -523,7 +523,6 @@ async function runStateDiff(
   const judged = differentialOracle.judge(judgementProbe, {
     baseline: firstOutcome.transcript,
     candidate: secondOutcome.transcript,
-    scopeVerdicts,
   });
   if (judged.outcome === 'inconclusive') {
     return { probe, result: judged, evidence: null };
