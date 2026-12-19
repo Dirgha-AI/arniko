@@ -1019,6 +1019,8 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko decide -- --call call.json                     # run the decision model (arniko-ddm)
   arniko rules test                                    # test the packs in this repo
   arniko rules test rules/python-web.yml --format json  # one pack, for a pipeline
+  arniko engage demo                                   # run the offline engagement demo
+  arniko attack --class path-traversal --dry-run       # list probes; sends no requests
 `);
 }
 
@@ -2505,7 +2507,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'suite']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'suite', 'engage', 'attack']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2779,6 +2781,8 @@ const SELF_PARSING = new Set([
   'suite',
   'gate',
   'decide',
+  'engage',
+  'attack',
 ]);
 
 async function main(): Promise<void> {
@@ -2945,6 +2949,12 @@ async function main(): Promise<void> {
         break;
       case 'suite':
         exitCode = await (await import('./suite/cli.js')).handleSuite(args, process.argv.slice(3));
+        break;
+      case 'engage':
+        exitCode = await (await import('./engage/cli.js')).handleEngageCommand(process.argv.slice(3));
+        break;
+      case 'attack':
+        exitCode = await (await import('./engage/cli.js')).handleAttackCommand(process.argv.slice(3));
         break;
       case 'gate':
         exitCode = await (await import('./suite/cli.js')).handleGate(process.argv.slice(3));
