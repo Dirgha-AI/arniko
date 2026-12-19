@@ -76,7 +76,12 @@
     "docs:build": "pnpm -C website install --frozen-lockfile && pnpm -C website build",
     "docs:start": "pnpm -C website install --frozen-lockfile && pnpm -C website start",
     "docs:serve": "pnpm -C website serve",
-    "docs:check": "pnpm -C website check"
+    "docs:check": "pnpm -C website check",
+    "supplychain": "tsx scripts/supplychain.ts",
+    "supplychain:check": "tsx scripts/supplychain.ts check",
+    "supplychain:sbom": "tsx scripts/supplychain.ts sbom",
+    "release:sign": "tsx scripts/supplychain.ts sign",
+    "release:verify": "tsx scripts/supplychain.ts verify"
   },
   "files": [
     "dist",
