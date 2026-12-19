@@ -41,6 +41,7 @@ and that department answers for its invariants wherever they are used.
 | `src/oracle/` | 3 — Verification and proof |
 | `src/engage/` | 3 — Verification and proof |
 | `src/dast/` | 1 — Scanners and adapters |
+| `rules/dast/` | 1 — Scanners and adapters |
 | `src/recon/` | 3 — Verification and proof |
 | `src/review/` | 3 — Verification and proof |
 | `src/install/` | 7 — Release and distribution |
