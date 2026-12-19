@@ -147,6 +147,97 @@ export const SIGNALS = {
     report: 'stdout',
     empty: (report) => reportEntries(report).length === 0,
   },
+  // Exits 1 when it reports vulnerabilities, and writes `results` either way.
+  'osv-scanner': {
+    ran: [0, 1],
+    report: 'stdout',
+    empty: (report) => {
+      const results = reportArray(report, 'results');
+      return results.every((row) => {
+        const packages = (row as Record<string, unknown> | null)?.['packages'];
+        if (packages === undefined || packages === null) return true;
+        if (!Array.isArray(packages)) throw new Error('osv result has no `packages` array');
+        return packages.every((pkg) => {
+          const vulnerabilities = (pkg as Record<string, unknown> | null)?.['vulnerabilities'];
+          if (vulnerabilities === undefined || vulnerabilities === null) return true;
+          if (!Array.isArray(vulnerabilities)) throw new Error('osv package has no `vulnerabilities` array');
+          return vulnerabilities.length === 0;
+        });
+      });
+    },
+  },
+
+  // An SBOM is the report, so a document with no components describes a tree
+  // with nothing in it. The adapter always asks for CycloneDX JSON.
+  syft: {
+    ran: [0],
+    report: 'stdout',
+    empty: (report) => {
+      const document = report as Record<string, unknown> | null;
+      if (document?.['bomFormat'] !== 'CycloneDX') throw new Error('syft report is not a CycloneDX document');
+      return reportArray(report, 'components').length === 0;
+    },
+  },
+
+  // Exits 1 when it finds issues, and writes `Issues: null` rather than `[]` on
+  // a tree with none. The field is required: a document without it is not its
+  // report.
+  gosec: {
+    ran: [0, 1],
+    report: 'stdout',
+    empty: (report) => {
+      const document = report as Record<string, unknown> | null;
+      if (!document || typeof document !== 'object' || !('Issues' in document)) {
+        throw new Error('gosec report has no `Issues` field');
+      }
+      const issues = document['Issues'];
+      if (issues === null || issues === undefined) return true;
+      if (!Array.isArray(issues)) throw new Error('gosec `Issues` is not an array');
+      return issues.length === 0;
+    },
+  },
+
+  // 0 clean, 1 issues found, 3 the max-issues threshold reached. 2 is a
+  // configuration error and stays out, so a run that analysed nothing cannot
+  // read as a clean one.
+  detekt: {
+    ran: [0, 1, 3],
+    report: 'file',
+    empty: (report) => {
+      const runs = reportArray(report, 'runs');
+      return runs.every((run) => {
+        const results = (run as Record<string, unknown> | null)?.['results'];
+        if (results === undefined) return true;
+        if (!Array.isArray(results)) throw new Error('detekt SARIF run has no `results` array');
+        return results.length === 0;
+      });
+    },
+  },
+
+  // The XML report is parsed to BugInstance records; none is a clean run.
+  spotbugs: {
+    ran: [0],
+    report: 'file',
+    empty: (report) => {
+      if (!Array.isArray(report)) throw new Error('spotbugs report did not parse to BugInstance records');
+      return report.length === 0;
+    },
+  },
+
+  // A check scored below 10 is one the repository does not pass; -1 is "not
+  // measured" and is reported as such rather than dropped.
+  scorecard: {
+    ran: [0],
+    report: 'stdout',
+    empty: (report) => {
+      const checks = reportArray(report, 'checks');
+      return checks.every((check) => {
+        const score = (check as Record<string, unknown> | null)?.['score'];
+        return typeof score === 'number' && score >= 10;
+      });
+    },
+  },
+
 } satisfies Record<string, ToolSignals<unknown>>;
 
 /**

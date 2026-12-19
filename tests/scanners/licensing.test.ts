@@ -147,7 +147,7 @@ describe('the registry carries the licence for every adapter', () => {
       .map(([name]) => name)
       .sort();
 
-    expect(copyleft).toEqual(['opengrep', 'trufflehog']);
+    expect(copyleft).toEqual(['opengrep', 'spotbugs', 'trufflehog']);
   });
 
   it('does not mark any other scanner as un-hostable without a reason recorded in NOTICE', () => {

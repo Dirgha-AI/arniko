@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-19",
+  "repo": { "name": "github.com/example/fixture" },
+  "scorecard": { "version": "v5.1.0", "commit": "abc123" },
+  "score": 6.4,
+  "checks": [
+    {
+      "name": "Dangerous-Workflow",
+      "score": 0,
+      "risk": "Critical",
+      "reason": "workflow uses pull_request_target with an untrusted checkout",
+      "documentation": {
+        "short": "dangerous workflow patterns",
+        "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md#dangerous-workflow"
+      }
+    },
+    {
+      "name": "Branch-Protection",
+      "score": 6,
+      "risk": "Medium",
+      "reason": "branch protection is not enforced for administrators",
+      "documentation": {
+        "short": "branch protection",
+        "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md#branch-protection"
+      }
+    },
+    {
+      "name": "Pinned-Dependencies",
+      "score": 10,
+      "risk": "Low",
+      "reason": "all dependencies are pinned"
+    },
+    {
+      "name": "Code-Review",
+      "score": -1,
+      "reason": "requires a GitHub token",
+      "documentation": { "short": "code review" }
+    }
+  ]
+}

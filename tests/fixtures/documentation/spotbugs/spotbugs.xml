@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BugCollection version="4.8.6" sequence="0">
+  <BugInstance type="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE" priority="1" rank="4" abbrev="SQL" category="SECURITY">
+    <LongMessage>A SQL query is built from a nonconstant string.</LongMessage>
+    <ShortMessage>Nonconstant string in SQL</ShortMessage>
+    <Class classname="com.example.UserDao">
+      <SourceLine classname="com.example.UserDao" start="42" end="42" sourcefile="UserDao.java" sourcepath="src/main/java/com/example/UserDao.java" />
+    </Class>
+  </BugInstance>
+  <BugInstance type="DM_DEFAULT_ENCODING" priority="2" rank="8" abbrev="Dm" category="I18N">
+    <ShortMessage>Reliance on default encoding</ShortMessage>
+    <Class classname="com.example.Reader">
+      <SourceLine start="7" sourcepath="src/main/java/com/example/Reader.java" />
+    </Class>
+  </BugInstance>
+  <BugInstance type="NP_NULL_ON_SOME_PATH" priority="3" rank="12" abbrev="NP" category="CORRECTNESS">
+    <ShortMessage>Possible null pointer dereference</ShortMessage>
+    <Class classname="com.example.Reader">
+      <SourceLine start="19" sourcepath="src/main/java/com/example/Reader.java" />
+    </Class>
+  </BugInstance>
+</BugCollection>

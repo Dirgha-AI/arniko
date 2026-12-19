@@ -104,6 +104,16 @@ const LLAMA: ScannerLicence = {
   hostedNote:
     "Meta's Llama Community Licence. Arniko ships no weights and calls the model endpoint the deployment configures, so hosting adds no Llama distribution.",
 };
+/**
+ * SpotBugs is LGPL-2.1 like opengrep, and reaches Arniko the same way: an
+ * installed binary in its own JVM, never linked or shipped.
+ */
+const SPOTBUGS: ScannerLicence = {
+  spdx: 'LGPL-2.1-only',
+  hostable: true,
+  hostedNote:
+    'Runs as a separate JVM process and links nothing into Arniko, so hosting needs no relinking. Redistributing the SpotBugs binary must carry the LGPL and a source offer.',
+};
 
 // LLM Security
 export { GarakScanner, createGarakScanner } from './garak.js';
@@ -119,6 +129,9 @@ export { OpenGrepScanner, createOpenGrepScanner } from './opengrep.js';
 export { BearerScanner, createBearerScanner } from './bearer.js';
 export { CodeQLScanner } from './codeql.js';
 export { BanditScanner, createBanditScanner } from './bandit.js';
+export { GosecScanner, createGosecScanner } from './gosec.js';
+export { DetektScanner, createDetektScanner } from './detekt.js';
+export { SpotBugsScanner, createSpotBugsScanner } from './spotbugs.js';
 
 // Secrets Detection
 export { TruffleHogScanner, createTruffleHogScanner } from './trufflehog.js';
@@ -135,6 +148,9 @@ export { FalcoScanner } from './falco.js';
 
 // Supply Chain
 export { DependencyScanner, type DependencyScannerConfig } from './dependencies.js';
+export { OsvScanner, createOsvScanner } from './osv.js';
+export { SyftScanner, createSyftScanner } from './syft.js';
+export { ScorecardScanner, createScorecardScanner } from './scorecard.js';
 
 /**
  * The registry. The licence and the tool's own output signals are the two
@@ -154,6 +170,12 @@ export const scanners: Record<string, ScannerRegistration> = {
   checkov: { adapter: 'CheckovScanner', licence: APACHE, transport: 'cli', signals: 'checkov' },
   falco: { adapter: 'FalcoScanner', licence: APACHE, transport: 'http' },
   grype: { adapter: 'GrypeScanner', licence: APACHE, transport: 'cli', signals: 'grype' },
+  'osv-scanner': { adapter: 'OsvScanner', licence: APACHE, transport: 'cli', signals: 'osv-scanner' },
+  syft: { adapter: 'SyftScanner', licence: APACHE, transport: 'cli', signals: 'syft' },
+  scorecard: { adapter: 'ScorecardScanner', licence: APACHE, transport: 'cli', signals: 'scorecard' },
+  gosec: { adapter: 'GosecScanner', licence: APACHE, transport: 'cli', signals: 'gosec' },
+  detekt: { adapter: 'DetektScanner', licence: APACHE, transport: 'cli', signals: 'detekt' },
+  spotbugs: { adapter: 'SpotBugsScanner', licence: SPOTBUGS, transport: 'cli', signals: 'spotbugs' },
   nemoGuardrails: { adapter: 'NeMoGuardrailsScanner', licence: APACHE, transport: 'http' },
   purpleLlama: { adapter: 'PurpleLlamaScanner', licence: LLAMA, transport: 'http' },
   promptfoo: { adapter: 'PromptfooScanner', licence: MIT, transport: 'cli', signals: 'promptfoo' },
