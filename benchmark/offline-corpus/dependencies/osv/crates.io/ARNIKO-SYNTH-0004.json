@@ -1,0 +1,28 @@
+{
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "arniko-demo-cargo"
+      },
+      "ranges": [
+        {
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.2.0"
+            }
+          ],
+          "type": "ECOSYSTEM"
+        }
+      ]
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "id": "ARNIKO-SYNTH-0004",
+  "summary": "Synthetic crates.io advisory used only by the offline benchmark corpus."
+}

@@ -15,6 +15,7 @@
 import type { ScanFinding } from '../types/index.js';
 import type { ContractFindingInput } from '../contract/normalise.js';
 import type { DependencyFinding, DependencyScanResult, PackageUncheckedReason } from './types.js';
+import { findingFingerprint } from '../scanners/deterministic.js';
 
 export const DEPENDENCY_SCANNER_ID = 'dependencies';
 
@@ -76,6 +77,12 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
         fixedIn: finding.fixedIn,
         aliases: finding.aliases,
         references: finding.references,
+        fingerprint: findingFingerprint({
+          tool: 'dependencies',
+          ruleId: finding.id,
+          file: finding.package.purl,
+          discriminator: finding.package.ecosystem,
+        }),
       },
     });
   }
@@ -106,6 +113,12 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
         installedVersion: pkg.version,
         purl: pkg.purl,
         advisories: undetermined,
+        fingerprint: findingFingerprint({
+          tool: 'dependencies',
+          ruleId: 'advisory_range_unsupported',
+          file: pkg.purl,
+          discriminator: pkg.ecosystem,
+        }),
       },
     });
   }
@@ -147,6 +160,12 @@ export function uncheckedFindings(result: DependencyScanResult): ScanFinding[] {
         installedVersion: pkg.version,
         purl: pkg.purl,
         origin: pkg.origin,
+        fingerprint: findingFingerprint({
+          tool: 'dependencies',
+          ruleId: reason,
+          file: pkg.purl,
+          discriminator: `${pkg.ecosystem}:${pkg.origin.file}`,
+        }),
       },
     });
   }
@@ -178,6 +197,12 @@ export function unresolvedFindings(result: DependencyScanResult): ScanFinding[] 
       ecosystem: entry.ecosystem,
       declaration: entry.declaration,
       origin: entry.origin,
+      fingerprint: findingFingerprint({
+        tool: 'dependencies',
+        ruleId: entry.reason,
+        file: `${entry.origin.file}:${entry.origin.locator}`,
+        discriminator: `${entry.ecosystem}:${entry.declaration}`,
+      }),
     },
   }));
 }

@@ -6,10 +6,12 @@ A finding names the pack and the version that produced it.
 
 ## What the pack holds
 
-Pack `arniko-secrets` version `2.1.0` holds 200 rules over 172 providers, and 26
-denylist entries. It started at 50 rules. Version 2.1.0 adds no rule; it adds the
-decode policy below, so 109 of the 200 rules now also run inside an encoded
-value.
+Pack `arniko-secrets` version `2.2.0` holds 203 rules over 172 providers, and 26
+denylist entries. It started at 50 rules. Version 2.1.0 added the decode policy
+below, so the 200 rules from that version also run inside an encoded value where
+they declare high confidence. Version 2.2.0 adds three rules: Stripe webhook
+signing secrets, Slack app signing secrets, and GitHub App client secrets; 110
+rules are eligible inside an encoded value.
 
 | Family | Examples |
 | --- | --- |
@@ -99,7 +101,7 @@ rewritten-away commit held is not walked, and this scan makes no claim about it.
 
 The pack also declares a decode policy. A credential inside a Kubernetes `Secret` data field is a credential. So is one inside a base64 pipeline variable or a percent-encoded query. A scan that reads only the literal text misses all three, and they are the same leak as a key written in plain sight.
 
-The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 109 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
+The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 110 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
 
 Three limits hold the false-positive rate down. A candidate is decoded only when
 re-encoding the bytes reproduces it exactly, so a base64-shaped run is not
