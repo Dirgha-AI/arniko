@@ -52,6 +52,7 @@ design anything.
 | [0035](0035-a-differential-proof-requires-the-declared-difference.md) | A differential proof requires the declared difference, and a denial is never proof | `src/oracle/` | Accepted |
 | [0036](0036-reflected-output-is-proved-by-containment.md) | Reflected output is proved by containment, not by a canary | `src/oracle/`, `rules/dast/` | Accepted |
 | [0037](0037-a-canary-is-exactly-the-contract-shape.md) | A canary is exactly arniko-cny-<8 hex>-<32 hex> | `src/oracle/` | Accepted |
+| [0038](0038-arniko-is-the-umbrella-and-the-single-entry-point.md) | Arniko is the umbrella and the single security entry point | `src/suite/`, `package.json`, `docs/umbrella.md` | Accepted |
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.
 2. Fill `Status`, `Date`, `Governs` and the decision owner. `Governs` names

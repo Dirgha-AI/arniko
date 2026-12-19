@@ -1013,6 +1013,10 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko graph trace --finding src/db.ts:42 --cwe CWE-89
   arniko graph classify --findings results.json --out annotated.json
   arniko benchmark --output benchmark/results.json --report docs/benchmark-report.md
+  arniko suite                                         # the security suite: what is installed, and how to install the rest
+  arniko suite doctor                                  # probe every module (exit 1 when a required one is missing)
+  arniko gate -- --policy policy.json                   # run the Lokahi policy gate (refuses when not installed)
+  arniko decide -- --call call.json                     # run the decision model (arniko-ddm)
   arniko rules test                                    # test the packs in this repo
   arniko rules test rules/python-web.yml --format json  # one pack, for a pipeline
 `);
@@ -2501,7 +2505,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'suite']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2772,6 +2776,9 @@ const SELF_PARSING = new Set([
   'review',
   'install',
   'version-doctor',
+  'suite',
+  'gate',
+  'decide',
 ]);
 
 async function main(): Promise<void> {
@@ -2935,6 +2942,15 @@ async function main(): Promise<void> {
         break;
       case 'check':
         exitCode = await (await import('./extensions/cli.js')).handleCheckCommand(process.argv.slice(3));
+        break;
+      case 'suite':
+        exitCode = await (await import('./suite/cli.js')).handleSuite(args, process.argv.slice(3));
+        break;
+      case 'gate':
+        exitCode = await (await import('./suite/cli.js')).handleGate(process.argv.slice(3));
+        break;
+      case 'decide':
+        exitCode = await (await import('./suite/cli.js')).handleDecide(process.argv.slice(3));
         break;
       default:
         console.error(`Unknown command: ${args.command}`);
