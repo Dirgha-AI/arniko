@@ -1,0 +1,31 @@
+/**
+ * Triage: one vocabulary for severity, identity and duplicates.
+ *
+ * The adapters report in their own dialects; this module is the single place
+ * that decides what a severity means, what identifies a finding across runs,
+ * and when two findings are one. It is pure and offline: no scanner runs, no
+ * network, no clock.
+ */
+
+export * from './types.js';
+export { parseCvss, scoreCvssV3, scoreCvssV4, cvssRating, severityFromCvssScore } from './cvss.js';
+export {
+  assessSeverity,
+  canonicalSeverityRank,
+  severityForScanModel,
+  severityFromLabel,
+  severityFromSarifLevel,
+  severityFromScore,
+} from './severity.js';
+export {
+  assignStableIds,
+  classifyFinding,
+  fingerprintFinding,
+  normalisePath,
+  normaliseRule,
+  secretDigest,
+  stableFindingId,
+  type FingerprintOptions,
+} from './fingerprint.js';
+export { correlationId, deduplicate, type DedupOptions, type MergeMode } from './dedup.js';
+export { estimateFalseMerge, type FalseMergeEstimate, type LabelledPair } from './metrics.js';
