@@ -15,6 +15,7 @@ export type ScanTool =
   | 'betterleaks'     // Secret scanning (Gitleaks fork)
   | 'arniko-secrets'  // Secret scanning, Arniko's own rules, in process
   | 'checkov'         // IaC security scanning (external CLI)
+  | 'kics'            // IaC security scanning (external CLI)
   | 'arniko-iac'      // IaC security scanning, in-process against our own check pack
   | 'grype'           // Container vulnerability scanning
   | 'dependencies'    // Offline package-vulnerability matching, in-process
