@@ -8,7 +8,7 @@
  * FROZEN CONTRACT (2026-12-19). Implementations live in `src/oracle/*`.
  */
 
-import type { ScopeVerdict } from '../target/types.js';
+import type { ScopeVerdict } from '../scope/types.js';
 
 /**
  * What produced the evidence.

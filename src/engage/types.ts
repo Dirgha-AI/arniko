@@ -8,7 +8,7 @@
  * FROZEN CONTRACT (2026-12-19). Implementations live in `src/engage/*`.
  */
 
-import type { BlastRadius } from '../target/types.js';
+import type { BlastRadius } from '../scope/types.js';
 
 export type EngagementState = 'created' | 'authorised' | 'running' | 'stopped' | 'partial' | 'complete' | 'failed';
 
