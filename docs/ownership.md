@@ -39,6 +39,7 @@ and that department answers for its invariants wherever they are used.
 | `src/verify/` | 3 — Verification and proof |
 | `src/scope/` | 3 — Verification and proof |
 | `src/oracle/` | 3 — Verification and proof |
+| `src/session/` | 3 — Verification and proof |
 | `src/engage/` | 3 — Verification and proof |
 | `src/dast/` | 1 — Scanners and adapters |
 | `rules/dast/` | 1 — Scanners and adapters |
