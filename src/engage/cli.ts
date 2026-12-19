@@ -137,6 +137,10 @@ async function handleEngageRun(argv: readonly string[]): Promise<number> {
     console.error(`${parsed}\n${ENGAGE_USAGE}`);
     return 1;
   }
+  if (parsed.planPath === null) {
+    console.error(`--plan is required\n${ENGAGE_USAGE}`);
+    return 1;
+  }
 
   let planText: string;
   try {
