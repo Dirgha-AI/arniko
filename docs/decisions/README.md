@@ -45,9 +45,9 @@ design anything.
 | [0029](0029-a-target-runs-only-under-a-signed-mandate.md) | A target runs only under a signed mandate that verifies (D-102) | `src/scope/`, `src/engage/` | Accepted |
 | [0030](0030-one-scope-predicate-and-a-closed-reason-list.md) | One scope predicate answers for every request, with a closed reason list (D-103) | `src/scope/`, `src/oracle/` | Accepted |
 
-| [0104](0104-the-oracle-contract.md) | An LLM may propose, and only an oracle may promote a finding | `src/oracle/`, `src/engage/`, `src/verify/` | Accepted |
-| [0105](0105-the-sandbox-and-egress-policy.md) | Scope is enforced below the agent, at the egress proxy | `src/scope/`, `src/engage/`, `src/verify/` | Accepted |
-| [0106](0106-the-dynamic-report-format.md) | Every claim in a dynamic report links a receipt id | `src/exporters/`, `src/contract/`, `src/review/`, `src/engage/`, `docs/formats.md` | Accepted |## Writing one
+| [0031](0031-the-oracle-contract.md) | An LLM may propose, and only an oracle may promote a finding | `src/oracle/`, `src/engage/`, `src/verify/` | Accepted |
+| [0032](0032-the-sandbox-and-egress-policy.md) | Scope is enforced below the agent, at the egress proxy | `src/scope/`, `src/engage/`, `src/verify/` | Accepted |
+| [0033](0033-the-dynamic-report-format.md) | Every claim in a dynamic report links a receipt id | `src/exporters/`, `src/contract/`, `src/review/`, `src/engage/`, `docs/formats.md` | Accepted |## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.
 2. Fill `Status`, `Date`, `Governs` and the decision owner. `Governs` names

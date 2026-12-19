@@ -1,4 +1,4 @@
-# 0105. Scope is enforced below the agent, at the egress proxy
+# 0032. Scope is enforced below the agent, at the egress proxy
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

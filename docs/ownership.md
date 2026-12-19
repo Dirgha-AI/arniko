@@ -37,6 +37,11 @@ and that department answers for its invariants wherever they are used.
 | `src/extensions/` | 1 — Scanners and adapters |
 | `src/judge/` | 2 — Code graph and analysis |
 | `src/verify/` | 3 — Verification and proof |
+| `src/scope/` | 3 — Verification and proof |
+| `src/oracle/` | 3 — Verification and proof |
+| `src/engage/` | 3 — Verification and proof |
+| `src/dast/` | 1 — Scanners and adapters |
+| `src/recon/` | 3 — Verification and proof |
 | `src/review/` | 3 — Verification and proof |
 | `src/install/` | 7 — Release and distribution |
 | `src/version/` | 7 — Release and distribution |
