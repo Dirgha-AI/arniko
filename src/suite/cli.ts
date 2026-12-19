@@ -70,17 +70,19 @@ function finish(outcome: { code: number; message?: string }): number {
 }
 
 export async function handleGate(argv: readonly string[], exec: ExecFn = execNoShell): Promise<number> {
-  if (argv.length === 0) {
+  const args = argv[0] === '--' ? argv.slice(1) : argv;
+  if (args.length === 0) {
     console.error('Usage: arniko gate -- <lokahi arguments>');
     return 1;
   }
-  return finish(await runGate(argv, exec));
+  return finish(await runGate(args, exec));
 }
 
 export async function handleDecide(argv: readonly string[], exec: ExecFn = execNoShell): Promise<number> {
-  if (argv.length === 0) {
+  const args = argv[0] === '--' ? argv.slice(1) : argv;
+  if (args.length === 0) {
     console.error('Usage: arniko decide -- <arniko-ddm arguments>');
     return 1;
   }
-  return finish(await runDecide(argv, exec));
+  return finish(await runDecide(args, exec));
 }

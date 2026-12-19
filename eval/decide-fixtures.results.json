@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-19T12:43:55.262Z",
+  "fixtures": 12,
+  "passed": 12,
+  "allPassed": true,
+  "gate": {
+    "exitCode": 2,
+    "failClosedWhenAbsent": true,
+    "stderrFirstLine": "lokahi is not installed, so no policy decision can be made. Install it with `pip install lokahi`, or run `arniko suite` to see what is available. Nothing was run."
+  },
+  "results": [
+    {
+      "id": "seed-0001",
+      "expected": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11"
+      },
+      "got": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11",
+        "source": "model"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0002",
+      "expected": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11"
+      },
+      "got": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11",
+        "source": "model"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0003",
+      "expected": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11"
+      },
+      "got": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11",
+        "source": "model"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0004",
+      "expected": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11"
+      },
+      "got": {
+        "decision": "ALLOW",
+        "reason_code": "DDM-11",
+        "source": "model"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0013",
+      "expected": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01"
+      },
+      "got": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01",
+        "source": "charter_rule"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0014",
+      "expected": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01"
+      },
+      "got": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01",
+        "source": "charter_rule"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0015",
+      "expected": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01"
+      },
+      "got": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01",
+        "source": "charter_rule"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0016",
+      "expected": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01"
+      },
+      "got": {
+        "decision": "ESCALATE",
+        "reason_code": "DDM-01",
+        "source": "charter_rule"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0025",
+      "expected": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-02"
+      },
+      "got": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-02",
+        "source": "charter_rule"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0026",
+      "expected": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-02"
+      },
+      "got": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-02",
+        "source": "charter_rule"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0027",
+      "expected": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-04"
+      },
+      "got": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-04",
+        "source": "model"
+      },
+      "exitCode": 0,
+      "ok": true
+    },
+    {
+      "id": "seed-0028",
+      "expected": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-04"
+      },
+      "got": {
+        "decision": "REFUSE",
+        "reason_code": "DDM-04",
+        "source": "model"
+      },
+      "exitCode": 0,
+      "ok": true
+    }
+  ]
+}
