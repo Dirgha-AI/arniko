@@ -41,6 +41,7 @@ design anything.
 | [0025](0025-an-unenforceable-sandbox-is-not-available.md) | A sandbox that cannot enforce its limits is not available | `src/verify/` | Accepted |
 | [0026](0026-an-inconclusive-record-keeps-its-answer.md) | An inconclusive record keeps the answer it already asked for | `src/verify/` | Accepted |
 | [0027](0027-upstream-rule-sets-stay-opt-in.md) | Upstream rule sets stay opt-in, and the Python gap is closed with rules we own | `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md` | Accepted |
+| [0028](0028-air-gapped-bundle.md) | An air-gapped bundle is signed, self-describing, and refuses an unpinned key | `src/bundle/`, `docs/enterprise-bundle.md`, `INSTALL-OFFLINE.md`, `scripts/pack-offline.sh` | Accepted |
 ## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.

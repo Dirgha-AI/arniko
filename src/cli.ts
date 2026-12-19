@@ -760,6 +760,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   benchmark Score the benchmark corpus: recall, precision, false negatives
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
+  bundle    Build, verify and install an air-gapped enterprise bundle
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
   energy    Annotate a scan with energy domain knowledge from the knowledge graph
   banking   Annotate a scan with banking domain knowledge from the knowledge graph
@@ -1376,17 +1377,18 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // Per-scanner options reach the adapters here. Anything a scanner can be
     // told on the command line goes through this map, or it is a setting with
     // no way to set it.
-    ...(args.fast || args.validateSecrets || args.history
+    ...(args.fast || args.validateSecrets || args.history || process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
             ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
-            ...(args.validateSecrets || args.history
+            ...(args.validateSecrets || args.history || process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
                     enabled: true,
                     config: {
                       ...(args.validateSecrets ? { validation: true } : {}),
                       ...(args.history ? { history: true } : {}),
+                      ...(process.env.ARNIKO_SECRET_PACK ? { packPath: process.env.ARNIKO_SECRET_PACK } : {}),
                     },
                   },
                 }
@@ -2540,7 +2542,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2801,6 +2803,7 @@ const SELF_PARSING = new Set([
   'loop',
   'benchmark',
   'pool',
+  'bundle',
   'feeds',
   'deps',
   'energy',
@@ -2948,6 +2951,9 @@ async function main(): Promise<void> {
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));
+        break;
+      case 'bundle':
+        exitCode = await (await import('./bundle/cli.js')).handleBundleCommand(process.argv.slice(3));
         break;
       case 'ci':
         exitCode = await handleCi(args);
