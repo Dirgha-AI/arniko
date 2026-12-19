@@ -213,8 +213,14 @@ function locationMatches(finding: StaticFinding, provenance: DynamicProvenance |
 
 function flatten(dynamics: DynamicResultsByClass): DynamicResultLike[] {
   const out: DynamicResultLike[] = [];
+  // An explicit predicate: `Array.isArray` does not narrow a `readonly` array
+  // out of a union in the false branch, and the else branch would still be the
+  // union.
+  const isResultArray = (
+    value: DynamicResultLike | readonly DynamicResultLike[],
+  ): value is readonly DynamicResultLike[] => Array.isArray(value);
   const push = (value: DynamicResultLike | readonly DynamicResultLike[]): void => {
-    if (Array.isArray(value)) out.push(...value);
+    if (isResultArray(value)) out.push(...value);
     else out.push(value);
   };
   if (dynamics instanceof Map) {
