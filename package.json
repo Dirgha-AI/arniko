@@ -1,7 +1,7 @@
 {
   "name": "@dirgha/arniko",
-  "version": "0.2.3",
-  "description": "Arniko \u2014 TypeScript + Rust code and supply-chain security scanner (part of the Dirgha Suite). Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and Lokahi policy checks.",
+  "version": "0.4.0",
+  "description": "Arniko — TypeScript + Rust code and supply-chain security scanner (part of the Dirgha Suite). Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and Lokahi policy checks.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -23,7 +23,7 @@
     "arniko": "dist/cli.js"
   },
   "license": "Apache-2.0 OR MPL-2.0",
-  "author": "Salik Shah <salik@dirgha.ai>",
+  "author": "Salik Shah <793369+salikshah@users.noreply.github.com>",
   "homepage": "https://github.com/Dirgha-AI/arniko",
   "repository": {
     "type": "git",
