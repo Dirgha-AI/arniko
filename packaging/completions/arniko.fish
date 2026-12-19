@@ -9,6 +9,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'context' -d 'Measure how expos
 complete -c arniko -n '__fish_use_subcommand' -a 'ci' -d 'Scan a base and a head commit, diff the findings, and gate'
 complete -c arniko -n '__fish_use_subcommand' -a 'pre-commit' -d 'Gate the staged change before a commit, against HEAD'
 complete -c arniko -n '__fish_use_subcommand' -a 'review' -d 'Review a change before a push: brief, verifier session and receipt'
+complete -c arniko -n '__fish_use_subcommand' -a 'install' -d 'Install skills, rules, permissions and an MCP entry into an agent harness'
 complete -c arniko -n '__fish_use_subcommand' -a 'deps' -d 'Offline package-vulnerability matching'
 complete -c arniko -n '__fish_use_subcommand' -a 'mcp' -d 'Serve the tools over MCP on stdin and stdout'
 complete -c arniko -n '__fish_use_subcommand' -a 'lsp' -d 'Serve findings as editor diagnostics over LSP on stdin and stdout'
@@ -17,6 +18,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'check' -d 'Lint, test, list an
 complete -c arniko -n '__fish_use_subcommand' -a 'dashboard' -d 'Start the web dashboard'
 complete -c arniko -n '__fish_use_subcommand' -a 'graph' -d 'Build the code graph, then trace or classify findings'
 complete -c arniko -n '__fish_use_subcommand' -a 'benchmark' -d 'Score the benchmark corpus'
+complete -c arniko -n '__fish_use_subcommand' -a 'version-doctor' -d 'Report version drift across package.json, git, docs and the build'
 complete -c arniko -n '__fish_use_subcommand' -a 'feeds' -d 'Refresh and inspect the KEV, EPSS and NVD snapshot'
 complete -c arniko -n '__fish_use_subcommand' -a 'pool' -d 'Publish, verify and query the threat-intelligence pool'
 complete -c arniko -n '__fish_use_subcommand' -a 'loop' -d 'Compare two scan documents'
@@ -146,6 +148,9 @@ complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l baseline -r -F
 complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l only -x
 complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l jobs -x
 complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l no-graph
+complete -c arniko -n '__fish_seen_subcommand_from version-doctor' -l check -x
+complete -c arniko -n '__fish_seen_subcommand_from version-doctor' -l json
+complete -c arniko -n '__fish_seen_subcommand_from version-doctor' -l root -r -F
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l base -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l head -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'

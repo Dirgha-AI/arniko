@@ -195,6 +195,11 @@ export const COMMANDS: CompletionCommand[] = [
     ],
   },
   {
+    name: 'install',
+    summary: 'Install skills, rules, permissions and an MCP entry into an agent harness',
+    flags: [],
+  },
+  {
     name: 'deps',
     summary: 'Offline package-vulnerability matching',
     flags: [
