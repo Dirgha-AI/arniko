@@ -288,12 +288,17 @@ secret value has no field to travel in.
 Arniko's native form is canonical; external standards are projections, and each
 projection is tested.
 
-- **SARIF 2.1.0** (`src/contract/sarif.ts`) for code scanning. Location, rule,
-  control mappings under `rule.properties.compliance`, and the state as
+- **SARIF 2.1.0** (`src/contract/sarif.ts`) for code scanning. Locations are
+  repo-relative encoded URIs against `%SRCROOT%`, rules carry deterministic
+  metadata and always-present `helpUri`, results carry `ruleIndex` and
+  `partialFingerprints['arniko/finding/v2']`, and control mappings sit under
+  `rule.properties.compliance`. The state travels as
   `result.properties['arniko/state']` alongside confidence, the resolution rule
-  and the judges' provenance hashes. A finding a policy excluded is emitted with
-  `suppressions` naming the rule. SARIF's levels remain a triage alarm
-  (`critical`/`high` → `error`); the state is what is actually known.
+  and the judges' provenance hashes. A suppression names its source and expiry
+  in properties, and a finding a policy excluded is emitted with `suppressions`
+  naming the rule. SARIF's levels remain a triage alarm (`critical`/`high` →
+  `error`); the state is what is actually known. `docs/formats.md` records the
+  path normalization and fingerprint rules.
 - **CycloneDX 1.5** (`src/compliance/sbom-generator.ts`) describes the
   components in the tree — the SBOM and VEX half of the picture. It does not
   carry findings, and it is not generated from this document.
