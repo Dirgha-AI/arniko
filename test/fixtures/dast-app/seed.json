@@ -107,7 +107,7 @@
     {
       "id": "dast-reflected-canary-echo-boom",
       "class": "reflected-xss",
-      "oracle": "canary",
+      "oracle": "differential",
       "expectedOutcome": "proved",
       "expectedOutcomeOnFixed": "not-proved",
       "port": "main",
@@ -126,7 +126,14 @@
       },
       "canaryValue": "<script>dast-canary-51c8</script>",
       "decision": "Proved when the /boom body (500, text/html) contains the exact canary payload string unescaped, and the supporting /echo call returns the planted token. Not-proved when the fixed server HTML-escapes the payload (the exact string is absent) and /echo answers with a byte count only.",
-      "notes": "One seeded bug, two sink endpoints: /echo is the plain canary sink, /boom is the error page that reflects an arbitrary query parameter ('msg', or the first parameter if msg is absent) into HTML."
+      "notes": "One seeded bug, two sink endpoints: /echo is the plain canary sink, /boom is the error page that reflects an arbitrary query parameter ('msg', or the first parameter if msg is absent) into HTML.",
+      "expectedDifference": "contains",
+      "expectedLiteral": "<script>dast-canary-51c8</script>",
+      "comparison": {
+        "method": "GET",
+        "path": "/boom?msg=hello",
+        "description": "Baseline: a benign message that never contains the payload."
+      }
     },
     {
       "id": "dast-timing-user-enumeration",

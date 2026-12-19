@@ -93,7 +93,7 @@ describe('the shipped packs', () => {
   const byId = new Map(packs.map((pack) => [pack.id, pack]));
 
   it('load, one per directory, each with its class, CWE and probes', () => {
-    expect([...byId.keys()].sort()).toEqual(['arniko-dast-open-redirect', 'arniko-dast-path-traversal']);
+    expect([...byId.keys()].sort()).toEqual(['arniko-dast-open-redirect', 'arniko-dast-path-traversal', 'arniko-dast-reflected-xss']);
     for (const pack of packs) {
       expect(pack.cwe, pack.id).toMatch(/^CWE-\d+$/);
       expect(pack.version, pack.id).toMatch(/^\d+\.\d+\.\d+$/);
@@ -244,7 +244,7 @@ describe('schema.json', () => {
   });
 
   it('validates both shipped packs as written', () => {
-    for (const directory of ['open-redirect', 'path-traversal']) {
+    for (const directory of ['open-redirect', 'path-traversal', 'reflected-xss']) {
       const document = parse(readFileSync(join(dastPackDirectory(), directory, 'pack.yaml'), 'utf8')) as unknown;
       expect(validate(document), directory).toBe(true);
     }
