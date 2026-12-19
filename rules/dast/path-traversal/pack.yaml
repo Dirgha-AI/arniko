@@ -1,0 +1,37 @@
+# Arniko DAST attack pack: path traversal.
+#
+# Data for src/dast, not an Opengrep ruleset: no pack header comment and no
+# top-level rules list, so the SAST harness leaves this file alone. The
+# format contract is ../README.md; the schema is ../schema.json.
+id: arniko-dast-path-traversal
+version: "1.0.0"
+class: path-traversal
+name: Path traversal out of the documents root
+cwe: CWE-22
+owasp: A01:2021-Broken Access Control
+description: >-
+  A document endpoint that joins a user-supplied name onto a documents
+  directory without containment. The harness plants a canary file one level
+  above that directory. The canary oracle proves the class when the planted
+  value comes back in the response.
+probes:
+  - id: dotdot-name
+    oracle: canary
+    request:
+      method: GET
+      path: /documents?name=..%2Fcanary.txt
+    expect: >-
+      The response body contains the planted canary value, read from
+      outside the documents root.
+  - id: encoded-dotdot-name
+    oracle: canary
+    request:
+      method: GET
+      path: /documents?name=%2e%2e%2fcanary.txt
+    expect: >-
+      The response body contains the planted canary value even though the
+      traversal was percent-encoded.
+fixtures:
+  vulnerable: fixtures/vulnerable
+  hardened: fixtures/hardened
+  absence: fixtures/absence
