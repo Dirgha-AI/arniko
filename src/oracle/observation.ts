@@ -143,6 +143,13 @@ export interface OracleRunnerOptions {
   readonly timing?: TimingSampler;
   readonly oob?: OobListener;
   readonly sink?: EvidenceSink;
+  /**
+   * Canary values to look for in the response, keyed by probe id. Used when the
+   * probe itself does not carry an `arniko-cny-` value in its body or headers -
+   * for example a known secret the response may leak. A per-probe value from the
+   * request takes precedence.
+   */
+  readonly canaryValues?: Readonly<Record<string, string>>;
   readonly timeoutMs?: number;
   readonly maxBodyBytes?: number;
   readonly now?: () => Date;

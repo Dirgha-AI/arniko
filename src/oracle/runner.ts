@@ -435,7 +435,7 @@ async function runCanary(
   scopeVerdicts: readonly ScopeVerdict[],
 ): Promise<OracleRunResult> {
   const collector = requireCollector(options);
-  const canaryValue = findCanaryValue(probe.request);
+  const canaryValue = findCanaryValue(probe.request) ?? options.canaryValues?.[probe.id];
   const request = collectionRequestFor(probe.id, probe.request, options.mandate, options);
   const outcome = await collector.send(request, collectorOptionsFor(options));
 
