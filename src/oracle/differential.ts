@@ -9,19 +9,26 @@
  * the status class, or the set of response fields — after the volatile
  * fields have been normalised away.
  *
- * The verdicts follow the contract in `types.ts`:
+ * The verdicts follow the contract in `types.ts` (decision 0035):
  *
- * - `proved`: a structural difference survives normalisation.
- * - `not-proved`: the comparison was performed and the candidate matches the
- *   baseline after normalisation — the check ran and did not trigger.
+ * - A candidate status of 401, 403, 404 or 429 is `not-proved` whatever the
+ *   probe declares: a refusal is never proof that the attack succeeded.
+ * - `proved` requires the declared difference to hold. `structural` (the
+ *   default) needs a structural difference; `content` needs both responses to
+ *   be 2xx and the body digest to differ or a structural difference; `contains`
+ *   needs the candidate body text to contain `expectedLiteral` where the
+ *   baseline does not.
+ * - `not-proved`: the comparison was performed, the declared difference did
+ *   not hold, and the candidate matches the baseline after normalisation.
  * - `inconclusive`: the comparison could not discriminate. `baseline-missing`
  *   when no baseline was observed, `step-errored` when the candidate produced
- *   no transcript, and `no-discriminating-difference` when the responses
- *   differ only at byte level (a body digest, or an exact status inside one
- *   class) with no structural change. A transcript carries a body digest and
- *   not the body, so a body-only difference cannot be normalised: the bytes
- *   may hold nothing but a timestamp. That is `unknown`, never a negative,
- *   and never a proof.
+ *   no transcript (or a `contains` probe declared no literal), and
+ *   `no-discriminating-difference` when the responses differ only at byte
+ *   level with no declared difference, when `content` is asked of a non-2xx
+ *   response, or when a digest-only transcript cannot answer `contains`. A
+ *   transcript carries a body digest and not the body, so a body-only
+ *   difference cannot be normalised: the bytes may hold nothing but a
+ *   timestamp. That is `unknown`, never a negative, and never a proof.
  *
  * This oracle never returns `not-proved` for a comparison it could not
  * perform. Evidence is built with the repository's canonical digest helper,
@@ -80,6 +87,34 @@ function isVolatileHeader(lowerName: string, extra: ReadonlySet<string>): boolea
 
 function statusClass(status: number): number {
   return Math.floor(status / 100);
+}
+
+function isSuccess(status: number): boolean {
+  return statusClass(status) === 2;
+}
+
+const DENIAL_STATUSES: ReadonlySet<number> = new Set([401, 403, 404, 429]);
+
+type TranscriptWithBody = Transcript & {
+  readonly bodyText?: unknown;
+  readonly response?: { readonly bodyText?: unknown };
+  readonly collected?: { readonly bodyText?: unknown };
+  readonly collectedResponse?: { readonly bodyText?: unknown };
+};
+
+/**
+ * The frozen `Transcript` carries a body digest, not the response body text a
+ * `contains` check needs. Accept body text wherever a collector attaches it
+ * (the same defensive lookup the runner uses for canary scans); absence keeps
+ * containment inconclusive, never a negative.
+ */
+function responseBodyText(transcript: Transcript): string | undefined {
+  const carrier = transcript as TranscriptWithBody;
+  if (typeof carrier.bodyText === 'string') return carrier.bodyText;
+  for (const nested of [carrier.response, carrier.collected, carrier.collectedResponse]) {
+    if (nested && typeof nested.bodyText === 'string') return nested.bodyText;
+  }
+  return undefined;
 }
 
 function normalisedValue(value: string): string {
@@ -202,18 +237,76 @@ export class DifferentialOracle implements Oracle {
       scopeVerdicts: observed.scopeVerdicts ?? [],
       executedAt: new Date().toISOString(),
     });
+    type NotProvedWithDetail = Extract<OracleResult, { outcome: 'not-proved' }> & {
+      readonly detail: string;
+    };
+    const notProved = (detail: string): NotProvedWithDetail => ({
+      outcome: 'not-proved',
+      evidence: evidence('not-proved'),
+      detail,
+    });
 
-    if (differences.length > 0) {
-      return { outcome: 'proved', evidence: evidence('proved') };
+    // Rule 1: a refusal is never proof that the attack succeeded, whatever
+    // difference the probe declared.
+    if (DENIAL_STATUSES.has(candidate.response.status)) {
+      return notProved(
+        `candidate status ${candidate.response.status} is a refusal (401/403/404/429); a refusal is not proof that the attack succeeded`,
+      );
+    }
+
+    const mode = probe.expectedDifference ?? 'structural';
+
+    if (mode === 'structural') {
+      if (differences.length > 0) {
+        return { outcome: 'proved', evidence: evidence('proved') };
+      }
+    } else if (mode === 'content') {
+      if (!isSuccess(baseline.response.status) || !isSuccess(candidate.response.status)) {
+        return {
+          outcome: 'inconclusive',
+          reason: 'no-discriminating-difference',
+          detail:
+            `a content comparison requires both responses to be 2xx (baseline ${baseline.response.status}, candidate ${candidate.response.status}); ` +
+            'a non-2xx body is not content',
+        };
+      }
+      const sameBody = baseline.response.bodyDigest.trim() === candidate.response.bodyDigest.trim();
+      if (!sameBody || differences.length > 0) {
+        return { outcome: 'proved', evidence: evidence('proved') };
+      }
+    } else if (mode === 'contains') {
+      const literal = probe.expectedLiteral;
+      if (!literal) {
+        return {
+          outcome: 'inconclusive',
+          reason: 'step-errored',
+          detail: 'the probe declares expectedDifference "contains" without an expectedLiteral',
+        };
+      }
+      const baselineText = responseBodyText(baseline);
+      const candidateText = responseBodyText(candidate);
+      if (baselineText === undefined || candidateText === undefined) {
+        return {
+          outcome: 'inconclusive',
+          reason: 'no-discriminating-difference',
+          detail:
+            'the transcript carries only a body digest, so a digest-only transcript cannot answer containment for expectedDifference "contains"',
+        };
+      }
+      if (candidateText.includes(literal) && !baselineText.includes(literal)) {
+        return { outcome: 'proved', evidence: evidence('proved') };
+      }
     }
 
     const sameBody = baseline.response.bodyDigest.trim() === candidate.response.bodyDigest.trim();
     const sameStatus = baseline.response.status === candidate.response.status;
     if (sameBody && sameStatus) {
-      // No structural difference and no byte difference that survives
-      // normalisation: the check ran, and the injected behaviour did not
-      // occur. This is the only path to `not-proved`.
-      return { outcome: 'not-proved', evidence: evidence('not-proved') };
+      // None of the declared differences held and both responses are
+      // byte-identical after normalisation: the check ran, and the injected
+      // behaviour did not occur.
+      return notProved(
+        `the normalised responses match and the declared "${mode}" difference did not hold`,
+      );
     }
 
     return {
