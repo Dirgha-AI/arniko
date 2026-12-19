@@ -41,6 +41,10 @@ design anything.
 | [0025](0025-an-unenforceable-sandbox-is-not-available.md) | A sandbox that cannot enforce its limits is not available | `src/verify/` | Accepted |
 | [0026](0026-an-inconclusive-record-keeps-its-answer.md) | An inconclusive record keeps the answer it already asked for | `src/verify/` | Accepted |
 | [0027](0027-upstream-rule-sets-stay-opt-in.md) | Upstream rule sets stay opt-in, and the Python gap is closed with rules we own | `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md` | Accepted |
+| [0028](0028-a-pentest-is-an-engagement.md) | A pentest is an engagement, and an unfinished engagement is partial (D-101) | `src/engage/`, `src/cli.ts`, `docs/contract.md` | Accepted |
+| [0029](0029-a-target-runs-only-under-a-signed-mandate.md) | A target runs only under a signed mandate that verifies (D-102) | `src/scope/`, `src/engage/` | Accepted |
+| [0030](0030-one-scope-predicate-and-a-closed-reason-list.md) | One scope predicate answers for every request, with a closed reason list (D-103) | `src/scope/`, `src/oracle/` | Accepted |
+
 ## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.
