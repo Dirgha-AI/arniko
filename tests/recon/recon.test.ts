@@ -296,8 +296,12 @@ describe('recon crawl', () => {
     const { base, port } = await startFixture();
     const result = await recon(base, mandate(port), { judge, maxRequests: 1 });
 
-    expect(result.observed).toHaveLength(1);
-    expect(result.observed[0]?.path).toBe('/');
+    // Observed includes the two forms declared on the fetched page - they cost
+    // no request - so the budget assertion is on what was fetched, not on the
+    // length of the whole observed list.
+    const fetched = result.observed.filter((op) => op.source === 'http-crawl');
+    expect(fetched).toHaveLength(1);
+    expect(fetched[0]?.path).toBe('/');
     expect(result.unreachable.some((entry) => entry.reason.includes('max-requests-exceeded'))).toBe(true);
     // Exactly one request reached the server: the budget, not luck, stopped it.
     expect(seen).toHaveLength(1);
