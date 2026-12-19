@@ -33,6 +33,12 @@ function transcript(overrides: {
   };
 }
 
+/** Runtime-only body text attached by some collectors; the frozen Transcript has only a digest. */
+function withBodyText(value: Transcript, bodyText: string): Transcript {
+  const extended = { ...value, response: { ...value.response, bodyText } };
+  return extended;
+}
+
 const probe: AttackProbe = {
   id: 'probe-1',
   class: 'bola',
@@ -125,8 +131,10 @@ describe('differential oracle', () => {
         requestHeaders: { accept: 'application/json', authorization: 'Bearer secret-token-value' },
       }),
     });
-    expect(result.outcome).toBe('proved');
-    if (result.outcome !== 'proved') return;
+    // A 403 is a refusal and is never proof (decision 0035), but the evidence
+    // built for the not-proved verdict still redacts credentials.
+    expect(result.outcome).toBe('not-proved');
+    if (result.outcome !== 'not-proved') return;
     expect(result.evidence.replayCommand).toContain('<redacted>');
     expect(result.evidence.replayCommand).not.toContain('secret-token-value');
   });
@@ -166,5 +174,125 @@ describe('differential oracle', () => {
       candidate: transcript({ headers: { 'content-type': 'application/json', 'x-build-sha': 'bbb' } }),
     });
     expect(result.outcome).toBe('not-proved');
+  });
+
+  it('is not-proved when the candidate is a denial, for every declared difference', () => {
+    const baseline = withBodyText(transcript({ status: 200 }), '{"role":"user"}');
+    const candidate = withBodyText(
+      transcript({
+        status: 403,
+        headers: { 'content-type': 'application/json', 'x-debug-panel': 'on' },
+        bodyDigest: BODY_B,
+      }),
+      '{"role":"admin","secret":"s3cr3t"}',
+    );
+    const modes = [
+      { expectedDifference: 'structural' as const },
+      { expectedDifference: 'content' as const },
+      { expectedDifference: 'contains' as const, expectedLiteral: 's3cr3t' },
+    ];
+    for (const declaration of modes) {
+      const result = differentialOracle.judge({ ...probe, ...declaration }, { baseline, candidate });
+      expect(result.outcome).toBe('not-proved');
+      if (result.outcome !== 'not-proved') continue;
+      expect(result.evidence.transcripts).toEqual([baseline, candidate]);
+      expect(result.evidence.transcriptDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect((result as { detail?: string }).detail).toMatch(/refusal/i);
+    }
+  });
+
+  it('decides a BOLA shape by the declared difference: content proves, structural cannot see body values', () => {
+    // Same status and headers, different values in the body: a real BOLA.
+    // structuralDifferences compares status class and response headers only,
+    // so changed body values are not a structural difference.
+    const baseline = transcript({ status: 200, bodyDigest: BODY_A });
+    const candidate = transcript({ status: 200, bodyDigest: BODY_B });
+
+    const asContent = differentialOracle.judge(
+      { ...probe, expectedDifference: 'content' },
+      { baseline, candidate },
+    );
+    expect(asContent.outcome).toBe('proved');
+
+    const asStructural = differentialOracle.judge(probe, { baseline, candidate });
+    expect(asStructural).toMatchObject({
+      outcome: 'inconclusive',
+      reason: 'no-discriminating-difference',
+    });
+  });
+
+  it('content requires both responses to be 2xx', () => {
+    const result = differentialOracle.judge(
+      { ...probe, expectedDifference: 'content' },
+      {
+        baseline: transcript({ status: 200 }),
+        candidate: transcript({ status: 500, bodyDigest: BODY_B }),
+      },
+    );
+    expect(result).toMatchObject({
+      outcome: 'inconclusive',
+      reason: 'no-discriminating-difference',
+    });
+  });
+
+  it('contains without a literal is inconclusive/step-errored', () => {
+    const result = differentialOracle.judge(
+      { ...probe, expectedDifference: 'contains' },
+      { baseline: transcript(), candidate: transcript() },
+    );
+    expect(result).toMatchObject({ outcome: 'inconclusive', reason: 'step-errored' });
+    if (result.outcome !== 'inconclusive') return;
+    expect(result.detail).toMatch(/contains/i);
+    expect(result.detail).toMatch(/expectedLiteral|literal/i);
+  });
+
+  it('contains proves when the literal is in the candidate body only', () => {
+    const result = differentialOracle.judge(
+      { ...probe, expectedDifference: 'contains', expectedLiteral: '"admin"' },
+      {
+        baseline: withBodyText(transcript({ status: 200, bodyDigest: BODY_A }), '{"role":"user"}'),
+        candidate: withBodyText(transcript({ status: 200, bodyDigest: BODY_B }), '{"role":"admin"}'),
+      },
+    );
+    expect(result.outcome).toBe('proved');
+  });
+
+  it('contains cannot answer from a digest-only transcript', () => {
+    const result = differentialOracle.judge(
+      { ...probe, expectedDifference: 'contains', expectedLiteral: 'admin' },
+      {
+        baseline: transcript({ status: 200, bodyDigest: BODY_A }),
+        candidate: transcript({ status: 200, bodyDigest: BODY_B }),
+      },
+    );
+    expect(result).toMatchObject({
+      outcome: 'inconclusive',
+      reason: 'no-discriminating-difference',
+    });
+    if (result.outcome !== 'inconclusive') return;
+    expect(result.detail).toMatch(/digest-only/i);
+    expect(result.detail).toMatch(/containment/i);
+  });
+
+  it('contains does not prove on an escaped-only literal', () => {
+    // The probe asks for the exact literal `"admin"`; the candidate JSON
+    // escapes the quotes, so the exact literal is absent from both bodies.
+    const result = differentialOracle.judge(
+      { ...probe, expectedDifference: 'contains', expectedLiteral: '"admin"' },
+      {
+        baseline: withBodyText(transcript({ status: 200, bodyDigest: BODY_A }), '{"role":"user"}'),
+        candidate: withBodyText(
+          transcript({ status: 200, bodyDigest: BODY_B }),
+          '{\\"role\\":\\"admin\\"}',
+        ),
+      },
+    );
+    // Not proved: the declared difference did not hold. The bodies differ at
+    // byte level only, so the honest verdict is inconclusive, not a negative.
+    expect(result.outcome).not.toBe('proved');
+    expect(result).toMatchObject({
+      outcome: 'inconclusive',
+      reason: 'no-discriminating-difference',
+    });
   });
 });
