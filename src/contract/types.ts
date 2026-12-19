@@ -1,23 +1,36 @@
 /**
- * The data contract: `arniko.findings/2`, hand-written.
+ * The data contract: `arniko.findings/2` as written today, and
+ * `arniko.findings/3`, hand-written beside it.
  *
  * These types are the TypeScript half of `schema/findings-2.schema.json` and
- * are kept in step with it by `tests/contract/schema-types.test.ts`, which
- * validates the same fixtures against both. The schema is what a consumer
- * validates against; these types are what the code compiles against. Neither is
- * allowed to describe a document the other rejects.
+ * `schema/findings-3.schema.json` and are kept in step with them by
+ * `tests/contract/schema-types.test.ts` (major 2) and
+ * `tests/contract/findings-3.test.ts` (major 3), which validate the same
+ * fixtures against both. The schema is what a consumer validates against;
+ * these types are what the code compiles against. Neither is allowed to
+ * describe a document the other rejects.
+ *
+ * Major 3 is additive and discriminated, never a silent mutation of major 2:
+ * `normaliseScan` still writes /2, `ContractDocument` still names /2, and a
+ * /3 document is a distinct type (`ContractDocumentV3`) that a reader selects
+ * on `schema_version` (see `readContractDocument` in validate.ts). /2
+ * documents keep validating and rendering exactly as before.
  *
  * Two rules shape the types and are why some of them look repetitive:
  *
  * 1. A state carries the evidence that state requires. `reachable` cannot be
- *    written without a path, `exploitable` without executable proof,
- *    `unreachable` without a completed analysis, `not_applicable` without the
- *    excluding rule, and `unknown` without the reason. The union below makes an
- *    unsupported claim uncompilable, and the schema's `allOf` makes it
- *    unparseable.
+ *    written without a path, `exploitable` without executable proof or an
+ *    oracle's dynamic evidence, `unreachable` without a completed analysis,
+ *    `not_applicable` without the excluding rule, and `unknown` without the
+ *    reason. The union below makes an unsupported claim uncompilable, and the
+ *    schema's `allOf` makes it unparseable.
  * 2. Nothing here is written by a model. Judges annotate a finding; the state
- *    comes from the deterministic layer.
+ *    comes from the deterministic layer, or from an oracle's executed evidence.
  */
+
+import type { DynamicEvidence } from '../oracle/types.js';
+
+export type { DynamicEvidence };
 
 /** Where the schema lives. A major bump is a breaking change. */
 /**
@@ -31,6 +44,19 @@ export const CONTRACT_SCHEMA_URI = 'urn:arniko:findings:2';
 
 /** The contract's own version string, as written into each document. */
 export const CONTRACT_VERSION = 'arniko.findings/2';
+
+/** Major 3's identifier, same URN rule as major 2 (see ADR-0013). */
+export const CONTRACT_V3_SCHEMA_URI = 'urn:arniko:findings:3';
+
+/** Major 3's version string, as written into each /3 document. */
+export const CONTRACT_V3_VERSION = 'arniko.findings/3';
+
+/**
+ * The major-3 discriminator: a plain number a reader switches on, so picking a
+ * validator never means parsing a URN. Present only on /3 documents; it must
+ * agree with `$schema` and `schema`, and the validator rejects disagreement.
+ */
+export const CONTRACT_V3_SCHEMA_VERSION = 3;
 
 export const FINDING_STATES = [
   'exploitable',
@@ -304,6 +330,50 @@ export interface FindingSuppression {
   expires: string | null;
 }
 
+/**
+ * The engagement step that produced a finding (major 3 only).
+ *
+ * Snake_case on the wire, deliberately: an engagement is a record another
+ * system keys by `mandate_digest` / `step_id`, unlike the camelCase fields
+ * Arniko writes for itself. `mandate_digest` is the digest of the canonical
+ * mandate that authorised the requests — the same fact a scope verdict of
+ * `allow` carries.
+ */
+export interface FindingEngagement {
+  id: string;
+  mandate_digest: string;
+  step_id: string;
+}
+
+/**
+ * Evidence that is not a citation: an oracle's recorded run (major 3 only).
+ *
+ * `DynamicEvidence` is imported from the frozen oracle contract, never
+ * redefined here: the schema's `dynamicEvidence` definition mirrors it field
+ * for field. Present only when something executed against a target; absence
+ * never means "not vulnerable".
+ */
+export interface FindingEvidence {
+  dynamic: DynamicEvidence;
+}
+
+/**
+ * Whether a finding carries dynamic evidence that could support `exploitable`:
+ * at least one transcript and a non-empty transcript digest. The schema
+ * enforces the full shape; this is the predicate the semantic validator and
+ * honest consumers share.
+ */
+export function hasDynamicEvidence(finding: { evidence?: FindingEvidence | null }): boolean {
+  const dynamic = finding.evidence?.dynamic;
+  return (
+    !!dynamic &&
+    Array.isArray(dynamic.transcripts) &&
+    dynamic.transcripts.length >= 1 &&
+    typeof dynamic.transcriptDigest === 'string' &&
+    dynamic.transcriptDigest.trim().length > 0
+  );
+}
+
 interface FindingBase {
   /** `fnd_` and 16 hex characters, derived from content, stable across runs. */
   id: string;
@@ -333,12 +403,36 @@ interface FindingBase {
   judgement: Judgement;
   /** Set when a baseline, an inline comment or a VEX statement excluded this finding. */
   suppression: FindingSuppression | null;
+  /**
+   * Oracle evidence recorded by an engagement (major 3). Optional so a /2
+   * finding — which cannot carry it under `findings-2.schema.json` — is the
+   * same type with the field absent, never a different shape per reader.
+   */
+  evidence?: FindingEvidence | null;
+  /** The engagement step that produced this finding (major 3). Absent on a scan of a tree. */
+  engagement?: FindingEngagement | null;
 }
 
-/** Demonstrated with executable proof. */
+/** Demonstrated with executable proof (the major-2 executed check). */
 export interface ExploitableFinding extends FindingBase {
   state: 'exploitable';
   stateSupport: { kind: 'executable_proof'; ref: string };
+}
+
+/**
+ * Demonstrated by an oracle that executed against a target (major 3).
+ *
+ * The second arm of the `exploitable` invariant, beside - never instead of -
+ * the first: either an executed check (`ExploitableFinding`) or dynamic
+ * evidence with at least one transcript and its digest, and `never neither`.
+ * `stateSupport` stays a citation (a reader that predates this variant still
+ * finds one), but the proof the state rests on is `evidence.dynamic`, which
+ * this variant makes required and unnullable.
+ */
+export interface DynamicExploitableFinding extends Omit<FindingBase, 'evidence'> {
+  state: 'exploitable';
+  stateSupport: Citation;
+  evidence: FindingEvidence;
 }
 
 /** Attacker-controlled input reaches the sink, with a recorded path. */
@@ -383,6 +477,7 @@ export interface UnknownFinding extends FindingBase {
 
 export type ContractFinding =
   | ExploitableFinding
+  | DynamicExploitableFinding
   | ReachableFinding
   | PresentFinding
   | UnreachableFinding
@@ -625,3 +720,23 @@ export interface ContractDocument {
   ruleSets?: RuleUsage;
   findings: ContractFinding[];
 }
+
+/**
+ * The contract document at major 3: the major-2 document, plus the version
+ * discriminator and the optional dynamic-evidence arm of `exploitable`.
+ *
+ * A /2 document and a /3 document are distinct types on purpose: a reader
+ * selects its validator on `schema_version` rather than sniffing fields, and a
+ * /3 document cannot be passed where a /2 one is expected without the caller
+ * having chosen that path.
+ */
+export interface ContractDocumentV3
+  extends Omit<ContractDocument, '$schema' | 'schema' | 'findings'> {
+  $schema: typeof CONTRACT_V3_SCHEMA_URI;
+  schema: typeof CONTRACT_V3_VERSION;
+  schema_version: typeof CONTRACT_V3_SCHEMA_VERSION;
+  findings: ContractFinding[];
+}
+
+/** Either major, as read by a consumer that accepts both. */
+export type AnyContractDocument = ContractDocument | ContractDocumentV3;
