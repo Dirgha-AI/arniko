@@ -77,6 +77,17 @@ export interface AttackProbe {
   /** Class id, e.g. `bola`, `ssrf`, `path-traversal`. */
   readonly class: string;
   readonly oracle: OracleKind;
+  /**
+   * The difference a differential probe must show to count as proof
+   * (decision 0035). `structural`: the response structure differs from the
+   * baseline. `content`: a 2xx body differs beyond volatile fields.
+   * `contains`: the body contains `expectedLiteral` where the baseline does
+   * not. Default `structural`. A candidate status of 401/403/404/429 is never
+   * proof, whatever is declared.
+   */
+  readonly expectedDifference?: 'structural' | 'content' | 'contains';
+  /** The literal `contains` looks for; required when `expectedDifference` is `contains`. */
+  readonly expectedLiteral?: string;
   readonly request: {
     readonly method: string;
     readonly path: string;
