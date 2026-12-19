@@ -220,6 +220,17 @@ async function runDifferential(
   options: OracleRunnerOptions,
   scopeVerdicts: readonly ScopeVerdict[],
 ): Promise<OracleRunResult> {
+  if (
+    probe.expectedDifference === 'contains' &&
+    (probe.expectedLiteral === undefined || probe.expectedLiteral === '')
+  ) {
+    return inconclusiveRun(
+      probe,
+      'step-errored',
+      `probe ${probe.id} declares expectedDifference "contains" without an expectedLiteral; no request was sent`,
+    );
+  }
+
   const comparison = probe.comparison;
   if (!comparison) {
     return inconclusiveRun(
@@ -248,9 +259,24 @@ async function runDifferential(
     candidateOutcome = await collector.send(candidateRequest, collectorOptionsFor(options));
   }
 
+  // The frozen Transcript carries a body digest, not the response body text.
+  // `contains` needs the text; attach it defensively where the collector put it
+  // and leave a body-less transcript unchanged, so the judge returns
+  // inconclusive rather than a guess.
+  const observedBaseline =
+    baselineOutcome.transcript !== undefined
+      ? withResponseBody(baselineOutcome.transcript, baselineOutcome)
+      : undefined;
+  const observedCandidate =
+    candidateOutcome.transcript !== undefined
+      ? withResponseBody(candidateOutcome.transcript, candidateOutcome)
+      : undefined;
+
+  // `probe` is handed to the judge unchanged, so expectedDifference and
+  // expectedLiteral reach the differential oracle exactly as declared.
   const observations: DifferentialObservations = {
-    ...(baselineOutcome.transcript !== undefined ? { baseline: baselineOutcome.transcript } : {}),
-    ...(candidateOutcome.transcript !== undefined ? { candidate: candidateOutcome.transcript } : {}),
+    ...(observedBaseline !== undefined ? { baseline: observedBaseline } : {}),
+    ...(observedCandidate !== undefined ? { candidate: observedCandidate } : {}),
     scopeVerdicts,
   };
   const judged = differentialOracle.judge(probe, observations);
@@ -393,6 +419,15 @@ async function runOutOfBand(
   } catch (error) {
     return evidenceFailureRun(probe, error);
   }
+}
+
+function withResponseBody(transcript: Transcript, outcome: CollectionOutcome): Transcript {
+  const bodyText = responseBodyText(outcome);
+  if (bodyText === undefined) return transcript;
+  return {
+    ...transcript,
+    response: { ...transcript.response, bodyText },
+  } as Transcript;
 }
 
 function findCanaryValue(request: ProbeRequest): string | undefined {
