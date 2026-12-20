@@ -559,7 +559,10 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): Hono<ApiEnv> {
     }
 
     // Parse request body
-    const body = await c.req.json().catch(() => ({}));
+    const body = (await c.req.json().catch(() => ({}))) as {
+      resolutionNotes?: string;
+      falsePositive?: boolean;
+    };
     const resolutionNotes = body.resolutionNotes || '';
     const falsePositive = body.falsePositive || false;
 

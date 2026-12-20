@@ -15,6 +15,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { MiddlewareHandler } from 'hono';
+import { routePath } from 'hono/route';
 import type { ApiEnv } from '../auth/types.js';
 import { runWithRequest } from './context.js';
 import { looksLikeSecret } from './logger.js';
@@ -55,6 +56,10 @@ export function requestIdFrom(headerValue: string | undefined): string {
  * A raw path would make one time series per scan id. Hono resolves the matched
  * route before the handler runs, so the pattern (`/api/arniko/scans/:id`) is
  * available; anything that matched no route collapses to `unmatched`.
+ *
+ * The index is -1 (the last match) because this middleware is registered on
+ * `*`: the first match is the middleware itself, and the handler's own pattern
+ * is the last one the request matched.
  */
 export function routeLabel(routePath: string | undefined): string {
   if (!routePath || routePath === '*' || routePath === '/*') return 'unmatched';
@@ -93,9 +98,9 @@ export function httpObservability(log: Logger): MiddlewareHandler<ApiEnv> {
 
       try {
         await next();
-        finish(c.res.status, routeLabel(c.req.routePath));
+        finish(c.res.status, routeLabel(routePath(c, -1)));
       } catch (error) {
-        finish(500, routeLabel(c.req.routePath));
+        finish(500, routeLabel(routePath(c, -1)));
         throw error;
       }
     });

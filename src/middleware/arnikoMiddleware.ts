@@ -268,7 +268,11 @@ export function arnikoMiddleware(options: ArnikoMiddlewareOptions = {}): Middlew
     let input: string | undefined;
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
       try {
-        const body = await c.req.json().catch(() => null);
+        const body = (await c.req.json().catch(() => null)) as {
+          prompt?: unknown;
+          message?: unknown;
+          content?: unknown;
+        } | null;
         input =
           typeof body?.prompt === 'string'
             ? body.prompt

@@ -12,6 +12,10 @@ allowBuilds:
   # a clean checkout with ERR_PNPM_IGNORED_BUILDS.
   xsd-schema-validator: true
   protobufjs: true
+  # `@parcel/watcher` arrives through jest's haste map. It resolves a prebuilt
+  # binary at require time (node-gyp-build), so the install script is
+  # allowed-but-unnecessary, like the tree-sitter grammars below.
+  "@parcel/watcher": false
   tree-sitter: false
   tree-sitter-c-sharp: false
   tree-sitter-java: false
