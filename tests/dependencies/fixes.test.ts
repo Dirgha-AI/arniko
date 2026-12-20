@@ -8,10 +8,10 @@
  */
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv04 from 'ajv-draft-04';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   attachFixSuggestions,
@@ -33,6 +33,17 @@ import { pinReadDate } from './helpers.js';
 
 const fixtureRoot = fileURLToPath(new URL('../fixtures/dependencies/fix-suggestions', import.meta.url));
 const tree = join(fixtureRoot, 'tree');
+/**
+ * The draft-04 schema compiler is CommonJS with no bundled types for the
+ * draft-04 plugin, and this project compiles tests with Node16 resolution and
+ * no `esModuleInterop`. Loading it the way Node resolves it keeps the import
+ * honest instead of pretending a type exists (the same pattern as
+ * `tests/output/schema-validation.test.ts`).
+ */
+const require = createRequire(import.meta.url);
+const Ajv04 = require('ajv-draft-04') as new (options?: object) => {
+  compile: (schema: object) => ((value: unknown) => boolean) & { errors?: unknown[] | null };
+};
 const osv = join(fixtureRoot, 'osv', 'npm');
 const FRESH = new Date('2026-12-01T00:00:00.000Z');
 const NOW = new Date('2026-12-20T00:00:00.000Z');

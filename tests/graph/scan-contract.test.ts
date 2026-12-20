@@ -134,7 +134,7 @@ async function standInOpenGrep(target: string): Promise<string> {
       },
     ],
   };
-  return standInOpengrep('arniko-graph-scan-bin-', payload, '1.50.0');
+  return standInOpengrep('arniko-graph-scan-bin-', payload, '2.0.0');
 }
 
 /** The real CLI, with no inherited graph environment of its own. */

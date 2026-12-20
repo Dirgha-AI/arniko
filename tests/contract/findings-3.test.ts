@@ -57,7 +57,9 @@ describe('arniko.findings/3', () => {
     const findings = doc.findings as Array<Record<string, unknown>> & Array<{ state: string }>;
     const states = doc.states as Record<string, number>;
     const finding = findings[0] as Record<string, unknown> & { state: string };
-    states[finding.state] -= 1;
+    const before = states[finding.state];
+    expect(before).toBeGreaterThan(0);
+    states[finding.state] = before! - 1;
     finding.state = 'exploitable';
     (finding.judgement as { verdict: string }).verdict = 'exploitable';
     finding.stateSupport = { kind: 'file_line', ref: 'src/example.ts:1' };
@@ -84,7 +86,9 @@ describe('arniko.findings/3', () => {
     const states = doc.states as Record<string, number>;
     const findings = doc.findings as Array<Record<string, unknown> & { state: string }>;
     const finding = findings[0] as Record<string, unknown> & { state: string };
-    states[finding.state] -= 1;
+    const before = states[finding.state];
+    expect(before).toBeGreaterThan(0);
+    states[finding.state] = before! - 1;
     finding.state = 'exploitable';
     (finding.judgement as { verdict: string }).verdict = 'exploitable';
     finding.stateSupport = { kind: 'file_line', ref: 'src/example.ts:1' };
@@ -99,7 +103,9 @@ describe('arniko.findings/3', () => {
     const states = doc.states as Record<string, number>;
     const findings = doc.findings as Array<Record<string, unknown> & { state: string }>;
     const finding = findings[0] as Record<string, unknown> & { state: string };
-    states[finding.state] -= 1;
+    const before = states[finding.state];
+    expect(before).toBeGreaterThan(0);
+    states[finding.state] = before! - 1;
     finding.state = 'exploitable';
     (finding.judgement as { verdict: string }).verdict = 'exploitable';
     finding.stateSupport = { kind: 'file_line', ref: 'src/example.ts:1' };

@@ -7,13 +7,17 @@
  * semicolon or `$()` in the value becomes a command. This test reads the syntax
  * tree rather than the text, so a comment or a documentation string that names
  * the unsafe form is not mistaken for the form itself.
+ *
+ * The tree comes from the same tree-sitter parser the product analyses code
+ * with: the TypeScript compiler no longer ships a JavaScript API (major 7), and
+ * the repository already has a grammar for every language it reads.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import * as ts from 'typescript';
+import { getParser, type TsNode, type TsParser } from '../../src/graph/languages.js';
 
 const SRC = fileURLToPath(new URL('../../src', import.meta.url));
 const UNSAFE = new Set(['exec', 'execSync']);
@@ -32,83 +36,99 @@ function isChildProcess(moduleName: string): boolean {
   return moduleName === 'child_process' || moduleName === 'node:child_process';
 }
 
-function isRequireChildProcess(node: ts.Node): boolean {
-  return (
-    ts.isCallExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === 'require' &&
-    node.arguments.length === 1 &&
-    ts.isStringLiteral(node.arguments[0]!) &&
-    isChildProcess(node.arguments[0]!.text)
-  );
+/** The value of a string literal node, without its quotes; null for anything else. */
+function stringValue(node: TsNode | null | undefined): string | null {
+  if (!node || (node.type !== 'string' && node.type !== 'template_string')) return null;
+  return node.text.replace(/^['"`]|['"`]$/g, '');
 }
 
-function unsafeCalls(file: string): string[] {
+/** `require('child_process')` or `require('node:child_process')`. */
+function isRequireChildProcess(node: TsNode): boolean {
+  if (node.type !== 'call_expression') return false;
+  const fn = node.childForFieldName('function');
+  if (!fn || fn.type !== 'identifier' || fn.text !== 'require') return false;
+  const args = node.childForFieldName('arguments');
+  return isChildProcess(stringValue(args?.namedChildren[0]) ?? '');
+}
+
+/** Every node of a tree, depth first, the starting node included. */
+function* walk(node: TsNode): Generator<TsNode> {
+  yield node;
+  for (const child of node.namedChildren) yield* walk(child);
+}
+
+function unsafeCalls(file: string, parser: TsParser): string[] {
   const text = readFileSync(file, 'utf8');
   // Cheap filter before the parser: almost every module has neither a child
   // process nor a `shell` option, and building a syntax tree for it is wasted.
   if (!text.includes('child_process') && !/\bshell\b/.test(text)) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const tree = parser.parse(text);
   const offenders: string[] = [];
 
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isImportDeclaration(node) &&
-      ts.isStringLiteral(node.moduleSpecifier) &&
-      isChildProcess(node.moduleSpecifier.text)
-    ) {
-      const bindings = node.importClause?.namedBindings;
-      if (bindings && ts.isNamedImports(bindings)) {
-        for (const element of bindings.elements) {
-          if (UNSAFE.has(element.propertyName?.text ?? element.name.text)) {
-            offenders.push(`imports ${element.name.text} from child_process`);
-          }
+  for (const node of walk(tree.rootNode)) {
+    // import { exec } from 'child_process'
+    if (node.type === 'import_statement') {
+      const source = stringValue(node.childForFieldName('source'));
+      if (source === null || !isChildProcess(source)) continue;
+      for (const specifier of walk(node)) {
+        if (specifier.type !== 'import_specifier') continue;
+        const imported = specifier.childForFieldName('name')?.text;
+        if (imported && UNSAFE.has(imported)) {
+          offenders.push(`imports ${specifier.childForFieldName('alias')?.text ?? imported} from child_process`);
         }
       }
     }
 
     // const { exec } = require('child_process')
-    if (ts.isVariableDeclaration(node) && node.initializer && isRequireChildProcess(node.initializer)) {
-      if (ts.isObjectBindingPattern(node.name)) {
-        for (const element of node.name.elements) {
-          if (ts.isIdentifier(element.name) && UNSAFE.has(element.name.text)) {
-            offenders.push(`destructures ${element.name.text} from child_process`);
-          }
-        }
+    if (node.type === 'variable_declarator') {
+      const value = node.childForFieldName('value');
+      const name = node.childForFieldName('name');
+      if (!value || !name || name.type !== 'object_pattern' || !isRequireChildProcess(value)) continue;
+      for (const element of name.namedChildren) {
+        const bound =
+          element.type === 'shorthand_property_identifier_pattern'
+            ? element.text
+            : element.type === 'pair_pattern'
+              ? element.childForFieldName('key')?.text
+              : undefined;
+        if (bound && UNSAFE.has(bound)) offenders.push(`destructures ${bound} from child_process`);
       }
     }
 
     // require('child_process').exec(...)
-    if (ts.isPropertyAccessExpression(node) && isRequireChildProcess(node.expression) && UNSAFE.has(node.name.text)) {
-      offenders.push(`calls require('child_process').${node.name.text}`);
+    if (node.type === 'member_expression') {
+      const object = node.childForFieldName('object');
+      const property = node.childForFieldName('property')?.text;
+      if (object && property && UNSAFE.has(property) && isRequireChildProcess(object)) {
+        offenders.push(`calls require('child_process').${property}`);
+      }
     }
 
     // { shell: true }
-    if (
-      ts.isPropertyAssignment(node) &&
-      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
-      node.name.text === 'shell' &&
-      node.initializer.kind === ts.SyntaxKind.TrueKeyword
-    ) {
-      offenders.push('sets shell: true');
+    if (node.type === 'pair') {
+      const key =
+        node.childForFieldName('key')?.type === 'string'
+          ? stringValue(node.childForFieldName('key'))
+          : node.childForFieldName('key')?.text;
+      if (key === 'shell' && node.childForFieldName('value')?.type === 'true') {
+        offenders.push('sets shell: true');
+      }
     }
+  }
 
-    ts.forEachChild(node, visit);
-  };
-
-  visit(source);
   return offenders;
 }
 
 describe('child processes', () => {
-  it('never runs a command through a shell', () => {
+  it('never runs a command through a shell', async () => {
+    const parser = await getParser('ts');
     const offenders = sources(SRC)
-      .map((file) => ({ file, problems: unsafeCalls(file) }))
+      .map((file) => ({ file, problems: unsafeCalls(file, parser) }))
       .filter((entry) => entry.problems.length > 0)
       .map((entry) => `${entry.file}: ${entry.problems.join(', ')}`);
 
     expect(offenders).toEqual([]);
-  });
+  }, 120_000);
 
   it('finds the tree it is meant to check', () => {
     expect(sources(SRC).length).toBeGreaterThan(100);

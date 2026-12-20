@@ -159,7 +159,7 @@ async function standInOpenGrep(): Promise<string> {
       ),
     ],
   };
-  return standInOpengrep('arniko-arni42-bin-', payload, '1.50.0');
+  return standInOpengrep('arniko-arni42-bin-', payload, '2.0.0');
 }
 
 function runScan(args: string[], binDirectory: string, extraEnv: NodeJS.ProcessEnv = {}) {

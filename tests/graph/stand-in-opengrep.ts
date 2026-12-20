@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export function standInOpengrep(prefix: string, payload: unknown, version = '1.50.0'): string {
+export function standInOpengrep(prefix: string, payload: unknown, version = '2.0.0'): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const empty = '{"results":[],"errors":[],"paths":{"scanned":[]}}';
 

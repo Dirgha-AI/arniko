@@ -10,7 +10,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// Every case spawns the dispatcher through tsx; on a loaded host one run passes
+// 30 seconds, and the default timeout would report load as a product failure.
+vi.setConfig({ testTimeout: 120_000 });
 
 const worked: string[] = [];
 

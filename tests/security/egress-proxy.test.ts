@@ -33,7 +33,9 @@ function allow(): ScopeVerdict {
   return { decision: 'allow', mandateDigest: MANDATE_DIGEST };
 }
 
-function deny(reason: ScopeVerdict extends { reason: infer R } ? R : never, detail: string): ScopeVerdict {
+type DenyReason = Extract<ScopeVerdict, { decision: 'deny' }>['reason'];
+
+function deny(reason: DenyReason, detail: string): ScopeVerdict {
   return { decision: 'deny', reason, detail };
 }
 

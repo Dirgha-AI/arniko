@@ -86,7 +86,7 @@ describe('allow', () => {
     const mandate = signed();
     // Reverse the key order of the object and of its nested objects without
     // filtering keys (a JSON.stringify replacer array would drop nested keys).
-    const rev = (o: Record<string, unknown>) =>
+    const rev = (o: Record<string, unknown>): Record<string, unknown> =>
       Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => {
         if (v && typeof v === 'object' && !Array.isArray(v)) return [k, rev(v as Record<string, unknown>)];
         if (Array.isArray(v)) return [k, v.map((e) => (e && typeof e === 'object' ? rev(e as Record<string, unknown>) : e))];

@@ -84,12 +84,26 @@ describe('SARIF from the contract', () => {
     const run = sarifFromContract(document).runs[0];
 
     expect(run?.properties?.['contract']).toBe('arniko.findings/2');
-    expect(run?.properties?.['coverage']).toEqual({
+    // The four counts the gate reads, plus the capability block the contract
+    // now carries: a SARIF reader must see what was not verified without
+    // re-reading the contract document.
+    expect(run?.properties?.['coverage']).toMatchObject({
       requested: 4,
       completed: 2,
       skipped: ['trivy'],
       failed: ['bandit'],
     });
+    const coverage = run?.properties?.['coverage'] as {
+      capabilities?: Array<{ id: string; status: string }>;
+      complete?: boolean;
+    };
+    expect(coverage.capabilities?.map((capability) => capability.id).sort()).toEqual([
+      'container',
+      'sast',
+      'sca',
+      'secrets',
+    ]);
+    expect(coverage.complete).toBe(false);
     const judges = (run?.properties?.['judges'] ?? []) as Array<{ id: string }>;
     expect(judges[0]?.id).toBe('J0');
   });

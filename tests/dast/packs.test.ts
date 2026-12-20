@@ -215,7 +215,9 @@ describe('validateDastPack, without the filesystem', () => {
 
   it('refuses a timing probe with no threshold', () => {
     const document = validDocument();
-    document.probes[0] = { ...document.probes[0], oracle: 'timing' };
+    const first = document.probes[0];
+    if (!first) throw new Error('the valid document has no probe to edit');
+    document.probes[0] = { ...first, oracle: 'timing' };
     const result = validateDastPack(document);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issues.map((issue) => issue.code)).toContain('invalid-pack');

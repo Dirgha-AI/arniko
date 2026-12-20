@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { TimingOracle, medianElapsedMs, timingOracle } from '../../src/oracle/timing.js';
+import { TimingOracle, medianElapsedMs } from '../../src/oracle/timing.js';
 import type { AttackProbe, Transcript } from '../../src/oracle/types.js';
 
 function transcript(url: string): Transcript {
@@ -21,6 +21,9 @@ function transcript(url: string): Transcript {
   };
 }
 
+/** The default timing oracle, typed so the extended observations are accepted. */
+const timing = new TimingOracle();
+
 const probe: AttackProbe = {
   id: 'probe-timing-1',
   class: 'sql-injection',
@@ -31,7 +34,7 @@ const probe: AttackProbe = {
 
 describe('timing oracle', () => {
   it('proves when the median clears the threshold and k times the baseline', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [1200, 1500, 1100],
       baseline: transcript('https://api.example.com/search?q=ok'),
@@ -45,7 +48,7 @@ describe('timing oracle', () => {
   });
 
   it('proves at the boundary: median equal to the threshold and to k times the baseline', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 250,
       candidateElapsedMsSamples: [1000, 1000, 1000],
     });
@@ -53,7 +56,7 @@ describe('timing oracle', () => {
   });
 
   it('is not-proved when enough samples fall below the threshold', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [200, 210, 190],
     });
@@ -63,7 +66,7 @@ describe('timing oracle', () => {
   });
 
   it('is not-proved when the median clears the threshold but not k times the baseline', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 500,
       candidateElapsedMsSamples: [1500, 1500, 1500],
     });
@@ -73,7 +76,7 @@ describe('timing oracle', () => {
   it('judges the median, not the mean: one huge outlier cannot prove', () => {
     // Mean is ~3620ms, above both bars; the median (950ms) is below the
     // 1000ms threshold. Only the median is honest here.
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [10000, 900, 950],
     });
@@ -83,7 +86,7 @@ describe('timing oracle', () => {
   });
 
   it('is inconclusive with timing-below-threshold when too few samples were supplied', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [5000, 5000],
     });
@@ -92,7 +95,7 @@ describe('timing oracle', () => {
   });
 
   it('counts a lone elapsedMs as one sample, below the default minimum of three', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 100,
       elapsedMs: 5000,
     });
@@ -100,14 +103,14 @@ describe('timing oracle', () => {
   });
 
   it('is inconclusive with baseline-missing when no baseline elapsed time was observed', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       candidateElapsedMsSamples: [5000, 5000, 5000],
     });
     expect(result).toMatchObject({ outcome: 'inconclusive', reason: 'baseline-missing' });
   });
 
   it('uses the median of baseline samples when they are supplied', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMsSamples: [90, 100, 10000],
       candidateElapsedMsSamples: [1200, 1200, 1200],
     });
@@ -123,7 +126,7 @@ describe('timing oracle', () => {
     // 1500 >= 1000 threshold and >= 2 * 600, on 2 samples: proved only
     // under this configuration; the defaults (k=4, N=3) would refuse it.
     expect(result.outcome).toBe('proved');
-    expect(timingOracle.judge(probe, {
+    expect(timing.judge(probe, {
       baselineElapsedMs: 600,
       candidateElapsedMsSamples: [1500, 1500],
     })).toMatchObject({ outcome: 'inconclusive', reason: 'timing-below-threshold' });
@@ -131,7 +134,7 @@ describe('timing oracle', () => {
 
   it('is inconclusive when neither the probe nor the oracle declares a threshold', () => {
     const unthresholded: AttackProbe = { ...probe, timingThresholdMs: undefined };
-    const result = timingOracle.judge(unthresholded, {
+    const result = timing.judge(unthresholded, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [5000, 5000, 5000],
     });
@@ -145,7 +148,7 @@ describe('timing oracle', () => {
   });
 
   it('refuses invalid samples instead of guessing', () => {
-    const result = timingOracle.judge(probe, {
+    const result = timing.judge(probe, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [5000, Number.NaN, 5000],
     });
@@ -153,7 +156,7 @@ describe('timing oracle', () => {
   });
 
   it('refuses a probe that declares a different oracle', () => {
-    const result = timingOracle.judge({ ...probe, oracle: 'differential' }, {
+    const result = timing.judge({ ...probe, oracle: 'differential' }, {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [5000, 5000, 5000],
     });
@@ -170,8 +173,8 @@ describe('timing oracle', () => {
       baselineElapsedMs: 100,
       candidateElapsedMsSamples: [1200, 1500, 1100],
     };
-    const first = timingOracle.judge(probe, observed);
-    const second = timingOracle.judge(probe, observed);
+    const first = timing.judge(probe, observed);
+    const second = timing.judge(probe, observed);
     expect(first.outcome).toBe('proved');
     expect(second.outcome).toBe('proved');
     if (first.outcome !== 'proved' || second.outcome !== 'proved') return;
