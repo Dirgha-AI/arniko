@@ -1,4 +1,4 @@
-# 0029. A target runs only under a signed mandate that verifies
+# 0033. A target runs only under a signed mandate that verifies
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

@@ -1,4 +1,4 @@
-# 0031. An LLM may propose, and only an oracle may promote a finding
+# 0035. An LLM may propose, and only an oracle may promote a finding
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

@@ -1,4 +1,4 @@
-# 0037. A canary is exactly `arniko-cny-<8 hex>-<32 hex>`
+# 0041. A canary is exactly `arniko-cny-<8 hex>-<32 hex>`
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

@@ -4,7 +4,10 @@
 
 Expose Arniko to an agent harness over stdio: `arniko_scan_path`,
 `arniko_get_scan`, `arniko_scan_findings`, `arniko_shield_check`. A harness calls
-Arniko as a tool instead of parsing terminal output.
+Arniko as a tool instead of parsing terminal output. `engageTools.ts` defines the
+engagement tools (`arniko_engage_demo`, `arniko_plan_preview`,
+`arniko_suite_doctor`) with injected dependencies; they are not registered in
+`TOOLS` yet, so a harness cannot call them until they are.
 
 ## Invariants
 
@@ -16,6 +19,9 @@ Arniko as a tool instead of parsing terminal output.
   adapter's stray print cannot corrupt the JSON-RPC stream.
 - **A scan that could not be trusted is a tool error with the reason**, never an
   empty finding list: an empty list reads as "clean" to the agent that asked.
+- **A bad engagement-tool call is an error with a named reason**
+  (`invalid_args`, `invalid_mandate`, `unknown_tool`, `tool_failed`), never a
+  plausible-looking empty result.
 - **A stopped or failed scan is reported as failed**, including the cause from
   the contract's failure vocabulary.
 - **The protocol version is negotiated** from `SUPPORTED_PROTOCOL_VERSIONS`,
@@ -33,7 +39,8 @@ pnpm vitest run tests/mcp
 
 `server.test.ts` (handshake, unknown method, malformed line), `session.test.ts`
 (the stdio loop and shutdown), `findings.test.ts` (the projection and its alias
-fields), plus `tests/e2e/mcp.test.ts` for a real spawn.
+fields), `engageTools.test.ts` (the engagement tool definitions and their
+refusals), plus `tests/e2e/mcp.test.ts` for a real spawn.
 
 ## Owner
 

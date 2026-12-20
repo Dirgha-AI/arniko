@@ -58,3 +58,11 @@ both policy shapes.
 
 Department 1 — Scanners and adapters, which owns the finding model the gate
 reads.
+
+## Never
+
+- Never let an unreadable policy, baseline or snapshot read as a pass.
+- Never let the CLI and the policy engine disagree on a decision: the engine
+  is the one answer, and the CLI renders it.
+- Never apply a baseline entry past its expiry, or match one by id when the
+  contract says key.

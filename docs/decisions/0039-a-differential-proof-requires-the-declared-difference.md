@@ -1,4 +1,4 @@
-# 0035. A differential proof requires the difference the probe declared, and a denial is never proof
+# 0039. A differential proof requires the difference the probe declared, and a denial is never proof
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

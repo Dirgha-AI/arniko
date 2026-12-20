@@ -49,6 +49,10 @@ and that department answers for its invariants wherever they are used.
 | `src/install/` | 7 — Release and distribution |
 | `src/version/` | 7 — Release and distribution |
 | `src/contract/` | 4 — Contract and reporting |
+| `src/capabilities/` | 4 — Contract and reporting |
+| `src/triage/` | 4 — Contract and reporting |
+| `src/policy/` | 1 — Scanners and adapters |
+| `src/supplychain/` | 7 — Release and distribution |
 | `src/pool/` | 4 — Contract and reporting |
 | `src/exporters/` | 4 — Contract and reporting |
 | `src/compliance/` | 4 — Contract and reporting |

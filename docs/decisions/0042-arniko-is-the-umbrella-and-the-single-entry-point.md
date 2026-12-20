@@ -1,4 +1,4 @@
-# 0038. Arniko is the umbrella and the single security entry point
+# 0042. Arniko is the umbrella and the single security entry point
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
@@ -45,7 +45,7 @@ A buyer also cannot tell which command to run. "Use Arniko" today means: install
 - **PyPI:** `arniko` is the umbrella Python package. It depends on `lokahi` and on `arniko-ddm` with extras (`arniko[gate]`, `arniko[decide]`, `arniko[bounds]`, `arniko[all]`). The decision model **must** be renamed from `arniko` to `arniko-ddm` before either is published - the DDM is not the umbrella.
 - **Hetu** stays its own artifact (it has a subnet and an independent verifier role); Arniko invokes it and never reimplements its scoring.
 - **Versions** stay independent per package. The umbrella pins a tested range in `suite.json` (a lock), and `arniko suite doctor` reports drift.
-- **Publish now?** No. Nothing is published from this decision; the rename and the umbrella packaging land first, with a release train after the pilot gate (per 0035's neighbours in the release rules).
+- **Publish now?** No. Nothing is published from this decision; the rename and the umbrella packaging land first, with a release train after the pilot gate (per 0039's neighbours in the release rules).
 
 ### The CLI surface
 

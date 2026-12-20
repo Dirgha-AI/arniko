@@ -1,4 +1,4 @@
-# 0033. Every claim in a dynamic report links a receipt id
+# 0037. Every claim in a dynamic report links a receipt id
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

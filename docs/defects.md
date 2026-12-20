@@ -47,6 +47,8 @@ than a label.
 | D-038 | A method on an object built on the spot, `new Date().getTime()`, counted as a call through a value; and `'a' + config.get<T>(k)` lost its callee, its sink and its left operand to a tree-sitter misparse | `src/graph/parse/typescript.ts` (`callChainText`, `typedCallSplit`), `src/graph/build.ts` (`chainHeadIsLibrary`, `resolveCall`) | Defect — sites left every absence claim `unknown`; a sink in a typed call after an operator was never recorded | Closed | 2 |
 | D-039 | Express's `next()` counted as a call through a value, and middleware from a factory without a path, a factory called as a method, an arrow-returning factory, a second handler and `app.route(path)` had no entry | `src/graph/parse/typescript.ts` (`recordRoute`, `factoryName`, `processFunction`), `src/graph/build.ts` (`isRouterContinuation`, `resolveMemberName`) | Defect — every Express absence claim `unknown`; a sink in unregistered middleware answered `unreachable` | Closed | 2 |
 | D-040 | A destructured parameter was dropped from the parameter list, so every later parameter took the wrong argument | `src/graph/parse/typescript.ts` (`extractParams`) | Defect — a constant argument read as tainted: a false `exploitable` | Closed | 2 |
+| D-041 | The timing oracle sampled the baseline once and the candidate three times, so one slow baseline response could turn a real delay into `not-proved` | `src/oracle/runner.ts` (`runTiming`) | Defect — a proof lost to noise, and the reverse comparison made from unequal evidence | Closed | 3 |
+| D-042 | A file-scoped C# namespace (`namespace App.Http;`) stopped yielding its declarations after tree-sitter-c-sharp 0.25 nested them inside the namespace node | `src/graph/parse/csharp.ts` (`processNamespace`) | Defect — every class, route and field in such a file was invisible: 28 of 37 C# graph tests | Closed | 2 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1251,3 +1253,29 @@ destructured parameter is lost rather than misplaced. The test that shows it
 failed on the code before the change with `exploitable`, and now answers
 `reachable`. It also made D-039's rule miss every Juice Shop handler written
 `({ body }, res, next)`, since `next` was the second parameter of two.
+
+## D-041 — The timing oracle compared a three-sample median against one baseline response
+
+`runTiming` in `src/oracle/runner.ts` asked the timing sampler for three
+candidate samples and a single baseline sample, then handed both to the oracle,
+which requires the candidate median to clear four times the baseline median. A
+median of three damps one noisy response; a median of one is that response. A
+single slow baseline request therefore turned a real, repeatable delay into
+`not-proved`, and a lucky fast one could as easily prove a delay that was not
+there. The baseline is now sampled as many times as the candidate, so the two
+sides of the comparison carry the same evidence.
+
+`tests/oracle/runner.test.ts` pins the requested counts and adds a case where
+the first baseline response is slow and the other two are not: the proof
+survives with the medians, and would not have with one shot.
+
+## D-042 — A file-scoped C# namespace stopped yielding its declarations
+
+tree-sitter-c-sharp 0.25 nests every declaration after `namespace App.Http;`
+inside the `file_scoped_namespace_declaration` node; 0.24 left them as siblings
+at the compilation unit. `processNamespace` walked only the `body` field, which
+a file-scoped namespace does not have, so the classes, routes and fields of
+every C# file written that way were invisible - 28 of the 37 C# graph tests
+failed. It now walks the namespace node itself when there is no body, skipping
+the name child, which works under both grammars without walking anything twice.
+`PARSER_VERSION` is 16.

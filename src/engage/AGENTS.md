@@ -5,7 +5,10 @@
 The noun a pentest has and a scan does not. An engagement has a signed mandate,
 a step log, budgets and a resumable checkpoint. It is stored as one JSON file
 per engagement, written atomically, and ends `partial` when any step did not
-finish.
+finish. `targets.ts` is the sibling store for the things an engagement may test:
+one file per target, each pairing a name with the mandate that authorises it.
+`arniko engage report --store <dir> --id <id>` renders a stored engagement with
+its receipt chain.
 
 ## Invariants
 
@@ -22,10 +25,19 @@ finish.
   hit, 130 cancelled — `exitCodeFor` returns nothing else.
 - **Storage is crash-safe.** A write is temp-file plus rename; a kill mid-write
   leaves the previous engagement intact.
+- **A target is parsed before it is written, and verified when a resolver is
+  supplied.** An unverified mandate is refused, never stored. Publishing is a
+  hard link, so a duplicate written concurrently is refused rather than
+  replaced. Absent and damaged are different answers: a corrupt target file
+  throws `TargetFileError`.
+- **A report never invents evidence.** The store keeps outcomes, not evidence
+  bytes, so a stored `proved` renders as `inconclusive` with the stored outcome
+  named, and an unknown stored oracle reason is reported as `step-errored`.
 
 ## Tests
 
-`tests/engage/lifecycle.test.ts`, `tests/engage/store.test.ts`.
+`tests/engage/lifecycle.test.ts`, `tests/engage/store.test.ts`,
+`tests/engage/targets.test.ts`, `tests/engage/cli-report.test.ts`.
 
 ## Owner
 

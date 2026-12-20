@@ -68,17 +68,14 @@ or explicitly unable to answer.
   reports `mcp_index_inside_target` and findings stay `present`.
 - **A handler factory's entries are what it returns, never the factory.**
   `app.post('/x', login())` runs `login` once at registration; the request runs
-  the function literal `login` returns (`FuncRec.returnedBy`). A factory that
-  does not resolve, or returns no literal, gives no entry rather than a guessed
-  one, and a named handler beside a factory call in one wrapper stays the
-  handler. Every handler of a registration is an entry, so Express's `next()`
-  in one is the router, not a value (decision 0028); `next` elsewhere stays
-  open. `tests/graph/express-factories.test.ts` covers these and the
-  chained-call case `db.query(sql).then(cb)`, whose inner call must be recorded.
+  the literal `login` returns (`FuncRec.returnedBy`). An unresolved factory, or
+  one returning no literal, gives no entry rather than a guessed one, and a
+  named handler beside a factory call in one wrapper stays the handler. Every
+  handler of a registration is an entry, so Express's `next()` in one is the
+  router, not a value (decision 0028). `tests/graph/express-factories.test.ts`
+  covers these and `db.query(sql).then(cb)`.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
-  Parse rows are reused by SHA, so a resolver bump alone never reparses them,
-  and a parser change behind a resolver bump alone never reaches an old index.
-- **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
+  Parse rows are reused by SHA, so a resolver bump alone never reparses them.- **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the
   same job for the contract's provenance record.

@@ -1,4 +1,4 @@
-# 0030. One scope predicate answers for every request, with a closed reason list
+# 0034. One scope predicate answers for every request, with a closed reason list
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

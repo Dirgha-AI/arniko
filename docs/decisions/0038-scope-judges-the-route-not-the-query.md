@@ -1,4 +1,4 @@
-# 0034. Scope judges the route; a query payload is data
+# 0038. Scope judges the route; a query payload is data
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

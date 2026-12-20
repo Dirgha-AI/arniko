@@ -1,4 +1,4 @@
-# 0036. Reflected output is proved by a `contains` expectation, not by a canary
+# 0040. Reflected output is proved by a `contains` expectation, not by a canary
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
