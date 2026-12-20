@@ -70,3 +70,11 @@ interpreter start, not one per scanner per stage.
 budgets. Those budgets are 350 ms of startup, 120 ms of aggregation and 800 ms for
 a whole scan on a fixture tree with in-process scanners. The numbers are about
 Arniko's own work. Scanner time is measured here, not enforced here.
+
+## Reusing work across scans
+
+Per-file answers are cached by tool version, rule pack, configuration and file
+content. A warm scan of an unchanged tree therefore runs the scanner on nothing,
+and an edited file is the only one scanned again. `docs/scan-cache.md` describes
+the key, the refusals and the measured budget.
+
