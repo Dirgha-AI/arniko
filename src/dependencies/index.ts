@@ -37,6 +37,7 @@ export {
 export type {
   AdapterOutput,
   AdapterReport,
+  AdvisoryDatabaseLoader,
   DatabaseAssessment,
   DatabaseState,
   DependencyCoverage,

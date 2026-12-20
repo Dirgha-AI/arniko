@@ -35,7 +35,7 @@ The first sits in a route handler a request reaches. The second sits in a functi
 - **Checks both sides of a pull request.** `arniko ci` scans the diff and reports what changed. A new finding is a regression, and a retired one is a fix or a deleted file.
 - **Reports coverage.** Every requested scanner appears in the output, including the ones that did not run, with a finite reason.
 - **Checks infrastructure as code.** Terraform, Terraform state, Kubernetes manifests, Dockerfiles, CloudFormation, ARM templates and exported Azure resources, Cloud Asset Inventory exports, and the IAM policy documents of all three clouds. A pack of 449 declarative checks judges them. Each one carries a violation, a compliant twin and an absence case as a fixture. Most name the Checkov check they reimplement, and [`docs/iac-coverage.md`](docs/iac-coverage.md) says which. A value the reader cannot evaluate reports `unknown` with the expression quoted. A file it cannot parse is named. A file it sets aside, such as an unrendered template, is named too. A tree with no resource to judge is `skipped`, never `completed`.
-- **Writes a real SBOM.** CycloneDX 1.5 or SPDX 2.3 from the manifests and lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer and NuGet. Hashes come from the lockfile and licenses from what the tree states. A license it could not read is omitted and counted, and a dependency the tree does not pin is listed as unresolved rather than written at a guessed version.
+- **Writes a real SBOM.** CycloneDX 1.6 or SPDX 2.3 from the manifests and lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer and NuGet. Hashes come from the lockfile and licenses from what the tree states. A license it could not read is omitted and counted, and a dependency the tree does not pin is listed as unresolved rather than written at a guessed version.
 - **Orders the queue.** Severity, reachability, exposure, exploitability and asset value multiply into a triage order, with an SLA class per finding.
 
 ## Install
@@ -178,7 +178,7 @@ Every figure here is a row in [`docs/benchmarks.md`](docs/benchmarks.md) naming 
 | `ci` | Scan both sides of a pull request, diff, gate, and print the comment |
 | `cost` | Preview CPU seconds and model tokens before a scan |
 | `verify` | Run one executable check and print the proof record |
-| `sbom` | Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem in the tree |
+| `sbom` | Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem in the tree |
 | `compliance` | Map a scan's findings to the controls six frameworks name |
 | `iac` | Check Terraform, Kubernetes, Dockerfiles, CloudFormation, ARM and GCP asset exports |
 | `context` | Measure how exposed each deployed service is |

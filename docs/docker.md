@@ -314,7 +314,7 @@ resolves host paths, not the suite container's.
 | `scanners-real.test.ts` | opengrep, bandit, trivy, grype, checkov and bearer each produce their own findings on planted trees |
 | `graph.test.ts` | the planted command injection is `reachable` with the route it walks, and `present` with no index when the graph is off |
 | `verify.test.ts` | a verifier with no sandbox says `inconclusive`; the sandboxed proof lands in the verify profile |
-| `sbom.test.ts` | the SBOM validates against the published CycloneDX 1.5 schema, and a corrupted copy is rejected |
+| `sbom.test.ts` | the SBOM validates against the published CycloneDX 1.6 schema, and a corrupted copy is rejected |
 | `context.test.ts` | the manifest's published port is reported internet-facing, from the line it was read from |
 | `mcp.test.ts` | a real MCP handshake, the tool list, and a scan tool call that returns the planted secret |
 | `api.test.ts` | the running server answers 401 without a credential and returns the real finding by scan id with one |

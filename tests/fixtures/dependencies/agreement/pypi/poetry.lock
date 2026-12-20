@@ -1,0 +1,79 @@
+[[package]]
+name = "requests"
+version = "2.19.0"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "requests"
+version = "2.31.0"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "requests"
+version = "2.32.0"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "requests"
+version = "2.32.3"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "requests"
+version = "2.32.4"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "requests"
+version = "2.33.0"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "pyyaml"
+version = "5.1"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "pyyaml"
+version = "5.3.1"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "pyyaml"
+version = "5.4"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
+
+[[package]]
+name = "pyyaml"
+version = "6.0.2"
+description = "fixture"
+optional = false
+python-versions = "*"
+groups = ["main"]
