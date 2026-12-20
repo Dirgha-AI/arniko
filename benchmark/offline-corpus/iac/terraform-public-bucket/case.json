@@ -1,0 +1,10 @@
+{
+  "class": "iac",
+  "description": "An S3 bucket is created with a public-read canned ACL.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO_TF_S3_PUBLIC_ACL"
+    ]
+  },
+  "id": "terraform-public-bucket"
+}

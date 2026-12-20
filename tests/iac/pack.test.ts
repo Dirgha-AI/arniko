@@ -98,7 +98,7 @@ describe('the shipped pack', () => {
     // policy document checks and Trivy's IAM rules, three GCP bindings and five
     // Azure RBAC checks from the providers' own permission models. `arm` and
     // `gcp-asset` judge configuration the provider exported.
-    expect(counts).toEqual({ arm: 14, cloudformation: 54, dockerfile: 16, 'gcp-asset': 15, iam: 16, kubernetes: 84, terraform: 250 });
+    expect(counts).toEqual({ arm: 14, cloudformation: 54, dockerfile: 16, 'gcp-asset': 15, iam: 16, kubernetes: 84, terraform: 252 });
   });
 });
 

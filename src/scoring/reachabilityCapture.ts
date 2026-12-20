@@ -22,6 +22,7 @@
 
 import type { ReachabilityResult } from '../judge/types.js';
 import type { FindingState } from '../contract/types.js';
+import { mapPool } from '../performance/parallel.js';
 import type { RiskState } from './factors.js';
 import type { ReachabilityInput, ReachabilityProvider } from './reachability.js';
 
@@ -193,13 +194,14 @@ export async function captureReachability(
 
   const snapshot: ReachabilitySnapshot = {};
   const pending = [...questions.entries()];
-  const workers = Math.max(1, Math.min(options.concurrency ?? 8, pending.length));
 
-  const worker = async (): Promise<void> => {
-    for (;;) {
-      const next = pending.shift();
-      if (!next) return;
-      const [key, { query }] = next;
+  // The pool is bounded and the snapshot is keyed, so the answer does not
+  // depend on which probe finished first. Eight stays the default here: a probe
+  // waits on the graph more than it computes, so more in flight than cores can
+  // pay off, unlike the CPU-bound file work the pool's own default is sized for.
+  await mapPool(
+    pending,
+    async ([key, { query }]) => {
       try {
         snapshot[key] = fromGraphAnswer(await provider.probe(query));
       } catch (error) {
@@ -208,10 +210,9 @@ export async function captureReachability(
           evidence: `graph: the analysis failed, ${error instanceof Error ? error.message : String(error)}`,
         };
       }
-    }
-  };
-
-  await Promise.all(Array.from({ length: workers }, () => worker()));
+    },
+    { concurrency: options.concurrency ?? 8 }
+  );
   return snapshot;
 }
 

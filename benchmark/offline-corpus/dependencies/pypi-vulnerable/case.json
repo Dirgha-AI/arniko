@@ -1,0 +1,10 @@
+{
+  "class": "dependencies",
+  "description": "A poetry lockfile pins a package inside a synthetic advisory range.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO-SYNTH-0002"
+    ]
+  },
+  "id": "pypi-vulnerable"
+}
