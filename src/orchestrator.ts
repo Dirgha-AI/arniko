@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { checkedNothing } from './cliOutcome.js';
 import type { DatabaseClient, DatabaseSchema, Persistence } from './db/persistence.js';
 import { normaliseSeverity, type ScannerOutcome } from './scanners/contract.js';
+import { parseCvss } from './triage/cvss.js';
 import { GarakScanner } from './scanners/garak.js';
 import { OpenGrepScanner } from './scanners/opengrep.js';
 import { BearerScanner } from './scanners/bearer.js';
@@ -1405,7 +1406,11 @@ export class ArnikoOrchestrator {
     const items: ScannerResult['findings'] = Array.isArray(raw) ? raw : raw?.findings ?? [];
     return items.map((f: ScannerResult['findings'][number]) => {
       const location = (f.location ?? {}) as { file?: string; line?: number };
-      const cvssScore = (f as { cvss?: { v3Score?: number } }).cvss?.v3Score;
+      const cvss = (f as { cvss?: { v3Score?: number; v3Vector?: string; v4Vector?: string } }).cvss;
+      // A score the adapter already parsed wins; a vector it left unparsed is
+      // scored here, so the risk model reads a measured base either way.
+      const parsedCvss = cvss?.v3Vector ? parseCvss(cvss.v3Vector) : cvss?.v4Vector ? parseCvss(cvss.v4Vector) : null;
+      const cvssScore = typeof cvss?.v3Score === 'number' ? cvss.v3Score : parsedCvss?.baseScore;
       const title = String(f.title ?? (f as { message?: string }).message ?? 'Finding');
       const description = String(f.description ?? '');
       // The rule that fired is what the adapter calls a rule id, not the CWE

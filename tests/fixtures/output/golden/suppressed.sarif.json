@@ -281,7 +281,7 @@
           },
           "fingerprints": {
             "arniko/v1": "QVdTIGFjY2VzcyBrZXlBIGtleSBpcyBjb21taXR0ZWQgaW4gcGxhaW50ZXh0",
-            "arniko/finding/2": "fnd_76a8738c486da5c0"
+            "arniko/finding/2": "fnd_b8dd7d7f5d8d9cb2"
           },
           "properties": {
             "arniko/state": "unknown",
@@ -352,7 +352,7 @@
           },
           "fingerprints": {
             "arniko/v1": "U1FMIGluamVjdGlvblVzZXIgaW5wdXQgY29uY2F0ZW5hdGVkIGludG8gYSBxdWVyeQ==",
-            "arniko/finding/2": "fnd_2878835c70df92a8"
+            "arniko/finding/2": "fnd_00b8f6ec8e957f7d"
           },
           "properties": {
             "arniko/state": "reachable",
@@ -424,7 +424,7 @@
           },
           "fingerprints": {
             "arniko/v1": "UGF0aCB0cmF2ZXJzYWxBIHJlcXVlc3QgcGFyYW1ldGVyIHJlYWNoZXMgcmVhZEZpbGU=",
-            "arniko/finding/2": "fnd_2104aa5e333e3833"
+            "arniko/finding/2": "fnd_f9fa1f11f20eebbf"
           },
           "properties": {
             "arniko/state": "reachable",
@@ -505,7 +505,7 @@
           },
           "fingerprints": {
             "arniko/v1": "VnVsbmVyYWJsZSBkZXBlbmRlbmN5bG9kYXNoIDQuMTcuMTUgaXMgYWZmZWN0ZWQgYnkgQ1ZFLTIwMjEtMjMzMzc=",
-            "arniko/finding/2": "fnd_63c0220eb3ffd80d"
+            "arniko/finding/2": "fnd_5dc0a203a848eed8"
           },
           "properties": {
             "arniko/state": "not_applicable",
@@ -565,7 +565,7 @@
           },
           "fingerprints": {
             "arniko/v1": "SGFyZC1jb2RlZCBwYXNzd29yZEEgdGVzdCBmaXh0dXJlIHVzZXMgYSBmaXhlZCBwYXNzd29yZA==",
-            "arniko/finding/2": "fnd_9c4043aedcbd6312"
+            "arniko/finding/2": "fnd_a9191e7c68b763aa"
           },
           "properties": {
             "arniko/state": "present",
@@ -647,7 +647,7 @@
           },
           "fingerprints": {
             "arniko/v1": "V2VhayBoYXNobWQ1IGlzIHVzZWQgdG8gaGFzaCBhIHBhc3N3b3Jk",
-            "arniko/finding/2": "fnd_5b747be9b6a57fc4"
+            "arniko/finding/2": "fnd_d6e95a71dbdab039"
           },
           "properties": {
             "arniko/state": "unreachable",
