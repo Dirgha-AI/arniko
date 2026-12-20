@@ -132,6 +132,12 @@ customer's scan; "Not hosted" means it may not, and
   Bandit           Apache-2.0                           runs
   Checkov          Apache-2.0                           runs
   Grype            Apache-2.0                           runs
+  Osv Scanner      Apache-2.0                           runs
+  Syft             Apache-2.0                           runs
+  Gosec            Apache-2.0                           runs
+  Detekt           Apache-2.0                           runs
+  SpotBugs         LGPL-2.1-only                        runs
+  Scorecard        Apache-2.0                           runs
   Falco            Apache-2.0                           runs
   Garak            Apache-2.0                           runs
   DeepTeam         Apache-2.0                           runs
@@ -173,13 +179,20 @@ customer's scan; "Not hosted" means it may not, and
   private repository is inside the terms only under GHAS, and Arniko
   cannot see whether the operator holds that licence.
 
-  The three that are copyleft or semi-free, and why hosting them is fine
+  The four that are copyleft or semi-free, and why hosting them is fine
 
   Opengrep — LGPL-2.1-only, a fork of the Semgrep OSS engine. The
   LGPL's relinking obligations attach to distributing a combined work;
   Arniko invokes the binary as a separate process and links it in no
   way, so Arniko is not a derivative. Redistributing the opengrep binary
   requires passing on the LGPL and a source offer for that binary.
+
+  SpotBugs — LGPL-2.1-only. Arniko invokes the installed SpotBugs
+  launcher in its own JVM and links no part of it. Hosting needs no
+  relinking; redistributing the binary would carry the LGPL and a source
+  offer, and Arniko redistributes nothing. Detekt is Apache-2.0, and its
+  distribution bundles Trove4J (LGPL-2.1) inside the jar; Arniko invokes
+  detekt as a separate process and redistributes nothing either.
 
   TruffleHog — AGPL-3.0. Arniko invokes the unmodified binary once per
   scan and does not modify or expose it as a service of its own; the
@@ -212,11 +225,11 @@ customer's scan; "Not hosted" means it may not, and
   is not run by a hosted deployment either: a missing record is not permission.
   See `docs/docker.md`.
 
-  The remaining CLIs Arniko can drive — bandit, trivy, grype, checkov,
-  trufflehog, snyk, socket, bandit, codeql, falco, dependency-check, garak,
-  promptfoo, deepteam, and the hosted LLM-guard, Rebuff, NeMoGuardrails and
-  Vigil services — keep their own licences and are unchanged by this
-  release.
+  The remaining CLIs Arniko can drive — bandit, trivy, grype, osv-scanner,
+  syft, gosec, detekt, spotbugs, scorecard, checkov, trufflehog, snyk, socket,
+  codeql, falco, dependency-check, garak, promptfoo, deepteam, and the hosted
+  LLM-guard, Rebuff, NeMoGuardrails and Vigil services — keep their own
+  licences and are unchanged by this release.
 
 ────────────────────────────────────────────────────────────────────
 Rule sets, and which of them Arniko may ship

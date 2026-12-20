@@ -2,6 +2,7 @@ import { completedResult, failedResult, normaliseSeverity, skippedResult } from 
 import { killProcessTree, runTool } from './execution.js';
 import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import { spawnTool } from './toolProcess.js';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -399,15 +400,14 @@ export class SnykScanner {
     // API fallback that needs a key. With neither, the scan never ran, so say
     // so instead of throwing and leaving a caller to read it as an error.
     const needsCli = ['docker', 'container', 'iac', 'terraform', 'kubernetes', 'cloudformation'].includes(t.type);
-    const cli = await this.checkInstalled();
-    if (!cli.installed && (needsCli || !this.apiKey)) {
-      return skippedResult(
-        'snyk',
-        target,
-        Date.now(),
-        needsCli
-          ? 'snyk CLI not found (checked `snyk version`); container and IaC scans require it: npm install -g snyk'
-          : 'snyk CLI not found (checked `snyk version`) and no API key configured: npm install -g snyk'
+    const probe = await probeTool('snyk', 'snyk', ['version'], 5_000);
+    if (probe.kind !== 'ok' && (needsCli || !this.apiKey)) {
+      const hint = needsCli
+        ? 'container and IaC scans require it: npm install -g snyk'
+        : 'no API key configured: npm install -g snyk';
+      return (
+        probeUnavailable('snyk', target, Date.now(), probe, 'snyk', ['version'], hint) ??
+        skippedResult('snyk', target, Date.now(), `snyk CLI not found (checked \`snyk version\`); ${hint}`)
       );
     }
 

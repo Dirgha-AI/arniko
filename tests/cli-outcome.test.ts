@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePgLite } from 'drizzle-orm/pglite';
 import { afterAll, describe, expect, it } from 'vitest';
-import { checkedNothing } from '../src/cliOutcome.js';
+import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode, type ScanExitInput } from '../src/cliOutcome.js';
 import { ArnikoOrchestrator } from '../src/orchestrator.js';
 import type { TenancyDb } from '../src/auth/store.js';
 import * as schema from '../src/db/schema.js';
@@ -46,6 +46,86 @@ describe('checkedNothing', () => {
   it('is false for a failed report that carries the findings it collected', () => {
     // The scanner examined the target; only writing its findings failed.
     expect(checkedNothing({ status: 'failed', scanners: [{ status: 'failed', findings: 3 }] })).toBe(false);
+  });
+});
+
+describe('scanExitCode: the exit-code contract', () => {
+  const base: ScanExitInput = {
+    gateTripped: false,
+    failed: false,
+    nothingRan: false,
+    partialCoverage: false,
+    allUnknown: false,
+    proofUnavailable: false,
+  };
+
+  it('pins the numbering: 0 pass, 1 findings, 2 inconclusive, 3 usage', () => {
+    expect(SCAN_EXIT).toEqual({ pass: 0, findings: 1, inconclusive: 2, usage: 3 });
+  });
+
+  it('is 0 for a completed clean run, and 1 when the gate tripped', () => {
+    expect(scanExitCode(base)).toBe(0);
+    expect(scanExitCode({ ...base, gateTripped: true })).toBe(1);
+  });
+
+  it('is 2 when no scanner completed, even though the orchestrator also marked it failed', () => {
+    // Evidence absent rather than negative: the named reason is printed by
+    // the caller, and the code says inconclusive rather than a finding.
+    expect(scanExitCode({ ...base, failed: true, nothingRan: true })).toBe(2);
+    expect(scanExitCode({ ...base, nothingRan: true })).toBe(2);
+  });
+
+  it('stays 1 for a scan that failed after its scanners ran', () => {
+    // Findings were collected and reported beside the error; that failure
+    // keeps its pre-contract code rather than being reclassified by cause.
+    expect(scanExitCode({ ...base, failed: true })).toBe(1);
+  });
+
+  it('is 2 for partial coverage, all-unknown findings, or an unavailable proof layer', () => {
+    expect(scanExitCode({ ...base, partialCoverage: true })).toBe(2);
+    expect(scanExitCode({ ...base, allUnknown: true })).toBe(2);
+    expect(scanExitCode({ ...base, proofUnavailable: true })).toBe(2);
+  });
+
+  it('lets a tripped gate outrank inconclusive coverage, without inventing a new threshold', () => {
+    // Including an explicit unknown rule: the caller named that state, so
+    // its finding counts exactly as the gate says it does.
+    expect(scanExitCode({ ...base, gateTripped: true, partialCoverage: true })).toBe(1);
+    expect(scanExitCode({ ...base, gateTripped: true, allUnknown: true })).toBe(1);
+    expect(scanExitCode({ ...base, gateTripped: true, proofUnavailable: true })).toBe(1);
+    // And a failed-after-run outranks partial coverage, as it outranked the gate.
+    expect(scanExitCode({ ...base, failed: true, partialCoverage: true })).toBe(1);
+  });
+});
+
+describe('isAllUnknown', () => {
+  it('is true only when every live finding is unknown', () => {
+    expect(isAllUnknown([{ state: 'unknown', suppression: null }])).toBe(true);
+    expect(
+      isAllUnknown([
+        { state: 'unknown', suppression: null },
+        { state: 'unknown', suppression: null },
+      ]),
+    ).toBe(true);
+    expect(
+      isAllUnknown([
+        { state: 'unknown', suppression: null },
+        { state: 'present', suppression: null },
+      ]),
+    ).toBe(false);
+  });
+
+  it('ignores suppressed findings, and is false for an empty set', () => {
+    // A suppressed finding is a decision already taken (baseline/VEX), so a
+    // run whose only unknowns were accepted is not inconclusive for them.
+    expect(
+      isAllUnknown([
+        { state: 'unknown', suppression: { kind: 'baseline' } },
+        { state: 'present', suppression: null },
+      ]),
+    ).toBe(false);
+    expect(isAllUnknown([])).toBe(false);
+    expect(isAllUnknown([{ state: 'unknown', suppression: { kind: 'baseline' } }])).toBe(false);
   });
 });
 

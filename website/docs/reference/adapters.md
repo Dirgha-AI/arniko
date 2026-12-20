@@ -6,8 +6,8 @@ sidebar_position: 3
 # Adapters
 
 Arniko does not implement the detection engines. It runs them, reads their
-output, and takes responsibility for reporting what happened. Thirty adapters
-are registered today.
+output, and takes responsibility for reporting what happened. The adapters
+below are registered today.
 
 Each registration states four facts about the tool: how Arniko reaches it, what
 licence it carries, whether a hosted deployment may run it, and what network
@@ -19,7 +19,7 @@ there.
 
 | Transport | Adapters | What it needs |
 |---|---|---|
-| `cli` | 14 | A binary on `PATH`, or a configured path |
+| `cli` | 15 | A binary on `PATH`, or a configured path |
 | `http` | 8 | A service the operator runs or a provider endpoint |
 | `in-process` | 8 | Nothing: the code runs inside Arniko |
 
@@ -41,12 +41,14 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 | `checkov` | cli | `checkov` | Apache-2.0 | Yes |
 | `codeql` | cli | `codeql` | LicenseRef-GitHub-CodeQL-Terms | **No**, opt-in |
 | `custom` | in-process | An operator bundle in `.arniko/` | Apache-2.0 OR MPL-2.0 | Yes |
+| `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `deepteam` | cli | `deepteam` | Apache-2.0 | Yes |
 | `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `falco` | http | Falco events API, `http://localhost:8765` | Apache-2.0 | Yes |
 | `garak` | cli | `garak` | Apache-2.0 | Yes |
 | `grype` | cli | `grype` | Apache-2.0 | Yes |
 | `indirect-injection` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `kics` | cli | `kics` | Apache-2.0 | Yes |
 | `llm-guard` | http | `http://localhost:8000` | MIT | Yes |
 | `nemoGuardrails` | http | `http://localhost:8080` | Apache-2.0 | Yes |
 | `opengrep` | cli | `opengrep` | LGPL-2.1-only | Yes |

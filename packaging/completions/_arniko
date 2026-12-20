@@ -6,6 +6,7 @@ _arniko() {
     'scan:Run security scanners against a directory or a container image'
     'cost:Preview a scan CPU time and token spend before it runs'
     'sbom:Write a CycloneDX SBOM for the project lockfile'
+    'licenses:Check dependency licences against a policy'
     'shield:Check a prompt or read the shield metrics'
     'compliance:Map a scan document to the controls six frameworks name'
     'iac:Check Terraform, Kubernetes, Dockerfiles and CloudFormation'
@@ -25,7 +26,9 @@ _arniko() {
     'version-doctor:Report version drift across package.json, git, docs and the build'
     'feeds:Refresh and inspect the KEV, EPSS and NVD snapshot'
     'pool:Publish, verify and query the threat-intelligence pool'
+    'bundle:Build, verify and install an air-gapped enterprise bundle'
     'loop:Compare two scan documents'
+    'aggregate:Imported runs: history, diff, trend, VEX, dashboard, API'
     'energy:Annotate a scan with energy domain knowledge'
     'banking:Annotate a scan with banking domain knowledge'
     'rules:Run every rule in a pack against its fixtures'
@@ -44,11 +47,12 @@ _arniko() {
 
   local prev=${words[CURRENT-1]}
   case $prev in
-    --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--root|--findings|--report|--baseline|--out|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) _files; return ;;
+--target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--sbom|--store) _files; return ;;
     --tools) compadd -- garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom; return ;;
     --format)
       case ${words[2]} in
         sbom) compadd -- cyclonedx-json spdx-json; return ;;
+        licenses) compadd -- table json md; return ;;
         *) compadd -- table text json sarif junit gitlab github checkstyle csv; return ;;
       esac
       ;;
@@ -64,6 +68,7 @@ _arniko() {
     scan) flags=(--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline --help -h --version -v);;
     cost) flags=(--target --diff --tools --all --token-price --format --output --help -h --version -v);;
     sbom) flags=(--target --output --format --help -h --version -v);;
+    licenses) flags=(--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all --help -h --version -v);;
     shield) flags=(--check --metrics --target --format --help -h --version -v);;
     compliance) flags=(--findings --frameworks --format --output --help -h --version -v);;
     iac) flags=(--target --format --output --framework --help -h --version -v);;
@@ -83,7 +88,9 @@ _arniko() {
     version-doctor) flags=(--check --json --root --help -h --version -v);;
     feeds) flags=( --help -h --version -v);;
     pool) flags=( --help -h --version -v);;
+    bundle) flags=(--out --key --rules --database --feeds --secrets-pack --sbom --asset --created-at --trust --dest --force --no-gzip --json --help -h --version -v);;
     loop) flags=(--base --head --format --out --json --help -h --version -v);;
+    aggregate) flags=(--store --run-id --at --vex --vex-product --json --from --to --by --out --title --port --host --help -h --version -v);;
     energy) flags=( --help -h --version -v);;
     banking) flags=( --help -h --version -v);;
     rules) flags=(--format --engine --timeout --json --help -h --version -v);;

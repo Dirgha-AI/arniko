@@ -430,6 +430,47 @@
         }
       }
     },
+    "fixUpgradeStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "delta", "satisfiesDeclaredRange"],
+      "description": "One hop in an upgrade path from the installed version toward a fixed one.",
+      "properties": {
+        "from": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "to": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "delta": { "enum": ["patch", "minor", "major", "unknown"] },
+        "satisfiesDeclaredRange": { "type": ["boolean", "null"] }
+      }
+    },
+    "findingFix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["remediationClass", "fixedVersion", "firstPatched", "upgradePath", "remediation", "acceptanceReference", "scope", "devOnly", "direct", "declaredRange", "satisfiesDeclaredRange"],
+      "description": "Data-only fix suggestion: fixed version, upgrade path and deterministic remediation text. Never executed by Arniko.",
+      "properties": {
+        "remediationClass": { "enum": ["upgrade", "pin", "remove", "boundary_note", "accept_with_justification"] },
+        "fixedVersion": { "type": ["string", "null"], "maxLength": 128 },
+        "firstPatched": { "type": ["string", "null"], "maxLength": 128 },
+        "upgradePath": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/fixUpgradeStep" } },
+        "remediation": { "type": "string", "minLength": 1, "maxLength": 8192 },
+        "acceptanceReference": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "scope": { "enum": ["runtime", "development", "optional"] },
+        "devOnly": { "type": "boolean" },
+        "direct": { "type": "boolean" },
+        "declaredRange": { "type": ["string", "null"], "maxLength": 256 },
+        "satisfiesDeclaredRange": { "type": ["boolean", "null"] },
+        "priority": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "sla", "reachability"],
+          "properties": {
+            "score": { "type": "number", "minimum": 0, "maximum": 10 },
+            "sla": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "reachability": { "type": "string", "minLength": 1, "maxLength": 32 }
+          }
+        }
+      }
+    },
     "ruleProvenance": {
       "title": "RuleProvenance",
       "description": "Which rule set a finding's detection came from. A finding is a rule firing, so a legal review asks whose rule and under which licence, per detection. `redistributable` answers whether Arniko may ship those rules with its own package and `commercialUse` whether a customer may use them as part of their own work. Null means the scanner applies no rules, never that the source is unknown.",
@@ -1029,6 +1070,21 @@
             }
           ]
         },
+        "fixes": {
+          "description": "Fix suggestions as data only: fixed version, first patched version, upgrade path and deterministic remediation text. Optional and additive inside findings/2.",
+          "oneOf": [
+            {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/findingFix"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "judgement": {
           "$ref": "#/$defs/judgement"
         },
@@ -1273,6 +1329,7 @@
               "type": "string",
               "enum": [
                 "binary_missing",
+                "version_unsupported",
                 "service_unavailable",
                 "unsupported_target",
                 "policy_excluded"
@@ -1294,6 +1351,7 @@
                 "parse_error",
                 "crash",
                 "service_unavailable",
+                "version_unverified",
                 "internal"
               ]
             },
@@ -1553,6 +1611,79 @@
               }
             }
           ]
+        },
+        "capabilities": {
+          "type": "array",
+          "description": "Per-capability outcomes for the requested scanners. Optional for documents written before this block existed; an absent block is never read as clean.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "status",
+              "scanners",
+              "required",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "ran_clean",
+                  "findings",
+                  "partial",
+                  "binary_missing",
+                  "binary_corrupt",
+                  "version_unsupported",
+                  "error",
+                  "skipped_by_config",
+                  "offline_db_stale",
+                  "unsupported",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              "scanners": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        "inScope": {
+          "type": "array",
+          "description": "Capability ids in scope for this scan, sorted.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "complete": {
+          "type": "boolean",
+          "description": "True only when every in-scope capability is ran_clean or findings."
+        },
+        "unverified": {
+          "type": "array",
+          "description": "In-scope capability ids that did not verify, sorted.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },

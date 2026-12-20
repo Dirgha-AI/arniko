@@ -1,0 +1,651 @@
+{
+  "schema": "arniko.offline-benchmark/1",
+  "corpus": {
+    "root": "benchmark/offline-corpus",
+    "version": "1.0.0",
+    "digest": "sha256:df05eeab5134804ef15a56ed415e1a69c712a039f8de6bf5b38a30cdb1b8a09b",
+    "cases": 18
+  },
+  "scanners": {
+    "sast": {
+      "name": "opengrep-local-rules",
+      "version": "2.0.0",
+      "status": "ran"
+    },
+    "secrets": {
+      "name": "arniko-secrets",
+      "version": "2.2.0",
+      "status": "ran"
+    },
+    "iac": {
+      "name": "arniko-iac",
+      "version": "1.0.0",
+      "status": "ran"
+    },
+    "dependencies": {
+      "name": "dependencies",
+      "version": "1.0.0",
+      "status": "ran"
+    }
+  },
+  "classes": [
+    {
+      "class": "sast",
+      "scanner": "opengrep-local-rules",
+      "status": "ran",
+      "expected": 3,
+      "caught": 3,
+      "missed": 0,
+      "recall": 1,
+      "truePositives": 3,
+      "falsePositives": 0,
+      "precision": 1,
+      "findings": 3,
+      "cleanTrees": 4,
+      "falsePositiveTrees": 0,
+      "cases": [
+        {
+          "id": "javascript-insecure-tls",
+          "class": "sast",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.insecure-tls.javascript"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.insecure-tls.javascript",
+                  "file": "client.ts",
+                  "line": 2,
+                  "fingerprint": "sha256:68830aab24628dab1b7c742e3b43583078d0f170601e69bc373fa8e1f0c69101"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript-sql-injection",
+          "class": "sast",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.sql-injection.javascript"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.sql-injection.javascript",
+                  "file": "app.ts",
+                  "line": 4,
+                  "fingerprint": "sha256:7a8920a5ffc513032460942cc473d0ba340161cf6087abde45f4c26019ba09e2"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "python-command-injection",
+          "class": "sast",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.command-injection.python"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.command-injection.python",
+                  "file": "app.py",
+                  "line": 8,
+                  "fingerprint": "sha256:11a2c1845de1fe79cd9bb66d4e9aab8e92ea6c291146f61000815cbac56f5cdb"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sast-negative",
+          "class": "sast",
+          "expected": false,
+          "expectedRuleIds": [],
+          "caught": false,
+          "truePositives": 0,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "negative",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": "secrets",
+      "scanner": "arniko-secrets",
+      "status": "ran",
+      "expected": 4,
+      "caught": 4,
+      "missed": 0,
+      "recall": 1,
+      "truePositives": 4,
+      "falsePositives": 0,
+      "precision": 1,
+      "findings": 4,
+      "cleanTrees": 5,
+      "falsePositiveTrees": 0,
+      "cases": [
+        {
+          "id": "aws-key-pair",
+          "class": "secrets",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.secret.aws-access-key-id"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.secret.aws-access-key-id",
+                  "file": "config.env",
+                  "line": 1,
+                  "fingerprint": "sha256:eeed0730d068e274e6ab96f7f2f2f4c22f7a1c7ff8730dced7c5746aab295b59"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "github-pat",
+          "class": "secrets",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.secret.github-token"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.secret.github-token",
+                  "file": "config.env",
+                  "line": 1,
+                  "fingerprint": "sha256:4a0da32a4d4c54029a0f75aa6537727b7b49c44bb8a56692119840a731645254"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "private-key-block",
+          "class": "secrets",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.secret.private-key-block"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.secret.private-key-block",
+                  "file": "keys/signing.pem",
+                  "line": 1,
+                  "fingerprint": "sha256:2875145396f44e25b387c3cfc928b6dec9bede59abbc7c9589a1942ea3fcc9f4"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "secrets-negative",
+          "class": "secrets",
+          "expected": false,
+          "expectedRuleIds": [],
+          "caught": false,
+          "truePositives": 0,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "negative",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "stripe-webhook-secret",
+          "class": "secrets",
+          "expected": true,
+          "expectedRuleIds": [
+            "arniko.secret.stripe-webhook-secret"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "arniko.secret.stripe-webhook-secret",
+                  "file": "config.env",
+                  "line": 1,
+                  "fingerprint": "sha256:ba62194b35ff2c8a3f0b417c740f59f5bdd9ec1bfdaf6b31293892ace05891d5"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": "iac",
+      "scanner": "arniko-iac",
+      "status": "ran",
+      "expected": 3,
+      "caught": 3,
+      "missed": 0,
+      "recall": 1,
+      "truePositives": 3,
+      "falsePositives": 0,
+      "precision": 1,
+      "findings": 3,
+      "cleanTrees": 4,
+      "falsePositiveTrees": 0,
+      "cases": [
+        {
+          "id": "iac-negative",
+          "class": "iac",
+          "expected": false,
+          "expectedRuleIds": [],
+          "caught": false,
+          "truePositives": 0,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "negative",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "kubernetes-privileged-pod",
+          "class": "iac",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO_K8S_PRIVILEGED_CONTAINER"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO_K8S_PRIVILEGED_CONTAINER",
+                  "file": "deployment.yaml",
+                  "line": 1,
+                  "fingerprint": "sha256:b5da412027dc086979c269cc1538eebef0d109947ebda8ec704274c7475d8855"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "terraform-log-group-kms",
+          "class": "iac",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO_TF_LOG_GROUP_KMS"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO_TF_LOG_GROUP_KMS",
+                  "file": "main.tf",
+                  "line": 1,
+                  "fingerprint": "sha256:b96001c45931d680e5a6996bed628afa80c6abb02da32e59229d3bb24c2a8c86"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "terraform-public-bucket",
+          "class": "iac",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO_TF_S3_PUBLIC_ACL"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO_TF_S3_PUBLIC_ACL",
+                  "file": "main.tf",
+                  "line": 1,
+                  "fingerprint": "sha256:5ef92f4a562ec7545b0545ac8807696bca10c1545d6dbb8985791c452212569b"
+                }
+              ]
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": "dependencies",
+      "scanner": "dependencies",
+      "status": "ran",
+      "expected": 4,
+      "caught": 4,
+      "missed": 0,
+      "recall": 1,
+      "truePositives": 4,
+      "falsePositives": 0,
+      "precision": 1,
+      "findings": 4,
+      "cleanTrees": 5,
+      "falsePositiveTrees": 0,
+      "cases": [
+        {
+          "id": "cargo-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0004"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0004",
+                  "file": "pkg:cargo/arniko-demo-cargo@1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:2bc36410fa6cbf030b51840342b517be44e31b0d6b0525931245787a1813a7db"
+                }
+              ],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "dependencies-negative",
+          "class": "dependencies",
+          "expected": false,
+          "expectedRuleIds": [],
+          "caught": false,
+          "truePositives": 0,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "negative",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "go-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0003"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0003",
+                  "file": "pkg:golang/example.com/arniko-demo@v1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:1ae1e2312941d5cfd820e196d1bb25f9cc97412be396ed8f25fe1e50199ef4ef"
+                }
+              ],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "npm-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0001"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0001",
+                  "file": "pkg:npm/arniko-demo-npm@1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:12f324b1e9fd080144c28f1c4b7799ba936a90537a5ed0e9f62fe193d4bc0033"
+                }
+              ],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "pypi-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0002"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0002",
+                  "file": "pkg:pypi/arniko-demo-pypi@1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:7ac884c899134fd4c68b393b181b1ba01df33330b043c83168afbdcf5a6f8202"
+                }
+              ],
+              "coverage": {
+                "checked": 2,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 2,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "scoredClasses": 4,
+    "expected": 14,
+    "caught": 14,
+    "recall": 1,
+    "truePositives": 14,
+    "falsePositives": 0,
+    "precision": 1
+  },
+  "limitations": [
+    "The corpus is written by this project. It measures whether the built-in scanners find the weaknesses this project planted; it is not an independent benchmark and is not comparable with an external suite.",
+    "Secrets cases use synthetic provider-shaped values materialised at run time from split fragments, so no live credential exists in the repository.",
+    "Dependency cases use synthetic advisory records built into a local SQLite database; they prove the offline matcher and its accounting, not agreement with a real advisory feed.",
+    "IaC cases cover three representative checks plus a compliant negative tree; they do not measure the full check pack.",
+    "SAST cases run through the local opengrep binary with the bundled rule packs; if opengrep is absent the SAST class is reported as not run, not clean.",
+    "Precision is computed over findings produced on the case trees only; a finding outside the expected rule ids on a vulnerable tree or any finding on a safe or negative tree counts as a false positive."
+  ],
+  "network": {
+    "mode": "offline",
+    "secretValidation": "off"
+  }
+}

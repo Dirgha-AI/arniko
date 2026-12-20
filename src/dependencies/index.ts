@@ -31,6 +31,18 @@ export {
   type OsvUnknown,
 } from './osv/scan.js';
 export { matchPackages, type MatchContext, type MatchResult } from './match.js';
+export {
+  resolveFindingFix,
+  resolveFixedVersion,
+  satisfiesRange,
+  renderRemediation,
+  attachFixSuggestions,
+  prioritiseFindings,
+  acceptanceReferenceFor,
+  type FixResolutionOptions,
+  type RemediationTemplateInput,
+  type UpgradeCatalog,
+} from './fixes.js';
 export { compareVersions, versionsEqual, isComparable, VersionParseError } from './versions/index.js';
 export { evaluateRange, fixVersionsFrom, type OsvRange, type OsvEvent } from './ranges.js';
 export { scoreCvssV3, severityFromScore } from './database/cvss.js';
@@ -55,6 +67,7 @@ export {
 export type {
   AdapterOutput,
   AdapterReport,
+  AdvisoryDatabaseLoader,
   DatabaseAssessment,
   DatabaseState,
   DependencyCoverage,

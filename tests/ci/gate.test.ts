@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateGate, formatFailOn, parseFailOn } from '../../src/ci/gate.js';
 import { diffDocuments } from '../../src/ci/diff.js';
-import type { DiffEnvironment, FailOnRule, GateScope } from '../../src/ci/types.js';
+import { CI_EXIT, CiUsageError, type DiffEnvironment, type FailOnRule, type GateScope } from '../../src/ci/types.js';
 import { COMPLETED, NOTHING_RAN, SECRETS_SKIPPED, SQLI, documentFor } from './fixtures.js';
 
 const environment: DiffEnvironment = {
@@ -25,6 +25,13 @@ const environment: DiffEnvironment = {
 };
 
 const EXPLOITABLE_CRITICAL = parseFailOn('exploitable:critical');
+
+describe('the exit-code contract', () => {
+  it('pins the numbering shared with scan: 0 pass, 1 matched, 2 inconclusive, 3 usage', () => {
+    expect(CI_EXIT).toEqual({ pass: 0, policyFailed: 1, inconclusive: 2, usage: 3 });
+    expect(new CiUsageError('bad policy').exitCode).toBe(3);
+  });
+});
 
 async function gateFor(
   options: {
@@ -156,7 +163,7 @@ describe('when the gate cannot be judged', () => {
       head: { findings: [], scanners: COMPLETED, status: 'failed', error: 'the graph index was corrupt' },
     });
     expect(result.outcome).toBe('inconclusive');
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode).toBe(2);
     expect(result.inconclusive).toContain('scan_incomplete');
   });
 
@@ -202,6 +209,6 @@ describe('when the gate cannot be judged', () => {
       head: { findings: [{ ...SQLI, state: 'exploitable' }], scanners: NOTHING_RAN },
     });
     expect(result.outcome).toBe('inconclusive');
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode).toBe(2);
   });
 });

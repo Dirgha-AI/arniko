@@ -182,7 +182,7 @@ describe('arniko ci against a repository', () => {
     expect(result.diff.counts.resolved).toBe(0);
     // A scanner that ran against the base and not at head means the comparison
     // cannot be trusted, so the build does not pass.
-    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 2 });
 
     const comment = renderCiComment(result);
     expect(comment).not.toContain('### Resolved');
@@ -230,7 +230,7 @@ describe('arniko ci against a repository', () => {
     });
 
     expect(result.changed).toMatchObject({ total: 1, unread: ['src/app.ts'] });
-    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 2 });
     expect(result.gate.inconclusive.map((entry) => entry.code)).toContain('changed_files_not_analysed');
 
     const comment = renderCiComment(result);
@@ -282,7 +282,7 @@ describe('arniko ci against a repository', () => {
     });
 
     expect(result.comparable).toBe(0);
-    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 2 });
     expect(result.gate.inconclusive.map((entry) => entry.code)).toContain('nothing_comparable');
   });
 
@@ -324,7 +324,7 @@ describe('arniko ci against a repository', () => {
     ]);
     // The change touched that file, and nothing read it.
     expect(result.changed).toMatchObject({ total: 1, unread: ['tests/test_app.py'] });
-    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 2 });
   });
 
   it('does not resolve a finding a fresh .gitattributes line hides from the archive', async () => {
@@ -730,7 +730,7 @@ describe('arniko ci against two trees', () => {
     // reporting a tree where nothing happened.
     expect(result.changed.unread).toEqual(['deps/lib']);
     expect(result.notCompared.unreadBoth).toEqual(['deps/lib']);
-    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 3 });
+    expect(result.gate).toMatchObject({ outcome: 'inconclusive', exitCode: 2 });
     expect(result.gate.inconclusive.map((entry) => entry.code)).toContain('changed_files_not_analysed');
     // A submodule is not an `export-ignore` file, and the census gives its own cause.
     expect(result.census.gaps).toContainEqual(

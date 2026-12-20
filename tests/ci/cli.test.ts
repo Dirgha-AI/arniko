@@ -28,31 +28,31 @@ function ci(args: string[]): { status: number | null; stdout: string; stderr: st
 }
 
 describe('arniko ci exit codes', () => {
-  it('exits 2 and says what is missing when --base or --head is absent', () => {
+  it('exits 3 and says what is missing when --base or --head is absent', () => {
     const result = ci(['--head', 'HEAD']);
-    expect(result.status).toBe(2);
+    expect(result.status).toBe(3);
     expect(result.stderr).toContain('--base');
     expect(result.stdout).toBe('');
   });
 
-  it('exits 2 on a policy it cannot read, and lists the states it takes', () => {
+  it('exits 3 on a policy it cannot read, and lists the states it takes', () => {
     const result = ci(['--base', 'HEAD', '--head', 'HEAD', '--fail-on', 'exploidable']);
-    expect(result.status).toBe(2);
+    expect(result.status).toBe(3);
     expect(result.stderr).toContain('not a finding state');
     expect(result.stderr).toContain('exploitable');
   });
 
-  it('exits 2 outside a git repository', () => {
+  it('exits 3 outside a git repository', () => {
     const dir = mkdtempSync(join(tmpdir(), 'arniko-ci-nogit-'));
     worked.push(dir);
     const result = ci(['--base', 'main', '--head', 'HEAD', '--target', dir]);
-    expect(result.status).toBe(2);
+    expect(result.status).toBe(3);
     expect(result.stderr).toContain('not a git repository');
   });
 
-  it('exits 2 on a ref that does not resolve', () => {
+  it('exits 3 on a ref that does not resolve', () => {
     const result = ci(['--base', 'refs/heads/no-such-branch', '--head', 'HEAD', '--target', process.cwd()]);
-    expect(result.status).toBe(2);
+    expect(result.status).toBe(3);
     expect(result.stderr).toContain('git rev-parse');
     expect(result.stdout).toBe('');
   });

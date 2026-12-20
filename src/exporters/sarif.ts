@@ -54,6 +54,7 @@ function toInternalFinding(finding: ScanFinding): Finding {
     owasp: finding.owasp,
     category: finding.category,
     remediation: finding.remediation,
+    ...(finding.fixes && finding.fixes.length > 0 ? { fixes: finding.fixes } : {}),
     ...(finding.unanalysed ? { unanalysed: finding.unanalysed } : {}),
   };
 }

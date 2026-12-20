@@ -1,0 +1,13 @@
+[[package]]
+name = "arniko-demo-pypi"
+version = "2.0.0"
+description = "synthetic"
+optional = false
+python-versions = "*"
+
+[[package]]
+name = "pytest"
+version = "7.4.0"
+description = "test"
+optional = false
+python-versions = "*"

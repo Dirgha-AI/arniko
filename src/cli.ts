@@ -11,7 +11,7 @@ import { RULES_ENV } from './scanners/opengrep.js';
 import { planRuleSources, rulePackCitations } from './scanners/ruleSources.js';
 import { packIdentity } from './secrets/pack.js';
 import { classifySource, scrubUrl } from './secrets/git.js';
-import { checkedNothing } from './cliOutcome.js';
+import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
 import { SarifExporter } from './exporters/sarif.js';
@@ -47,7 +47,7 @@ import {
 } from './exporters/registry.js';
 import { loadRuleSet } from './detectors/ruleEngine.js';
 import { runCi, parseFailOn } from './ci/index.js';
-import { CiUsageError, type FailOnRule } from './ci/types.js';
+import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
 import { SHELLS, completionScript } from './cli/completion.js';
@@ -186,6 +186,12 @@ interface ParsedArgs {
   validateSecrets: boolean;
   /** Read the target's git history, not only the files it holds now. */
   history: boolean;
+  /** `--secrets-rules`: a YAML or compatible TOML credential rule pack. */
+  secretsRules: string | null;
+  /** `--secrets-baseline`: a fingerprint-based baseline of known secret findings. */
+  secretsBaseline: string | null;
+  /** `--write-secrets-baseline`: where this run's secret findings become a baseline. */
+  writeSecretsBaseline: string | null;
   /** An explicit directory for the graph index. */
   graphIndex: string | null;
   /** `--baseline`: a file of accepted findings. */
@@ -204,7 +210,7 @@ interface ParsedArgs {
   failOnNew: boolean;
   /** `--no-inline`: ignore `arniko:ignore` comments. */
   noInline: boolean;
-  /** Flag problems found while parsing. A usage error exits 2 before any scan runs. */
+  /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
   head: string | null;
@@ -298,6 +304,8 @@ interface ScanState {
   progress: number;
   error?: string;
   scanners?: ScannerReport[];
+  /** Versions reported by the binary probes, keyed by tool id. */
+  scannerVersions?: Record<string, string | null>;
   /**
    * Findings a policy rule suppressed, with the rule that excluded each. They are
    * not dropped from the document: an exclusion the operator wrote is a recorded
@@ -368,6 +376,9 @@ function parseArgs(): ParsedArgs {
     fast: false,
     validateSecrets: false,
     history: false,
+    secretsRules: null,
+    secretsBaseline: null,
+    writeSecretsBaseline: null,
     proveTimeoutMs: 60_000,
     baseline: null,
     writeBaseline: null,
@@ -585,6 +596,30 @@ function parseArgs(): ParsedArgs {
       case '--history':
         result.history = true;
         break;
+      case '--secrets-rules':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.secretsRules = nextArg;
+          i++;
+        } else {
+          result.errors.push('--secrets-rules needs a file path');
+        }
+        break;
+      case '--secrets-baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.secretsBaseline = nextArg;
+          i++;
+        } else {
+          result.errors.push('--secrets-baseline needs a file path');
+        }
+        break;
+      case '--write-secrets-baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.writeSecretsBaseline = nextArg;
+          i++;
+        } else {
+          result.errors.push('--write-secrets-baseline needs a file path');
+        }
+        break;
       case '--prove':
         result.prove = true;
         break;
@@ -747,7 +782,8 @@ ${COLORS.bold}USAGE:${COLORS.reset}
 ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
   cost      Preview a scan's CPU time and model tokens before it runs
-  sbom      Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for
+sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  licenses  Check dependency licences: SPDX normalization, findings and a policy gate
   shield    Security shield operations (input validation/metrics)
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
   context   Measure how exposed each deployed service is, from manifests
@@ -767,11 +803,14 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   version-doctor  Report version drift across package.json, git, docs and the build
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
+  bundle    Build, verify and install an air-gapped enterprise bundle
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
+  aggregate Imported runs: SARIF import, history, diff, trend, VEX, dashboard, API
   energy    Annotate a scan with energy domain knowledge from the knowledge graph
   banking   Annotate a scan with banking domain knowledge from the knowledge graph
   check     Write, lint, test and run your own checks (arniko check --help)
   rules     Rule packs: run every rule against its fixtures
+  policy    Declarative gate over a findings document: check, baseline
 
 ${COLORS.bold}OPTIONS:${COLORS.reset}
   --version, -v          Show version number
@@ -826,6 +865,15 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          read at that commit history. History is off by default
                          because it costs a walk over every blob the repository
                          has ever held
+  --secrets-rules <file> Use this credential rule pack instead of the shipped
+                         one. A .toml file is read as a compatible TOML pack;
+                         any other path is read as Arniko's YAML pack
+  --secrets-baseline <f> Suppress secret findings whose credential fingerprint
+                         is in this baseline. A new or changed secret is still
+                         reported, and stale entries are surfaced
+  --write-secrets-baseline <f>
+                         Write this run's secret findings to a fingerprint-based
+                         baseline file, with a masked preview and no raw value
   --prove                Run an executed check for findings whose value path the
                          graph proved, so a proven one carries 'exploitable'
                          instead of 'reachable'. Off by default: a scan reports,
@@ -875,7 +923,7 @@ ${COLORS.bold}VERIFY OPTIONS:${COLORS.reset}
   --cwe <id>             CWE with a template: CWE-89, CWE-78, CWE-22, CWE-95
   --graph-state <state>  The graph's answer for this finding; 'unreachable' refuses to verify
   --graph-reason <text>  The graph's sentence for that state, carried into the record
-  Exit code: 0 proven, 1 not-reproducible, 2 inconclusive
+  Exit code: 0 proven, 1 not-reproducible, 2 inconclusive, 3 usage error
 
 ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --base <ref|dir>       What the change starts from: a commit, tag or branch
@@ -908,17 +956,27 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
                          confirmation (see scan --all)
   --graph / --no-graph   Reachability analysis, as for scan
 
+${COLORS.bold}SCAN EXIT CODES:${COLORS.reset}
+  0  the scan completed and no finding crossed the --fail-on gate
+  1  a finding crossed the gate, or the scan failed after its scanners ran
+     (its findings are still reported beside the named reason)
+  2  inconclusive: no scanner completed (the named reason is printed), some
+     requested scanners did not complete, every finding is 'unknown', or
+     --prove was requested and the proof layer was unavailable/inconclusive
+  3  usage or configuration error: bad flags, an unreadable baseline/VEX
+     file, --fail-on-new without a baseline
+
 ${COLORS.bold}CI EXIT CODES:${COLORS.reset}
   0  no finding in scope matched the fail policy, or the policy was 'none' and
      nothing was asked to judge (the summary says not_gated)
   1  the fail policy matched a finding
-  2  the command could not run: bad arguments, no git, a scan that threw
-  3  it ran and the answer is not trustworthy: the head scan did not finish, no
-     scanner completed, nothing the change touched was read, the two trees differ
-     and nothing readable was read on both sides, a scanner that completed against
-     the base stopped at head, the head run could not repeat an analysis the base
-     run performed, or a finding left the head scan with nothing showing it was
-     fixed
+  2  inconclusive: it ran and the answer is not trustworthy — the head scan did
+     not finish, no scanner completed, nothing the change touched was read, the
+     two trees differ and nothing readable was read on both sides, a scanner
+     that completed against the base stopped at head, the head run could not
+     repeat an analysis the base run performed, or a finding left the head
+     scan with nothing showing it was fixed
+  3  the command could not run: bad arguments, no git, a scan that threw
 ${COLORS.bold}BENCHMARK OPTIONS:${COLORS.reset}
   --corpus <dir>         Corpus root (default: benchmark/corpus)
   --rules <dir>          Opengrep rule pack (default: <corpus>/../rules)
@@ -1045,6 +1103,7 @@ async function contractFor(
     // visible and re-derivable instead of absent.
     findings: [...(state.findings ?? []), ...suppressedFindings(state)],
     scanners: state.scanners ?? [],
+    scannerVersions: state.scannerVersions,
     analysis: analysisCoverage(target, graph ? graph.describe() : null),
     startedAt: state.startedAt ?? null,
     completedAt: state.completedAt ?? null,
@@ -1294,7 +1353,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     console.error(
       `${COLORS.critical}Error: ${args.format} is not a scan format.${COLORS.reset} ${elsewhere}; a scan writes ${formatNamesInUse()}.`,
     );
-    return 2;
+    return SCAN_EXIT.usage;
   }
   // A machine format writes its document to stdout, so progress, the per-scanner
   // summary and the run's sentences go to stderr: a caller that redirects stdout
@@ -1379,17 +1438,35 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // Per-scanner options reach the adapters here. Anything a scanner can be
     // told on the command line goes through this map, or it is a setting with
     // no way to set it.
-    ...(args.fast || args.validateSecrets || args.history
+    ...(args.fast ||
+    args.validateSecrets ||
+    args.history ||
+    args.secretsRules ||
+    args.secretsBaseline ||
+    args.writeSecretsBaseline ||
+    process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
             ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
-            ...(args.validateSecrets || args.history
+            ...(args.validateSecrets ||
+            args.history ||
+            args.secretsRules ||
+            args.secretsBaseline ||
+            args.writeSecretsBaseline ||
+            process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
                     enabled: true,
                     config: {
                       ...(args.validateSecrets ? { validation: true } : {}),
                       ...(args.history ? { history: true } : {}),
+                      ...((args.secretsRules ?? process.env.ARNIKO_SECRET_PACK)
+                        ? { packPath: args.secretsRules ?? process.env.ARNIKO_SECRET_PACK }
+                        : {}),
+                      ...(args.secretsBaseline ? { baselinePath: args.secretsBaseline } : {}),
+                      ...(args.writeSecretsBaseline
+                        ? { baselineWritePath: args.writeSecretsBaseline }
+                        : {}),
                     },
                   },
                 }
@@ -1450,6 +1527,15 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // payloads against the scanned tree, so it never happens without the request.
   // The proof ids attach to the findings themselves, which is what lets the
   // document state a proven finding as proven.
+  //
+  // A proof layer that was asked for but unavailable — no graph to prove a
+  // value path with, a zero limit, or a proof that came back inconclusive
+  // (a docker daemon that cannot run the sandbox lands here, as an
+  // inconclusive record) — makes the run inconclusive (`scanExitCode`),
+  // rather than a pass the proof never earned. Candidates the run's own
+  // `--prove-limit` cap left unattempted are named in the prove line but do
+  // not by themselves do so: the cap is the caller's stated bound.
+  let proofUnavailable = false;
   if (args.prove && !nothingRan) {
     const proofs = await proveScanFindings(state.findings ?? [], {
       target,
@@ -1457,6 +1543,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       timeoutMs: args.proveTimeoutMs,
       provider: graph,
     });
+    proofUnavailable = proofs.reason !== undefined || proofs.inconclusive > 0;
     log(`${proofs.proven > 0 ? COLORS.high : COLORS.dim}${proveLine(proofs)}${COLORS.reset}\n`);
   }
 
@@ -1518,9 +1605,9 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     });
   } catch (error) {
     // A baseline or a VEX document the run cannot use is a configuration error:
-    // exit 2, and do not report findings the file was meant to filter.
+    // exit 3, and do not report findings the file was meant to filter.
     console.error(`${COLORS.critical}${error instanceof Error ? error.message : String(error)}${COLORS.reset}`);
-    return 2;
+    return SCAN_EXIT.usage;
   }
   for (const vexDocument of vexDocuments) {
     for (const issue of vexDocument.reading.issues) {
@@ -1615,17 +1702,45 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   stages.end('output');
   stages.print();
 
+  // The final code is the gate's decision plus coverage: `scanExitCode`
+  // (src/cliOutcome.ts) is where partial coverage, all-`unknown` findings and
+  // an unavailable proof layer become inconclusive (2), and where a run
+  // nothing ran becomes 2 with its named reason above kept. The gate's own
+  // thresholds are untouched — `evaluateScanGate` still returns only 0/1.
+  const exitCode = scanExitCode({
+    gateTripped: gate.tripped,
+    failed,
+    nothingRan,
+    partialCoverage: reported.coverage.completed < reported.coverage.requested,
+    // Fail closed: a document without the capability block is not complete.
+    capabilitiesComplete: reported.coverage.complete === true,
+    allUnknown: isAllUnknown(reported.findings),
+    proofUnavailable,
+  });
+
   // The gate sentence is the run's decision, on every format and every path. It
   // goes to stderr so a machine format's stdout stays one document. A run that
-  // did not complete has no decision to report: saying "passed" beside an exit
-  // code of 1 is the contradiction a reader would act on wrongly.
+  // did not complete has no decision to report: saying "passed" beside a
+  // non-zero exit code is the contradiction a reader would act on wrongly.
+  const inconclusiveReason = nothingRan
+    ? 'no scanner completed, so there is no evidence either way'
+    : reported.coverage.completed < reported.coverage.requested
+      ? 'some requested scanners did not complete'
+      : isAllUnknown(reported.findings)
+        ? 'every finding is unknown, so the analysis decided none of them'
+        : proofUnavailable
+          ? 'the proof layer was unavailable or inconclusive where --prove was requested'
+          : null;
   const decision = failed
     ? 'Gate: not judged. The scan did not complete, so nothing was decided about its findings.'
-    : gate.sentence;
-  process.stderr.write(`${gate.tripped || failed ? COLORS.critical : COLORS.low}${decision}${COLORS.reset}\n`);
+    : exitCode === SCAN_EXIT.inconclusive && inconclusiveReason !== null
+      ? `Gate: not judged. The scan is inconclusive: ${inconclusiveReason}.`
+      : gate.sentence;
+  const decisionColour =
+    gate.tripped || failed ? COLORS.critical : exitCode === SCAN_EXIT.inconclusive ? COLORS.high : COLORS.low;
+  process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
 
-  if (failed) return 1;
-  return gate.exitCode;
+  return exitCode;
 }
 
 // Await a stream write so a large document is fully flushed before the process
@@ -2230,12 +2345,12 @@ async function handleDashboard(args: ParsedArgs): Promise<number> {
 async function handleVerify(args: ParsedArgs): Promise<number> {
   if (!args.finding) {
     console.error(`${COLORS.high}--finding <file:line> is required${COLORS.reset}`);
-    return 2;
+    return SCAN_EXIT.usage;
   }
   const match = /^(.*):(\d+)$/.exec(args.finding);
   if (!match) {
     console.error(`${COLORS.high}--finding must be <file>:<line>, got '${args.finding}'${COLORS.reset}`);
-    return 2;
+    return SCAN_EXIT.usage;
   }
   const file = match[1] || '';
   const line = Number(match[2]);
@@ -2245,7 +2360,7 @@ async function handleVerify(args: ParsedArgs): Promise<number> {
   const graphState = args.graphState ? args.graphState.trim().toLowerCase() : null;
   if (graphState && !graphStates.includes(graphState)) {
     console.error(`${COLORS.high}--graph-state must be one of ${graphStates.join(', ')}, got '${args.graphState}'${COLORS.reset}`);
-    return 2;
+    return SCAN_EXIT.usage;
   }
   // A manual answer is offered as the same provider the scan pipeline hands
   // over, so `verify` has one gate rather than two.
@@ -2277,9 +2392,12 @@ async function handleVerify(args: ParsedArgs): Promise<number> {
   const colour = record.verdict === 'proven' ? COLORS.critical : record.verdict === 'not-reproducible' ? COLORS.low : COLORS.high;
   console.error(`${colour}${record.verdict}${COLORS.reset} ${COLORS.dim}${record.reason}${COLORS.reset}`);
 
-  if (record.verdict === 'proven') return 0;
-  if (record.verdict === 'not-reproducible') return 1;
-  return 2;
+  // 0 proven, 1 not-reproducible, 2 inconclusive (a docker daemon that
+  // cannot run the sandbox lands here, as an inconclusive record — see
+  // src/verify/sandbox.ts). Usage errors above are 3.
+  if (record.verdict === 'proven') return SCAN_EXIT.pass;
+  if (record.verdict === 'not-reproducible') return SCAN_EXIT.findings;
+  return SCAN_EXIT.inconclusive;
 }
 
 /**
@@ -2376,10 +2494,10 @@ function ciFailure(error: unknown, command: string): number {
   const message = error instanceof Error ? error.message : String(error);
   if (error instanceof CiUsageError || error instanceof GitError) {
     console.error(`${COLORS.high}${message}${COLORS.reset}`);
-    return 2;
+    return CI_EXIT.usage;
   }
   console.error(`${COLORS.high}${command} could not run: ${message}${COLORS.reset}`);
-  return 2;
+  return CI_EXIT.usage;
 }
 
 /**
@@ -2507,7 +2625,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'review', 'install', 'version-doctor', 'suite', 'engage', 'attack']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'review', 'install', 'version-doctor', 'suite', 'engage', 'attack']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2686,7 +2804,8 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
         finding.severity,
         `${finding.package.name}@${finding.package.version}`,
         finding.id,
-        finding.fixedIn.length > 0 ? finding.fixedIn.join(', ') : 'none recorded',
+        finding.fix?.fixedVersion ??
+          (finding.fixedIn.length > 0 ? finding.fixedIn.join(', ') : 'no fixed version available'),
       ]);
       const header = ['SEVERITY', 'PACKAGE', 'ADVISORY', 'FIXED IN'];
       const widths = header.map((cell, column) =>
@@ -2697,6 +2816,12 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
       lines.push(format(header));
       lines.push(widths.map((width) => '-'.repeat(width)).join('  '));
       for (const row of rows) lines.push(format(row));
+      for (const finding of result.findings) {
+        if (!finding.fix) continue;
+        lines.push(
+          `${COLORS.dim}  fix ${finding.package.name}@${finding.package.version} (${finding.id}): ${finding.fix.remediation} Accept with justification: ${finding.fix.acceptanceReference}${COLORS.reset}`,
+        );
+      }
     }
 
     lines.push(
@@ -2768,6 +2893,7 @@ const SELF_PARSING = new Set([
   'loop',
   'benchmark',
   'pool',
+  'bundle',
   'feeds',
   'deps',
   'energy',
@@ -2783,6 +2909,9 @@ const SELF_PARSING = new Set([
   'decide',
   'engage',
   'attack',
+  'licenses',
+  'aggregate',
+  'policy',
 ]);
 
 async function main(): Promise<void> {
@@ -2811,7 +2940,7 @@ async function main(): Promise<void> {
       console.error(`${COLORS.critical}Unknown option: ${flag}${COLORS.reset}`);
     }
     console.error(`Run "arniko --help" for the options this command accepts.`);
-    process.exit(2);
+    process.exit(SCAN_EXIT.usage);
   }
 
   // A flag Arniko cannot honour is a usage error and nothing runs: a scan that
@@ -2820,7 +2949,7 @@ async function main(): Promise<void> {
   if (args.errors.length > 0) {
     for (const problem of args.errors) console.error(`${COLORS.critical}${problem}${COLORS.reset}`);
     console.error(`Run "arniko --help" for the options this command accepts.`);
-    process.exit(2);
+    process.exit(SCAN_EXIT.usage);
   }
 
   // `--image` names the thing to scan, so it belongs to one command and cannot
@@ -2830,19 +2959,19 @@ async function main(): Promise<void> {
   if (args.imageGiven) {
     if (args.command !== 'scan') {
       console.error(`${COLORS.high}--image only applies to \`arniko scan\`.${COLORS.reset}`);
-      process.exit(1);
+      process.exit(SCAN_EXIT.usage);
     }
     if (args.image === null) {
       console.error(
         `${COLORS.high}--image needs an image reference, e.g. --image alpine:3.19.${COLORS.reset}`,
       );
-      process.exit(1);
+      process.exit(SCAN_EXIT.usage);
     }
     if (args.targetGiven) {
       console.error(
         `${COLORS.high}--image and --target name two different targets; give one.${COLORS.reset}`,
       );
-      process.exit(1);
+      process.exit(SCAN_EXIT.usage);
     }
     if (args.all) {
       // `--all` is every scanner that reads a directory, and most of them would
@@ -2851,7 +2980,7 @@ async function main(): Promise<void> {
       console.error(
         `${COLORS.high}--all scans a directory; with --image, name the tools, e.g. --tools trivy.${COLORS.reset}`,
       );
-      process.exit(1);
+      process.exit(SCAN_EXIT.usage);
     }
   }
 
@@ -2867,6 +2996,9 @@ async function main(): Promise<void> {
         break;
       case 'sbom':
         exitCode = await handleSbom(args);
+        break;
+      case 'licenses':
+        exitCode = await (await import('./compliance/license/cli.js')).handleLicensesCommand(process.argv.slice(3));
         break;
       case 'iac':
         exitCode = await handleIac(args);
@@ -2898,6 +3030,9 @@ async function main(): Promise<void> {
       case 'loop':
         exitCode = await (await import('./loop/cli.js')).handleLoopCommand(process.argv.slice(3));
         break;
+      case 'aggregate':
+        exitCode = await (await import('./aggregate/cli.js')).handleAggregateCommand(process.argv.slice(3));
+        break;
       case 'deps':
         exitCode = await handleDepsCommand(process.argv.slice(3));
         break;
@@ -2926,8 +3061,14 @@ async function main(): Promise<void> {
       case 'feeds':
         exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(process.argv.slice(3));
         break;
+      case 'policy':
+        exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
+        break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));
+        break;
+      case 'bundle':
+        exitCode = await (await import('./bundle/cli.js')).handleBundleCommand(process.argv.slice(3));
         break;
       case 'ci':
         exitCode = await handleCi(args);

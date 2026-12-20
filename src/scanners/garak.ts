@@ -9,7 +9,6 @@
  * fabricates probe results.
  */
 
-import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { scannerEnv } from './env.js';
@@ -24,6 +23,7 @@ import type {
   ScanTarget,
 } from '../types/index.js';
 import { skippedResult } from './contract.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 // Map our probe names to Garak CLI probe module names
 const PROBE_MAP: Record<GarakProbe, string[]> = {
@@ -66,17 +66,17 @@ export class GarakScanner {
           'garak service unavailable: no probes configured under scanners.garak.probes, name the probes to run against the endpoint',
         );
       }
-      // Check if garak is installed
-      const garakAvailable = await this.checkGarakInstalled();
-
-      if (!garakAvailable) {
-        return skippedResult(
-          'garak',
-          target,
-          startedAt,
-          'garak CLI not found on PATH; install with: pip install garak'
-        );
-      }
+      const probe = await probeTool('garak', this.config.binary ?? 'garak', ['--version'], 10_000);
+      const unavailable = probeUnavailable(
+        'garak',
+        target,
+        startedAt,
+        probe,
+        this.config.binary ?? 'garak',
+        ['--version'],
+        'install with: pip install garak'
+      );
+      if (unavailable) return unavailable;
 
       const run = await runTool(
         {
@@ -128,12 +128,8 @@ export class GarakScanner {
     }
   }
 
-  private async checkGarakInstalled(): Promise<boolean> {
-    return new Promise((resolve) => {
-      const proc = spawn(this.config.binary ?? 'garak', ['--version'], { stdio: 'pipe' });
-      proc.on('close', (code) => resolve(code === 0));
-      proc.on('error', () => resolve(false));
-    });
+  async checkInstalled(): Promise<boolean> {
+    return (await probeTool('garak', this.config.binary ?? 'garak', ['--version'], 10_000)).kind === 'ok';
   }
 
   /** The arguments for one probe run. The wrapper owns the process. */

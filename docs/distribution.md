@@ -146,11 +146,11 @@ The step fails the job in four cases, and prints which one:
 | Exit | Meaning |
 | --- | --- |
 | 1 | a finding in scope matched the policy |
-| 2 | the command could not run, or it wrote no summary |
-| 3 | it ran and the answer is not trustworthy |
+| 2 | it ran and the answer is inconclusive |
+| 3 | the command could not run, or it wrote no summary |
 | 0 | no finding in scope matched the policy |
 
-Exit 0 with no summary file is treated as exit 2. A run that judged nothing must
+Exit 0 with no summary file is treated as exit 3. A run that judged nothing must
 not report a pass.
 
 To send results to GitHub code scanning, set `upload-sarif: true` and grant the

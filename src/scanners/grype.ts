@@ -1,10 +1,10 @@
-import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
-import { normaliseSeverity, reportedPath, skippedResult } from './contract.js';
+import { normaliseSeverity, reportedPath } from './contract.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 
 /**
@@ -58,27 +58,7 @@ export class GrypeScanner {
    * @throws Error if grype is not installed or not in PATH
    */
   async checkInstalled(): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      const grypeProcess = spawn(this.binary, ['version']);
-      
-      let stderr = '';
-
-      grypeProcess.stderr.on('data', (data: Buffer) => {
-        stderr += data.toString();
-      });
-
-      grypeProcess.on('error', (error) => {
-        reject(new Error(`Grype is not installed or not available in PATH: ${error.message}`));
-      });
-
-      grypeProcess.on('close', (code) => {
-        if (code === 0) {
-          resolve(true);
-        } else {
-          reject(new Error(`Grype version check failed with exit code ${code}: ${stderr}`));
-        }
-      });
-    });
+    return (await probeTool('grype', this.binary, ['version'], 10_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
@@ -165,16 +145,17 @@ export class GrypeScanner {
         ? { type: 'codebase', identifier: target }
         : target ?? { type: 'codebase', identifier: this.config.target ?? '.' };
 
-    try {
-      await this.checkInstalled();
-    } catch (error) {
-      return skippedResult(
-        'grype',
-        scanTarget,
-        startedAt,
-        `grype CLI not found (checked \`${this.binary} version\`): ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
+    const probe = await probeTool('grype', this.binary, ['version'], 10_000);
+    const unavailable = probeUnavailable(
+      'grype',
+      scanTarget,
+      startedAt,
+      probe,
+      this.binary,
+      ['version'],
+      'install from https://github.com/anchore/grype#installation'
+    );
+    if (unavailable) return unavailable;
 
     try {
       const run = await runTool(

@@ -7,11 +7,12 @@ _arniko() {
   command="${COMP_WORDS[1]}"
 
   case "$prev" in
-        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--root|--findings|--report|--baseline|--out|--brief|--osv-cache|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex) compopt -o default 2>/dev/null; return 0 ;;
+--target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--sbom|--store) compopt -o default 2>/dev/null; return 0 ;;
         --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
         --format)
           case "$command" in
           sbom) COMPREPLY=( $(compgen -W "cyclonedx-json spdx-json" -- "$cur") ); return 0 ;;
+          licenses) COMPREPLY=( $(compgen -W "table json md" -- "$cur") ); return 0 ;;
             *) COMPREPLY=( $(compgen -W "table text json sarif junit gitlab github checkstyle csv" -- "$cur") ); return 0 ;;
           esac
           ;;
@@ -24,7 +25,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "scan cost sbom shield compliance iac context ci pre-commit review install deps mcp lsp verify check dashboard graph benchmark version-doctor feeds pool loop energy banking rules completion --help -h --version -v" -- "$cur") )
+COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -38,6 +39,7 @@ _arniko() {
     scan) opts="--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline" ;;
     cost) opts="--target --diff --tools --all --token-price --format --output" ;;
     sbom) opts="--target --output --format" ;;
+    licenses) opts="--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all" ;;
     shield) opts="--check --metrics --target --format" ;;
     compliance) opts="--findings --frameworks --format --output" ;;
     iac) opts="--target --format --output --framework" ;;
@@ -57,7 +59,9 @@ _arniko() {
     version-doctor) opts="--check --json --root" ;;
     feeds) opts="" ;;
     pool) opts="" ;;
+    bundle) opts="--out --key --rules --database --feeds --secrets-pack --sbom --asset --created-at --trust --dest --force --no-gzip --json" ;;
     loop) opts="--base --head --format --out --json" ;;
+    aggregate) opts="--store --run-id --at --vex --vex-product --json --from --to --by --out --title --port --host" ;;
     energy) opts="" ;;
     banking) opts="" ;;
     rules) opts="--format --engine --timeout --json" ;;

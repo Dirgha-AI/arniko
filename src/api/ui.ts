@@ -31,7 +31,7 @@ import { credentialFromRequest } from '../auth/middleware.js';
 import type { ApiEnv, Principal } from '../auth/types.js';
 import { scanCensus, type ScanCensus } from '../coverage/census.js';
 import { STATE_WORDS } from '../contract/present.js';
-import { FINDING_STATES, type FindingState } from '../contract/types.js';
+import { FINDING_STATES, type FindingFix, type FindingState } from '../contract/types.js';
 import { badge, empty, esc, page, table, type Tone } from './html.js';
 
 export interface UiRouteDeps {
@@ -470,6 +470,21 @@ ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
           : '',
         finding.description ? `<dt>Description</dt><dd>${esc(finding.description)}</dd>` : '',
         finding.remediation ? `<dt>Remediation</dt><dd>${esc(finding.remediation)}</dd>` : '',
+        (() => {
+          const fixes = Array.isArray(finding.fixes) ? (finding.fixes as FindingFix[]) : [];
+          if (fixes.length === 0) return '';
+          return fixes
+            .map((fix) => {
+              const path = fix.upgradePath.length > 0
+                ? fix.upgradePath.map((step) => `${step.from} to ${step.to} (${step.delta}${step.satisfiesDeclaredRange === null ? '' : step.satisfiesDeclaredRange ? ', in range' : ', outside declared range'})`).join('; ')
+                : 'none';
+              return `<dt>Fix suggestion (${esc(fix.remediationClass)})</dt><dd><code>${esc(fix.fixedVersion ?? 'no fixed version available')}</code>` +
+                `${fix.devOnly ? ' · development-only' : ''}${fix.direct ? ' · direct dependency' : ''}` +
+                `<br><span class="muted">Upgrade path: ${esc(path)}</span>` +
+                `<br><span class="muted">Acceptance reference: <code>${esc(fix.acceptanceReference)}</code></span></dd>`;
+            })
+            .join('');
+        })(),
         finding.cwe || finding.owasp ? `<dt>Class</dt><dd>${esc([finding.cwe, finding.owasp].filter(Boolean).join(' · '))}</dd>` : '',
       ].join('');
       return `<details><summary>${badge(stateWord(state), TONES[state])} ${badge(finding.severity, severityTone(finding.severity))} ${esc(finding.title)} &mdash; <code>${esc(where)}</code> <span class="muted">(${esc(finding.tool)})</span></summary><dl class="evidence">${evidence}</dl></details>`;

@@ -82,7 +82,7 @@ describe.skipIf(!sandbox.ok)('arniko verify', () => {
       status = (error as { status?: number }).status ?? 1;
       stderr = String((error as { stderr?: string }).stderr ?? '');
     }
-    expect(status).toBe(2);
+    expect(status).toBe(3);
     expect(stderr).toContain('--graph-state must be one of');
   });
 

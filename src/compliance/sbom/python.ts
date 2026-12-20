@@ -298,10 +298,14 @@ async function resolvePyproject(root: string): Promise<ResolverResult> {
   const packages: SbomPackage[] = [];
   const unresolved: UnresolvedPackage[] = [];
 
-  const project = doc.project as { dependencies?: unknown; optionalDependencies?: Record<string, unknown> } | undefined;
+  // TOML keeps the hyphenated key (`optional-dependencies`, PEP 621); the
+  // camelCase spelling is kept as a fallback for hand-written fixtures.
+  const project = doc.project as
+    | { dependencies?: unknown; optionalDependencies?: Record<string, unknown>; 'optional-dependencies'?: Record<string, unknown> }
+    | undefined;
   const requirements: Array<[string, SbomPackage['scope']]> = [];
   for (const entry of (project?.dependencies as string[] | undefined) ?? []) requirements.push([entry, 'required']);
-  for (const entry of Object.values(project?.optionalDependencies ?? {})) {
+  for (const entry of Object.values(project?.['optional-dependencies'] ?? project?.optionalDependencies ?? {})) {
     if (Array.isArray(entry)) for (const item of entry) requirements.push([String(item), 'optional']);
   }
   const poetry = (doc.tool as { poetry?: { dependencies?: Record<string, unknown>; 'dev-dependencies'?: Record<string, unknown> } } | undefined)?.poetry;

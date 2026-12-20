@@ -1,6 +1,6 @@
-import type { ChildProcess } from 'node:child_process';
-import { spawnTool } from './toolProcess.js';
 import { failedResult } from './contract.js';
+import { probeTool, probeUnavailable } from './availability.js';
+import type { BinaryProbe } from './versions.js';
 import { runTool } from './execution.js';
 import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
@@ -26,21 +26,22 @@ export class PromptfooScanner {
     const scanId = randomUUID();
     const startedAt = new Date();
 
-    const binary = await this.resolveBinary();
+    const resolved = await this.resolveBinary();
 
-    if (!binary) {
-      return {
-        scanId,
-        status: 'skipped' as ScanStatus,
-        tool: 'custom',
-        target,
-        findings: [],
-        startedAt,
-        completedAt: new Date(),
-        durationMs: Date.now() - startedAt.getTime(),
-        reason: 'promptfoo CLI not found; install with: npm install -g promptfoo',
-      };
+    if (resolved.probe.kind !== 'ok') {
+      return (
+        probeUnavailable(
+          'promptfoo',
+          target,
+          startedAt,
+          resolved.probe,
+          resolved.binary,
+          ['--version'],
+          'install with: npm install -g promptfoo'
+        ) ?? failedResult('promptfoo', target, startedAt, 'promptfoo probe failed', [], 'version_unverified')
+      );
     }
+    const binary = resolved.binary;
 
     try {
       const run = await runTool(
@@ -106,43 +107,21 @@ export class PromptfooScanner {
    * probe and runs the scan. Probing one thing and running another is how an
    * adapter reports `completed` for a tool it never started.
    */
-  private async resolveBinary(): Promise<string | null> {
+  private async resolveBinary(): Promise<{ binary: string; probe: BinaryProbe }> {
     const local = join(process.cwd(), 'node_modules', '.bin', 'promptfoo');
     // A binary spawned without a shell cannot run a `.cmd`, and on Windows the
     // npm-installed launchers are exactly that, so the name has to be tried.
     const onPath = process.platform === 'win32' ? ['promptfoo.cmd', 'promptfoo'] : ['promptfoo'];
+    let fallback: { binary: string; probe: BinaryProbe } = {
+      binary: local,
+      probe: { kind: 'missing' },
+    };
     for (const candidate of [local, ...onPath]) {
-      if (await this.canRun(candidate)) return candidate;
+      const probe = await probeTool('promptfoo', candidate, ['--version'], 2_000);
+      if (probe.kind === 'ok') return { binary: candidate, probe };
+      if (probe.kind !== 'missing') fallback = { binary: candidate, probe };
     }
-    return null;
-  }
-
-  /** Spawns `<candidate> --version` and waits a bounded time for exit 0. */
-  private canRun(candidate: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      let settled = false;
-      const settle = (answer: boolean) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(answer);
-      };
-      let p: ChildProcess;
-      try {
-        p = spawnTool(candidate, ['--version'], { stdio: 'ignore' });
-      } catch {
-        resolve(false);
-        return;
-      }
-      // A binary that hangs is not an available binary: two seconds is longer
-      // than any version flag takes and shorter than a scan should wait.
-      const timer = setTimeout(() => {
-        p.kill();
-        settle(false);
-      }, 2_000);
-      p.on('error', () => settle(false));
-      p.on('exit', (code) => settle(code === 0));
-    });
+    return fallback;
   }
 
   /**

@@ -57,6 +57,7 @@ export interface CompletionSources {
  */
 const COMMAND_VALUES: Record<string, Record<string, readonly string[]>> = {
   sbom: { '--format': ['cyclonedx-json', 'spdx-json'] },
+  licenses: { '--format': ['table', 'json', 'md'] },
 };
 
 /** Flags whose value is a path, where the shell should complete files. */
@@ -85,6 +86,8 @@ export const PATH_FLAGS = [
   '--write-baseline',
   '--vex',
   '--emit-vex',
+  '--sbom',
+  '--store',
 ];
 
 export const COMMANDS: CompletionCommand[] = [
@@ -127,6 +130,21 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'sbom',
     summary: 'Write a CycloneDX SBOM for the project lockfile',
     flags: ['--target', '--output', '--format'],
+  },
+  {
+    name: 'licenses',
+    summary: 'Check dependency licences against a policy',
+    flags: [
+      '--target',
+      '--sbom',
+      '--policy',
+      '--format',
+      '--output',
+      '--include-dev',
+      '--no-dev',
+      '--fail-on-review',
+      '--all',
+    ],
   },
   {
     name: 'shield',
@@ -270,9 +288,33 @@ export const COMMANDS: CompletionCommand[] = [
     flags: [],
   },
   {
+    name: 'bundle',
+    summary: 'Build, verify and install an air-gapped enterprise bundle',
+    flags: ['--out', '--key', '--rules', '--database', '--feeds', '--secrets-pack', '--sbom', '--asset', '--created-at', '--trust', '--dest', '--force', '--no-gzip', '--json'],
+  },
+  {
     name: 'loop',
     summary: 'Compare two scan documents',
     flags: ['--base', '--head', '--format', '--out', '--json'],
+  },
+  {
+    name: 'aggregate',
+    summary: 'Imported runs: history, diff, trend, VEX, dashboard, API',
+    flags: [
+      '--store',
+      '--run-id',
+      '--at',
+      '--vex',
+      '--vex-product',
+      '--json',
+      '--from',
+      '--to',
+      '--by',
+      '--out',
+      '--title',
+      '--port',
+      '--host',
+    ],
   },
   {
     name: 'energy',

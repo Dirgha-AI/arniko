@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { checkedNothing } from './cliOutcome.js';
 import type { DatabaseClient, DatabaseSchema, Persistence } from './db/persistence.js';
 import { normaliseSeverity, type ScannerOutcome } from './scanners/contract.js';
+import { parseCvss } from './triage/cvss.js';
 import { GarakScanner } from './scanners/garak.js';
 import { OpenGrepScanner } from './scanners/opengrep.js';
 import { BearerScanner } from './scanners/bearer.js';
@@ -13,9 +14,16 @@ import { CodeQLScanner } from './scanners/codeql.js';
 import { BetterLeaksScanner } from './scanners/betterleaks.js';
 import { SecretsScanner } from './secrets/index.js';
 import { CheckovScanner } from './scanners/checkov.js';
+import { KicsScanner } from './scanners/kics.js';
 import { ArnikoIacScanner } from './scanners/arnikoIac.js';
 import { FalcoScanner } from './scanners/falco.js';
 import { GrypeScanner } from './scanners/grype.js';
+import { OsvScanner } from './scanners/osv.js';
+import { SyftScanner } from './scanners/syft.js';
+import { ScorecardScanner } from './scanners/scorecard.js';
+import { GosecScanner } from './scanners/gosec.js';
+import { DetektScanner } from './scanners/detekt.js';
+import { SpotBugsScanner } from './scanners/spotbugs.js';
 import { DependencyScanner } from './scanners/dependencies.js';
 import { NeMoGuardrailsScanner } from './scanners/nemoGuardrails.js';
 import { PurpleLlamaScanner } from './scanners/purpleLlama.js';
@@ -35,6 +43,7 @@ import { scanners as scannerRegistry } from './scanners/index.js';
 import { blockedReason, deploymentFrom, type Deployment } from './scanners/licensing.js';
 import { networkDecision, networkModeFrom, type NetworkMode } from './scanners/network-profile.js';
 import { ModelProvenance } from './scanners/slsaModel.js';
+import { recordedVersions } from './scanners/versions.js';
 import {
   UNKNOWN_REACHABILITY,
   deserializeDeployment,
@@ -286,6 +295,8 @@ export interface ScanResult {
   findings: Finding[];
   /** One entry per requested scanner: what ran, how long, and why not. */
   scanners: ScannerReport[];
+  /** Versions reported by successful binary probes, keyed by tool id. */
+  scannerVersions?: Record<string, string | null>;
   /**
    * Weighted severity of the findings, most-dangerous first. Absent only in a
    * scan-list entry whose stored record predates the score; never a stand-in
@@ -360,6 +371,8 @@ interface MemScan {
   tools: string[];
   status: ScanStatus;
   scanners: ScannerReport[];
+  /** Versions reported by successful binary probes, keyed by tool id. */
+  scannerVersions?: Record<string, string | null>;
   /** Findings a policy rule suppressed, with the rule that excluded each. */
   suppressed?: Array<{ finding: Finding; ruleId: string }>;
   risk?: RiskScore;
@@ -627,6 +640,7 @@ export class ArnikoOrchestrator {
     progress: number;
     error?: string;
     scanners: ScannerReport[];
+    scannerVersions?: Record<string, string | null>;
     suppressed: Array<{ finding: Finding; ruleId: string }>;
     risk: RiskScore;
     policy?: RuleApplication[];
@@ -641,6 +655,7 @@ export class ArnikoOrchestrator {
         findings: [],
         progress: 0,
         scanners: [],
+        scannerVersions: {},
         suppressed: [],
         risk: scoreScan([]),
         scanId: null,
@@ -656,6 +671,7 @@ export class ArnikoOrchestrator {
         findings: [],
         progress: 0,
         scanners: [],
+        scannerVersions: {},
         suppressed: [],
         risk: scoreScan([]),
         scanId: this.cliScanId,
@@ -674,6 +690,7 @@ export class ArnikoOrchestrator {
       progress: mem.status === 'completed' || mem.status === 'failed' ? 100 : Math.round((done / total) * 100),
       error: mem.error,
       scanners: mem.scanners,
+      scannerVersions: mem.scannerVersions ?? {},
       suppressed: mem.suppressed ?? [],
       risk: mem.risk ?? scoreScan(findings, this.scoringFor(mem)),
       scanId: mem.id,
@@ -1186,6 +1203,14 @@ export class ArnikoOrchestrator {
     const notRun = reports.filter((r) => r.status !== 'completed');
     const completedAt = new Date();
     const durationMs = completedAt.getTime() - startedAt.getTime();
+    // What each binary reported when it was probed. The contract records the
+    // version per scanner row; a tool that never answered gets null, never a
+    // guessed version.
+    const probedVersions = recordedVersions();
+    const scannerVersions: Record<string, string | null> = Object.fromEntries(
+      requested.map((tool) => [tool, probedVersions[tool] ?? null])
+    );
+    if (mem) mem.scannerVersions = scannerVersions;
 
     let status: ScanStatus = 'completed';
     let error: string | undefined;
@@ -1246,6 +1271,7 @@ export class ArnikoOrchestrator {
             updatedAt: completedAt,
             metadata: {
               scanners: reports,
+              scannerVersions,
               risk: postScan.risk,
               riskContext: context,
               analysis: captured.analysis,
@@ -1284,6 +1310,7 @@ export class ArnikoOrchestrator {
               updatedAt: completedAt,
               metadata: {
                 scanners: reports,
+                scannerVersions,
                 risk: postScan.risk,
                 riskContext: context,
                 analysis: captured.analysis,
@@ -1353,7 +1380,7 @@ export class ArnikoOrchestrator {
     const startedMs = Date.now();
     let outcome: ScannerOutcome = 'failed';
     let reason: string | undefined;
-    let failureKind: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | undefined;
+    let failureKind: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified' | undefined;
     let mapped: Finding[] = [];
     let accounting: Record<string, unknown> | undefined;
     let ruleSets: ScannerReport['ruleSets'];
@@ -1428,7 +1455,11 @@ export class ArnikoOrchestrator {
     const items: ScannerResult['findings'] = Array.isArray(raw) ? raw : raw?.findings ?? [];
     return items.map((f: ScannerResult['findings'][number]) => {
       const location = (f.location ?? {}) as { file?: string; line?: number };
-      const cvssScore = (f as { cvss?: { v3Score?: number } }).cvss?.v3Score;
+      const cvss = (f as { cvss?: { v3Score?: number; v3Vector?: string; v4Vector?: string } }).cvss;
+      // A score the adapter already parsed wins; a vector it left unparsed is
+      // scored here, so the risk model reads a measured base either way.
+      const parsedCvss = cvss?.v3Vector ? parseCvss(cvss.v3Vector) : cvss?.v4Vector ? parseCvss(cvss.v4Vector) : null;
+      const cvssScore = typeof cvss?.v3Score === 'number' ? cvss.v3Score : parsedCvss?.baseScore;
       const title = String(f.title ?? (f as { message?: string }).message ?? 'Finding');
       const description = String(f.description ?? '');
       // The rule that fired is what the adapter calls a rule id, not the CWE
@@ -1522,9 +1553,16 @@ export class ArnikoOrchestrator {
       case 'betterleaks': return new BetterLeaksScanner(config as never);
       case 'arniko-secrets': return new SecretsScanner(config as never);
       case 'checkov': return new CheckovScanner(config as never);
+      case 'kics': return new KicsScanner(config as never);
       case 'arniko-iac': return new ArnikoIacScanner(config as never);
       case 'falco': return new FalcoScanner(config as never);
       case 'grype': return new GrypeScanner(config as never);
+      case 'osv-scanner': return new OsvScanner(config as never);
+      case 'syft': return new SyftScanner(config as never);
+      case 'scorecard': return new ScorecardScanner(config as never);
+      case 'gosec': return new GosecScanner(config as never);
+      case 'detekt': return new DetektScanner(config as never);
+      case 'spotbugs': return new SpotBugsScanner(config as never);
       case 'dependencies': return new DependencyScanner(config as never);
       case 'nemoGuardrails': return new NeMoGuardrailsScanner(config as never);
       case 'purpleLlama': return new PurpleLlamaScanner(config as never);
@@ -1923,6 +1961,7 @@ export class ArnikoOrchestrator {
         targetType: mem.targetType,
         findings,
         scanners: mem.scanners,
+        scannerVersions: mem.scannerVersions,
         risk: mem.risk ?? scoreScan(findings, options),
         policy: mem.policy,
         analysis: mem.analysis ?? null,
@@ -1955,6 +1994,8 @@ export class ArnikoOrchestrator {
       findings,
       risk: scoreScan(findings, options),
       scanners: reconciled?.scanners ?? (scan.metadata?.['scanners'] as ScannerReport[] | undefined) ?? [],
+      scannerVersions:
+        (scan.metadata?.['scannerVersions'] as Record<string, string | null> | undefined) ?? undefined,
       policy: (scan.metadata?.['policy'] as RuleApplication[] | undefined) ?? undefined,
       analysis: reconciled?.analysis ?? readAnalysisRecord(scan.metadata),
       startedAt: scan.startedAt ?? scan.createdAt ?? new Date(),

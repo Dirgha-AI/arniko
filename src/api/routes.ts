@@ -337,6 +337,7 @@ export function createScanRoutes(deps: ScanRouteDeps): Hono<ApiEnv> {
             : finding
         ),
         scanners: details.scanners,
+        scannerVersions: details.scannerVersions,
         startedAt: details.startedAt ?? null,
         completedAt: details.completedAt ?? null,
         durationMs: details.durationMs ?? null,

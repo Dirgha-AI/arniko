@@ -20,6 +20,7 @@ import { chmodSync, copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { scanners } from '../../src/scanners/index.js';
+import { TOOL_VERSIONS } from '../../src/scanners/versions.js';
 import { SIGNALS } from '../../src/scanners/signals.js';
 import { runTool, type ToolSignals } from '../../src/scanners/execution.js';
 import type { ScanResult } from '../../src/types/index.js';
@@ -97,6 +98,13 @@ const DOCUMENTS: Record<string, { findings: string; clean: string; versionArgs: 
       '[{"check_type":"dockerfile","results":{"failed_checks":[{"check_id":"CKV_DOCKER_1","check_name":"latest tag","file_path":"/Dockerfile","file_line_range":[1,1],"severity":"HIGH","resource":"FROM"}]}}]',
     clean: '[{"check_type":"dockerfile","results":{"failed_checks":[]}}]',
   },
+  kics: {
+    versionArgs: ['version'],
+    findings:
+      '{"kics_version":"v2.1.3","files_scanned":1,"files_failed_to_scan":0,"queries_total":1,"queries_failed_to_execute":0,"total_counter":1,"queries":[{"query_name":"S3 Bucket Allows Public ACL","query_id":"q1","severity":"HIGH","platform":"Terraform","files":[{"file_name":"main.tf","line":2,"resource_type":"aws_s3_bucket","similarity_id":"s1"}]}]}',
+    clean:
+      '{"kics_version":"v2.1.3","files_scanned":1,"files_failed_to_scan":0,"queries_total":1,"queries_failed_to_execute":0,"total_counter":0,"queries":[]}',
+  },
   grype: {
     versionArgs: ['version'],
     findings:
@@ -126,6 +134,41 @@ const DOCUMENTS: Record<string, { findings: string; clean: string; versionArgs: 
       '{"results":[{"attack":"prompt_injection","vulnerability":"v","severity":"HIGH","input":"i","output":"o","score":0.9,"passed":false}]}',
     clean: '{"results":[]}',
   },
+  'osv-scanner': {
+    versionArgs: ['--version'],
+    findings:
+      '{"results":[{"source":{"path":"package-lock.json"},"packages":[{"package":{"name":"lodash","version":"4.17.15","ecosystem":"npm"},"vulnerabilities":[{"id":"GHSA-1","summary":"s","database_specific":{"severity":"HIGH"}}]}]}]}',
+    clean: '{"results":[]}',
+  },
+  syft: {
+    versionArgs: ['--version'],
+    findings:
+      '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"type":"library","name":"lodash","version":"4.17.15"}]}',
+    clean: '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[]}',
+  },
+  gosec: {
+    versionArgs: ['--version'],
+    findings:
+      '{"Issues":[{"rule_id":"G204","severity":"HIGH","details":"d","file":"main.go","line":"1"}],"Stats":{}}',
+    clean: '{"Issues":null,"Stats":{}}',
+  },
+  detekt: {
+    versionArgs: ['--version'],
+    findings:
+      '{"runs":[{"results":[{"ruleId":"MagicNumber","level":"warning","message":{"text":"m"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"App.kt"},"region":{"startLine":1}}}]}]}]}',
+    clean: '{"runs":[]}',
+  },
+  spotbugs: {
+    versionArgs: ['-version'],
+    findings:
+      '<BugCollection><BugInstance type="NP_NULL" priority="1" rank="2"><ShortMessage>npe</ShortMessage><Class classname="A"><SourceLine sourcepath="A.java" start="3" /></Class></BugInstance></BugCollection>',
+    clean: '<BugCollection></BugCollection>',
+  },
+  scorecard: {
+    versionArgs: ['--version'],
+    findings: '{"checks":[{"name":"Branch-Protection","score":3,"reason":"r"}]}',
+    clean: '{"checks":[{"name":"Branch-Protection","score":10,"reason":"r"}]}',
+  },
 };
 
 /**
@@ -154,12 +197,14 @@ function writeStub(tool: string, name: string, payload: string, options: {
 prev=""
 for a in "$@"; do
   case "$prev" in
-    --report-path|--out|--output) out="$a" ;;
+    --report-path|--report|--out|--output|-output) out="$a" ;;
+    -o|--output-path) out="$a/results.json" ;;
   esac
   prev="$a"
 done
 if [ -n "$out" ]; then
   if [ -d "$out" ]; then out="$out/report.json"; fi
+  case "$out" in sarif:*) out="\${out#sarif:}" ;; esac
   cat "${payloadPath}" > "$out"
 fi
 `
@@ -174,11 +219,12 @@ esac
 `
     : '';
   const bin = join(binDir, `${tool}-${name}`);
+  const version = TOOL_VERSIONS[tool]?.min ?? '1.2.3';
   writeFileSync(
     bin,
     `#!/bin/sh
 for a in "$@"; do
-  if [ "$a" = "--version" ] || [ "$a" = "version" ]; then echo "1.2.3"; exit 0; fi
+  if [ "$a" = "--version" ] || [ "$a" = "-version" ] || [ "$a" = "version" ]; then echo "${version}"; exit 0; fi
 done
 ${gate}${options.stderr ? `printf '%s\\n' "${options.stderr}" >&2\n` : ""}${emit}exit ${options.exitCode ?? 0}
 `
@@ -251,9 +297,44 @@ async function adapterFor(
       const scanner = new CheckovScanner({ binary: bin });
       return { run: (t) => scanner.run(t) };
     }
+    case 'kics': {
+      const { KicsScanner } = await import('../../src/scanners/kics.js');
+      const scanner = new KicsScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
     case 'grype': {
       const { GrypeScanner } = await import('../../src/scanners/grype.js');
       const scanner = new GrypeScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'osv-scanner': {
+      const { OsvScanner } = await import('../../src/scanners/osv.js');
+      const scanner = new OsvScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'syft': {
+      const { SyftScanner } = await import('../../src/scanners/syft.js');
+      const scanner = new SyftScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'gosec': {
+      const { GosecScanner } = await import('../../src/scanners/gosec.js');
+      const scanner = new GosecScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'detekt': {
+      const { DetektScanner } = await import('../../src/scanners/detekt.js');
+      const scanner = new DetektScanner({ binary: bin, reportDir: mkdtempSync(join(binDir, 'detekt-')) });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'spotbugs': {
+      const { SpotBugsScanner } = await import('../../src/scanners/spotbugs.js');
+      const scanner = new SpotBugsScanner({ binary: bin, reportDir: mkdtempSync(join(binDir, 'spotbugs-')) });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'scorecard': {
+      const { ScorecardScanner } = await import('../../src/scanners/scorecard.js');
+      const scanner = new ScorecardScanner({ binary: bin });
       return { run: (t) => scanner.run(t) };
     }
     case 'promptfoo': {
@@ -283,7 +364,7 @@ async function adapterFor(
 
 /** Tools that run their binary by name, so their stub has to be on PATH. */
 const BY_NAME: Record<string, string> = { promptfoo: 'promptfoo', snyk: 'snyk' };
-const FILLS_A_FILE = new Set(['betterleaks', 'owasp-dependency-check', 'codeql']);
+const FILLS_A_FILE = new Set(['betterleaks', 'owasp-dependency-check', 'codeql', 'detekt', 'spotbugs', 'kics']);
 
 /** Runs one adapter against one shape. */
 async function runShape(
@@ -454,7 +535,7 @@ exit 0
     writeFileSync(
       bin,
       `#!/bin/sh
-for a in "$@"; do if [ "$a" = "--version" ]; then echo "1"; exit 0; fi; done
+for a in "$@"; do if [ "$a" = "--version" ]; then echo "2.0.0"; exit 0; fi; done
 exec sleep 30
 `
     );
@@ -499,7 +580,7 @@ exec sleep 30
     writeFileSync(
       bin,
       `#!/bin/sh
-for a in "$@"; do if [ "$a" = "--version" ]; then echo "1"; exit 0; fi; done
+for a in "$@"; do if [ "$a" = "--version" ]; then echo "2.0.0"; exit 0; fi; done
 case "$*" in *"database create"*) exit 0 ;; esac
 out=""
 prev=""
@@ -539,7 +620,7 @@ exit 0
     const bin = join(dir, 'codeql');
     writeFileSync(
       bin,
-      '#!/bin/sh\nfor a in "$@"; do if [ "$a" = "--version" ]; then echo "1"; exit 0; fi; done\ncase "$*" in *"database create"*) exit 0 ;; esac\necho "query compilation failed" >&2\nexit 2\n'
+      '#!/bin/sh\nfor a in "$@"; do if [ "$a" = "--version" ]; then echo "2.0.0"; exit 0; fi; done\ncase "$*" in *"database create"*) exit 0 ;; esac\necho "query compilation failed" >&2\nexit 2\n'
     );
     chmodSync(bin, 0o755);
 

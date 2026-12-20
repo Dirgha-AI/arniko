@@ -104,6 +104,10 @@ export const PYTHON_WEB_SOURCE_ID = 'arniko-python-web';
 export const JAVA_WEB_LOCATOR = 'rules/java-web';
 export const JAVA_WEB_SOURCE_ID = 'arniko-java-web';
 
+/** Extra clean-room rules, opt-in so the pinned default digests do not move. */
+export const SECURITY_EXTRA_LOCATOR = 'rules/security-extra';
+export const SECURITY_EXTRA_SOURCE_ID = 'arniko-extra';
+
 
 /** The rules that ship with the product, relative to the package root. */
 export const FIRST_PARTY_LOCATOR = 'rules/first-party';
@@ -329,6 +333,17 @@ export const RULE_SOURCES: Record<string, RuleSource> = {
     offline: 'available',
     covers: JAVA_WEB_CLASSES,
     language: 'java',
+  },
+  'arniko-extra': {
+    id: 'arniko-extra',
+    label: 'Arniko first-party extra rules for JavaScript and Python',
+    origin: 'first-party',
+    locator: SECURITY_EXTRA_LOCATOR,
+    licence: FIRST_PARTY,
+    bundled: true,
+    optIn: false,
+    offline: 'available',
+    covers: ['insecure-tls', 'ssrf-request-url'],
   },
   'semgrep-security-audit': registrySource('semgrep-security-audit', 'Semgrep `p/security-audit`', 'p/security-audit', [
     'command-injection',

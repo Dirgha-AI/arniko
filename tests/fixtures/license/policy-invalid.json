@@ -1,0 +1,10 @@
+{
+  "schema": "arniko.license-policy/1",
+  "boundaryExceptions": [
+    {
+      "license": "GPL-3.0-only",
+      "scope": "runtime"
+    }
+  ],
+  "invented": true
+}

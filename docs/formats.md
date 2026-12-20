@@ -48,6 +48,55 @@ every finding under it agrees. Six keys, one per framework: `soc2`, `iso27001`,
 `pci-dss`, `nis2`, `iec62443`, `nist800-53`. The key is absent when no entry
 matches the finding, and `arniko compliance` lists those findings as unmapped.
 
+A finding with fix data carries SARIF `result.fixes`: the description is the
+deterministic remediation text and the structured object (`fixedVersion`,
+`firstPatched`, `upgradePath`) is preserved on `properties["arniko/fix"]`. The
+change is a zero-width no-op marked data-only; nothing in the suggestion path
+runs a command or applies a patch.
+
+## SARIF 2.1.0
+
+Every SARIF run is a projection of one contract document. Rules sort by id and
+results keep contract order, so two projections of one document are
+byte-identical.
+
+Locations are repo-relative POSIX URIs. Each path segment is percent-encoded, so
+spaces and non-ASCII text survive an upload. Every `artifactLocation` names
+`uriBaseId: "%SRCROOT%"`, and `run.originalUriBaseIds` maps that symbol to
+`file:///`. Windows separators become `/`, a leading slash or drive is stripped,
+and `.` or `..` segments are resolved. A path outside the scan root becomes
+`external/<basename>`, with the reported path in
+`properties["arniko/originalPath"]`. A finding with no location gets no
+`locations` entry.
+
+Each result carries `partialFingerprints["arniko/finding/v2"]`. The value is
+base64 of the SHA-256 of five fields joined by NUL: scanner, rule id, normalized
+repo-relative path, line and title. The absolute scan root is never part of it,
+so relocating a checkout keeps alert identity stable. The legacy `fingerprints`
+object stays for one minor release as a deprecated mirror: `arniko/v1` hashes
+title and description, and `arniko/finding/2` is the contract finding id derived
+from the normalized path.
+
+Every rule carries deterministic metadata. `name` is `arniko_` plus a lowercase
+slug of the rule id. `helpUri` is the CWE definition when a CWE parses, else
+`docs/rules.md#<slug>` with an anchor on that page. Each rule has short and full
+descriptions, `help.text` with the title and remediation, sorted unique tags, and
+`defaultConfiguration.level` set to the highest severity under that rule.
+Results carry `ruleIndex` into `tool.driver.rules`. The driver adds
+`organization: "Dirgha"` and `semanticVersion` when the version parses as SemVer.
+
+A suppression carries a justification and three properties:
+`arniko/suppressionKind`, `arniko/suppressionSource` and
+`arniko/suppressionExpires`. Inline comments map to `inSource`; baseline and VEX
+records map to `external`. A policy exclusion with no recorded suppression also
+maps to `external`, naming the policy rule. `unreachable` and `unknown` findings
+are never suppressed. `suppressions: "none"` writes no suppression entries.
+
+Run properties carry `coverage` counts, plus `capabilities` and `complete` when
+the contract supplies them. The invocation records `executionSuccessful` and
+names every skipped or failed scanner in a notification, so an empty result set
+is never mistaken for a clean one.
+
 ## Baselines
 
 A baseline is a file of findings a person has accepted. An entry carries a
@@ -168,8 +217,9 @@ say the analysis did not happen.
 | exit code | meaning |
 |---|---|
 | `0` | the run completed and nothing crossed the gate |
-| `1` | the gate failed, or the scan itself failed |
-| `2` | a usage or configuration error: an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline |
+| `1` | the gate failed, or the scan itself failed after its scanners ran |
+| `2` | inconclusive: no scanner completed (the named reason is printed), some requested scanners did not complete, every finding is `unknown`, or `--prove` was requested and the proof layer was unavailable or inconclusive |
+| `3` | a usage or configuration error: an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline |
 
 The gate prints one sentence on every format and every path, to stderr where
 stdout carries a document.

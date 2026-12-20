@@ -35,7 +35,7 @@ The first sits in a route handler a request reaches. The second sits in a functi
 - **Checks both sides of a pull request.** `arniko ci` scans the diff and reports what changed. A new finding is a regression, and a retired one is a fix or a deleted file.
 - **Reports coverage.** Every requested scanner appears in the output, including the ones that did not run, with a finite reason.
 - **Checks infrastructure as code.** Terraform, Terraform state, Kubernetes manifests, Dockerfiles, CloudFormation, ARM templates and exported Azure resources, Cloud Asset Inventory exports, and the IAM policy documents of all three clouds. A declarative check pack under [`rules/iac/`](rules/iac) judges them, one YAML file per framework, and that directory is the count. Each check carries a violation, a compliant twin and an absence case as a fixture. Most name the Checkov check they reimplement, and [`docs/iac-coverage.md`](docs/iac-coverage.md) says which. A value the reader cannot evaluate reports `unknown` with the expression quoted. A file it cannot parse is named. A file it sets aside, such as an unrendered template, is named too. A tree with no resource to judge is `skipped`, never `completed`.
-- **Writes a real SBOM.** CycloneDX 1.5 or SPDX 2.3 from the manifests and lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer and NuGet. Hashes come from the lockfile and licenses from what the tree states. A license it could not read is omitted and counted, and a dependency the tree does not pin is listed as unresolved rather than written at a guessed version.
+- **Writes a real SBOM.** CycloneDX 1.6 or SPDX 2.3 from the manifests and lockfiles of npm, PyPI, Go modules, Maven and Gradle, Cargo, RubyGems, Composer and NuGet. Hashes come from the lockfile and licenses from what the tree states. A license it could not read is omitted and counted, and a dependency the tree does not pin is listed as unresolved rather than written at a guessed version.
 - **Orders the queue.** Severity, reachability, exposure, exploitability and asset value multiply into a triage order, with an SLA class per finding.
 
 ## Install
@@ -128,7 +128,7 @@ opengrep | skipped   | -        | 0
 Scan did not run: no scanner completed a scan: opengrep skipped (...)
 ```
 
-The exit code is 1. No findings table is printed.
+The exit code is 2 (inconclusive: no evidence, not a clean result). No findings table is printed.
 
 ## Reachability is measured, not asserted
 
@@ -173,7 +173,7 @@ The shipped pack beats both opt-in packs on Python, and on Java it trades recall
 | `ci` | Scan both sides of a pull request, diff, gate, and print the comment |
 | `cost` | Preview CPU seconds and model tokens before a scan |
 | `verify` | Run one executable check and print the proof record |
-| `sbom` | Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem in the tree |
+| `sbom` | Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem in the tree |
 | `compliance` | Map a scan's findings to the controls six frameworks name |
 | `iac` | Check Terraform, Kubernetes, Dockerfiles, CloudFormation, ARM and GCP asset exports |
 | `context` | Measure how exposed each deployed service is |
@@ -184,7 +184,16 @@ The shipped pack beats both opt-in packs on Python, and on Java it trades recall
 | `shield` | Check one input string, or print shield metrics |
 | `dashboard` | Start the HTTP API |
 
-Exit codes for `scan`: 0 when the run completed and nothing crossed the gate, 1 when the gate failed or no scanner completed. A usage error returns 2: an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline. The gate is `--fail-on <severity>`, `critical` by default, and it does not count a finding a baseline or a VEX document excluded. A machine format (`json`, `sarif`, `junit`, `gitlab`, `github`, `checkstyle`, `csv`) writes the document to stdout and everything else to stderr.
+Exit codes for `scan` and `ci` share one numbering:
+
+| Code | `scan` | `ci` |
+|---|---|---|
+| `0` | The scan completed and no finding crossed the gate. | No finding in scope matched the fail policy (or the policy was `none`). |
+| `1` | A finding crossed the `--fail-on` gate, or the scan failed after its scanners ran (findings still reported, reason named). | The fail policy matched a finding. |
+| `2` | Inconclusive: no scanner completed (the named reason is printed), some requested scanners did not complete, every finding is `unknown`, or `--prove` was requested and the proof layer was unavailable or inconclusive. | Inconclusive: it ran and the answer is not trustworthy (head scan did not finish, no scanner completed, nothing the change touched was read, coverage regressed, analysis lost, or a disappearance unverified). |
+| `3` | Usage or configuration error: bad flags, an unknown format, an unreadable baseline or VEX file, `--fail-on-new` without a baseline. | The command could not run: bad arguments, no git, a ref that does not resolve, a scan that threw. |
+
+`arniko verify` keeps its verdict codes within the same numbering: `0` proven, `1` not-reproducible, `2` inconclusive (including a docker daemon that cannot run the sandbox), `3` usage error. The gate is `--fail-on <severity>`, `critical` by default, and it does not count a finding a baseline or a VEX document excluded. A machine format (`json`, `sarif`, `junit`, `gitlab`, `github`, `checkstyle`, `csv`) writes the document to stdout and everything else to stderr.
 
 The nine formats, baselines, `arniko:ignore` comments and VEX in and out are in [`docs/formats.md`](docs/formats.md).
 

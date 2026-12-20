@@ -1,0 +1,95 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-01-02T03:04:05Z",
+    "component": {
+      "type": "application",
+      "name": "fixture-app",
+      "version": "1.0.0",
+      "purl": "pkg:npm/fixture-app@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "mit-pkg",
+      "version": "1.0.0",
+      "purl": "pkg:npm/mit-pkg@1.0.0",
+      "scope": "required",
+      "licenses": [{ "license": { "id": "MIT" } }]
+    },
+    {
+      "type": "library",
+      "name": "dual-pkg",
+      "version": "2.0.0",
+      "purl": "pkg:npm/dual-pkg@2.0.0",
+      "scope": "required",
+      "licenses": [{ "expression": "MIT OR GPL-3.0-only" }]
+    },
+    {
+      "type": "library",
+      "name": "gpl-runtime",
+      "version": "3.0.0",
+      "purl": "pkg:npm/gpl-runtime@3.0.0",
+      "scope": "required",
+      "licenses": [{ "license": { "id": "GPL-3.0" } }]
+    },
+    {
+      "type": "library",
+      "name": "gpl-dev",
+      "version": "3.0.1",
+      "purl": "pkg:npm/gpl-dev@3.0.1",
+      "scope": "excluded",
+      "licenses": [{ "license": { "id": "GPL-3.0-only" } }]
+    },
+    {
+      "type": "library",
+      "name": "mpl-pkg",
+      "version": "1.0.0",
+      "purl": "pkg:npm/mpl-pkg@1.0.0",
+      "scope": "required",
+      "licenses": [{ "license": { "id": "MPL-2.0" } }]
+    },
+    {
+      "type": "library",
+      "name": "lgpl-and-apache",
+      "version": "1.2.0",
+      "purl": "pkg:npm/lgpl-and-apache@1.2.0",
+      "scope": "required",
+      "licenses": [{ "expression": "Apache-2.0 AND LGPL-3.0-or-later" }]
+    },
+    {
+      "type": "library",
+      "name": "unknown-pkg",
+      "version": "0.1.0",
+      "purl": "pkg:npm/unknown-pkg@0.1.0",
+      "scope": "required",
+      "licenses": [{ "license": { "name": "Foobar-1.0" } }]
+    },
+    {
+      "type": "library",
+      "name": "no-licence",
+      "version": "0.0.1",
+      "purl": "pkg:npm/no-licence@0.0.1",
+      "scope": "required"
+    },
+    {
+      "type": "library",
+      "name": "bad-spdx",
+      "version": "1.0.0",
+      "purl": "pkg:npm/bad-spdx@1.0.0",
+      "scope": "required",
+      "licenses": [{ "expression": "MIT AND" }]
+    },
+    {
+      "type": "library",
+      "name": "agpl-pkg",
+      "version": "1.0.0",
+      "purl": "pkg:npm/agpl-pkg@1.0.0",
+      "scope": "required",
+      "licenses": [{ "license": { "id": "AGPL-3.0" } }]
+    }
+  ]
+}

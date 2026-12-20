@@ -55,7 +55,7 @@ A directory side has no commit, so the comment and the summary name it by its pa
 and by a digest of its content, `tree:<sha256>`. The summary never presents that
 digest as a commit.
 
-A directory that cannot be read is a usage error and exits `2`. A comparison that
+A directory that cannot be read is a usage error and exits `3`. A comparison that
 skipped it would report its files as unchanged.
 
 A directory side is indexed before it is scanned. The digest in the summary
@@ -68,10 +68,10 @@ tree nothing is writing to.
 | --- | --- |
 | `0` | No finding in scope matched the fail policy, or the policy was `none` and nothing was asked to judge. |
 | `1` | The fail policy matched a finding. |
-| `2` | The command could not run: bad arguments, not a git repository, a ref that does not resolve, a scan that threw. No comment is written. |
-| `3` | It ran, and the answer is not trustworthy. A comment is written; the gate declines to judge. Not returned under `--fail-on none`. |
+| `2` | It ran, and the answer is inconclusive. A comment is written; the gate declines to judge. Not returned under `--fail-on none`. |
+| `3` | The command could not run: bad arguments, not a git repository, a ref that does not resolve, a scan that threw. No comment is written. |
 
-`3` is not a failure of the pull request and not a pass. It is the outcome when a
+`2` is not a failure of the pull request and not a pass. It is the outcome when a
 comparison cannot be made honestly:
 
 - the head scan did not complete;
@@ -348,7 +348,7 @@ steps:
 
 `fetch-depth: 0` is required: the base commit has to be in the clone.
 
-The job fails on exit `1` and `3`. To report a failure without failing the job, run
+The job fails on any non-zero exit: `1` (policy matched), `2` (inconclusive) or `3` (could not run). To report a failure without failing the job, run
 the step with `continue-on-error: true` and read the code from
 `steps.arniko.outputs` — but a gate that cannot fail is not a gate.
 
@@ -380,7 +380,7 @@ appearance; `evidence` holds whichever of the two applies.
 scanner was wired for the path at head, and either the change added it or the base
 run was wired for it too. It is the denominator an empty result has to carry. When
 it is zero and the two trees differ, the comment says the comparison established
-nothing and the run exits `3`.
+nothing and the run exits `2`.
 
 Version 2 replaced `base.ref`/`base.commit` with a source, because a side can be a
 directory and a directory has no commit. A reader that keys on `arniko.ci/1`

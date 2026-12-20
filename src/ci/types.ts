@@ -207,15 +207,18 @@ export interface GateResult {
 /**
  * Exit codes, documented in `docs/ci.md` and in `arniko ci --help`.
  *
- * `inconclusive` is a fourth outcome because a gate that could not be evaluated
- * is not a pass and not a failure: a scanner that stopped running must not be
- * able to make a build green.
+ * Same numbering as `arniko scan` (`SCAN_EXIT` in `src/cliOutcome.ts`):
+ * `2` is inconclusive and `3` is usage/infra. (These two were the other
+ * way round until the exit-code contract was unified; `inconclusive` is a
+ * fourth outcome because a gate that could not be evaluated is not a pass
+ * and not a failure: a scanner that stopped running must not be able to
+ * make a build green.)
  */
 export const CI_EXIT = {
   pass: 0,
   policyFailed: 1,
-  usage: 2,
-  inconclusive: 3,
+  inconclusive: 2,
+  usage: 3,
 } as const;
 
 export type CiExitCode = (typeof CI_EXIT)[keyof typeof CI_EXIT];

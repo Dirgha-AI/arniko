@@ -4,12 +4,21 @@ The credential pack is Arniko's own detector. It runs in-process, with no binary
 and no network, beside TruffleHog and Betterleaks rather than instead of them.
 A finding names the pack and the version that produced it.
 
+TruffleHog is optional and user-installed. It is AGPL-3.0-only, is never bundled
+or linked, and is invoked only as a separate process when its binary is present.
+The adapter reports `skipped` with a reason when the binary is absent, never a
+clean result. Verification is off by default with `--no-verification`, so the
+adapter makes no outbound request unless `verify: true` or `onlyVerified: true`
+is set explicitly. Arniko copies no detector code from it.
+
 ## What the pack holds
 
-Pack `arniko-secrets` version `2.1.0` holds 200 rules over 172 providers, and 26
-denylist entries. It started at 50 rules. Version 2.1.0 adds no rule; it adds the
-decode policy below, so 109 of the 200 rules now also run inside an encoded
-value.
+Pack `arniko-secrets` version `2.2.0` holds 203 rules over 172 providers, and 26
+denylist entries. It started at 50 rules. Version 2.1.0 added the decode policy
+below, so the 200 rules from that version also run inside an encoded value where
+they declare high confidence. Version 2.2.0 adds three rules: Stripe webhook
+signing secrets, Slack app signing secrets, and GitHub App client secrets; 110
+rules are eligible inside an encoded value.
 
 | Family | Examples |
 | --- | --- |
@@ -99,7 +108,7 @@ rewritten-away commit held is not walked, and this scan makes no claim about it.
 
 The pack also declares a decode policy. A credential inside a Kubernetes `Secret` data field is a credential. So is one inside a base64 pipeline variable or a percent-encoded query. A scan that reads only the literal text misses all three, and they are the same leak as a key written in plain sight.
 
-The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 109 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
+The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 110 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
 
 Three limits hold the false-positive rate down. A candidate is decoded only when
 re-encoding the bytes reproduces it exactly, so a base64-shaped run is not
@@ -110,6 +119,87 @@ does not report a well-formed blob as a maybe.
 A finding from a decode names the chain in order, outermost first. `decodeSteps: ['base64', 'url']` means the file held a base64 value whose payload was url-encoded, and decoding it means base64 first, then url. The chain is on the finding in `metadata.decodeSteps`, and the finding's message says it in words. The JSON document carries that message.
 
 The terminal table lists place, rule and severity, and does not carry it. The finding's line and column are the encoded form's own, because that is the line a reader has to open.
+
+## Compatible TOML rule packs
+
+`src/secrets/tomlRules.ts` loads a Gitleaks-compatible TOML pack into the same
+compiled detector. The parser in `src/secrets/toml.ts` is a clean-room reader for
+the subset rule packs use. It is not a general TOML implementation.
+
+A pack carries `[[rules]]` entries with these fields:
+
+| field | meaning |
+| --- | --- |
+| `id` | stable rule id, unique within the pack |
+| `description` | sentence shown as the finding title |
+| `regex` | the expression, with `secretGroup` selecting the captured value |
+| `entropy` | optional Shannon floor, 0 to 8 bits per character |
+| `secretGroup` | capture group index; `0` or absent means the whole match |
+| `keywords` | lowercase prefilter, tried per file |
+| `path` | optional path regex; a rule only runs on matching files |
+| `allowlist` or `allowlists` | path, regex and stopword suppressions |
+
+Allowlists support `condition = "OR"` (the default) or `"AND"`, `paths`,
+`regexes`, `stopwords` (and the `stops` alias) and `regexTarget`. A top-level
+`[allowlist]` or `[[allowlists]]` applies to every rule. A rule with an explicit
+`path` is skipped on files outside it.
+
+The loader refuses a malformed pack instead of dropping rules. It rejects a
+missing id, description or regex, duplicate ids, invalid regex or path syntax,
+entropy outside 0 to 8, a `secretGroup` past the regex's capture groups, an
+unsupported field and an allowlist with no criteria. The digest is the sha256 of
+the source text. A `.toml` path passed to the scanner's `packPath` uses this
+loader; `arniko scan --secrets-rules <file>` sets it.
+
+The committed fixture pack is `tests/fixtures/secrets/gitleaks-compat.toml`. Its
+rules are authored for the fixture tests only. No third-party rule expression is
+copied into this repository.
+
+## Baselines
+
+`src/secrets/baseline.ts` implements a fingerprint-based baseline for secret
+findings. `arniko scan --write-secrets-baseline <file>` writes one. `arniko scan
+--secrets-baseline <file>` applies one.
+
+A fingerprint is sha256 over the rule id, the normalised path and the sha256 of
+the credential. The baseline stores the fingerprint and a masked preview. It
+never stores the raw value, and the parser refuses an entry with a `secret`
+field.
+
+Matching uses the fingerprint alone. A known credential stays suppressed after
+its line moves. A new credential in another file is reported. A changed
+credential at the same path and line has a different hash, so it is reported as
+new. An entry that matches no current finding is surfaced as stale in
+`metadata.baseline.stale`. Expired or malformed entries are refused and named.
+An unreadable baseline fails the scan rather than letting findings pass as a
+clean result.
+
+## Added-lines history
+
+`src/secrets/addedLines.ts` adds a diff-oriented history mode. Set
+`history: { mode: 'added-lines' }` on the secrets scanner. It reads `git log -p
+-U0 --all` from a local repository and scans only lines a commit added. Removed
+lines are ignored. Each finding keeps the commit that added the line and the new
+file line number.
+
+The scan is bounded by `maxCommits`, `maxBytes` and `timeoutMs`. A limit that
+stops the walk is reported in `metadata.history.truncated` with a skipped row.
+A git failure throws and becomes a failed scan, never an empty result. The git
+runner is injectable for tests, and the default runs only local `git log` with
+no network command. The working-tree pass still runs beside it.
+
+## Redaction
+
+The credential is redacted once, in `toFinding`. Evidence carries a masked
+preview of at most two characters at each end. Finding metadata carries a
+`secretHash` and a `fingerprint`, not the value. Baseline entries carry a masked
+preview and a fingerprint. The contract document and the SARIF projection carry
+the redacted excerpt and the hash. Tests assert the raw value is absent from
+every serialised output.
+
+The optional external verification adapter scrubs the raw detection from its
+evidence, description and metadata before returning a finding. Its result
+records the AGPL-3.0-only licence and the external-binary invocation.
 
 ## Fixtures
 
@@ -122,7 +212,11 @@ placeholder.
 files and fails when one is missing. `tests/secrets/coverage.test.ts` checks the
 pair cases and the pack's shape. `tests/secrets/validation.test.ts` answers every
 probe offline through an injected transport, so each verdict is tested without a
-live credential.
+live credential. `tests/secrets/toml-rules.test.ts` covers the compatible TOML
+loader against its committed fixture. `tests/secrets/baseline.test.ts` covers
+fingerprint baselines. `tests/secrets/added-lines.test.ts` covers the fixture
+repository history mode. `tests/secrets/redaction.test.ts` checks every output
+for the raw value.
 
 ## Adding a rule
 

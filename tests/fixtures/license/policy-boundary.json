@@ -1,0 +1,12 @@
+{
+  "schema": "arniko.license-policy/1",
+  "boundaryExceptions": [
+    {
+      "license": "MPL-2.0",
+      "scope": "runtime",
+      "reason": "The component is an unmodified MPL library loaded at runtime; its licence and source are shipped beside it.",
+      "approvedBy": "Legal review 2026-01",
+      "expires": "2027-01-31"
+    }
+  ]
+}

@@ -51,10 +51,10 @@ import * as fsp from 'node:fs/promises';
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
-import { failedForReportedErrors, skippedResult } from './contract.js';
+import { failedForReportedErrors } from './contract.js';
 import type { ToolReportError } from './contract.js';
 import type { ScanTarget, ScanResult, ScanFinding } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 export class CodeQLScanner {
   private config: {
@@ -84,7 +84,7 @@ export class CodeQLScanner {
    * Checks if the CodeQL CLI is installed and available in PATH
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.config.binary ?? 'codeql', ['--version'], 20_000);
+    return (await probeTool('codeql', this.config.binary ?? 'codeql', ['--version'], 20_000)).kind === 'ok';
   }
 
   /**
@@ -253,14 +253,17 @@ export class CodeQLScanner {
    */
   async run(target: ScanTarget): Promise<ScanResult> {
     const startedAt = new Date();
-    if (!(await this.checkInstalled())) {
-      return skippedResult(
-        'codeql',
-        target,
-        startedAt,
-        `CodeQL CLI not found on PATH; install from https://codeql.github.com/docs/codeql-cli/`
-      );
-    }
+    const probe = await probeTool('codeql', this.config.binary ?? 'codeql', ['--version'], 20_000);
+    const unavailable = probeUnavailable(
+      'codeql',
+      target,
+      startedAt,
+      probe,
+      this.config.binary ?? 'codeql',
+      ['--version'],
+      'install from https://codeql.github.com/docs/codeql-cli/'
+    );
+    if (unavailable) return unavailable;
 
     const { dbPath, run: database } = await this.createDatabase(target.identifier);
     if (database.outcome === 'failed') {

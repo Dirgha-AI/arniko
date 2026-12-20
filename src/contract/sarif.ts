@@ -10,11 +10,16 @@
  * State is a property (`arniko/state`) rather than a level, because SARIF's
  * levels are an alarm and Arniko does not publish alarms: `critical` and
  * `high` map to `error` for triage, and the state says what is actually known.
+ *
+ * Locations are repo-relative POSIX URIs against `%SRCROOT%`, and the stable
+ * identity in `partialFingerprints` is derived from the same normalized path,
+ * so relocating a checkout does not reopen every alert.
  */
 
+import { createHash } from 'node:crypto';
 import { mapFinding } from '../compliance/control-mappings.js';
 import type { Framework } from '../compliance/control-mappings.js';
-import type { ContractDocument, ContractFinding, Severity } from './types.js';
+import type { ContractDocument, ContractFinding, FindingFix, Severity } from './types.js';
 
 // ─── SARIF 2.1.0 shapes, as far as Arniko projects into them ────────────────
 
@@ -24,22 +29,57 @@ export interface SarifRule {
   shortDescription: { text: string };
   fullDescription?: { text: string };
   defaultConfiguration?: { level: 'error' | 'warning' | 'note' | 'none' };
-  helpUri?: string;
+  helpUri: string;
+  help?: { text: string };
   properties?: { tags: string[]; compliance?: Partial<Record<Framework, string[]>> };
+}
+
+export interface SarifFix {
+  description: { text: string };
+  /**
+   * Optional per SARIF 2.1.0 (`fix.artifactChanges`). Arniko's own emitter always
+   * sets it to a zero-width no-op edit: suggestions are data and no patch is
+   * executed. A re-imported fix from another producer may omit it.
+   */
+  artifactChanges?: Array<{
+    artifactLocation: { uri: string };
+    replacements: Array<{
+      deletedRegion: { startLine: number; startColumn?: number; endLine?: number; endColumn?: number };
+      insertedContent?: { text: string };
+      properties?: Record<string, unknown>;
+    }>;
+    properties?: Record<string, unknown>;
+  }>;
+  properties?: { 'arniko/fix': FindingFix; [key: string]: unknown };
+}
+
+export interface SarifSuppression {
+  kind: 'inSource' | 'external';
+  justification?: string;
+  properties?: Record<string, unknown>;
 }
 
 export interface SarifResult {
   ruleId: string;
+  ruleIndex?: number;
   level: 'error' | 'warning' | 'note' | 'none';
   message: { text: string };
   locations?: Array<{
     physicalLocation: {
-      artifactLocation: { uri: string };
+      artifactLocation: { uri: string; uriBaseId?: string };
       region?: { startLine: number; startColumn?: number };
     };
   }>;
+  partialFingerprints?: Record<string, string>;
+  /**
+   * Deprecated mirror kept for one minor release. New consumers read
+   * `partialFingerprints`; these keys stay so an existing upload does not lose
+   * the identities it already deduped.
+   */
   fingerprints?: Record<string, string>;
-  suppressions?: Array<{ kind: string; justification?: string }>;
+suppressions?: SarifSuppression[];
+  /** Data-only fix suggestions, with the structured fix preserved on `properties`. */
+  fixes?: SarifFix[];
   properties?: Record<string, unknown>;
 }
 
@@ -58,8 +98,16 @@ export interface SarifInvocation {
 
 export interface SarifRun {
   tool: {
-    driver: { name: string; version: string; informationUri: string; rules: SarifRule[] };
+    driver: {
+      name: string;
+      version: string;
+      semanticVersion?: string;
+      organization?: string;
+      informationUri: string;
+      rules: SarifRule[];
+    };
   };
+  originalUriBaseIds?: Record<string, { uri: string; uriBaseId?: string }>;
   results: SarifResult[];
   invocations?: SarifInvocation[];
   properties?: { scanId: string; durationMs?: number; [key: string]: unknown };
@@ -104,9 +152,25 @@ const LEVELS: Record<Severity, 'error' | 'warning' | 'note' | 'none'> = {
   info: 'note',
 };
 
+const LEVEL_RANK: Record<'error' | 'warning' | 'note' | 'none', number> = {
+  error: 3,
+  warning: 2,
+  note: 1,
+  none: 0,
+};
+
 /** The rule a finding belongs to: its CWE, else the scanner's own rule id. */
 export function sarifRuleId(finding: ContractFinding): string {
   return finding.cwe ?? finding.rule ?? `${finding.scanner}-${finding.id}`;
+}
+
+/** A deterministic, URL- and identifier-safe slug for a rule id. */
+export function ruleSlug(ruleId: string): string {
+  const slug = ruleId
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return slug || 'rule';
 }
 
 /** Control references, or undefined when this finding maps to nothing. */
@@ -122,34 +186,158 @@ export function complianceFor(finding: ContractFinding): Partial<Record<Framewor
   return Object.keys(compliance).length > 0 ? compliance : undefined;
 }
 
-function ruleFor(id: string, findings: ContractFinding[]): SarifRule {
-  const finding = findings[0] as ContractFinding;
-  const rule: SarifRule = {
-    id,
-    name: finding.title.replace(/[^a-zA-Z0-9]/g, ''),
-    shortDescription: { text: finding.title },
-    fullDescription: { text: finding.message },
-    defaultConfiguration: { level: LEVELS[finding.severity] },
-    properties: {
-      tags: [finding.owasp, 'arniko', finding.scanner].filter((tag): tag is string => Boolean(tag)),
-    },
-  };
+// ─── Path normalization and URI encoding ────────────────────────────────────
 
-  // One rule id can be shared by findings that map to different controls, so a
-  // rule only carries the mapping when every finding under it agrees.
-  const mappings = new Set(findings.map((entry) => JSON.stringify(complianceFor(entry) ?? null)));
-  if (mappings.size === 1) {
-    const compliance = complianceFor(finding);
-    if (compliance) rule.properties = { ...rule.properties, tags: rule.properties?.tags ?? [], compliance };
+function toPosix(input: string): string {
+  return input.replace(/\\/g, '/');
+}
+
+function normaliseDrive(input: string): string {
+  return input.replace(/^([a-zA-Z]):/, (_, letter: string) => `${letter.toUpperCase()}:`);
+}
+
+function collapseSegments(segments: string[]): string[] | null {
+  const out: string[] = [];
+  for (const segment of segments) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (out.length === 0) return null;
+      out.pop();
+    } else out.push(segment);
   }
+  return out;
+}
 
-  const cweNumber = finding.cwe ? /\d+/.exec(finding.cwe)?.[0] : undefined;
-  if (cweNumber) rule.helpUri = `https://cwe.mitre.org/data/definitions/${cweNumber}.html`;
-  return rule;
+function basenameOf(input: string): string {
+  const parts = toPosix(input)
+    .split('/')
+    .filter((part) => part !== '' && part !== '.' && part !== '..');
+  return parts.at(-1) ?? 'artifact';
+}
+
+interface CanonicalPath {
+  path: string;
+  absolute: boolean;
+}
+
+function canonicalPosix(input: string): CanonicalPath {
+  const posix = normaliseDrive(toPosix(input.trim()));
+  const unc = posix.startsWith('//');
+  const driveMatch = /^([A-Z]:)(?:\/|$)/.exec(posix);
+  const drive = driveMatch?.[1] ?? '';
+  const rest = drive ? posix.slice(drive.length) : posix;
+  const absolute = Boolean(drive) || rest.startsWith('/');
+  const segments = collapseSegments(rest.split('/'));
+  const joined = segments ? segments.join('/') : '';
+  if (drive) return { path: joined ? `${drive}/${joined}` : `${drive}/`, absolute: true };
+  if (unc) return { path: `//${joined}`, absolute: true };
+  if (absolute) return { path: joined ? `/${joined}` : '/', absolute: true };
+  return { path: joined, absolute: false };
+}
+
+export interface NormalisedArtifactPath {
+  /** Repo-relative POSIX path, or `external/<basename>` when outside the root. */
+  path: string;
+  /** True when the reported path was absolute outside the scan root or escaped it. */
+  outside: boolean;
+  /** The path as reported, kept only for the outside-root property. */
+  original: string;
 }
 
 /**
- * The text a SARIF fingerprint is derived from.
+ * Normalizes a reported path against the scan target.
+ *
+ * The result never starts with `/` or a drive letter and never contains a
+ * `..` segment. A path outside the root becomes `external/<basename>`, so an
+ * upload cannot point a code-scanning consumer at a machine-local path.
+ */
+export function normaliseArtifactPath(file: string, root?: string | null): NormalisedArtifactPath {
+  const original = file;
+  const filePath = canonicalPosix(file);
+  if (!filePath.path) {
+    return { path: `external/${basenameOf(file)}`, outside: true, original };
+  }
+
+  const rootPath = root ? canonicalPosix(root) : null;
+
+  if (filePath.absolute) {
+    if (rootPath?.absolute) {
+      const rootValue = rootPath.path;
+      const matches =
+        rootValue === '/'
+          ? filePath.path.startsWith('/')
+          : filePath.path === rootValue || filePath.path.startsWith(`${rootValue}/`);
+      if (matches) {
+        const relative = rootValue === '/' ? filePath.path.slice(1) : filePath.path.slice(rootValue.length + 1);
+        const segments = collapseSegments(relative.split('/'));
+        if (segments && segments.length > 0) {
+          return { path: segments.join('/'), outside: false, original };
+        }
+      }
+    }
+    return { path: `external/${basenameOf(filePath.path)}`, outside: true, original };
+  }
+
+  let relative = filePath.path;
+  if (rootPath && !rootPath.absolute && rootPath.path) {
+    if (relative === rootPath.path) relative = '';
+    else if (relative.startsWith(`${rootPath.path}/`)) relative = relative.slice(rootPath.path.length + 1);
+  }
+  const segments = collapseSegments(relative.split('/'));
+  if (!segments || segments.length === 0) {
+    return { path: `external/${basenameOf(filePath.path)}`, outside: true, original };
+  }
+  return { path: segments.join('/'), outside: false, original };
+}
+
+/**
+ * Encodes a relative POSIX path as a URI reference.
+ *
+ * Each segment is percent-encoded separately so `/` separators survive, spaces
+ * become `%20`, and non-ASCII text is UTF-8 encoded. Windows separators become
+ * `/` and a leading slash or drive is stripped.
+ */
+export function encodeRelativeUri(relativePath: string): string {
+  const posix = normaliseDrive(toPosix(relativePath))
+    .replace(/^[A-Z]:\//, '')
+    .replace(/^\/+/, '');
+  return posix
+    .split('/')
+    .filter((segment) => segment !== '' && segment !== '.')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+}
+
+// ─── Fingerprints ───────────────────────────────────────────────────────────
+
+function sha256Base64(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('base64');
+}
+
+/**
+ * The stable partial fingerprint GitHub code scanning dedupes on.
+ *
+ * The key is the scanner, rule id, normalized repo-relative path, line and
+ * title joined by NUL. It contains no absolute root, so relocating the checkout
+ * leaves it unchanged, and it includes the path so two files with the same
+ * title do not collide.
+ */
+export function partialFingerprint(finding: ContractFinding, scanRoot?: string | null): string {
+  const normalised = finding.location ? normaliseArtifactPath(finding.location.file, scanRoot) : null;
+  const relativePath = normalised?.path ?? '';
+  const line = finding.location?.line ?? '';
+  const key = [
+    finding.scanner,
+    finding.cwe ?? finding.rule ?? '',
+    relativePath,
+    line === null ? '' : String(line),
+    finding.title,
+  ].join('\u0000');
+  return sha256Base64(key);
+}
+
+/**
+ * The text the legacy `arniko/v1` fingerprint is derived from.
  *
  * `arniko/v1` hashed `title + description`; the contract's `message` is
  * `title: description`, so the description is recovered here rather than
@@ -164,6 +352,61 @@ function fingerprintText(finding: ContractFinding): string {
   return finding.title + description;
 }
 
+// ─── Rules, results and invocations ─────────────────────────────────────────
+
+function cweNumberFor(ruleId: string, findings: ContractFinding[]): string | undefined {
+  for (const finding of findings) {
+    const number = finding.cwe ? /\d+/.exec(finding.cwe)?.[0] : undefined;
+    if (number) return number;
+  }
+  return /CWE-(\d+)/i.exec(ruleId)?.[1];
+}
+
+function ruleFor(id: string, findings: ContractFinding[]): SarifRule {
+  const finding = findings[0] as ContractFinding;
+  const level = findings.reduce<'error' | 'warning' | 'note' | 'none'>((highest, entry) => {
+    const candidate = LEVELS[entry.severity];
+    return LEVEL_RANK[candidate] > LEVEL_RANK[highest] ? candidate : highest;
+  }, 'none');
+
+  const cweNumber = cweNumberFor(id, findings);
+  const helpUri = cweNumber
+    ? `https://cwe.mitre.org/data/definitions/${cweNumber}.html`
+    : `https://github.com/Dirgha-AI/arniko/blob/main/docs/rules.md#${ruleSlug(id)}`;
+
+  const title = finding.title || id;
+  const helpText = [title, finding.remediation].filter((part): part is string => Boolean(part)).join('\n\n');
+
+  const tags = [
+    ...new Set(
+      findings.flatMap((entry) =>
+        [entry.owasp, 'arniko', entry.scanner].filter((tag): tag is string => Boolean(tag)),
+      ),
+    ),
+  ].sort();
+
+  const rule: SarifRule = {
+    id,
+    name: `arniko_${ruleSlug(id)}`,
+    shortDescription: { text: title },
+    fullDescription: { text: finding.message || title },
+    defaultConfiguration: { level },
+    helpUri,
+    help: { text: helpText || title },
+    properties: { tags },
+  };
+
+  // One rule id can be shared by findings that map to different controls, so a
+  // rule only carries the mapping when every finding under it agrees.
+  const mappings = new Set(findings.map((entry) => JSON.stringify(complianceFor(entry) ?? null)));
+  if (mappings.size === 1) {
+    const compliance = complianceFor(finding);
+    if (compliance) rule.properties = { ...rule.properties, tags: rule.properties?.tags ?? [], compliance };
+  }
+
+  return rule;
+}
+
 function suppressionFor(
   finding: ContractFinding,
   mode: NonNullable<SarifProjectionOptions['suppressions']>,
@@ -175,29 +418,55 @@ function suppressionFor(
   // the product is not affected by.
   if (finding.suppression) {
     const record = finding.suppression;
+    const kind = record.kind === 'inline' ? 'inSource' : 'external';
     return [
       {
-        kind: record.kind === 'inline' ? 'inSource' : 'external',
+        kind,
         justification: `${record.source} on ${record.recordedAt}: ${record.reason}`,
+        properties: {
+          'arniko/suppressionKind': kind,
+          'arniko/suppressionSource': record.source,
+          'arniko/suppressionExpires': record.expires,
+        },
       },
     ];
   }
   // A suppression is a policy decision. Only an exclusion rule makes one.
   if (finding.state !== 'not_applicable') return undefined;
   if (finding.stateSupport.kind !== 'exclusion_rule') return undefined;
-  return [{ kind: 'external', justification: `excluded by ${finding.stateSupport.ref}` }];
+  const source = finding.stateSupport.ref;
+  return [
+    {
+      kind: 'external',
+      justification: `excluded by ${source}`,
+      properties: {
+        'arniko/suppressionKind': 'external',
+        'arniko/suppressionSource': source,
+        'arniko/suppressionExpires': null,
+      },
+    },
+  ];
 }
 
 function resultFor(
   finding: ContractFinding,
+  ruleIndex: number,
+  normalised: NormalisedArtifactPath | null,
+  occurrence: number,
+  scanRoot: string | null,
   mode: NonNullable<SarifProjectionOptions['suppressions']>,
   extraProperties?: SarifProjectionOptions['extraProperties'],
 ): SarifResult {
   const ruleId = sarifRuleId(finding);
+  const relativePath = normalised?.path ?? '';
   const result: SarifResult = {
     ruleId,
+    ruleIndex,
     level: LEVELS[finding.severity],
     message: { text: finding.message },
+    partialFingerprints: {
+      'arniko/finding/v2': partialFingerprint(finding, scanRoot),
+    },
     fingerprints: {
       'arniko/v1': Buffer.from(fingerprintText(finding), 'utf8').toString('base64'),
       'arniko/finding/2': finding.id,
@@ -245,20 +514,49 @@ function resultFor(
     };
   }
 
+  if (finding.fixes && finding.fixes.length > 0) {
+    const uri = finding.location?.file ?? 'dependency-manifest';
+    result.fixes = finding.fixes.map((fix) => ({
+      description: { text: fix.remediation },
+      artifactChanges: [
+        {
+          artifactLocation: { uri },
+          replacements: [
+            {
+              deletedRegion: { startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 },
+              insertedContent: { text: '' },
+              properties: { 'arniko/data-only': true },
+            },
+          ],
+          properties: { 'arniko/data-only': true },
+        },
+      ],
+      properties: { 'arniko/fix': fix },
+    }));
+  }
+
   const suppressions = suppressionFor(finding, mode);
   if (suppressions) result.suppressions = suppressions;
 
   const extra = extraProperties?.(finding);
   if (extra) result.properties = { ...result.properties, ...extra };
 
-  if (finding.location) {
+  if (normalised && finding.location) {
+    if (normalised.outside) {
+      result.properties = { ...result.properties, 'arniko/originalPath': normalised.original };
+    }
+    const line = finding.location.line;
+    const startLine = typeof line === 'number' && Number.isFinite(line) && line >= 1 ? Math.trunc(line) : 1;
+    const column = finding.location.column;
+    const startColumn =
+      typeof column === 'number' && Number.isFinite(column) && column >= 1 ? Math.trunc(column) : undefined;
     result.locations = [
       {
         physicalLocation: {
-          artifactLocation: { uri: finding.location.file },
+          artifactLocation: { uri: encodeRelativeUri(normalised.path), uriBaseId: '%SRCROOT%' },
           region: {
-            startLine: finding.location.line ?? 1,
-            ...(finding.location.column ? { startColumn: finding.location.column } : {}),
+            startLine,
+            ...(startColumn !== undefined ? { startColumn } : {}),
           },
         },
       },
@@ -268,7 +566,6 @@ function resultFor(
   return result;
 }
 
-/** One run per contract document: one document is one scan. */
 /**
  * Whether the run finished, and why not, in the field SARIF readers check.
  *
@@ -302,8 +599,16 @@ function invocationFor(document: ContractDocument): SarifInvocation {
     : { executionSuccessful: true };
 }
 
+function semanticVersionOf(version: string): string | undefined {
+  const match = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/.exec(version.trim());
+  return match?.[1];
+}
+
 export function sarifRun(document: ContractDocument, options: SarifProjectionOptions = {}): SarifRun {
   const suppressionMode = options.suppressions ?? 'policy-exclusions';
+  const scanTarget = document.scan.target;
+  const scanRoot = scanTarget.kind === 'path' ? scanTarget.value : null;
+
   const byRule = new Map<string, ContractFinding[]>();
   for (const finding of document.findings) {
     const id = sarifRuleId(finding);
@@ -315,17 +620,53 @@ export function sarifRun(document: ContractDocument, options: SarifProjectionOpt
   const rules = [...byRule.entries()]
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
     .map(([id, findings]) => ruleFor(id, findings));
+  const ruleIndexById = new Map(rules.map((rule, index) => [rule.id, index]));
+
+  const occurrenceCounts = new Map<string, number>();
+  const results = document.findings.map((finding) => {
+    const normalised = finding.location ? normaliseArtifactPath(finding.location.file, scanRoot) : null;
+    const relativePath = normalised?.path ?? '';
+    const baseKey = [
+      finding.scanner,
+      finding.rule ?? '',
+      relativePath,
+      finding.location?.line ?? '',
+      finding.title,
+      finding.message || finding.title,
+    ].join('\u0000');
+    const occurrence = (occurrenceCounts.get(baseKey) ?? 0) + 1;
+    occurrenceCounts.set(baseKey, occurrence);
+    return resultFor(
+      finding,
+      ruleIndexById.get(sarifRuleId(finding)) ?? 0,
+      normalised,
+      occurrence,
+      scanRoot,
+      suppressionMode,
+      options.extraProperties,
+    );
+  });
+
+  const version = options.toolVersion ?? document.engine.version;
+  const semanticVersion = semanticVersionOf(version);
+  const coverage = document.coverage as ContractDocument['coverage'] & {
+    capabilities?: unknown;
+    complete?: boolean;
+  };
 
   return {
     tool: {
       driver: {
         name: options.driverName ?? 'arniko',
-        version: options.toolVersion ?? document.engine.version,
+        version,
+        ...(semanticVersion ? { semanticVersion } : {}),
+        organization: 'Dirgha',
         informationUri: 'https://github.com/Dirgha-AI/arniko',
         rules,
       },
     },
-    results: document.findings.map((finding) => resultFor(finding, suppressionMode, options.extraProperties)),
+    originalUriBaseIds: { '%SRCROOT%': { uri: 'file:///' } },
+    results,
     invocations: [invocationFor(document)],
     properties: {
       scanId: document.scan.id,
@@ -336,6 +677,8 @@ export function sarifRun(document: ContractDocument, options: SarifProjectionOpt
         completed: document.coverage.completed,
         skipped: document.coverage.skippedScanners,
         failed: document.coverage.failedScanners,
+        ...(coverage.capabilities !== undefined ? { capabilities: coverage.capabilities } : {}),
+        ...(coverage.complete !== undefined ? { complete: coverage.complete } : {}),
       },
       judges: document.engine.judges,
     },
@@ -351,4 +694,34 @@ export function sarifFromContract(
     $schema: 'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json',
     runs: [sarifRun(document, options)],
   };
+}
+
+/**
+ * Recover the structured fix data from one SARIF result.
+ *
+ * The roundtrip is deliberate: a consumer that reads the SARIF `fixes` array
+ * gets back the same `fixedVersion`, `firstPatched` and `upgradePath` the
+ * contract carried, without executing the suggestion.
+ */
+export function fixesFromSarifResult(result: SarifResult): FindingFix[] {
+  const fixes: FindingFix[] = [];
+  for (const fix of result.fixes ?? []) {
+    const structured = fix.properties?.['arniko/fix'];
+    if (structured && typeof structured === 'object') fixes.push(structured);
+  }
+  return fixes;
+}
+
+/** Recover fixes from a SARIF document, keyed by the contract finding id fingerprint. */
+export function fixesFromSarif(document: SarifDocument): Map<string, FindingFix[]> {
+  const byFinding = new Map<string, FindingFix[]>();
+  for (const run of document.runs) {
+    for (const result of run.results) {
+      const id = result.fingerprints?.['arniko/finding/2'];
+      if (!id) continue;
+      const fixes = fixesFromSarifResult(result);
+      if (fixes.length > 0) byFinding.set(id, fixes);
+    }
+  }
+  return byFinding;
 }

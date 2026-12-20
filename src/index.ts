@@ -109,6 +109,30 @@ export type {
   ContractInput,
   ContractFindingInput,
 } from './contract/index.js';
+// Triage: the canonical severity, identity and duplicate relations every
+// report surface shares. Pure and offline; no scanner runs here.
+export {
+  assessSeverity,
+  assignStableIds,
+  deduplicate,
+  estimateFalseMerge,
+  fingerprintFinding,
+  parseCvss,
+  severityForScanModel,
+  stableFindingId,
+} from './triage/index.js';
+export type {
+  CanonicalSeverity,
+  CvssResult,
+  DedupMetrics,
+  FalseMergeEstimate,
+  FindingClass,
+  LabelledPair,
+  SeverityAssessment,
+  TriageFinding,
+  TriageResult,
+  TriagedFinding,
+} from './triage/index.js';
 export {
   JudgementProtocol,
   DeterministicJudge,

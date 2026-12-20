@@ -1,0 +1,28 @@
+{
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "arniko-demo-npm"
+      },
+      "ranges": [
+        {
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "2.0.0"
+            }
+          ],
+          "type": "ECOSYSTEM"
+        }
+      ]
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "id": "ARNIKO-SYNTH-0001",
+  "summary": "Synthetic npm advisory used only by the offline benchmark corpus."
+}

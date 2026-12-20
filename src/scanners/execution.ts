@@ -80,6 +80,15 @@ export interface ToolInvocation<T = unknown> {
   env?: NodeJS.ProcessEnv;
   /** How long the tool may run. Defaults to five minutes. */
   timeoutMs?: number;
+  /**
+   * Stop the tool once stdout and stderr together exceed this many bytes.
+   *
+   * A report is read in full, so an adapter that accepts an unbounded stream is
+   * accepting an unbounded allocation from a tool that may be walking a
+   * repository it was pointed at. The cap is the adapter's choice; the default
+   * is no cap, because every existing tool's report already has its own size.
+   */
+  maxOutputBytes?: number;
   /** For `report: 'file'` tools: the report the tool wrote, or null if none. */
   readReport?: () => Promise<string | null>;
 }
@@ -90,6 +99,8 @@ interface RunShape {
   exitCode: number | null;
   signal: NodeJS.Signals | null;
   timedOut: boolean;
+  /** The child was stopped because it wrote more than the invocation allows. */
+  outputLimit: boolean;
   durationMs: number;
   /** The process never started; the message says why. */
   spawnError?: string;
@@ -207,6 +218,13 @@ export async function runTool<T>(
     return failed(
       `${tool} timed out after ${seconds(invocation.timeoutMs ?? DEFAULT_TIMEOUT_MS)}${stderrSuffix(shape.stderr)}`,
       'timeout'
+    );
+  }
+
+  if (shape.outputLimit) {
+    return failed(
+      `${tool} wrote more than ${invocation.maxOutputBytes} bytes of output and was stopped`,
+      'internal'
     );
   }
 
@@ -344,13 +362,16 @@ export function killProcessTree(
 }
 
 /** Spawns the tool with no shell, collects both streams, and enforces the clock. */
-async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd' | 'env' | 'timeoutMs'>): Promise<RunShape> {
+async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd' | 'env' | 'timeoutMs' | 'maxOutputBytes'>): Promise<RunShape> {
   const startedAt = Date.now();
   const timeoutMs = invocation.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const maxOutputBytes = invocation.maxOutputBytes;
 
   return new Promise<RunShape>((resolve) => {
     let stdout = '';
     let stderr = '';
+    let outputBytes = 0;
+    let outputLimit = false;
     let timedOut = false;
     let settled = false;
     let graceTimer: NodeJS.Timeout | undefined;
@@ -370,27 +391,7 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
       settled = true;
       if (timer) clearTimeout(timer);
       if (graceTimer) clearTimeout(graceTimer);
-      resolve({
-        stdout,
-        stderr,
-        exitCode,
-        signal,
-        timedOut,
-        durationMs: Date.now() - startedAt,
-        spawnError,
-        outputLimit,
-      });
-    };
-
-    const appendOutput = (current: string, chunk: Buffer, stream: 'stdout' | 'stderr'): string => {
-      if (outputLimit) return current;
-      const next = current + chunk.toString();
-      if (Buffer.byteLength(next, 'utf8') > MAX_TOOL_OUTPUT_BYTES) {
-        outputLimit = `${invocation.bin} wrote more than ${MAX_TOOL_OUTPUT_BYTES} bytes to ${stream}; refusing the report`;
-        killProcessTree(child, 'SIGKILL');
-        return current;
-      }
-      return next;
+      resolve({ stdout, stderr, exitCode, signal, timedOut, outputLimit, durationMs: Date.now() - startedAt, spawnError });
     };
 
     // Some failures are thrown by native code before a child exists — Windows
@@ -425,12 +426,27 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
     }, timeoutMs);
     timer.unref?.();
 
-    child.stdout?.on('data', (chunk: Buffer) => {
-      stdout = appendOutput(stdout, chunk, 'stdout');
-    });
-    child.stderr?.on('data', (chunk: Buffer) => {
-      stderr = appendOutput(stderr, chunk, 'stderr');
-    });
+    // Both streams count against one cap, and the bytes that crossed it are
+    // dropped rather than kept: the point is that a runaway tool cannot make
+    // this process allocate without bound. The run is reported as failed, so a
+    // truncated report is never parsed as a shorter one.
+    const collect = (chunk: Buffer, into: 'stdout' | 'stderr'): void => {
+      outputBytes += chunk.length;
+      if (maxOutputBytes !== undefined && outputBytes > maxOutputBytes) {
+        if (!outputLimit) {
+          outputLimit = true;
+          killProcessTree(child, 'SIGTERM');
+          const kill = setTimeout(() => killProcessTree(child, 'SIGKILL'), KILL_GRACE_MS);
+          kill.unref?.();
+        }
+        return;
+      }
+      if (into === 'stdout') stdout += chunk.toString();
+      else stderr += chunk.toString();
+    };
+
+    child.stdout?.on('data', (chunk: Buffer) => collect(chunk, 'stdout'));
+    child.stderr?.on('data', (chunk: Buffer) => collect(chunk, 'stderr'));
     child.on('error', (error: Error) => {
       // An `error` event means no usable child: ENOENT, EACCES, or the native
       // refusal of a Windows batch file. It is not a run that broke; it is a

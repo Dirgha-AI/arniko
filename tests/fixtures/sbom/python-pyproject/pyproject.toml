@@ -1,0 +1,7 @@
+[project]
+name = "pyproject-fixture"
+version = "1.2.3"
+dependencies = ["requests>=2.31", "packaging==24.0"]
+
+[project.optional-dependencies]
+compat = ["django>=4.2", "numpy==1.26.4"]

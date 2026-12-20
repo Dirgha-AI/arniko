@@ -1,0 +1,34 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000000",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-19T00:00:00Z",
+    "component": { "bom-ref": "root", "type": "application", "name": "fixture" }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:npm/lodash@4.17.15",
+      "type": "library",
+      "name": "lodash",
+      "version": "4.17.15",
+      "purl": "pkg:npm/lodash@4.17.15",
+      "licenses": [{ "license": { "id": "MIT" } }]
+    },
+    {
+      "bom-ref": "pkg:npm/minimist@1.2.0",
+      "type": "library",
+      "name": "minimist",
+      "version": "1.2.0",
+      "purl": "pkg:npm/minimist@1.2.0",
+      "licenses": [{ "license": { "name": "MIT" } }]
+    },
+    {
+      "bom-ref": "pkg:generic/mystery@0.0.0",
+      "type": "library",
+      "name": "mystery",
+      "version": "0.0.0"
+    }
+  ]
+}
