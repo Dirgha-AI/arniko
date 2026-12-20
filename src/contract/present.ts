@@ -329,6 +329,23 @@ export function scannerCoverageSentence(
 }
 
 /** Which scanners did not look, named where their findings would have been. */
+/**
+ * Names the capabilities that did not verify, so a reader is never told "all
+ * scanners completed" without being told which capability was left unproven.
+ * A document without the capability block says nothing here (legacy docs);
+ * the verdict path already treats it as inconclusive.
+ */
+function capabilityCoverageSentence(coverage: ContractDocument['coverage']): string {
+  if (!coverage.capabilities || coverage.complete === true) return '';
+  const unverified = coverage.unverified ?? [];
+  if (unverified.length === 0) return '';
+  const details = coverage.capabilities
+    .filter((capability) => unverified.includes(capability.id))
+    .map((capability) => `${capability.id} (${capability.status})`);
+  if (details.length === 0) return '';
+  return `Capabilities not verified: ${details.join(', ')}.`;
+}
+
 export function coverageLine(document: ContractDocument): string {
   const coverage = document.coverage;
   const scanners = scannerCoverageSentence(
@@ -349,7 +366,8 @@ export function coverageLine(document: ContractDocument): string {
       ? ''
       : `Completed with a gap: ${partial.map((entry) => `${entry.id} (${firstSentence(entry.reason ?? '')})`).join(', ')}.`;
   const exclusions = exclusionLine(document);
-  return [scanners, files, gaps, exclusions].filter(Boolean).join(' ');
+  const capabilities = capabilityCoverageSentence(coverage);
+  return [scanners, files, gaps, capabilities, exclusions].filter(Boolean).join(' ');
 }
 
 /**

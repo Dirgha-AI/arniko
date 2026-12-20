@@ -1,0 +1,10 @@
+{
+  "class": "dependencies",
+  "description": "A go.mod pins a module inside a synthetic advisory range.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO-SYNTH-0003"
+    ]
+  },
+  "id": "go-vulnerable"
+}
