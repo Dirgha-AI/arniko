@@ -74,6 +74,37 @@ Tests that need something the machine does not have are skipped **by a condition
 that names the requirement** (`skipIf(!hasBinary('opengrep'))`, `skipIf(!DOCKER)`),
 never silently. When a skip means a gate could not run, the pull request says so.
 
+### Built-in scanner matrix and offline benchmark
+
+Two generated artifacts keep the first-party offline scanners honest:
+
+- `docs/rule-matrix.md` and `benchmark/rule-matrix.json` are produced by
+  `scripts/scanner-matrix.ts` from the shipped packs and registries.
+  `tests/scanners/rule-matrix.test.ts` runs the script in check mode and also
+  compares the committed artifacts with `buildRuleMatrix()`, so a rule or check
+  added without regenerating the matrix fails.
+- `docs/offline-benchmark.md` and `benchmark/offline-results.json` are produced
+  by `scripts/offline-benchmark.ts` from the pinned synthetic corpus under
+  `benchmark/offline-corpus/`. `tests/scanners/offline-benchmark.test.ts` checks
+  the corpus pin. It runs the harness with `fetch` stubbed to throw and dead
+  proxies, then compares the per-class counts with the committed result. SAST is
+  reported `not_run` rather than clean when opengrep is absent. The suite also
+  asserts a second run is byte-identical. `tests/scanners/builtin-determinism.test.ts`
+  checks the in-process secrets and IaC scanners directly for stable ids,
+  ordering and fingerprints.
+
+```bash
+node --import tsx scripts/scanner-matrix.ts --check
+node --import tsx scripts/offline-benchmark.ts \
+  --json benchmark/offline-results.json --report docs/offline-benchmark.md
+pnpm vitest run tests/scanners/rule-matrix.test.ts \
+  tests/scanners/offline-benchmark.test.ts tests/scanners/builtin-determinism.test.ts
+```
+
+The benchmark's labels are this project's own, not an independent suite, and
+the page says so beside every table. When a scanner is not installed the SAST
+class is reported as not run with its reason; it is never counted as clean.
+
 ## How to run
 
 ```bash
@@ -177,6 +208,7 @@ definition, and the table says so rather than flattering it.
 | `src/verify/` | 7 files under `tests/verify` | One test per CWE template, framework detection and its refusals, symbol discovery, the `proven`-requires-execution chokepoint, a real container end to end, `arniko verify` exit codes | 91.7 | **Covers its invariants** — no floor |
 | `src/contract/` | 7 files under `tests/contract` | Schema ↔ TypeScript agreement, canonical determinism, judge-swap invariance, projector refusals, the policy record, SARIF, stdout discipline | 93.0 | **Tested** — floored at 90 |
 | `src/pool/` | `tests/pool/schema`, `publish`, `query`, `cost`, `cli` | The five invariants and the arithmetic a schema cannot do, publishing and every refusal, every way a bundle can be altered, the projection that never leaks silence, the HTTP face, the measured against the assumed cost, the CLI end to end | 66.4 overall — 0 in `cli.ts`, which runs as a child process (see `src/` above) | **Covers its invariants** — no floor |
+| `src/bundle/` | `tests/bundle/archive`, `bundle`, `resources`, `egress-blocked`, `telemetry`, `cli` | The deterministic archive and its unsafe entry types; build roundtrip and every tamper case; install, overwrite and a changed or missing resource; a full scan with sockets, DNS and HTTP patched to throw; the static no-telemetry check; the commands end to end | not measured here | **Covers its invariants** — no floor |
 | `src/judge/` | `tests/judge/resolver`, `tests/judge/binder`, plus the contract suites | Each of the four resolution rules, capping, a binder's proposal staying data, provenance recorded | 97.1 | **Tested** — floored at 92 |
 | `src/scoring/` | `tests/scoring/risk`, `exposure`, `provider`, `reachabilityWire` | The formula against known cases, provenance and the 0.5 default, the factor bands, capture and replay | 94.9 | **Covers its invariants** — no floor |
 | `src/feeds/` | `tests/feeds/parse`, `store`, `catalog`, `refresh`, `cli`, `tests/scoring/exploitFeeds` | The three parsers and every body they refuse, the digest and row count, the freshness window, the four bands and why EPSS cannot lower one, an offline fixture refresh and an injected-fetch one (a body, a 304, a 500), the CLI's exit codes, and the wire into the risk number | 89.7 | **Covers its invariants** — no floor |
@@ -195,6 +227,7 @@ definition, and the table says so rather than flattering it.
 | `src/benchmark/` | `tests/benchmark/benchmark`, `suite`, `rules`, `proof-report` | The corpus loads and every case carries a label; a fixed scanner output scores to the expected recall and precision; the OWASP suite definitions, their digest and the two conventions; the first-party rule pack against the corpus; the report that carries the misses | not measured here | **Covers its invariants** — no floor; the published numbers come from real runs, not from a fixture |
 | `src/knowledge/` | 5 files under `tests/knowledge` plus the bandit cases in `tests/scanners/false-clean-contract.test.ts` | The loader's fail-closed paths (missing, empty, unparseable, invalid record, alias collision, unknown-with-a-value); worktree and remote normalisation; every Rama rule and the confidence cap; the model discard paths; the CLI's exit codes including a failed scan | not measured here | **Covers its invariants** — no floor yet |
 | `src/loop/` | `tests/loop/transitions`, `journal`, `kpi`, `tasks`, `report`, `e2e` | Each movement, including the three a lost scanner produces; the pairing rules; an edited, removed or replaced journal entry and a document that is gone; the rates and the not-comparable rule; two fixture commits through the shipped scan path | not measured here | **Covers its invariants** — no floor |
+| `src/aggregate/` | `tests/aggregate/sarif`, `history`, `vex`, `dashboard`, `api`, `cli` | Six producers in six SARIF shapes and the export/import roundtrip per producer; append-only history with duplicates refused and bad lines named; diff classes and the not-comparable rule; trend zero points; OpenVEX and CycloneDX suppression by vulnerability and product with the finding kept and counted apart; every dashboard section and the escaping of untrusted text; a real HTTP server's routes and refusals; the CLI end to end | not measured here | **Covers its invariants** — no floor |
 | `src/cli/` | `tests/packaging/completion`, `tests/packaging/artifacts` | The command and flag table against the real parser and the real dispatch, in both directions; a flag the parser refuses, to prove that check would notice one; the syntax of each shell script; the committed completion files against what the binary prints | not measured here | **Covers its invariants** — no floor |
 | `src/detectors/` | `tests/detectors/ruleEngine`, `tests/orchestrator-policy` | `suppress` and `escalate`, schema refusals, cannot-invent, persistence after a rewrite | 93.5 | **Covers its invariants** — no floor |
 | `src/autofix/` | `tests/autofix/autofix` | Each of the five classes against a vulnerable fixture and its corrected twin; every refusal asserted on its reason; an unparseable file producing no patch; an unsupported language and a missing file reading as gaps rather than as clean; a patch that does not re-parse being discarded; two findings in one file becoming one patch and a collision being rejected; the diff applied by `git apply`, including a file with no trailing newline | 83.2 over `src/autofix/**`, counting the type-only `types.ts` at 0 | **Covers its invariants** — no floor, because the figure is local and not from CI |

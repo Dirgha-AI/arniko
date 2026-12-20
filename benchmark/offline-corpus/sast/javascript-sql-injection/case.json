@@ -1,0 +1,10 @@
+{
+  "class": "sast",
+  "description": "Request data is interpolated into a SQL statement.",
+  "expect": {
+    "ruleIds": [
+      "arniko.sql-injection.javascript"
+    ]
+  },
+  "id": "javascript-sql-injection"
+}

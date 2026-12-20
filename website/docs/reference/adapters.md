@@ -6,7 +6,7 @@ sidebar_position: 3
 # Adapters
 
 Arniko does not implement the detection engines. It runs them, reads their
-output, and takes responsibility for reporting what happened. Twenty-six adapters
+output, and takes responsibility for reporting what happened. Thirty-one adapters
 are registered today.
 
 Each registration states three facts about the tool: how Arniko reaches it, what
@@ -18,9 +18,9 @@ both read them from there.
 
 | Transport | Adapters | What it needs |
 |---|---|---|
-| `cli` | 14 | A binary on `PATH`, or a configured path |
+| `cli` | 15 | A binary on `PATH`, or a configured path |
 | `http` | 8 | A service the operator runs or a provider endpoint |
-| `in-process` | 4 | Nothing: the code runs inside Arniko |
+| `in-process` | 8 | Nothing: the code runs inside Arniko |
 
 A CLI adapter declares how its tool signals three outcomes: exit codes that carry
 a report, where the report arrives, and what that tool's own "nothing found"
@@ -32,16 +32,21 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 | Adapter | Transport | Requires | Licence | Hosted |
 |---|---|---|---|---|
 | `agentic-security` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `arniko-iac` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `arniko-secrets` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `bandit` | cli | `bandit` | Apache-2.0 | Yes |
 | `bearer` | cli | `bearer` | Elastic-2.0 | **No** |
 | `betterleaks` | cli | `betterleaks` | MIT | Yes |
 | `checkov` | cli | `checkov` | Apache-2.0 | Yes |
 | `codeql` | cli | `codeql` | LicenseRef-GitHub-CodeQL-Terms | **No**, opt-in |
+| `custom` | in-process | a checks bundle | Apache-2.0 OR MPL-2.0 | Yes |
+| `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `deepteam` | cli | `deepteam` | Apache-2.0 | Yes |
 | `falco` | http | Falco events API, `http://localhost:8765` | Apache-2.0 | Yes |
 | `garak` | cli | `garak` | Apache-2.0 | Yes |
 | `grype` | cli | `grype` | Apache-2.0 | Yes |
 | `indirect-injection` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `kics` | cli | `kics` | Apache-2.0 | Yes |
 | `llm-guard` | http | `http://localhost:8000` | MIT | Yes |
 | `nemoGuardrails` | http | `http://localhost:8080` | Apache-2.0 | Yes |
 | `opengrep` | cli | `opengrep` | LGPL-2.1-only | Yes |

@@ -1,0 +1,22 @@
+{
+  "id": "FIX-2026-0001",
+  "summary": "Fixture advisory with two fixed releases",
+  "aliases": ["CVE-2026-0001"],
+  "database_specific": { "severity": "high" },
+  "affected": [
+    {
+      "package": { "ecosystem": "npm", "name": "lodash" },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            { "introduced": "4.0.0" },
+            { "fixed": "4.17.19" },
+            { "introduced": "4.18.0" },
+            { "fixed": "4.18.1" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { spawn, exec } from 'child_process';
+import { exec } from 'child_process';
 import { completedResult, failedResult, normaliseSeverity } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
@@ -6,6 +6,7 @@ import { promisify } from 'util';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import { skippedResult } from './contract.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import type { ScanFinding, ScanTarget, ScanResult } from '../types/index.js';
 
 interface Vulnerability { id: string; title: string; severity: string; packageName: string; version: string; fixedIn?: string[]; from?: string[]; description?: string; [key: string]: unknown; }
@@ -46,47 +47,10 @@ export class SnykScanner {
    * @returns Object containing installation status and version
    */
   async checkInstalled(): Promise<{ installed: boolean; version?: string }> {
-    return new Promise((resolve) => {
-      const child = spawn('snyk', ['version'], { 
-        shell: true,
-        stdio: ['ignore', 'pipe', 'pipe'] 
-      });
-      
-      let output = '';
-      let errorOutput = '';
-
-      child.stdout.on('data', (data: Buffer) => {
-        output += data.toString();
-      });
-
-      child.stderr.on('data', (data: Buffer) => {
-        errorOutput += data.toString();
-      });
-
-      child.on('close', (code: number | null) => {
-        if (code === 0 && output) {
-          resolve({ 
-            installed: true, 
-            version: output.trim() 
-          });
-        } else {
-          resolve({ 
-            installed: false, 
-            version: undefined 
-          });
-        }
-      });
-
-      child.on('error', () => {
-        resolve({ installed: false });
-      });
-
-      // Timeout after 5 seconds
-      setTimeout(() => {
-        child.kill();
-        resolve({ installed: false });
-      }, 5000);
-    });
+    const probe = await probeTool('snyk', 'snyk', ['version'], 5_000);
+    return probe.kind === 'ok'
+      ? { installed: true, version: probe.version }
+      : { installed: false, version: undefined };
   }
 
   /**
@@ -355,15 +319,14 @@ export class SnykScanner {
     // API fallback that needs a key. With neither, the scan never ran, so say
     // so instead of throwing and leaving a caller to read it as an error.
     const needsCli = ['docker', 'container', 'iac', 'terraform', 'kubernetes', 'cloudformation'].includes(t.type);
-    const cli = await this.checkInstalled();
-    if (!cli.installed && (needsCli || !this.apiKey)) {
-      return skippedResult(
-        'snyk',
-        target,
-        Date.now(),
-        needsCli
-          ? 'snyk CLI not found (checked `snyk version`); container and IaC scans require it: npm install -g snyk'
-          : 'snyk CLI not found (checked `snyk version`) and no API key configured: npm install -g snyk'
+    const probe = await probeTool('snyk', 'snyk', ['version'], 5_000);
+    if (probe.kind !== 'ok' && (needsCli || !this.apiKey)) {
+      const hint = needsCli
+        ? 'container and IaC scans require it: npm install -g snyk'
+        : 'no API key configured: npm install -g snyk';
+      return (
+        probeUnavailable('snyk', target, Date.now(), probe, 'snyk', ['version'], hint) ??
+        skippedResult('snyk', target, Date.now(), `snyk CLI not found (checked \`snyk version\`); ${hint}`)
       );
     }
 

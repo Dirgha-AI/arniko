@@ -15,12 +15,15 @@ import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 import { scanDependencies } from '../dependencies/scan.js';
 import { dependencyScanFindings, uncheckedFindings, unresolvedFindings } from '../dependencies/findings.js';
 import type { DependencyScanResult } from '../dependencies/types.js';
+import { sortFindings } from './deterministic.js';
 
 export interface DependencyScannerConfig {
   /** The advisory database file. Defaults to `ARNIKO_ADVISORY_DB` or the scan step's default. */
   databasePath?: string | null;
   /** Days after which a database's read date makes it stale. */
   maxAgeDays?: number;
+  /** Offline available-version catalogue for upgrade paths, keyed by package. */
+  upgradeCatalog?: Readonly<Record<string, readonly string[]>>;
 }
 
 export class DependencyScanner {
@@ -40,6 +43,7 @@ export class DependencyScanner {
         projectPath,
         databasePath: this.config.databasePath ?? null,
         maxAgeDays: this.config.maxAgeDays,
+        upgradeCatalog: this.config.upgradeCatalog,
       });
     } catch (error) {
       return failedResult(
@@ -74,11 +78,11 @@ export class DependencyScanner {
       );
     }
 
-    const findings: ScanFinding[] = [
+    const findings: ScanFinding[] = sortFindings([
       ...dependencyScanFindings(result),
       ...uncheckedFindings(result),
       ...unresolvedFindings(result),
-    ];
+    ]);
     const metadata = {
       databasePath: result.databasePath,
       databaseBuiltAt: result.databaseBuiltAt,

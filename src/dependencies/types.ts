@@ -20,6 +20,16 @@
 export type { Ecosystem, EcosystemSource } from './ecosystems.js';
 
 import type { Ecosystem } from './ecosystems.js';
+import type { FindingFix } from '../contract/types.js';
+import type { OpenOutcome } from './database/open.js';
+
+/**
+ * Opens the local advisory database for a scan. Injectable so a caller can
+ * supply its own loader — an already-verified bundle, a test double, or a
+ * mirror-selected file — without the scan path reaching the network or opening
+ * a path the caller did not choose.
+ */
+export type AdvisoryDatabaseLoader = (path: string | null) => OpenOutcome;
 
 /** Where a manifest or lockfile gave us a package. */
 export interface PackageOrigin {
@@ -38,6 +48,10 @@ export interface PackageRef {
   purl: string;
   scope: 'runtime' | 'development' | 'optional';
   origin: PackageOrigin;
+  /** True when the manifest names this package directly, when the adapter can tell. */
+  direct?: boolean;
+  /** The range or specifier the manifest declared, when the adapter recorded one. */
+  declaredRange?: string | null;
 }
 
 /**
@@ -142,6 +156,21 @@ export interface DependencyFinding {
   references: string[];
   published: string | null;
   modified: string | null;
+  /** Where the package came from in the manifest, carried for the fix suggestion. */
+  scope?: 'runtime' | 'development' | 'optional';
+  origin?: PackageOrigin;
+  /** True when the manifest declares the package directly. */
+  direct?: boolean;
+  /** Manifest range/specifier for a direct dependency, when the adapter read one. */
+  declaredRange?: string | null;
+  /**
+   * Reachability verdict from the analysis layer, when a graph or proof has one.
+   * Dependency findings default to `present`; reachability-aware prioritisation
+   * reads this through the shared risk model.
+   */
+  reachability?: 'exploitable' | 'reachable' | 'present' | 'unreachable' | 'not_applicable' | 'unknown';
+  /** Data-only fix suggestion attached by the scan. Never executed. */
+  fix?: FindingFix;
 }
 
 /**
@@ -202,12 +231,20 @@ export interface DependencyScanOptions {
   projectPath: string;
   /** The advisory database file. When absent, every ecosystem reads `missing`. */
   databasePath?: string | null;
+  /** Loader for the advisory database. Defaults to the local file opener; no network. */
+  openDatabase?: AdvisoryDatabaseLoader;
   /** Days after which a database's read date makes it stale. Default 30. */
   maxAgeDays?: number;
   /** The instant to measure freshness against. Defaults to now. */
   now?: Date;
   /** Restricts the scan to these ecosystems; all supported ones otherwise. */
   ecosystems?: Ecosystem[];
+  /**
+   * Offline list of available versions per package, for intermediate upgrade
+   * hops. Keys are `ecosystem:name` or `name`. Absent means the path is the
+   * single hop from the installed version to the resolved fixed version.
+   */
+  upgradeCatalog?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface DependencyScanResult {

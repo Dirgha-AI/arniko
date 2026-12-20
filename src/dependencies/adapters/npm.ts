@@ -68,23 +68,70 @@ function scopeOf(entry: { dev?: boolean; optional?: boolean }): PackageRef['scop
   return 'runtime';
 }
 
+interface DirectDeclaration {
+  range: string;
+  scope: PackageRef['scope'];
+}
+
+interface PackageManifest {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+}
+
+/** Direct declarations from package.json, when the manifest is present. */
+async function directDeclarations(root: string): Promise<Map<string, DirectDeclaration>> {
+  const map = new Map<string, DirectDeclaration>();
+  const text = await readOptional(`${root}/package.json`);
+  if (text === null) return map;
+  let manifest: PackageManifest;
+  try {
+    manifest = JSON.parse(text) as PackageManifest;
+  } catch {
+    return map;
+  }
+  const add = (section: Record<string, string> | undefined, scope: PackageRef['scope']): void => {
+    if (!section || typeof section !== 'object') return;
+    for (const [name, range] of Object.entries(section)) {
+      if (typeof range === 'string' && !map.has(name)) map.set(name, { range, scope });
+    }
+  };
+  add(manifest.dependencies, 'runtime');
+  add(manifest.optionalDependencies, 'optional');
+  add(manifest.devDependencies, 'development');
+  return map;
+}
+
 export async function readNpm(root: string): Promise<AdapterOutput> {
   const packages: PackageRef[] = [];
   const unresolved: UnresolvedDependency[] = [];
   const files: string[] = [];
   const seen = new Set<string>();
+  const directMap = await directDeclarations(root);
 
-  const add = (name: string, version: string, file: string, locator: string, scope: PackageRef['scope']): void => {
+  const add = (
+    name: string,
+    version: string,
+    file: string,
+    locator: string,
+    scope: PackageRef['scope'],
+    isDirect = false,
+  ): void => {
     const key = `${name}@${version}`;
     if (seen.has(key)) return;
     seen.add(key);
+    const declaration = directMap.get(name);
+    const direct = isDirect || declaration !== undefined;
+    const resolvedScope = direct && declaration ? declaration.scope : scope;
     packages.push({
       ecosystem: 'npm',
       name,
       version,
       purl: `pkg:npm/${name.startsWith('@') ? `%40${name.slice(1)}` : name}@${version}`,
-      scope,
+      scope: resolvedScope,
       origin: { file, locator },
+      ...(direct ? { direct: true } : {}),
+      ...(direct && declaration ? { declaredRange: declaration.range } : {}),
     });
   };
 
@@ -148,7 +195,8 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
           });
           continue;
         }
-        add(name, version, lockName, path, scopeOf(entry));
+        const isDirectV2 = path === `node_modules/${name}`;
+        add(name, version, lockName, path, scopeOf(entry), isDirectV2);
       }
     }
 
@@ -186,7 +234,7 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
               origin: { file: lockName, locator },
             });
           } else {
-            add(name, version, lockName, locator, scopeOf(entry));
+            add(name, version, lockName, locator, scopeOf(entry), path === '');
           }
           if (entry.dependencies) walk(entry.dependencies, `${locator} > `);
         }
@@ -234,7 +282,7 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
           });
           continue;
         }
-        add(parsed.name, parsed.version, 'pnpm-lock.yaml', key, 'runtime');
+        add(parsed.name, parsed.version, 'pnpm-lock.yaml', key, 'runtime', directMap.has(parsed.name));
       }
     }
   }

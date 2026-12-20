@@ -8,7 +8,7 @@ import * as path from 'path';
 import { completedResult, failedForReportedErrors, failedResult, skippedResult } from './contract.js';
 import type { ToolReportError } from './contract.js';
 import { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 interface OWASPConfig {
   /** The dependency-check executable; defaults to `dependency-check` on PATH. */
@@ -116,7 +116,7 @@ export class OWASPDependencyCheckScanner {
    * Node raises synchronously — so both roads have to end at false.
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.config.path, ['--version'], 20_000);
+    return (await probeTool('owasp-dependency-check', this.config.path, ['--version'], 20_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
@@ -289,23 +289,26 @@ export class OWASPDependencyCheckScanner {
       );
     }
 
-    if (!(await this.checkInstalled())) {
-      // Windows finds a bare name only as `.com` or `.exe`, so the official
-      // `.bat` launcher alone is a real install this probe cannot see.
-      const batchOnly =
-        process.platform === 'win32' &&
-        !/[\\/]/.test(this.config.path) &&
-        !/\.exe$/i.test(this.config.path);
-      return skippedResult(
-        'owasp-dependency-check',
-        target,
-        startedAt,
-        `dependency-check CLI not found (checked \`${this.config.path} --version\`); install from https://owasp.org/www-project-dependency-check/` +
-          (batchOnly
-            ? ' An install that provides only dependency-check.bat is not reachable this way: point `path` at the .exe or a wrapper that starts it.'
-            : '')
-      );
-    }
+    // Windows finds a bare name only as `.com` or `.exe`, so the official
+    // `.bat` launcher alone is a real install this probe cannot see.
+    const batchOnly =
+      process.platform === 'win32' &&
+      !/[\\/]/.test(this.config.path) &&
+      !/\.exe$/i.test(this.config.path);
+    const probe = await probeTool('owasp-dependency-check', this.config.path, ['--version'], 20_000);
+    const unavailable = probeUnavailable(
+      'owasp-dependency-check',
+      target,
+      startedAt,
+      probe,
+      this.config.path,
+      ['--version'],
+      'install from https://owasp.org/www-project-dependency-check/' +
+        (batchOnly
+          ? ' An install that provides only dependency-check.bat is not reachable this way: point `path` at the .exe or a wrapper that starts it.'
+          : '')
+    );
+    if (unavailable) return unavailable;
 
     const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'arniko-dependency-check-'));
     try {

@@ -13,6 +13,18 @@ export { openAdvisoryDatabase, AdvisoryDatabase, type OpenOutcome } from './data
 export { DEPENDENCY_DB_SCHEMA_VERSION, DEPENDENCY_DB_FILE_NAME, sqliteAvailable } from './database/schema.js';
 export { readManifests, ADAPTERS, type ManifestReadResult } from './adapters/index.js';
 export { matchPackages, type MatchContext, type MatchResult } from './match.js';
+export {
+  resolveFindingFix,
+  resolveFixedVersion,
+  satisfiesRange,
+  renderRemediation,
+  attachFixSuggestions,
+  prioritiseFindings,
+  acceptanceReferenceFor,
+  type FixResolutionOptions,
+  type RemediationTemplateInput,
+  type UpgradeCatalog,
+} from './fixes.js';
 export { compareVersions, versionsEqual, isComparable, VersionParseError } from './versions/index.js';
 export { evaluateRange, fixVersionsFrom, type OsvRange, type OsvEvent } from './ranges.js';
 export { scoreCvssV3, severityFromScore } from './database/cvss.js';
@@ -37,6 +49,7 @@ export {
 export type {
   AdapterOutput,
   AdapterReport,
+  AdvisoryDatabaseLoader,
   DatabaseAssessment,
   DatabaseState,
   DependencyCoverage,

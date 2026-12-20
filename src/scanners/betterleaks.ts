@@ -16,7 +16,6 @@
  * When the binary is absent the scanner reports `skipped` with the reason.
  */
 
-import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
@@ -24,7 +23,7 @@ import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
-import { skippedResult } from './contract.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import type { ScanFinding, ScanResult, ScanSeverity, ScanTarget } from '../types/index.js';
 
 export interface BetterLeaksConfig {
@@ -195,36 +194,7 @@ export class BetterLeaksScanner {
 
   /** Check if Betterleaks is installed by running `betterleaks version`. */
   async checkInstalled(): Promise<boolean> {
-    return new Promise((resolve) => {
-      const proc = spawn(this.binary, ['version']);
-      let output = '';
-      let settled = false;
-
-      const done = (installed: boolean) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(installed);
-      };
-
-      proc.stdout?.on('data', (data: Buffer) => {
-        output += data.toString();
-      });
-
-      proc.on('close', (code: number | null) => {
-        done(
-          code === 0 &&
-            (/^\d+\.\d+\.\d+/.test(output.trim()) || output.toLowerCase().includes('betterleaks'))
-        );
-      });
-
-      proc.on('error', () => done(false));
-
-      const timer = setTimeout(() => {
-        proc.kill();
-        done(false);
-      }, 5000);
-    });
+    return (await probeTool('betterleaks', this.binary, ['version'], 10_000)).kind === 'ok';
   }
 
   /**
@@ -239,14 +209,17 @@ export class BetterLeaksScanner {
     const scanTarget: ScanTarget =
       typeof target === 'string' ? { type: 'codebase', identifier: target } : target;
 
-    if (!(await this.checkInstalled())) {
-      return skippedResult(
-        'betterleaks',
-        scanTarget,
-        startedAt,
-        `betterleaks CLI not found (checked \`${this.binary} version\`); install from https://github.com/betterleaks/betterleaks#installation`
-      );
-    }
+    const probe = await probeTool('betterleaks', this.binary, ['version'], 10_000);
+    const unavailable = probeUnavailable(
+      'betterleaks',
+      scanTarget,
+      startedAt,
+      probe,
+      this.binary,
+      ['version'],
+      'install from https://github.com/betterleaks/betterleaks#installation'
+    );
+    if (unavailable) return unavailable;
 
     const sourcePath = this.config.gitRepo ?? this.resolveSource(scanTarget);
     const reportPath = path.join(tmpdir(), `arniko-betterleaks-${randomUUID()}.json`);

@@ -45,6 +45,14 @@ const FAMILIES_BY_SCANNER: Record<string, FileFamily[]> = {
   // Dependency and infrastructure scanning reads manifests and IaC.
   trivy: ['config', 'manifest'],
   grype: ['config', 'manifest'],
+  'osv-scanner': ['config', 'manifest'],
+  syft: ['config', 'manifest'],
+  // Repository posture is read from git history and the hosting API, not from
+  // the files in the tree.
+  scorecard: [],
+  gosec: ['code'],
+  detekt: ['code'],
+  spotbugs: ['code'],
   checkov: ['config', 'manifest'],
   'arniko-iac': ['config', 'manifest'],
   socket: ['config', 'manifest'],

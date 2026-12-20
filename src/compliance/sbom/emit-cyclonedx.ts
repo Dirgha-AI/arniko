@@ -1,5 +1,5 @@
 /**
- * CycloneDX 1.5 emission.
+ * CycloneDX 1.6 emission.
  *
  * The document is a rendering of the inventory and nothing else: every name,
  * version, hash and licence in it came from a file the inventory read. Two
@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { purlFor } from './purl.js';
 import type { SbomInventory } from './types.js';
 
-export const CYCLONEDX_SPEC_VERSION = '1.5' as const;
+export const CYCLONEDX_SPEC_VERSION = '1.6' as const;
 
 export interface CycloneDxHash {
   alg: 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
@@ -77,7 +77,10 @@ export interface EmitOptions {
 export function renderCycloneDx(inventory: SbomInventory, options: EmitOptions): CycloneDxDocument {
   const rootRef = inventory.root.purl ?? purlFor('generic', inventory.root.name, inventory.root.version);
 
-  const components: SbomComponent[] = inventory.packages.map((pkg) => {
+  // The project's own package can appear in a lockfile (a workspace member).
+  // It is already `metadata.component`; emitting it again as a library would
+  // duplicate the root identity and its edge entry.
+  const components: SbomComponent[] = inventory.packages.filter((pkg) => pkg.purl !== rootRef).map((pkg) => {
     const entry: SbomComponent = {
       type: 'library',
       'bom-ref': pkg.purl,
@@ -98,10 +101,24 @@ export function renderCycloneDx(inventory: SbomInventory, options: EmitOptions):
 
   const roots = rootDependencies(inventory);
 
-  const dependencies = [
-    { ref: rootRef, dependsOn: roots.edges },
-    ...inventory.packages.map((pkg) => ({ ref: pkg.purl, dependsOn: [...pkg.dependsOn].sort() })),
-  ];
+  // A lockfile can list the project's own package (a workspace member), whose
+  // purl equals the root's. CycloneDX wants one dependency entry per ref, so
+  // merge edges by ref rather than writing a duplicate entry.
+  const edgesByRef = new Map<string, Set<string>>();
+  const addEdges = (ref: string, targets: readonly string[]): void => {
+    const set = edgesByRef.get(ref) ?? new Set<string>();
+    for (const target of targets) set.add(target);
+    edgesByRef.set(ref, set);
+  };
+  addEdges(rootRef, roots.edges);
+  for (const pkg of inventory.packages) {
+    if (pkg.purl === rootRef) continue;
+    addEdges(pkg.purl, pkg.dependsOn);
+  }
+  const dependencies = [...edgesByRef.entries()].map(([ref, targets]) => ({
+    ref,
+    dependsOn: [...targets].sort(),
+  }));
 
   const properties: CycloneDxProperty[] = [
     ...inventory.unresolved.map((entry) => ({

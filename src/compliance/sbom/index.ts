@@ -25,6 +25,20 @@ import type { Ecosystem, ResolverResult, SbomInventory, SbomPackage, UnresolvedP
 export * from './types.js';
 export { CYCLONEDX_SPEC_VERSION, renderCycloneDx } from './emit-cyclonedx.js';
 export { renderSpdx } from './emit-spdx.js';
+export {
+  detectSbomFormat,
+  ingestSbom,
+  parseCycloneDx,
+  parseSpdx,
+  type IngestedSbom,
+  type SbomFormat,
+} from './ingest.js';
+export {
+  formatIssues,
+  validateCycloneDxDocument,
+  validateSpdxDocument,
+  type ValidationIssue,
+} from './validate.js';
 
 export interface BuildOptions {
   /** Directory holding the manifests. */

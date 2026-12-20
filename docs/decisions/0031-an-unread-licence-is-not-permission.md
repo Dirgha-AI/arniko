@@ -1,4 +1,4 @@
-# 0028. An unread licence is not permission, and the policy decides
+# 0031. An unread licence is not permission, and the policy decides
 
 - **Status:** Accepted
 - **Date:** 2026-12-20

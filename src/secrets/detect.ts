@@ -19,7 +19,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 import { decodeCandidates } from './decode.js';
-import type { CompiledPack, CompiledRule } from './pack.js';
+import type { CompiledAllowlist, CompiledPack, CompiledRule } from './pack.js';
 import type { DecodeStep, HistoryOrigin, SecretMatch } from './types.js';
 
 /** Directories a credential scan never enters: vendored code is not the customer's. */
@@ -171,12 +171,66 @@ function keywordsPresent(keywords: readonly string[], context: string): boolean 
   return keywords.some((keyword) => lowered.includes(keyword));
 }
 
-/** Whether a value is one the pack declares safe to publish. */
+/** Whether one allowlist's criteria match a match in a file. */
+function allowlistMatches(
+  allowlist: CompiledAllowlist,
+  secret: string,
+  file: string,
+  context: string
+): boolean {
+  const hits: boolean[] = [];
+  if (allowlist.paths.length > 0) {
+    const normalized = file.replace(/\\/g, '/');
+    hits.push(
+      allowlist.paths.some((pattern) => {
+        pattern.lastIndex = 0;
+        return pattern.test(normalized);
+      })
+    );
+  }
+  if (allowlist.regexes.length > 0) {
+    const target =
+      allowlist.regexTarget === 'line' ? context : allowlist.regexTarget === 'match' ? context : secret;
+    hits.push(
+      allowlist.regexes.some((pattern) => {
+        pattern.lastIndex = 0;
+        return pattern.test(target);
+      })
+    );
+  }
+  if (allowlist.stopwords.length > 0) {
+    const lowered = secret.toLowerCase();
+    hits.push(allowlist.stopwords.some((word) => lowered.includes(word)));
+  }
+  if (hits.length === 0) return false;
+  return allowlist.condition === 'AND' ? hits.every(Boolean) : hits.some(Boolean);
+}
+
+/**
+ * Whether a value is one the pack declares safe to publish, or one its
+ * allowlists exclude.
+ *
+ * The denylist is a value-shape rule; allowlists can also be scoped to a path
+ * or narrowed by a stopword. Both return a reason so a suppressed match can say
+ * why it was discarded.
+ */
 export function denied(
   pack: CompiledPack,
   secret: string,
-  context: string
+  context: string,
+  file = '',
+  rule?: CompiledRule
 ): { id: string; reason: string } | null {
+  for (const allowlist of rule?.allowlists ?? []) {
+    if (allowlistMatches(allowlist, secret, file, context)) {
+      return { id: allowlist.id, reason: allowlist.description };
+    }
+  }
+  for (const allowlist of pack.allowlists ?? []) {
+    if (allowlistMatches(allowlist, secret, file, context)) {
+      return { id: allowlist.id, reason: allowlist.description };
+    }
+  }
   for (const entry of pack.denylist) {
     entry.pattern.lastIndex = 0;
     if (!entry.pattern.test(secret)) continue;
@@ -203,10 +257,24 @@ function viewOf(text: string): FileView {
   return { text, lowered: text.toLowerCase(), lines: text.split('\n') };
 }
 
+/** The credential a match captures, honouring an explicit secretGroup. */
+function capturedSecret(rule: CompiledRule, match: RegExpExecArray): string | undefined {
+  if (rule.secretGroup !== undefined) return match[rule.secretGroup];
+  return match[1] ?? match[0];
+}
+
+/** Whether a rule's path expression, if any, includes this file. */
+function pathMatches(rule: CompiledRule, file: string): boolean {
+  if (rule.pathPattern === undefined) return true;
+  rule.pathPattern.lastIndex = 0;
+  return rule.pathPattern.test(file.replace(/\\/g, '/'));
+}
+
 /** Every raw match of one rule against one prepared file. */
 function matchRule(rule: CompiledRule, view: FileView, file: string, gate = true): SecretMatch[] {
   const found: SecretMatch[] = [];
   const { text, lines } = view;
+  if (!pathMatches(rule, file)) return found;
   // The keyword gate is per file, not per line: `SECRET=` on one line and the
   // value on the next is ordinary in YAML, and a line-scoped gate drops it.
   // The context a denylist entry narrows on is still the line.
@@ -214,15 +282,23 @@ function matchRule(rule: CompiledRule, view: FileView, file: string, gate = true
   // A decoded payload skips the gate, because the payload holds the credential
   // and not the name of its provider. What replaces the gate there is the pack's
   // decode policy, which lists only rules whose expression is specific on its own.
-  if (gate && !rule.keywords.some((keyword) => view.lowered.includes(keyword))) return found;
+  if (gate && rule.keywords.length > 0 && !rule.keywords.some((keyword) => view.lowered.includes(keyword))) {
+    return found;
+  }
 
   if (rule.multiline) {
     rule.pattern.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = rule.pattern.exec(text)) !== null) {
-      const secret = match[1] ?? match[0];
-      if (secret === undefined || secret === '') continue;
-      if (rule.entropy !== undefined && entropy(secret) < rule.entropy) continue;
+      const secret = capturedSecret(rule, match);
+      if (secret === undefined || secret === '') {
+        if (match[0].length === 0) rule.pattern.lastIndex += 1;
+        continue;
+      }
+      if (rule.entropy !== undefined && entropy(secret) < rule.entropy) {
+        if (match[0].length === 0) rule.pattern.lastIndex += 1;
+        continue;
+      }
       const line = text.slice(0, match.index).split('\n').length;
       found.push({ rule, file, line, column: 1, secret, context: lines[line - 1] ?? '' });
       if (match[0].length === 0) rule.pattern.lastIndex += 1;
@@ -234,7 +310,7 @@ function matchRule(rule: CompiledRule, view: FileView, file: string, gate = true
     rule.pattern.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = rule.pattern.exec(line)) !== null) {
-      const secret = match[1] ?? match[0];
+      const secret = capturedSecret(rule, match);
       if (secret !== undefined && secret !== '' && (rule.entropy === undefined || entropy(secret) >= rule.entropy)) {
         found.push({ rule, file, line: index + 1, column: (match.index ?? 0) + 1, secret, context: line });
       }
@@ -320,8 +396,16 @@ function pairMatches(pack: CompiledPack, matches: SecretMatch[]): PairedMatch[] 
 
   for (const entry of paired) {
     const context = `${entry.match.context}\n${entry.component?.context ?? ''}`;
-    const head = denied(pack, entry.match.secret, context);
-    const partner = entry.component ? denied(pack, entry.component.secret, context) : null;
+    const head = denied(pack, entry.match.secret, context, entry.match.file, entry.match.rule as CompiledRule);
+    const partner = entry.component
+      ? denied(
+          pack,
+          entry.component.secret,
+          context,
+          entry.component.file,
+          entry.component.rule as CompiledRule
+        )
+      : null;
     if (head !== null && partner === null && entry.component !== null) {
       // The key id is a documented placeholder and the secret beside it is not.
       // Reporting the placeholder would be noise; dropping the pair would lose

@@ -1,0 +1,104 @@
+# pack: arniko-extra
+# version: 1.0.0
+#
+# Clean-room first-party rules for classes the default packs do not cover in
+# JavaScript and Python. The pack is bundled and offline, and is opt-in: name it
+# with ARNIKO_RULES_SOURCES=arniko-extra. It does not alter the default rule set
+# or the digests pinned by the published suite results.
+#
+# Every rule is written from the weakness class and the public CWE/OWASP
+# guidance. No third-party rule expression was copied.
+rules:
+  - id: arniko.insecure-tls.javascript
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The TLS client disables certificate verification with
+      `rejectUnauthorized: false`. Any network attacker on the path can present
+      a certificate for any host and read or change the traffic. Leave
+      verification on and load the CA bundle you trust instead.
+    metadata:
+      cwe: 'CWE-295: Improper Certificate Validation'
+      owasp: 'A07:2021 - Identification and Authentication Failures'
+      category: security
+      arniko.class: insecure-tls
+      arniko.limitation: >-
+        Matches an object literal or an assignment that sets
+        `rejectUnauthorized` to the literal `false`. A value read from a
+        variable or environment setting at run time is not reported, and a
+        custom `checkServerIdentity` that accepts every host is a separate
+        mistake this rule does not cover.
+      references: ['https://cwe.mitre.org/data/definitions/295.html']
+    patterns:
+      - pattern-either:
+          - pattern: '{..., rejectUnauthorized: false, ...}'
+          - pattern: $AGENT.rejectUnauthorized = false
+
+  - id: arniko.insecure-tls.python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      This request turns off TLS certificate verification with `verify=False`.
+      The response may come from any host on the network path. Leave
+      verification on and point `verify` at the CA bundle you trust.
+    metadata:
+      cwe: 'CWE-295: Improper Certificate Validation'
+      owasp: 'A07:2021 - Identification and Authentication Failures'
+      category: security
+      arniko.class: insecure-tls
+      arniko.limitation: >-
+        Matches `verify=False` passed directly to the common requests helpers.
+        A session whose `session.verify` attribute is set to false elsewhere is
+        not reported, and neither is a custom TLS context built from
+        configuration.
+      references: ['https://cwe.mitre.org/data/definitions/295.html']
+    patterns:
+      - pattern-either:
+          - pattern: requests.get($URL, verify=False)
+          - pattern: requests.post($URL, verify=False)
+          - pattern: requests.put($URL, verify=False)
+          - pattern: requests.delete($URL, verify=False)
+          - pattern: requests.request($METHOD, $URL, verify=False)
+          - pattern: $SESSION.get($URL, verify=False)
+          - pattern: $SESSION.post($URL, verify=False)
+          - pattern: $SESSION.request($METHOD, $URL, verify=False)
+
+  - id: arniko.ssrf-request-url.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    severity: ERROR
+    message: >-
+      A request value is used as the destination of a server-side request, so
+      the caller chooses what this service fetches. That reaches internal
+      services and cloud metadata endpoints. Parse the URL and require its host
+      to be on an allow-list before fetching it.
+    metadata:
+      cwe: 'CWE-918: Server-Side Request Forgery (SSRF)'
+      owasp: 'A10:2021 - Server-Side Request Forgery (SSRF)'
+      category: security
+      arniko.class: ssrf-request-url
+      arniko.limitation: >-
+        Sources are the request query, body, params and headers on the request
+        object, and sinks are `fetch`, the `http`/`https` helpers and
+        `axios.get`/`axios.post`. A destination assembled in another file or
+        through a client wrapper is not followed, and a fixed host with a
+        request-derived path is reported as SSRF even when the host cannot
+        change.
+      references: ['https://cwe.mitre.org/data/definitions/918.html']
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.params.$FIELD
+          - pattern: $REQ.headers.$FIELD
+    pattern-sinks:
+      - pattern-either:
+          - pattern: fetch($URL)
+          - pattern: fetch($URL, ...)
+          - pattern: http.get($URL, ...)
+          - pattern: https.get($URL, ...)
+          - pattern: axios.get($URL, ...)
+          - pattern: axios.post($URL, ...)

@@ -62,6 +62,7 @@ export type ScannerStatus = (typeof SCANNER_STATUSES)[number];
 /** Why a skipped scanner never ran. Finite so a consumer can branch on it. */
 export const SKIP_REASONS = [
   'binary_missing',
+  'version_unsupported',
   'service_unavailable',
   'unsupported_target',
   'policy_excluded',
@@ -81,6 +82,7 @@ export const FAILURE_KINDS = [
   'parse_error',
   'crash',
   'service_unavailable',
+  'version_unverified',
   'internal',
 ] as const;
 export type FailureKind = (typeof FAILURE_KINDS)[number];
@@ -304,6 +306,63 @@ export interface FindingSuppression {
   expires: string | null;
 }
 
+/**
+ * The class of remediation a fix suggestion belongs to.
+ *
+ * A suggestion is data that a report or dashboard renders. Nothing in Arniko
+ * executes it: `upgrade` and `pin` name a version, `remove` names a dependency
+ * to drop, `boundary_note` records that no fixed version is available, and
+ * `accept_with_justification` points at the deterministic acceptance reference a
+ * baseline entry can cite.
+ */
+export type FixRemediationClass =
+  | 'upgrade'
+  | 'pin'
+  | 'remove'
+  | 'boundary_note'
+  | 'accept_with_justification';
+
+/** One hop in an upgrade path from the installed version to a fixed one. */
+export interface FixUpgradeStep {
+  from: string;
+  to: string;
+  /** Patch, minor or major change as SemVer classifies it; unknown when unorderable. */
+  delta: 'patch' | 'minor' | 'major' | 'unknown';
+  /** Whether `to` satisfies the manifest range when one was declared, else null. */
+  satisfiesDeclaredRange: boolean | null;
+}
+
+/**
+ * Structured fix data attached to a finding.
+ *
+ * The fixed version is resolved from the offline advisory data, none of it is
+ * executed, and absence of a fix is stated as `fixedVersion: null` rather than
+ * guessed. `upgradePath` is a chain of versions with the range check per hop.
+ */
+export interface FindingFix {
+  remediationClass: FixRemediationClass;
+  /** Minimum fixed version that closes this finding, or null when none is recorded. */
+  fixedVersion: string | null;
+  /** The first patched version recorded by the matched advisory range, or null. */
+  firstPatched: string | null;
+  upgradePath: FixUpgradeStep[];
+  /** Deterministic remediation text rendered by reports and the dashboard. */
+  remediation: string;
+  /** Deterministic reference a baseline or acceptance entry can carry. */
+  acceptanceReference: string;
+  scope: 'runtime' | 'development' | 'optional';
+  devOnly: boolean;
+  direct: boolean;
+  declaredRange: string | null;
+  satisfiesDeclaredRange: boolean | null;
+  /** Risk classification reused from the reachability/risk model. */
+  priority?: {
+    score: number;
+    sla: string;
+    reachability: string;
+  };
+}
+
 interface FindingBase {
   /** `fnd_` and 16 hex characters, derived from content, stable across runs. */
   id: string;
@@ -330,6 +389,12 @@ interface FindingBase {
    * record a consumer that predates this field reads.
    */
   ruleSources?: RuleProvenance[] | null;
+  /**
+   * Fix suggestions, as data only. Optional and additive inside findings/2: a
+   * document written before this field existed still validates, and absence
+   * means the producer recorded no fix data rather than "no fix exists".
+   */
+  fixes?: FindingFix[] | null;
   judgement: Judgement;
   /** Set when a baseline, an inline comment or a VEX statement excluded this finding. */
   suppression: FindingSuppression | null;
@@ -449,6 +514,42 @@ export interface AnalysisCoverage {
   graph: GraphCoverage;
 }
 
+/**
+ * What happened to one security capability in a scan.
+ *
+ * `ran_clean` is only legal when every contributing scanner completed. A
+ * capability with any contributor that did not run is never `ran_clean` and
+ * never `findings`-free clean: it is `partial`, a skip status, or `error`.
+ * `findings` means evidence was produced even if another contributor was
+ * missing; `complete` still stays false until every contributor ran.
+ */
+export const CAPABILITY_STATUSES = [
+  'ran_clean',
+  'findings',
+  'partial',
+  'binary_missing',
+  'binary_corrupt',
+  'version_unsupported',
+  'error',
+  'skipped_by_config',
+  'offline_db_stale',
+  'unsupported',
+  'not_applicable',
+] as const;
+export type CapabilityStatus = (typeof CAPABILITY_STATUSES)[number];
+
+export interface CapabilityCoverage {
+  /** A capability id from the registry, or an unmapped scanner id (status `unsupported`). */
+  id: string;
+  status: CapabilityStatus;
+  /** Scanner ids that contributed to (or were asked for) this capability, sorted. */
+  scanners: string[];
+  /** Whether this capability is required by default when the scan was not narrowed. */
+  required: boolean;
+  /** Deterministic explanation for a non-clean status; null for ran_clean/findings. */
+  reason: string | null;
+}
+
 export interface Coverage {
   requested: number;
   completed: number;
@@ -468,6 +569,18 @@ export interface Coverage {
    * one at all (such as a projection with no tree to walk).
    */
   analysis: AnalysisCoverage | null;
+  /**
+   * Per-capability outcomes for the scanners that were requested. Optional so
+   * documents written before this block existed still validate; an absent
+   * block is never read as clean (`scanVerdict` returns inconclusive).
+   */
+  capabilities?: CapabilityCoverage[];
+  /** Capability ids in scope for this scan, sorted. */
+  inScope?: string[];
+  /** True only when every in-scope capability is `ran_clean` or `findings`. */
+  complete?: boolean;
+  /** In-scope capability ids that did not verify, sorted. */
+  unverified?: string[];
 }
 
 /** Where a set of exclusion rules came from, and how many rules it carried. */

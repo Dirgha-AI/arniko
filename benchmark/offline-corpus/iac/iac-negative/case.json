@@ -1,0 +1,8 @@
+{
+  "class": "iac",
+  "description": "A compliant Terraform, Kubernetes, Dockerfile and CloudFormation tree: looks like infrastructure but has no failing check.",
+  "expect": {
+    "ruleIds": []
+  },
+  "id": "iac-negative"
+}
