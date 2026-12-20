@@ -3,15 +3,17 @@ import { failedForReportedErrors, failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
-import { normaliseSeverity, reportedPath, skippedResult } from './contract.js';
+import { normaliseSeverity, reportedPath } from './contract.js';
 import type { ToolReportError } from './contract.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 export interface CheckovConfig {
   path?: string;
   binary?: string;
   framework?: 'terraform' | 'cloudformation' | 'kubernetes' | 'dockerfile' | 'all';
+  /** How long checkov may run. Defaults to the shared runner's five minutes. */
+  timeoutMs?: number;
 }
 
 interface CheckovCheck {
@@ -75,7 +77,7 @@ export class CheckovScanner {
   async checkInstalled(): Promise<boolean> {
     // Python, and slow to start: this had no timeout before, and a short one
     // here reads as "not installed" on a tool that is.
-    return probeOnce(this.config.binary ?? 'checkov', ['--version'], 20_000);
+    return (await probeTool('checkov', this.config.binary ?? 'checkov', ['--version'], 20_000)).kind === 'ok';
   }
 
   /**
@@ -87,14 +89,17 @@ export class CheckovScanner {
       typeof target === 'string' ? { type: 'codebase', identifier: target } : target;
     const binary = this.config.binary ?? 'checkov';
 
-    if (!(await this.checkInstalled())) {
-      return skippedResult(
-        'checkov',
-        scanTarget,
-        startedAt,
-        `checkov CLI not found on PATH; install with: pip install checkov`
-      );
-    }
+    const probe = await probeTool('checkov', binary, ['--version'], 20_000);
+    const unavailable = probeUnavailable(
+      'checkov',
+      scanTarget,
+      startedAt,
+      probe,
+      binary,
+      ['--version'],
+      'install with: pip install checkov'
+    );
+    if (unavailable) return unavailable;
 
     try {
       const run = await runTool(
@@ -103,6 +108,7 @@ export class CheckovScanner {
           bin: binary,
           args: this.scanArguments(this.config.path ?? scanTarget.identifier),
           signals: SIGNALS['checkov'],
+          timeoutMs: this.config.timeoutMs,
           cwd: this.config.path,
           env: { ...process.env, PYTHONUNBUFFERED: '1' },
         },

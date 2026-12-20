@@ -16,65 +16,90 @@
  *   is awaited, so a caller that asks about every scanner before running any of
  *   them starts all the probes at once.
  *
- * The answer is cached for the life of the process, which is the right window:
- * a binary that is installed at the start of a scan is installed for that scan,
- * and a probe that cached a miss for longer would be the only part of a scan
- * that does not see the machine as it is.
+ * The probe itself is `probeBinary` in `versions.ts`: missing, corrupt and
+ * unsupported are three different facts, and only the first is "not installed".
  */
 
-import type { ChildProcess } from 'node:child_process';
-import { spawnTool } from './toolProcess.js';
-
-const answers = new Map<string, Promise<boolean>>();
+import { failedResult, skippedResult } from './contract.js';
+import { probeBinary, resetProbeCache, type BinaryProbe } from './versions.js';
+import type { ScanResult, ScanTarget } from '../types/index.js';
 
 /** Forgets every remembered answer. Tests use it; a scan never needs to. */
 export function resetAvailabilityCache(): void {
-  answers.clear();
+  resetProbeCache();
 }
 
 /**
- * True when `<command> <args>` runs and exits 0.
+ * Probes a tool binary and returns the structured answer.
+ *
+ * `tool` selects the supported version range and the key the reported version
+ * is recorded under for the contract document.
+ */
+export function probeTool(
+  tool: string,
+  command: string,
+  args: readonly string[],
+  timeoutMs = 2_000
+): Promise<BinaryProbe> {
+  return probeBinary(command, args, timeoutMs, tool);
+}
+
+/**
+ * True when `<command> <args>` runs, exits 0 and reports a parseable version
+ * inside the tool's supported range.
  *
  * A binary that hangs is not an available binary, so the answer is bounded. The
  * timeout belongs to the first caller, because the key is the invocation: the
  * same adapter asks again with the same arguments.
  */
-export function probeOnce(command: string, args: readonly string[], timeoutMs = 2_000): Promise<boolean> {
-  const key = `${command}\u0000${args.join('\u0000')}`;
-  const answered = answers.get(key);
-  if (answered) return answered;
-
-  const answer = runProbe(command, args, timeoutMs);
-  answers.set(key, answer);
-  return answer;
+export async function probeOnce(
+  command: string,
+  args: readonly string[],
+  timeoutMs = 2_000,
+  tool?: string
+): Promise<boolean> {
+  return (await probeBinary(command, args, timeoutMs, tool)).kind === 'ok';
 }
 
-function runProbe(command: string, args: readonly string[], timeoutMs: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const settle = (result: boolean) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(result);
-    };
-
-    let child: ChildProcess;
-    try {
-      child = spawnTool(command, args, { stdio: 'ignore', windowsHide: true });
-    } catch {
-      // Some failures are thrown before a child exists — Windows refuses a
-      // batch file that way — so the spawn itself has to be guarded.
-      resolve(false);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      child.kill();
-      settle(false);
-    }, Math.max(1, timeoutMs));
-
-    child.on('error', () => settle(false));
-    child.on('exit', (code) => settle(code === 0));
-  });
+/**
+ * Turns a failed probe into the honest scan outcome, or null when it is ok.
+ *
+ * Missing → `skipped` with `binary_missing`; unsupported version → `skipped`
+ * with `version_unsupported`; corrupt (non-zero, signal, timeout, unparseable)
+ * → `failed` with `version_unverified`. The reason wording carries the skip
+ * classification for `skipReasonFor` and the failure kind is set structurally.
+ */
+export function probeUnavailable(
+  tool: string,
+  target: ScanTarget,
+  startedAt: number | Date,
+  probe: BinaryProbe,
+  command: string,
+  args: readonly string[],
+  hint?: string
+): ScanResult | null {
+  const checked = `${command} ${args.join(' ')}`.trim();
+  const suffix = hint ? `; ${hint}` : '';
+  switch (probe.kind) {
+    case 'ok':
+      return null;
+    case 'missing':
+      return skippedResult(tool, target, startedAt, `${tool} CLI not found (checked \`${checked}\`)${suffix}`);
+    case 'unsupported':
+      return skippedResult(
+        tool,
+        target,
+        startedAt,
+        `${tool} version ${probe.version} is outside the supported range ${probe.range} (version_unsupported)${suffix}`
+      );
+    case 'corrupt':
+      return failedResult(
+        tool,
+        target,
+        startedAt,
+        `${tool} version check failed (version_unverified): ${probe.reason}${suffix}`,
+        [],
+        'version_unverified'
+      );
+  }
 }

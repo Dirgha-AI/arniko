@@ -111,7 +111,7 @@ describe('every leaf that passes on a missing attribute says what absence means'
   });
 
   it('walks enough of the pack for the rules above to mean something', () => {
-    // 108 leaves state it today across 449 checks, in five frameworks. A walk
+    // 108 leaves state it today across 451 checks, in five frameworks. A walk
     // that returned nothing would satisfy every assertion above, so the floor is
     // the guard on the guard.
     expect(SUBJECT.length).toBeGreaterThanOrEqual(60);

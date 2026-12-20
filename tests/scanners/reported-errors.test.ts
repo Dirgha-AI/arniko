@@ -36,7 +36,7 @@ import { OWASPDependencyCheckScanner } from '../../src/scanners/owaspDependencyC
 function stubTool(body: string): { bin: string; tree: string; dir: string } {
   const dir = mkdtempSync(join(tmpdir(), 'arniko-stub-'));
   const bin = join(dir, 'tool');
-  writeFileSync(bin, `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "stub 1.0"; exit 0; fi\n${body}`);
+  writeFileSync(bin, `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "stub 12.0.0"; exit 0; fi\n${body}`);
   chmodSync(bin, 0o755);
   const tree = join(dir, 'tree');
   mkdirSync(tree, { recursive: true });

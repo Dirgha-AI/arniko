@@ -19,6 +19,7 @@ import crypto from 'node:crypto';
 import { scanInfrastructure, shippedChecks } from '../iac/index.js';
 import type { IacFramework, IacScanResult } from '../iac/types.js';
 import type { ScanFinding, ScanResult, ScanSeverity, ScanTarget, ScanTool } from '../types/index.js';
+import { findingFingerprint, sortFindings, withFingerprint } from './deterministic.js';
 
 export interface IacConfig {
   /** Restrict the scan to one framework. */
@@ -83,30 +84,46 @@ export class ArnikoIacScanner {
       };
     }
 
-    const findings = result.results
-      .filter((entry) => entry.status === 'failed')
-      .map<ScanFinding>((entry) => ({
-        id: crypto.randomUUID(),
-        tool,
-        severity: SEVERITY[entry.severity] ?? 'medium',
-        title: entry.name,
-        description: entry.reason ?? entry.name,
-        remediation: entry.guideline,
-        ruleId: entry.checkId,
-        category: entry.category,
-        location: {
-          file: entry.resource?.file,
-          line: entry.resource?.line,
-        },
-        evidence: {
-          resource: entry.resource?.address,
-          evaluatedKeys: entry.evaluatedKeys,
-          ...(entry.checkovId ? { checkovId: entry.checkovId } : {}),
-          framework: entry.framework,
-        },
-        timestamp: startedAt,
-        metadata: { framework: entry.framework, ...(entry.checkovId ? { checkovId: entry.checkovId } : {}) },
-      }));
+    const findings = sortFindings(
+      result.results
+        .filter((entry) => entry.status === 'failed')
+        .map<ScanFinding>((entry) => {
+          const fingerprint = findingFingerprint({
+            tool,
+            ruleId: entry.checkId,
+            file: entry.resource?.file,
+            line: entry.resource?.line,
+            discriminator: entry.resource?.address,
+          });
+          const finding: ScanFinding = {
+            id: [tool, entry.checkId, entry.resource?.file ?? '', String(entry.resource?.line ?? ''), entry.resource?.address ?? ''].join(':'),
+            tool,
+            severity: SEVERITY[entry.severity] ?? 'medium',
+            title: entry.name,
+            description: entry.reason ?? entry.name,
+            remediation: entry.guideline,
+            ruleId: entry.checkId,
+            category: entry.category,
+            location: {
+              file: entry.resource?.file,
+              line: entry.resource?.line,
+            },
+            evidence: {
+              resource: entry.resource?.address,
+              evaluatedKeys: entry.evaluatedKeys,
+              ...(entry.checkovId ? { checkovId: entry.checkovId } : {}),
+              framework: entry.framework,
+            },
+            timestamp: startedAt,
+            metadata: {
+              framework: entry.framework,
+              ...(entry.checkovId ? { checkovId: entry.checkovId } : {}),
+              fingerprint,
+            },
+          };
+          return withFingerprint(finding, { discriminator: entry.resource?.address });
+        })
+    );
 
     const completedAt = new Date();
     const counts = result.counts;

@@ -112,6 +112,19 @@ export const SIGNALS = {
     empty: (report) => reportFrameworkBlocks(report).every((block) => failedChecks(block) === 0),
   },
 
+  // Exits 50 when it reports results, which is the answer we asked for; 0 is a
+  // run that found nothing (and what `--ignore-on-exit results` makes both).
+  // Its JSON report is written into the output directory, never to stdout.
+  kics: {
+    ran: [0, 50],
+    report: 'file',
+    empty: (report) => {
+      const queries = (report as { queries?: unknown } | null)?.queries;
+      if (!Array.isArray(queries)) throw new Error('report has no `queries` array');
+      return queries.length === 0;
+    },
+  },
+
   // Exits non-zero when `--fail-on` matches, and still writes the JSON report.
   grype: {
     ran: [0, 1],

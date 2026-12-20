@@ -382,7 +382,7 @@ export function scanHistory(repository: string, pack: CompiledPack, options: His
  * and a value it does not recognise stays as written — which is what any
  * redaction can promise.
  */
-function scrubCommitText(text: string, pack: CompiledPack): string {
+export function scrubCommitText(text: string, pack: CompiledPack): string {
   let scrubbed = text;
   for (const entry of detectText(text, '', pack, { decode: false })) {
     if (entry.match.secret.length === 0) continue;

@@ -1,0 +1,543 @@
+{
+  "$schema": "urn:arniko:findings:2",
+  "schema": "arniko.findings/2",
+  "engine": {
+    "name": "arniko",
+    "version": "0.2.1",
+    "contract": "arniko.findings/2",
+    "judges": [
+      {
+        "id": "J0",
+        "kind": "deterministic",
+        "version": "9.9.9",
+        "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997"
+      }
+    ],
+    "binders": []
+  },
+  "scan": {
+    "id": "scan-sarif-suppressed",
+    "status": "completed",
+    "target": {
+      "kind": "path",
+      "value": "/srv/app",
+      "digest": null
+    },
+    "startedAt": "2026-11-24T09:59:58.000Z",
+    "completedAt": "2026-11-24T10:00:00.000Z",
+    "durationMs": 2000,
+    "error": null
+  },
+  "scanners": [
+    {
+      "id": "opengrep",
+      "version": null,
+      "status": "completed",
+      "skipReason": null,
+      "failureKind": null,
+      "reason": null,
+      "durationMs": 20,
+      "findings": 5
+    },
+    {
+      "id": "trivy",
+      "version": null,
+      "status": "completed",
+      "skipReason": null,
+      "failureKind": null,
+      "reason": null,
+      "durationMs": 15,
+      "findings": 1
+    }
+  ],
+  "coverage": {
+    "requested": 2,
+    "completed": 2,
+    "skipped": 0,
+    "failed": 0,
+    "skippedScanners": [],
+    "failedScanners": [],
+    "notLocated": 0,
+    "analysis": null
+  },
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 3,
+    "info": 0,
+    "total": 6
+  },
+  "states": {
+    "exploitable": 0,
+    "reachable": 1,
+    "present": 1,
+    "unreachable": 1,
+    "not_applicable": 2,
+    "unknown": 1
+  },
+  "suppressions": {
+    "total": 3,
+    "baseline": 1,
+    "inline": 1,
+    "vex": 1,
+    "sources": [
+      {
+        "kind": "baseline",
+        "path": "accepted.json",
+        "rules": 1
+      },
+      {
+        "kind": "vex",
+        "path": "lodash.vex.json",
+        "rules": 1
+      }
+    ],
+    "ignored": []
+  },
+  "risk": null,
+  "policy": null,
+  "bindings": [],
+  "ruleSets": {
+    "packs": [],
+    "excluded": []
+  },
+  "findings": [
+    {
+      "id": "fnd_81925c766569fb2a",
+      "scanner": "opengrep",
+      "rule": "arniko.path-traversal.python",
+      "severity": "medium",
+      "title": "Path traversal",
+      "message": "Path traversal: Path traversal description",
+      "location": {
+        "file": "src/files.ts",
+        "line": 20,
+        "column": null
+      },
+      "path": {
+        "hops": [
+          {
+            "qualifiedName": "handle",
+            "file": "src/reachable.ts",
+            "line": 12,
+            "inference": "static",
+            "bindingId": null
+          }
+        ],
+        "sinkConfirmed": true,
+        "inferredEdges": 0
+      },
+      "excerpt": null,
+      "remediation": null,
+      "cwe": "CWE-22",
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "reachable",
+        "confidence": "medium",
+        "rule": "graph_reachable",
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-1"
+          },
+          {
+            "kind": "file_line",
+            "ref": "src/reachable.ts:12"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "9.9.9",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:365169173c3a9e47d13e89b267ec85ed2ee437d2e8c0400886820d34807247bc",
+            "verdict": "reachable",
+            "confidence": "medium",
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-1"
+              },
+              {
+                "kind": "file_line",
+                "ref": "src/reachable.ts:12"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": {
+        "kind": "baseline",
+        "source": "accepted.json#0",
+        "reason": "the parameter is validated by the router before it reaches readFile",
+        "acceptedBy": "salik",
+        "recordedAt": "2026-11-20T09:00:00.000Z",
+        "expires": "2027-02-01T00:00:00.000Z"
+      },
+      "state": "reachable",
+      "stateSupport": {
+        "kind": "graph_path",
+        "ref": "analysis-1"
+      }
+    },
+    {
+      "id": "fnd_83fddde80196d0dc",
+      "scanner": "opengrep",
+      "rule": "arniko.path-traversal.python",
+      "severity": "medium",
+      "title": "Unknown path traversal",
+      "message": "Unknown path traversal: Unknown path traversal description",
+      "location": {
+        "file": "src/unknown.ts",
+        "line": 7,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": "CWE-22",
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "unknown",
+        "confidence": "low",
+        "rule": "unanalysed",
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-3"
+          },
+          {
+            "kind": "unanalysed",
+            "ref": "inconclusive:dynamic_dispatch"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "9.9.9",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:cee420fd0895a27cd6249fcc30f0496a455ff7c645cb0bc1a2c941ee8aebbdc2",
+            "verdict": "unknown",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-3"
+              },
+              {
+                "kind": "unanalysed",
+                "ref": "inconclusive:dynamic_dispatch"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "unknown",
+      "stateSupport": {
+        "kind": "unanalysed",
+        "ref": "inconclusive:dynamic_dispatch"
+      }
+    },
+    {
+      "id": "fnd_63c0220eb3ffd80d",
+      "scanner": "trivy",
+      "rule": "CVE-2021-23337",
+      "severity": "medium",
+      "title": "Vulnerable dependency",
+      "message": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337",
+      "location": {
+        "file": "pnpm-lock.yaml",
+        "line": 42,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": "vulnerability",
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "not_applicable",
+        "confidence": "low",
+        "rule": "exclusion_rule",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "trivy"
+          },
+          {
+            "kind": "exclusion_rule",
+            "ref": "openvex:https://supplier.example/vex/lodash-2021.json/0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "9.9.9",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": {
+        "kind": "vex",
+        "source": "openvex:https://supplier.example/vex/lodash-2021.json/0",
+        "reason": "not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\"",
+        "acceptedBy": null,
+        "recordedAt": "2026-11-10T00:00:00.000Z",
+        "expires": null
+      },
+      "state": "not_applicable",
+      "stateSupport": {
+        "kind": "exclusion_rule",
+        "ref": "openvex:https://supplier.example/vex/lodash-2021.json/0"
+      }
+    },
+    {
+      "id": "fnd_2d69d3c282db65a6",
+      "scanner": "opengrep",
+      "rule": "arniko.hardcoded-credentials.javascript",
+      "severity": "low",
+      "title": "Hard-coded password",
+      "message": "Hard-coded password: Hard-coded password description",
+      "location": {
+        "file": "src/inline.ts",
+        "line": 6,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": "CWE-259",
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "9.9.9",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": {
+        "kind": "inline",
+        "source": "src/inline.ts:5",
+        "reason": "the fixture password never leaves the test",
+        "acceptedBy": null,
+        "recordedAt": "2026-11-24T10:00:00.000Z",
+        "expires": null
+      },
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_c38992aec98d5b56",
+      "scanner": "opengrep",
+      "rule": "arniko.weak-crypto.python",
+      "severity": "low",
+      "title": "Unreachable weak hash",
+      "message": "Unreachable weak hash: Unreachable weak hash description",
+      "location": {
+        "file": "src/hash.ts",
+        "line": 4,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": "CWE-328",
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "unreachable",
+        "confidence": "high",
+        "rule": "j0_veto",
+        "evidence": [
+          {
+            "kind": "graph_analysis",
+            "ref": "analysis-2"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "9.9.9",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:7133a86dd7ae6cb28908edafbb4ea5a3fa040b0704e0dab874d809987bd8bc5e",
+            "verdict": "unreachable",
+            "confidence": "high",
+            "evidence": [
+              {
+                "kind": "graph_analysis",
+                "ref": "analysis-2"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "unreachable",
+      "stateSupport": {
+        "kind": "graph_analysis",
+        "ref": "analysis-2"
+      }
+    },
+    {
+      "id": "fnd_30220e81d4c458aa",
+      "scanner": "opengrep",
+      "rule": "arniko.generated-code",
+      "severity": "low",
+      "title": "Excluded generated code",
+      "message": "Excluded generated code: Excluded generated code description",
+      "location": {
+        "file": "src/generated.ts",
+        "line": 4,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "not_applicable",
+        "confidence": "high",
+        "rule": "exclusion_rule",
+        "evidence": [
+          {
+            "kind": "exclusion_rule",
+            "ref": "policy:exclude-generated"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": {
+          "verdict": "present",
+          "judges": [
+            "J0"
+          ]
+        },
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "9.9.9",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "not_applicable",
+      "stateSupport": {
+        "kind": "exclusion_rule",
+        "ref": "policy:exclude-generated"
+      }
+    }
+  ]
+}

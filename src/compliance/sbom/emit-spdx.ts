@@ -82,7 +82,9 @@ export function renderSpdx(inventory: SbomInventory, options: EmitOptions): Spdx
   const rootId = spdxIdFor(rootPurl, taken);
 
   const idsByPurl = new Map<string, string>();
-  const packages: SpdxPackage[] = inventory.packages.map((pkg) => {
+  // A workspace member can carry the same purl as the root package; it is
+  // described once, as the root package, not duplicated with a second SPDXID.
+  const packages: SpdxPackage[] = inventory.packages.filter((pkg) => pkg.purl !== rootPurl).map((pkg) => {
     const id = spdxIdFor(pkg.purl, taken);
     idsByPurl.set(pkg.purl, id);
     const entry: SpdxPackage = {
@@ -115,6 +117,7 @@ export function renderSpdx(inventory: SbomInventory, options: EmitOptions): Spdx
   ];
   const roots = new Set(rootDependencies(inventory).edges);
   for (const pkg of inventory.packages) {
+    if (pkg.purl === rootPurl) continue;
     const from = idsByPurl.get(pkg.purl);
     if (!from) continue;
     if (roots.has(pkg.purl)) {

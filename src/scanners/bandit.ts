@@ -3,9 +3,8 @@ import { failedForReportedErrors, failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
-import { skippedResult } from './contract.js';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 /**
  * Bandit configuration options.
@@ -104,14 +103,17 @@ export class BanditScanner {
         throw new Error(`Bandit only supports code targets, received: ${target.type}`);
       }
 
-      if (!(await this.checkInstalled())) {
-        return skippedResult(
-          'bandit',
-          target,
-          startedAt,
-          `bandit CLI not found (checked \`${this.binary} --version\`); install with: pip install bandit`
-        );
-      }
+      const probe = await probeTool('bandit', this.binary, ['--version'], 10_000);
+      const unavailable = probeUnavailable(
+        'bandit',
+        target,
+        startedAt,
+        probe,
+        this.binary,
+        ['--version'],
+        'install with: pip install bandit'
+      );
+      if (unavailable) return unavailable;
 
       const targetPath = target.identifier;
       const run = await runTool(
@@ -193,7 +195,7 @@ export class BanditScanner {
    * @returns {Promise<boolean>} True if Bandit is installed
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['--version'], 10_000);
+    return (await probeTool('bandit', this.binary, ['--version'], 10_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */

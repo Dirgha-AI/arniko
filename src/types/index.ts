@@ -15,6 +15,7 @@ export type ScanTool =
   | 'betterleaks'     // Secret scanning (Gitleaks fork)
   | 'arniko-secrets'  // Secret scanning, Arniko's own rules, in process
   | 'checkov'         // IaC security scanning (external CLI)
+  | 'kics'            // IaC security scanning (external CLI)
   | 'arniko-iac'      // IaC security scanning, in-process against our own check pack
   | 'grype'           // Container vulnerability scanning
   | 'dependencies'    // Offline package-vulnerability matching, in-process
@@ -134,7 +135,7 @@ export interface ScanResult {
    * contract prefers this over reading the reason's wording, and falls back to
    * that reading only for a failure nobody classified.
    */
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   metadata?: Record<string, unknown>;
 }
 
@@ -171,7 +172,7 @@ export interface ScannerReport {
   findings: number;
   reason?: string;
   /** How a failed run stopped, when the adapter classified it. */
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   /**
    * What the adapter examined and what it could not, for a target where that
    * is not obvious from a file path — a container image whose OS was not
@@ -312,6 +313,8 @@ export interface TruffleHogConfig {
   results?: string;
   gitRepo?: string;         // Git repo URL to scan
   onlyVerified?: boolean;   // Only report verified secrets
+  /** Opt in to live verification; off by default so the adapter stays offline. */
+  verify?: boolean;
   since?: string;           // Git commit hash to scan from
   excludePaths?: string[];  // Paths to exclude
   includePaths?: string[];  // Paths to include

@@ -1,5 +1,5 @@
 /**
- * CycloneDX 1.5 SBOM generation from a pnpm lockfile.
+ * CycloneDX 1.6 SBOM generation from a pnpm lockfile.
  *
  * Every value in the document is copied from evidence on disk:
  *
@@ -20,7 +20,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseAllDocuments } from 'yaml';
 
-export const CYCLONEDX_SPEC_VERSION = '1.5' as const;
+export const CYCLONEDX_SPEC_VERSION = '1.6' as const;
 
 export interface CycloneDxLicense {
   license: { name: string };

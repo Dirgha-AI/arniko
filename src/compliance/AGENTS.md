@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Three honest artefacts: a CycloneDX 1.5 SBOM generated from the installed tree,
+Three honest artefacts: a CycloneDX 1.6 SBOM generated from the installed tree,
 control-to-finding mappings for six frameworks, and the auditor document built
 from one of those maps.
 
@@ -15,7 +15,10 @@ from one of those maps.
   `package.json`, and a package that states no licence is emitted **without** a
   licence rather than with a guess.
 - **No network access and no registry lookup.** The document describes the tree
-  that is installed.
+  that is installed. `src/compliance/sbom/ingest.ts` and `validate.ts` are the
+  offline read side for CycloneDX 1.6 and SPDX 2.3: structural validation and a
+  round-trip back to the inventory, with no schema fetch and no guessed
+  ecosystem. `docs/sbom.md` is the operator document.
 - **No invented attestation.** There is no SLSA level unless a real pipeline
   attests one; the model-provenance code is opt-in and says when it has no
   evidence.
