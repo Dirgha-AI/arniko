@@ -1,0 +1,10 @@
+{
+  "class": "iac",
+  "description": "A CloudWatch log group has no customer managed KMS key.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO_TF_LOG_GROUP_KMS"
+    ]
+  },
+  "id": "terraform-log-group-kms"
+}

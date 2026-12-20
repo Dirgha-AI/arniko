@@ -133,7 +133,7 @@ async function standInOpenGrep(target: string): Promise<string> {
   fs.writeFileSync(
     binary,
     `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.50.0"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
 # The default rule set is two packs, so the adapter runs the engine once per
 # pack and this stand-in is invoked twice. It models one tool reporting its own
 # results: the second pack finds nothing in these fixtures.

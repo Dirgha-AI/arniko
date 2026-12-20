@@ -157,15 +157,73 @@ exploitable is rejected.
 ### Coverage and degradation
 
 A document that silently omits a scanner is a lie by omission, so every requested
-scanner appears in `scanners[]` with a status. A scanner that did not run carries a
-`skipReason` from a finite vocabulary (`binary_missing`, `service_unavailable`,
+scanner appears in `scanners[]` with a status and the version its binary reported
+when probed. A scanner that did not run carries a `skipReason` from a finite
+vocabulary (`binary_missing`, `version_unsupported`, `service_unavailable`,
 `unsupported_target`, `policy_excluded`) plus the scanner's own explanation. A
 scanner that failed carries a `failureKind` (`timeout`, `exit_nonzero`,
-`parse_error`, `crash`, `service_unavailable`, `internal`).
+`parse_error`, `crash`, `service_unavailable`, `version_unverified`, `internal`).
+The two probe values are additive inside `arniko.findings/2`: a consumer must
+tolerate an enum value it does not know rather than folding it into a clean or
+missing state.
 
 `coverage` gives the denominators: `requested`, `completed`, `skipped`, `failed`
 and the ids that did not run. `risk` is Arniko's weighted severity, optional and
 marked as a triage aid: it is derived from the findings, never from a judgement.
+
+#### Binary probe v2 (missing, corrupt, wrong-version)
+
+`src/scanners/versions.ts` runs `<binary> <version-flag>` through the shared
+no-shell process runner with a bounded timeout, captures stdout and stderr, and
+parses `major.minor.patch`. Each tool has a supported range in `TOOL_VERSIONS`;
+the CI-pinned engines carry measured ranges and the rest stay marked unverified
+until measured. The probe answers one of four kinds, and the scanner row says
+which:
+
+- `missing` — the process could not start (`ENOENT`) → `skipped` with
+  `skipReason: binary_missing`.
+- `corrupt` — non-zero exit, signal, timeout or unparseable output → `failed`
+  with `failureKind: version_unverified`; a broken install is never reported as
+  "not installed" and never runs against a target.
+- `unsupported` — a parseable version outside `[min, max]` → `skipped` with
+  `skipReason: version_unsupported`.
+- `ok` — a parseable version inside the range; the version is recorded on the
+  scanner row (`scanners[].version`) and in the scan result's `scannerVersions`.
+
+The probe is cached for the life of the process and `resetAvailabilityCache()`
+clears it. Capability coverage derives `binary_corrupt` when a capability's
+failed contributors all failed with `version_unverified`, and
+`version_unsupported` when every contributor was skipped for an unsupported
+version; the validator rejects those capability statuses without the matching
+scanner row.
+
+#### Capability coverage (fail-closed)
+
+Scanner counts answer "how many tools ran", not "which security capabilities
+were proven". `coverage.capabilities` groups the requested scanners into a
+finite capability vocabulary (`sast`, `secrets`, `sca`, `iac`, `container`,
+`llm`, `supply_chain`, `sbom`, `license`, `malware`) and gives each one a status
+from a finite set: `ran_clean`, `findings`, `partial`, `binary_missing`,
+`binary_corrupt`, `version_unsupported`, `error`, `skipped_by_config`,
+`offline_db_stale`, `unsupported`, `not_applicable`.
+
+- A capability is `ran_clean` only when every contributing scanner completed and
+  no finding came from them. `findings` means evidence was produced and every
+  contributor completed. Any contributor that was skipped or failed leaves the
+  capability `partial`, the skip's own status, or `error` — never clean.
+- A requested scanner with no capability mapping appears as an `unsupported`
+  row rather than being omitted.
+- `coverage.inScope` lists the capability ids in scope (sorted);
+  `coverage.unverified` lists the ones that did not verify; `coverage.complete`
+  is true only when every in-scope capability is `ran_clean` or `findings` and
+  at least one capability is in scope.
+- A document written before this block existed (the fields are optional in the
+  schema) is read as inconclusive, never clean. The CLI exit code treats
+  incomplete capability coverage as inconclusive (`2`) unless a finding crossed
+  the gate (`1`).
+
+The validator rejects any document whose `complete`, `unverified`, `inScope`,
+`ran_clean` or `findings` claims disagree with the scanner rows and findings.
 
 ### Policy: a filtered scan is not a narrow one
 
@@ -288,13 +346,18 @@ secret value has no field to travel in.
 Arniko's native form is canonical; external standards are projections, and each
 projection is tested.
 
-- **SARIF 2.1.0** (`src/contract/sarif.ts`) for code scanning. Location, rule,
-  control mappings under `rule.properties.compliance`, and the state as
+- **SARIF 2.1.0** (`src/contract/sarif.ts`) for code scanning. Locations are
+  repo-relative encoded URIs against `%SRCROOT%`, rules carry deterministic
+  metadata and always-present `helpUri`, results carry `ruleIndex` and
+  `partialFingerprints['arniko/finding/v2']`, and control mappings sit under
+  `rule.properties.compliance`. The state travels as
   `result.properties['arniko/state']` alongside confidence, the resolution rule
-  and the judges' provenance hashes. A finding a policy excluded is emitted with
-  `suppressions` naming the rule. SARIF's levels remain a triage alarm
-  (`critical`/`high` → `error`); the state is what is actually known.
-- **CycloneDX 1.5** (`src/compliance/sbom-generator.ts`) describes the
+  and the judges' provenance hashes. A suppression names its source and expiry
+  in properties, and a finding a policy excluded is emitted with `suppressions`
+  naming the rule. SARIF's levels remain a triage alarm (`critical`/`high` →
+  `error`); the state is what is actually known. `docs/formats.md` records the
+  path normalization and fingerprint rules.
+- **CycloneDX 1.6** (`src/compliance/sbom-generator.ts`) describes the
   components in the tree — the SBOM and VEX half of the picture. It does not
   carry findings, and it is not generated from this document.
 - **CSAF 2.0** (`src/vex/`, signed by the Rust engine) is the advisory

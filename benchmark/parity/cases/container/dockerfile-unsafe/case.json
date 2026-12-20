@@ -1,0 +1,44 @@
+{
+  "id": "dockerfile-unsafe",
+  "category": "container",
+  "kind": "planted",
+  "scanners": ["arniko-iac"],
+  "planted": [
+    {
+      "id": "no-healthcheck",
+      "file": "Dockerfile",
+      "line": 1,
+      "rule": "ARNIKO_DOCKER_HEALTHCHECK"
+    },
+    {
+      "id": "runs-as-root",
+      "file": "Dockerfile",
+      "line": 1,
+      "rule": "ARNIKO_DOCKER_LAST_USER_NOT_ROOT"
+    },
+    {
+      "id": "latest-base-tag",
+      "file": "Dockerfile",
+      "line": 1,
+      "rule": "ARNIKO_DOCKER_BASE_IMAGE_TAGGED"
+    },
+    {
+      "id": "curl-pipe-shell",
+      "file": "Dockerfile",
+      "line": 1,
+      "rule": "ARNIKO_DOCKER_NO_CURL_PIPE_SHELL"
+    },
+    {
+      "id": "world-writable",
+      "file": "Dockerfile",
+      "line": 1,
+      "rule": "ARNIKO_DOCKER_NO_WORLD_WRITABLE"
+    },
+    {
+      "id": "credential-literal",
+      "file": "Dockerfile",
+      "line": 1,
+      "rule": "ARNIKO_DOCKER_NO_SECRET_LITERAL"
+    }
+  ]
+}

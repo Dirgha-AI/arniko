@@ -1,4 +1,4 @@
-# 0028. An air-gapped bundle is signed, self-describing, and refuses an unpinned key
+# 0030. An air-gapped bundle is signed, self-describing, and refuses an unpinned key
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

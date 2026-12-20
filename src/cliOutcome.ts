@@ -61,6 +61,12 @@ export interface ScanExitInput {
   nothingRan: boolean;
   /** Some requested scanners did not complete (`coverage.completed < coverage.requested`). */
   partialCoverage: boolean;
+  /**
+   * Every in-scope capability verified (`coverage.complete`). Omitted by
+   * legacy callers; `false` forces inconclusive because a scan whose
+   * capability coverage is incomplete cannot support a pass.
+   */
+  capabilitiesComplete?: boolean;
   /** Every live (non-suppressed) finding is `unknown`. See `isAllUnknown`. */
   allUnknown: boolean;
   /** `--prove` was requested and the proof layer was unavailable or inconclusive. */
@@ -93,7 +99,14 @@ export function scanExitCode(input: ScanExitInput): number {
   if (input.gateTripped) return SCAN_EXIT.findings;
   if (input.nothingRan) return SCAN_EXIT.inconclusive;
   if (input.failed) return SCAN_EXIT.findings;
-  if (input.partialCoverage || input.allUnknown || input.proofUnavailable) return SCAN_EXIT.inconclusive;
+  if (
+    input.partialCoverage ||
+    input.capabilitiesComplete === false ||
+    input.allUnknown ||
+    input.proofUnavailable
+  ) {
+    return SCAN_EXIT.inconclusive;
+  }
   return SCAN_EXIT.pass;
 }
 

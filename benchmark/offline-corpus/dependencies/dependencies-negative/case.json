@@ -1,0 +1,8 @@
+{
+  "class": "dependencies",
+  "description": "A lockfile whose only package is above the synthetic fixed version.",
+  "expect": {
+    "ruleIds": []
+  },
+  "id": "dependencies-negative"
+}

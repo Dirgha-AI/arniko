@@ -186,6 +186,12 @@ interface ParsedArgs {
   validateSecrets: boolean;
   /** Read the target's git history, not only the files it holds now. */
   history: boolean;
+  /** `--secrets-rules`: a YAML or compatible TOML credential rule pack. */
+  secretsRules: string | null;
+  /** `--secrets-baseline`: a fingerprint-based baseline of known secret findings. */
+  secretsBaseline: string | null;
+  /** `--write-secrets-baseline`: where this run's secret findings become a baseline. */
+  writeSecretsBaseline: string | null;
   /** An explicit directory for the graph index. */
   graphIndex: string | null;
   /** `--baseline`: a file of accepted findings. */
@@ -298,6 +304,8 @@ interface ScanState {
   progress: number;
   error?: string;
   scanners?: ScannerReport[];
+  /** Versions reported by the binary probes, keyed by tool id. */
+  scannerVersions?: Record<string, string | null>;
   /**
    * Findings a policy rule suppressed, with the rule that excluded each. They are
    * not dropped from the document: an exclusion the operator wrote is a recorded
@@ -364,6 +372,9 @@ function parseArgs(): ParsedArgs {
     fast: false,
     validateSecrets: false,
     history: false,
+    secretsRules: null,
+    secretsBaseline: null,
+    writeSecretsBaseline: null,
     proveTimeoutMs: 60_000,
     baseline: null,
     writeBaseline: null,
@@ -581,6 +592,30 @@ function parseArgs(): ParsedArgs {
       case '--history':
         result.history = true;
         break;
+      case '--secrets-rules':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.secretsRules = nextArg;
+          i++;
+        } else {
+          result.errors.push('--secrets-rules needs a file path');
+        }
+        break;
+      case '--secrets-baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.secretsBaseline = nextArg;
+          i++;
+        } else {
+          result.errors.push('--secrets-baseline needs a file path');
+        }
+        break;
+      case '--write-secrets-baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.writeSecretsBaseline = nextArg;
+          i++;
+        } else {
+          result.errors.push('--write-secrets-baseline needs a file path');
+        }
+        break;
       case '--prove':
         result.prove = true;
         break;
@@ -743,7 +778,7 @@ ${COLORS.bold}USAGE:${COLORS.reset}
 ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
   cost      Preview a scan's CPU time and model tokens before it runs
-  sbom      Write an SBOM (CycloneDX 1.5 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
   shield    Security shield operations (input validation/metrics)
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
   context   Measure how exposed each deployed service is, from manifests
@@ -762,10 +797,12 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   pool      Publish, verify and query the public threat-intelligence pool
   bundle    Build, verify and install an air-gapped enterprise bundle
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
+  aggregate Imported runs: SARIF import, history, diff, trend, VEX, dashboard, API
   energy    Annotate a scan with energy domain knowledge from the knowledge graph
   banking   Annotate a scan with banking domain knowledge from the knowledge graph
   check     Write, lint, test and run your own checks (arniko check --help)
   rules     Rule packs: run every rule against its fixtures
+  policy    Declarative gate over a findings document: check, baseline
 
 ${COLORS.bold}OPTIONS:${COLORS.reset}
   --version, -v          Show version number
@@ -820,6 +857,15 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          read at that commit history. History is off by default
                          because it costs a walk over every blob the repository
                          has ever held
+  --secrets-rules <file> Use this credential rule pack instead of the shipped
+                         one. A .toml file is read as a compatible TOML pack;
+                         any other path is read as Arniko's YAML pack
+  --secrets-baseline <f> Suppress secret findings whose credential fingerprint
+                         is in this baseline. A new or changed secret is still
+                         reported, and stale entries are surfaced
+  --write-secrets-baseline <f>
+                         Write this run's secret findings to a fingerprint-based
+                         baseline file, with a masked preview and no raw value
   --prove                Run an executed check for findings whose value path the
                          graph proved, so a proven one carries 'exploitable'
                          instead of 'reachable'. Off by default: a scan reports,
@@ -1043,6 +1089,7 @@ async function contractFor(
     // visible and re-derivable instead of absent.
     findings: [...(state.findings ?? []), ...suppressedFindings(state)],
     scanners: state.scanners ?? [],
+    scannerVersions: state.scannerVersions,
     analysis: analysisCoverage(target, graph ? graph.describe() : null),
     startedAt: state.startedAt ?? null,
     completedAt: state.completedAt ?? null,
@@ -1377,18 +1424,35 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // Per-scanner options reach the adapters here. Anything a scanner can be
     // told on the command line goes through this map, or it is a setting with
     // no way to set it.
-    ...(args.fast || args.validateSecrets || args.history || process.env.ARNIKO_SECRET_PACK
+    ...(args.fast ||
+    args.validateSecrets ||
+    args.history ||
+    args.secretsRules ||
+    args.secretsBaseline ||
+    args.writeSecretsBaseline ||
+    process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
             ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
-            ...(args.validateSecrets || args.history || process.env.ARNIKO_SECRET_PACK
+            ...(args.validateSecrets ||
+            args.history ||
+            args.secretsRules ||
+            args.secretsBaseline ||
+            args.writeSecretsBaseline ||
+            process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
                     enabled: true,
                     config: {
                       ...(args.validateSecrets ? { validation: true } : {}),
                       ...(args.history ? { history: true } : {}),
-                      ...(process.env.ARNIKO_SECRET_PACK ? { packPath: process.env.ARNIKO_SECRET_PACK } : {}),
+                      ...((args.secretsRules ?? process.env.ARNIKO_SECRET_PACK)
+                        ? { packPath: args.secretsRules ?? process.env.ARNIKO_SECRET_PACK }
+                        : {}),
+                      ...(args.secretsBaseline ? { baselinePath: args.secretsBaseline } : {}),
+                      ...(args.writeSecretsBaseline
+                        ? { baselineWritePath: args.writeSecretsBaseline }
+                        : {}),
                     },
                   },
                 }
@@ -1634,6 +1698,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     failed,
     nothingRan,
     partialCoverage: reported.coverage.completed < reported.coverage.requested,
+    // Fail closed: a document without the capability block is not complete.
+    capabilitiesComplete: reported.coverage.complete === true,
     allUnknown: isAllUnknown(reported.findings),
     proofUnavailable,
   });
@@ -2542,7 +2608,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'aggregate', 'policy']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2811,6 +2877,8 @@ const SELF_PARSING = new Set([
   'operator',
   'check',
   'rules',
+  'aggregate',
+  'policy',
 ]);
 
 async function main(): Promise<void> {
@@ -2926,6 +2994,9 @@ async function main(): Promise<void> {
       case 'loop':
         exitCode = await (await import('./loop/cli.js')).handleLoopCommand(process.argv.slice(3));
         break;
+      case 'aggregate':
+        exitCode = await (await import('./aggregate/cli.js')).handleAggregateCommand(process.argv.slice(3));
+        break;
       case 'deps':
         exitCode = await handleDepsCommand(process.argv.slice(3));
         break;
@@ -2948,6 +3019,9 @@ async function main(): Promise<void> {
         break;
       case 'feeds':
         exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(process.argv.slice(3));
+        break;
+      case 'policy':
+        exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));

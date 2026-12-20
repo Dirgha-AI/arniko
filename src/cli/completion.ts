@@ -82,6 +82,7 @@ export const PATH_FLAGS = [
   '--write-baseline',
   '--vex',
   '--emit-vex',
+  '--store',
 ];
 
 export const COMMANDS: CompletionCommand[] = [
@@ -243,6 +244,25 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'loop',
     summary: 'Compare two scan documents',
     flags: ['--base', '--head', '--format', '--out', '--json'],
+  },
+  {
+    name: 'aggregate',
+    summary: 'Imported runs: history, diff, trend, VEX, dashboard, API',
+    flags: [
+      '--store',
+      '--run-id',
+      '--at',
+      '--vex',
+      '--vex-product',
+      '--json',
+      '--from',
+      '--to',
+      '--by',
+      '--out',
+      '--title',
+      '--port',
+      '--host',
+    ],
   },
   {
     name: 'energy',
