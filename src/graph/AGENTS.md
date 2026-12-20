@@ -48,11 +48,12 @@ or explicitly unable to answer.
   everywhere instead of `unreachable`.
 - **C and C++ bind by linkage, not by name alone.** A free function is visible
   to every translation unit, so a call binds to the one definition with that
-  name *when that definition has external linkage*. A `static` function, or one
-  inside an anonymous namespace, belongs to its own file; binding another file's
-  private function is a wrong edge, and a wrong edge is a path that does not
-  exist. A member call the resolver cannot place is a call through a value, not
-  an external call, because in C a member call is a field.
+  name *when it has external linkage*. A `static` function, or one in an
+  anonymous namespace, belongs to its own file; binding another file's private
+  function is a wrong edge, and a wrong edge is a path that does not exist. A
+  constructor is a member of its class, and a declaration that builds an object
+  is a call to it. A member call the resolver cannot place is a call through a
+  value, not an external call, because in C a member call is a field.
 - **A tree with no `main` is a library, and its exports are its entries.**
   Exported symbols are entries with `paramsTainted: false`: control enters there,
   and the caller's data is not proven. A sink inside one is `reachable`, never
@@ -95,12 +96,10 @@ pnpm vitest run tests/graph tests/e2e/graph.test.ts tests/graph/scan-contract.te
 
 `tests/graph/reachability.test.ts` covers the four states in both languages,
 cross-file parameter flow, callbacks, framework entries, incremental indexing
-including a deleted file, and the `not_analysed` path when a repository has no
-entry points. Tests skip on Node 20 where `node:sqlite` is absent.
+including a deleted file, and `not_analysed` with no entry points.
 
-**There is no coverage floor for this directory yet.** The figure has to come
-from the runner, not a local run; `vitest.config.ts` records that as a comment.
-Adding one is an open item in `docs/testing.md`.
+**There is no coverage floor for this directory yet.** The figure comes from
+the runner, never a local run (`vitest.config.ts` says why).
 
 ## Owner
 

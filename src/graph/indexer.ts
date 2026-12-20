@@ -145,8 +145,12 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * library code, and binds `new Runner(…).perform` to the repository's class.
  * 18 reads `next()` in an Express entry as the router (decision 0028), and
  * resolves a handler or factory named through a module, `security.isAuthorized`.
+ * 19 reads template arguments off a C++ name before matching it (`Reader<T>::read`
+ * is `Reader::read`, `r.run<int>` is `r.run`), keeps the namespace in the class a
+ * `this->` call belongs to, follows a base class across files, and binds
+ * `namespace::Class(...)` to the constructor.
  */
-const RESOLVER_VERSION = 18;
+const RESOLVER_VERSION = 19;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -189,8 +193,12 @@ const RESOLVER_VERSION = 18;
  * destructured parameter in its position, so later parameters keep theirs.
  * 16 walks the declarations a file-scoped C# namespace holds, which
  * tree-sitter-c-sharp 0.25 nests inside it instead of beside it.
+ * 17 gives a constructor or destructor defined outside its class the class as
+ * its owner, and records the construction a declaration performs (`Reader r;`,
+ * `new Reader(x)`, `Reader r{x}`) as a call, so a sink inside a constructor has
+ * a caller.
  */
-const PARSER_VERSION = 16;
+const PARSER_VERSION = 17;
 
 /**
  * Bump when a persisted record's *shape* changes.
