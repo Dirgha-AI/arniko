@@ -33,7 +33,7 @@ function runCli(finding: string, cwe: string): CliRun {
     stdout = execFileSync('npx', ['tsx', 'src/cli.ts', 'verify', '--finding', finding, '--cwe', cwe], {
       cwd: REPO_ROOT,
       encoding: 'utf8',
-      timeout: 240_000,
+      timeout: 480_000,
     });
   } catch (error) {
     const failure = error as { status?: number; stdout?: string };
@@ -54,7 +54,7 @@ describe.skipIf(!sandbox.ok)('arniko verify', () => {
       expect(record.execution?.network).toBe('none');
       expect(status).toBe(0);
     },
-    240_000,
+     480_000,
   );
 
   it(
@@ -65,7 +65,7 @@ describe.skipIf(!sandbox.ok)('arniko verify', () => {
       expect(record.verdict).toBe('not-reproducible');
       expect(status).toBe(1);
     },
-    240_000,
+     480_000,
   );
 
   it('refuses an unknown --graph-state instead of running a check the graph vetoed', () => {

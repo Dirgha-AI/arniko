@@ -59,6 +59,27 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 - **`callEngageTool` accepts a call with no arguments** for a tool that takes
   none, and the plan-preview description no longer claims the mandate's
   signature was verified (a preview sends nothing; the run verifies it).
+- **The verify sandbox lets vitest write its temp config.** node_modules was a
+  symlink to the read-only `/deps` mount, and vitest 5 writes a bundled config
+  under `node_modules/.vite-temp` before running: 19 of 37 e2e cases failed with
+  EROFS. The sandbox owns a writable node_modules directory and links each
+  package into it; the packages stay read-only. The jest cases skip with a
+  named reason where TypeScript 7 is the mounted compiler, because ts-jest
+  needs the compiler API it no longer ships.
+- **Seven adapters from origin/main pass an environment allowlist.** They
+  called `runTool` with no `env`, which the integration line forbids; each uses
+  `scannerEnv()` and none of them reads a variable.
+- **trufflehog's skipped result keeps its licence metadata**, so a skipped
+  external binary still declares what it is.
+- **The completion table offers `policy`**, and the help text indents `sbom`
+  like every other command, so the completion and help checks agree.
+- **The Action's release pin names 0.4.0**, the declared version, with the
+  sha256 still marked for regeneration at release.
+- **`docs/rules.md` anchors every shipped rule id**, the DAST packs and the
+  extra pack included.
+- **The suite's default timeout is 120 s and its hook timeout 60 s.** The CLI
+  suites spawn a process per case and `docs/testing.md` already records that
+  they fail on a busy machine for reasons that are not the code.
 
 ### Added
 - **`arniko engage report --store <dir> --id <id>` renders a stored engagement
