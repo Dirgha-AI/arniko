@@ -1,7 +1,7 @@
 /**
  * The suite registry, the doctor and the fail-closed runner.
  *
- * These tests pin the three claims decision 0038 makes: one name per thing, a
+ * These tests pin the three claims decision 0042 makes: one name per thing, a
  * missing module is a row with a reason (never a silent skip), and a command
  * that needs a module refuses rather than running without it.
  */

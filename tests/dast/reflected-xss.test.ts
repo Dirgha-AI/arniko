@@ -1,5 +1,5 @@
 /**
- * The reflected-XSS pack and the runner's `contains` path (decision 0036).
+ * The reflected-XSS pack and the runner's `contains` path (decision 0040).
  *
  * A canary cannot tell an escaped reflection from an unescaped one, so the
  * pack declares `expectedDifference: contains` with the exact script payload
@@ -151,7 +151,7 @@ describe('rules/dast/reflected-xss pack', () => {
         // The escaped body does not contain the literal, so contains cannot
         // prove. The escaped body also differs from the benign baseline, so
         // the oracle does not claim the byte-identical "not-proved" either:
-        // decision 0036 calls escaped output inconclusive, never proved.
+        // decision 0040 calls escaped output inconclusive, never proved.
         expect(run.result, probe.id).toMatchObject({
           outcome: 'inconclusive',
           reason: 'no-discriminating-difference',

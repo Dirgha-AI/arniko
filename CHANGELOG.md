@@ -2,13 +2,13 @@
 
 ## [0.4.0] - 2026-12-19
 
-Arniko becomes the umbrella entry point (ADR 0038): one command, one vocabulary, and a missing module reported rather than skipped.
+Arniko becomes the umbrella entry point (ADR 0042): one command, one vocabulary, and a missing module reported rather than skipped.
 
 ### Added
 - `arniko suite` (module map), `arniko suite doctor` (probe every module; exit 1 only when a required one is missing), `arniko gate --` (fail-closed Lokahi runner) and `arniko decide --` (arniko-ddm runner); `src/suite/` registry, doctor and no-shell executor.
 - Dynamic engagement work: signed scope mandate and fail-closed predicate (`src/scope`), oracle evidence and runner (`src/oracle`), engagement lifecycle and plan (`src/engage`), recon (`src/recon`), declarative DAST packs (`src/dast`), static-to-dynamic proof bridge (`src/verify/dynamic`).
 - `arniko.findings/3` contract with the dynamic-evidence arm of `exploitable` (`schema/findings-3.schema.json`).
-- Decision records 0031-0038.
+- Decision records 0035-0042.
 
 ## [0.2.3] - 2026-12-04
 

@@ -8,7 +8,7 @@
  *     node scripts/eval/decide-fixtures.mjs
  *
  * The DDM is reached the way a user reaches it: `arniko decide -- --json <call>`
- * starts the `arniko-ddm` executable (decision 0038). This script puts a shim
+ * starts the `arniko-ddm` executable (decision 0042). This script puts a shim
  * named `arniko-ddm` first on PATH for the child, so no install is needed to
  * run the eval.
  *

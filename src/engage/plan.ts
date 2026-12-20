@@ -56,7 +56,7 @@ export interface RunEngagementOptions {
   readonly timing?: import('../oracle/observation.js').TimingSampler;
   readonly oob?: import('../oracle/observation.js').OobListener;
   readonly sink?: import('../oracle/observation.js').EvidenceSink;
-  /** Per-probe canary values (ADR 0036 / runner contract). */
+  /** Per-probe canary values (ADR 0040 / runner contract). */
   readonly canaryValues?: Readonly<Record<string, string>>;
   readonly timeoutMs?: number;
   readonly maxBodyBytes?: number;

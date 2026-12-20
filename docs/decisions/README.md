@@ -41,18 +41,18 @@ design anything.
 | [0025](0025-an-unenforceable-sandbox-is-not-available.md) | A sandbox that cannot enforce its limits is not available | `src/verify/` | Accepted |
 | [0026](0026-an-inconclusive-record-keeps-its-answer.md) | An inconclusive record keeps the answer it already asked for | `src/verify/` | Accepted |
 | [0027](0027-upstream-rule-sets-stay-opt-in.md) | Upstream rule sets stay opt-in, and the Python gap is closed with rules we own | `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md` | Accepted |
-| [0028](0028-a-pentest-is-an-engagement.md) | A pentest is an engagement, and an unfinished engagement is partial (D-101) | `src/engage/`, `src/cli.ts`, `docs/contract.md` | Accepted |
-| [0029](0029-a-target-runs-only-under-a-signed-mandate.md) | A target runs only under a signed mandate that verifies (D-102) | `src/scope/`, `src/engage/` | Accepted |
-| [0030](0030-one-scope-predicate-and-a-closed-reason-list.md) | One scope predicate answers for every request, with a closed reason list (D-103) | `src/scope/`, `src/oracle/` | Accepted |
+| [0032](0032-a-pentest-is-an-engagement.md) | A pentest is an engagement, and an unfinished engagement is partial (D-101) | `src/engage/`, `src/cli.ts`, `docs/contract.md` | Accepted |
+| [0033](0033-a-target-runs-only-under-a-signed-mandate.md) | A target runs only under a signed mandate that verifies (D-102) | `src/scope/`, `src/engage/` | Accepted |
+| [0034](0034-one-scope-predicate-and-a-closed-reason-list.md) | One scope predicate answers for every request, with a closed reason list (D-103) | `src/scope/`, `src/oracle/` | Accepted |
 
-| [0031](0031-the-oracle-contract.md) | An LLM may propose, and only an oracle may promote a finding | `src/oracle/`, `src/engage/`, `src/verify/` | Accepted |
-| [0032](0032-the-sandbox-and-egress-policy.md) | Scope is enforced below the agent, at the egress proxy | `src/scope/`, `src/engage/`, `src/verify/` | Accepted |
-| [0033](0033-the-dynamic-report-format.md) | Every claim in a dynamic report links a receipt id | `src/exporters/`, `src/contract/`, `src/review/`, `src/engage/`, `docs/formats.md` | Accepted |## Writing one
-| [0034](0034-scope-judges-the-route-not-the-query.md) | Scope judges the route; a query payload is data | `src/scope/`, `src/oracle/` | Accepted |
-| [0035](0035-a-differential-proof-requires-the-declared-difference.md) | A differential proof requires the declared difference, and a denial is never proof | `src/oracle/` | Accepted |
-| [0036](0036-reflected-output-is-proved-by-containment.md) | Reflected output is proved by containment, not by a canary | `src/oracle/`, `rules/dast/` | Accepted |
-| [0037](0037-a-canary-is-exactly-the-contract-shape.md) | A canary is exactly arniko-cny-<8 hex>-<32 hex> | `src/oracle/` | Accepted |
-| [0038](0038-arniko-is-the-umbrella-and-the-single-entry-point.md) | Arniko is the umbrella and the single security entry point | `src/suite/`, `package.json`, `docs/umbrella.md` | Accepted |
+| [0035](0035-the-oracle-contract.md) | An LLM may propose, and only an oracle may promote a finding | `src/oracle/`, `src/engage/`, `src/verify/` | Accepted |
+| [0036](0036-the-sandbox-and-egress-policy.md) | Scope is enforced below the agent, at the egress proxy | `src/scope/`, `src/engage/`, `src/verify/` | Accepted |
+| [0037](0037-the-dynamic-report-format.md) | Every claim in a dynamic report links a receipt id | `src/exporters/`, `src/contract/`, `src/review/`, `src/engage/`, `docs/formats.md` | Accepted |## Writing one
+| [0038](0038-scope-judges-the-route-not-the-query.md) | Scope judges the route; a query payload is data | `src/scope/`, `src/oracle/` | Accepted |
+| [0039](0039-a-differential-proof-requires-the-declared-difference.md) | A differential proof requires the declared difference, and a denial is never proof | `src/oracle/` | Accepted |
+| [0040](0040-reflected-output-is-proved-by-containment.md) | Reflected output is proved by containment, not by a canary | `src/oracle/`, `rules/dast/` | Accepted |
+| [0041](0041-a-canary-is-exactly-the-contract-shape.md) | A canary is exactly arniko-cny-<8 hex>-<32 hex> | `src/oracle/` | Accepted |
+| [0042](0042-arniko-is-the-umbrella-and-the-single-entry-point.md) | Arniko is the umbrella and the single security entry point | `src/suite/`, `package.json`, `docs/umbrella.md` | Accepted |
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.
 2. Fill `Status`, `Date`, `Governs` and the decision owner. `Governs` names

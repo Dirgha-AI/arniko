@@ -14,7 +14,7 @@ description: >-
   A canary is a fixed token and cannot tell escaped from unescaped output, so
   the differential oracle proves the class with a contains expectation: the
   exact script payload must appear verbatim in the candidate body and not in
-  the baseline. Escaped output is inconclusive, never proved (decision 0036).
+  the baseline. Escaped output is inconclusive, never proved (decision 0040).
 probes:
   - id: search-reflects-script
     oracle: differential

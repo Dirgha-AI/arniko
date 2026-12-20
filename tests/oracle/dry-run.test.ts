@@ -146,7 +146,7 @@ function probeFor(bug: SeedBug, base: string, foreignBase: string): AttackProbe 
   const comparison = bug.comparison ? absolute(target, bug.comparison) : undefined;
   // The seed's differential cases are value substitutions (the same JSON shape
   // carrying another person's data), so the declared difference is `content`
-  // per ADR 0035. A reflected-output case declares `contains` + literal (0036).
+  // per ADR 0039. A reflected-output case declares `contains` + literal (0040).
   const expectedDifference =
     bug.expectedDifference ?? (bug.oracle === 'differential' ? ('content' as const) : undefined);
   return {

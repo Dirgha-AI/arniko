@@ -9,7 +9,7 @@
  * the status class, or the set of response fields — after the volatile
  * fields have been normalised away.
  *
- * The verdicts follow the contract in `types.ts` (decision 0035):
+ * The verdicts follow the contract in `types.ts` (decision 0039):
  *
  * - A candidate status of 401, 403, 404 or 429 is `not-proved` whatever the
  *   probe declares: a refusal is never proof that the attack succeeded.

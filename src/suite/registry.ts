@@ -2,7 +2,7 @@
  * The suite registry: every security capability Arniko fronts, and how to
  * reach it.
  *
- * Arniko is the umbrella (decision 0038). Scanning and dynamic engagement run
+ * Arniko is the umbrella (decision 0042). Scanning and dynamic engagement run
  * in this process; the policy gate, the witness verifier, the decision model,
  * authority bounds and the lab are separate packages reached as child
  * processes. This file is the one list of them, so `arniko suite` cannot
@@ -86,7 +86,7 @@ export function binaryProbe(file: string, args: readonly string[] = ['--version'
  * A Python distribution, probed with `pip show` so the answer is the installed
  * distribution name, not an import guess.
  *
- * `legacyName` is the name that must be retired (decision 0038: the decision
+ * `legacyName` is the name that must be retired (decision 0042: the decision
  * model currently claims `arniko`). When only the legacy name is installed the
  * module is reported available with a rename warning, because it works but its
  * name collides with the umbrella.
@@ -110,7 +110,7 @@ export function pythonPackageProbe(name: string, legacyName?: string): Probe {
         return {
           available: true,
           version: legacy,
-          reason: `installed under the legacy name '${legacyName}' - rename to '${name}' before publishing (decision 0038)`,
+          reason: `installed under the legacy name '${legacyName}' - rename to '${name}' before publishing (decision 0042)`,
         };
       }
     }
@@ -118,7 +118,7 @@ export function pythonPackageProbe(name: string, legacyName?: string): Probe {
   };
 }
 
-/** The module map of decision 0038. */
+/** The module map of decision 0042. */
 export const SUITE_MODULES: readonly SuiteModule[] = [
   {
     id: 'scan',

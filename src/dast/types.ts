@@ -95,9 +95,9 @@ export interface DastProbeDeclaration {
   readonly comparison?: DastRequestDeclaration;
   /** Threshold in ms for `timing` probes; required there, ignored elsewhere. */
   readonly timingThresholdMs?: number;
-  /** Declared difference for a differential probe (decision 0035). */
+  /** Declared difference for a differential probe (decision 0039). */
   readonly expectedDifference?: 'structural' | 'content' | 'contains';
-  /** The literal a `contains` differential probe looks for (decision 0036). */
+  /** The literal a `contains` differential probe looks for (decision 0040). */
   readonly expectedLiteral?: string;
   /** The discriminating observation, stated so a reviewer can check the oracle fits. */
   readonly expect?: string;

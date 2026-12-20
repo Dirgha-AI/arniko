@@ -110,7 +110,7 @@ export interface DecideOutcome {
 /**
  * `arniko decide -- <argv>`: run the decision model the same way.
  *
- * The distribution is `arniko-ddm` (decision 0038). The executable it installs
+ * The distribution is `arniko-ddm` (decision 0042). The executable it installs
  * is probed by the registry; here the argv is passed verbatim to `arniko-ddm`.
  */
 export async function runDecide(

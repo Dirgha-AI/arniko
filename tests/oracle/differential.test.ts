@@ -131,7 +131,7 @@ describe('differential oracle', () => {
         requestHeaders: { accept: 'application/json', authorization: 'Bearer secret-token-value' },
       }),
     });
-    // A 403 is a refusal and is never proof (decision 0035), but the evidence
+    // A 403 is a refusal and is never proof (decision 0039), but the evidence
     // built for the not-proved verdict still redacts credentials.
     expect(result.outcome).toBe('not-proved');
     if (result.outcome !== 'not-proved') return;

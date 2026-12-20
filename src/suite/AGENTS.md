@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Arniko is the umbrella and the single security entry point (decision 0038).
+Arniko is the umbrella and the single security entry point (decision 0042).
 This module is the one list of what the suite contains - scanning and dynamic
 engagement in-process, and the policy gate, witness verifier, decision model,
 authority bounds and lab as separate packages reached as child processes - plus
