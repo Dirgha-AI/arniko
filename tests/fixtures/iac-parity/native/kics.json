@@ -1,0 +1,125 @@
+{
+  "kics_version": "v2.1.3",
+  "files_scanned": 3,
+  "lines_scanned": 42,
+  "files_parsed": 3,
+  "lines_parsed": 42,
+  "lines_ignored": 0,
+  "files_failed_to_scan": 0,
+  "queries_total": 1720,
+  "queries_failed_to_execute": 0,
+  "queries_failed_to_compute_similarity_id": 0,
+  "scan_id": "console",
+  "severity_counters": { "CRITICAL": 1, "HIGH": 2, "INFO": 0, "LOW": 0, "MEDIUM": 1, "TRACE": 0 },
+  "total_counter": 4,
+  "total_bom_resources": 0,
+  "start": "2026-12-19T00:00:00Z",
+  "end": "2026-12-19T00:00:01Z",
+  "paths": ["tests/fixtures/iac-parity"],
+  "queries": [
+    {
+      "query_name": "Image Version Not Explicit",
+      "query_id": "9efb0b2d-0000-4000-8000-000000000001",
+      "query_url": "https://docs.kics.io/latest/queries/dockerfile-queries/",
+      "severity": "MEDIUM",
+      "platform": "Dockerfile",
+      "cloud_provider": "COMMON",
+      "category": "Supply-Chain",
+      "experimental": false,
+      "description": "Image version should be set explicitly instead of 'latest'.",
+      "files": [
+        {
+          "file_name": "tests/fixtures/iac-parity/Dockerfile",
+          "similarity_id": "parity-docker-image-version",
+          "line": 2,
+          "resource_type": "FROM",
+          "resource_name": "ubuntu:latest",
+          "issue_type": "IncorrectValue",
+          "search_key": "FROM={{ubuntu:latest}}",
+          "search_line": 2,
+          "search_value": "ubuntu:latest",
+          "expected_value": "a pinned tag",
+          "actual_value": "latest"
+        }
+      ]
+    },
+    {
+      "query_name": "Missing User Instruction",
+      "query_id": "9efb0b2d-0000-4000-8000-000000000002",
+      "query_url": "https://docs.kics.io/latest/queries/dockerfile-queries/",
+      "severity": "HIGH",
+      "platform": "Dockerfile",
+      "cloud_provider": "COMMON",
+      "category": "Build Process",
+      "experimental": false,
+      "description": "The container runs as root because the last user instruction is root.",
+      "files": [
+        {
+          "file_name": "tests/fixtures/iac-parity/Dockerfile",
+          "similarity_id": "parity-docker-root-user",
+          "line": 3,
+          "resource_type": "USER",
+          "resource_name": "root",
+          "issue_type": "IncorrectValue",
+          "search_key": "USER={{root}}",
+          "search_line": 3,
+          "search_value": "root",
+          "expected_value": "a non-root user",
+          "actual_value": "root"
+        }
+      ]
+    },
+    {
+      "query_name": "Container Is Privileged",
+      "query_id": "9efb0b2d-0000-4000-8000-000000000003",
+      "query_url": "https://docs.kics.io/latest/queries/k8s-queries/",
+      "severity": "HIGH",
+      "platform": "Kubernetes",
+      "cloud_provider": "COMMON",
+      "category": "Access Control",
+      "experimental": false,
+      "description": "A privileged container shares the host's namespaces and devices.",
+      "files": [
+        {
+          "file_name": "tests/fixtures/iac-parity/k8s/privileged-deployment.yaml",
+          "similarity_id": "parity-k8s-privileged",
+          "line": 18,
+          "resource_type": "Deployment",
+          "resource_name": "web",
+          "issue_type": "IncorrectValue",
+          "search_key": "spec.template.spec.containers.name={{web}}.securityContext.privileged",
+          "search_line": 18,
+          "search_value": "true",
+          "expected_value": "false",
+          "actual_value": "true"
+        }
+      ]
+    },
+    {
+      "query_name": "S3 Bucket Allows Public ACL",
+      "query_id": "9efb0b2d-0000-4000-8000-000000000004",
+      "query_url": "https://docs.kics.io/latest/queries/terraform-queries/aws/",
+      "severity": "CRITICAL",
+      "platform": "Terraform",
+      "cloud_provider": "AWS",
+      "category": "Access Control",
+      "experimental": false,
+      "description": "The bucket ACL grants public read access.",
+      "files": [
+        {
+          "file_name": "tests/fixtures/iac-parity/terraform/main.tf",
+          "similarity_id": "parity-tf-public-acl",
+          "line": 4,
+          "resource_type": "aws_s3_bucket",
+          "resource_name": "public",
+          "issue_type": "IncorrectValue",
+          "search_key": "aws_s3_bucket.public.acl={{public-read}}",
+          "search_line": 4,
+          "search_value": "public-read",
+          "expected_value": "private",
+          "actual_value": "public-read"
+        }
+      ]
+    }
+  ]
+}

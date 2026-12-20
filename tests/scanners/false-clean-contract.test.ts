@@ -97,6 +97,13 @@ const DOCUMENTS: Record<string, { findings: string; clean: string; versionArgs: 
       '[{"check_type":"dockerfile","results":{"failed_checks":[{"check_id":"CKV_DOCKER_1","check_name":"latest tag","file_path":"/Dockerfile","file_line_range":[1,1],"severity":"HIGH","resource":"FROM"}]}}]',
     clean: '[{"check_type":"dockerfile","results":{"failed_checks":[]}}]',
   },
+  kics: {
+    versionArgs: ['version'],
+    findings:
+      '{"kics_version":"v2.1.3","files_scanned":1,"files_failed_to_scan":0,"queries_total":1,"queries_failed_to_execute":0,"total_counter":1,"queries":[{"query_name":"S3 Bucket Allows Public ACL","query_id":"q1","severity":"HIGH","platform":"Terraform","files":[{"file_name":"main.tf","line":2,"resource_type":"aws_s3_bucket","similarity_id":"s1"}]}]}',
+    clean:
+      '{"kics_version":"v2.1.3","files_scanned":1,"files_failed_to_scan":0,"queries_total":1,"queries_failed_to_execute":0,"total_counter":0,"queries":[]}',
+  },
   grype: {
     versionArgs: ['version'],
     findings:
@@ -155,6 +162,7 @@ prev=""
 for a in "$@"; do
   case "$prev" in
     --report-path|--out|--output) out="$a" ;;
+    -o|--output-path) out="$a/results.json" ;;
   esac
   prev="$a"
 done
@@ -251,6 +259,11 @@ async function adapterFor(
       const scanner = new CheckovScanner({ binary: bin });
       return { run: (t) => scanner.run(t) };
     }
+    case 'kics': {
+      const { KicsScanner } = await import('../../src/scanners/kics.js');
+      const scanner = new KicsScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
     case 'grype': {
       const { GrypeScanner } = await import('../../src/scanners/grype.js');
       const scanner = new GrypeScanner({ binary: bin });
@@ -283,7 +296,7 @@ async function adapterFor(
 
 /** Tools that run their binary by name, so their stub has to be on PATH. */
 const BY_NAME: Record<string, string> = { promptfoo: 'promptfoo', snyk: 'snyk' };
-const FILLS_A_FILE = new Set(['betterleaks', 'owasp-dependency-check', 'codeql']);
+const FILLS_A_FILE = new Set(['betterleaks', 'owasp-dependency-check', 'codeql', 'kics']);
 
 /** Runs one adapter against one shape. */
 async function runShape(
