@@ -20,19 +20,25 @@ import { parseMandate, verifyMandate, type PublicKeyResolver } from '../scope/ma
 import { createInMemoryRateCounter, inScope } from '../scope/scope.js';
 import type { Mandate, ScopeRequest, ScopeVerdict } from '../scope/types.js';
 import { runOfflineDemo } from './demo.js';
-import type { EngagementPlan, PlanStep, RunEngagementOptions } from './plan.js';
+import type { EngagementPlan, PlanStep, RunEngagementOptions, StepRecord } from './plan.js';
 import { buildEngagementReceipt, type ReceiptStepInput } from './receipt.js';
-import { ENGAGE_EXIT } from './types.js';
+import { renderEngagementReport } from './report.js';
+import { readEngagement } from './store.js';
+import { ENGAGE_EXIT, type EngagementStep } from './types.js';
+import type { OracleReason } from '../oracle/types.js';
 import { runEngagement } from './run.js';
 
 const ENGAGE_USAGE =
   'Usage: arniko engage demo [--offline]\n' +
   '       arniko engage run --plan <file.json> [--store <dir>] [--pubkey <file.pem>]\n' +
+  '       arniko engage report --store <dir> --id <engagementId>\n' +
   '  demo             run the offline demo against the local dast-app fixture\n' +
   '  run              verify the plan mandate, run its steps and print the receipt head\n' +
+  '  report           render the stored engagement report with its receipt chain\n' +
   '  --offline        the demo runs offline (it always does; accepted for clarity)\n' +
   '  --plan <file>    EngagementPlan JSON: {version,id,mandate,steps}\n' +
   '  --store <dir>    engagement store directory (default: .arniko/engagements)\n' +
+  '  --id <id>        stored engagement id for report\n' +
   '  --pubkey <file>  Ed25519 public key PEM that verifies the mandate';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -227,6 +233,157 @@ async function handleEngageRun(argv: readonly string[]): Promise<number> {
   return result.engagement.state === 'complete' ? ENGAGE_EXIT.complete : ENGAGE_EXIT.failedOrPartial;
 }
 
+interface ReportArgs {
+  storeDir: string | null;
+  engagementId: string | null;
+}
+
+function parseReportArgs(argv: readonly string[]): ReportArgs | string {
+  let storeDir: string | null = null;
+  let engagementId: string | null = null;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--store' || arg === '--id') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        return `${arg} needs a value`;
+      }
+      if (arg === '--store') storeDir = value;
+      else engagementId = value;
+      index += 1;
+    } else {
+      return `Unknown option for engage report: ${arg}`;
+    }
+  }
+  if (storeDir === null) return '--store is required';
+  if (engagementId === null) return '--id is required';
+  return { storeDir, engagementId };
+}
+
+/**
+ * The stored engagement keeps outcomes and checkpoints, not evidence bytes.
+ * Rebuild a report record from what is on disk without inventing evidence: a
+ * stored proved/not-proved outcome has no retained evidence, so it is surfaced
+ * as inconclusive with the stored outcome named in the detail.
+ */
+function recordFromStoredStep(step: EngagementStep): StepRecord {
+  const outcome = step.outcome;
+  if (outcome === undefined) {
+    return {
+      stepId: step.id,
+      class: step.class,
+      result: {
+        outcome: 'inconclusive',
+        reason: 'step-errored',
+        detail: 'unfinished: no outcome recorded',
+      },
+      evidence: null,
+    };
+  }
+  switch (outcome.kind) {
+    case 'inconclusive': {
+      const separator = outcome.reason.indexOf(': ');
+      const reason = (separator >= 0 ? outcome.reason.slice(0, separator) : outcome.reason) as OracleReason;
+      const detail = separator >= 0 ? outcome.reason.slice(separator + 2) : outcome.reason;
+      return {
+        stepId: step.id,
+        class: step.class,
+        result: { outcome: 'inconclusive', reason, detail },
+        evidence: null,
+      };
+    }
+    case 'proved':
+    case 'not-proved':
+      return {
+        stepId: step.id,
+        class: step.class,
+        result: {
+          outcome: 'inconclusive',
+          reason: 'pack-without-oracle',
+          detail: `stored outcome ${outcome.kind} (${outcome.findingId}); evidence is not kept in the engagement store`,
+        },
+        evidence: null,
+      };
+    case 'skipped':
+      return {
+        stepId: step.id,
+        class: step.class,
+        result: {
+          outcome: 'inconclusive',
+          reason: 'pack-without-oracle',
+          detail: `skipped: ${outcome.reason}`,
+        },
+        evidence: null,
+      };
+    case 'blocked':
+      return {
+        stepId: step.id,
+        class: step.class,
+        result: {
+          outcome: 'inconclusive',
+          reason: 'request-blocked-by-scope',
+          detail: outcome.reason,
+        },
+        evidence: null,
+      };
+    case 'errored':
+      return {
+        stepId: step.id,
+        class: step.class,
+        result: {
+          outcome: 'inconclusive',
+          reason: 'step-errored',
+          detail: outcome.reason,
+        },
+        evidence: null,
+      };
+  }
+}
+
+async function handleEngageReport(argv: readonly string[]): Promise<number> {
+  const parsed = parseReportArgs(argv.slice(1));
+  if (typeof parsed === 'string') {
+    console.error(`${parsed}\n${ENGAGE_USAGE}`);
+    return 1;
+  }
+  if (parsed.storeDir === null || parsed.engagementId === null) {
+    console.error(`--store and --id are required\n${ENGAGE_USAGE}`);
+    return 1;
+  }
+
+  let engagement;
+  try {
+    engagement = readEngagement(parsed.storeDir, parsed.engagementId);
+  } catch (error) {
+    console.error(
+      `Could not read engagement ${parsed.engagementId}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return 1;
+  }
+  if (engagement === null) {
+    console.error(`No engagement ${parsed.engagementId} in ${parsed.storeDir}`);
+    return 1;
+  }
+
+  const receiptSteps: ReceiptStepInput[] = engagement.steps.map((step) => ({
+    stepId: step.id,
+    outcome: step.outcome?.kind ?? 'unfinished',
+  }));
+  const receipts = buildEngagementReceipt({
+    mandateDigest: engagement.mandateDigest,
+    steps: receiptSteps,
+  });
+  const records: StepRecord[] = engagement.steps.map(recordFromStoredStep);
+  const report = renderEngagementReport({
+    engagementId: engagement.id,
+    mandateDigest: engagement.mandateDigest,
+    records,
+    receipts,
+  });
+  console.log(report.text);
+  return 0;
+}
+
 const ATTACK_USAGE =
   'Usage: arniko attack --class <id> --dry-run\n' +
   '  --class <id>     the attack class (or pack id) to list probes for\n' +
@@ -246,6 +403,9 @@ export async function handleEngageCommand(argv: readonly string[]): Promise<numb
   }
   if (subcommand === 'run') {
     return handleEngageRun(argv);
+  }
+  if (subcommand === 'report') {
+    return handleEngageReport(argv);
   }
   if (subcommand !== 'demo') {
     console.error(`Unknown engage subcommand: ${subcommand}\n${ENGAGE_USAGE}`);
