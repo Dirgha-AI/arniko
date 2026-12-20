@@ -7,11 +7,13 @@
         "driver": {
           "name": "arniko",
           "version": "0.2.0",
+          "semanticVersion": "0.2.0",
+          "organization": "Dirgha",
           "informationUri": "https://github.com/Dirgha-AI/arniko",
           "rules": [
             {
               "id": "CVE-2021-23337",
-              "name": "Vulnerabledependency",
+              "name": "arniko_cve_2021_23337",
               "shortDescription": {
                 "text": "Vulnerable dependency"
               },
@@ -20,6 +22,10 @@
               },
               "defaultConfiguration": {
                 "level": "warning"
+              },
+              "helpUri": "https://github.com/Dirgha-AI/arniko/blob/main/docs/rules.md#cve_2021_23337",
+              "help": {
+                "text": "Vulnerable dependency\n\nUpgrade lodash to 4.17.21 or later."
               },
               "properties": {
                 "tags": [
@@ -30,7 +36,7 @@
             },
             {
               "id": "CWE-22",
-              "name": "Pathtraversal",
+              "name": "arniko_cwe_22",
               "shortDescription": {
                 "text": "Path traversal"
               },
@@ -39,6 +45,10 @@
               },
               "defaultConfiguration": {
                 "level": "warning"
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/22.html",
+              "help": {
+                "text": "Path traversal"
               },
               "properties": {
                 "tags": [
@@ -67,12 +77,11 @@
                     "SI-10"
                   ]
                 }
-              },
-              "helpUri": "https://cwe.mitre.org/data/definitions/22.html"
+              }
             },
             {
               "id": "CWE-259",
-              "name": "Hardcodedpassword",
+              "name": "arniko_cwe_259",
               "shortDescription": {
                 "text": "Hard-coded password"
               },
@@ -81,6 +90,10 @@
               },
               "defaultConfiguration": {
                 "level": "note"
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/259.html",
+              "help": {
+                "text": "Hard-coded password"
               },
               "properties": {
                 "tags": [
@@ -110,12 +123,11 @@
                     "AC-2"
                   ]
                 }
-              },
-              "helpUri": "https://cwe.mitre.org/data/definitions/259.html"
+              }
             },
             {
               "id": "CWE-328",
-              "name": "Weakhash",
+              "name": "arniko_cwe_328",
               "shortDescription": {
                 "text": "Weak hash"
               },
@@ -124,6 +136,10 @@
               },
               "defaultConfiguration": {
                 "level": "note"
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/328.html",
+              "help": {
+                "text": "Weak hash"
               },
               "properties": {
                 "tags": [
@@ -150,12 +166,11 @@
                     "SC-13"
                   ]
                 }
-              },
-              "helpUri": "https://cwe.mitre.org/data/definitions/328.html"
+              }
             },
             {
               "id": "CWE-798",
-              "name": "AWSaccesskey",
+              "name": "arniko_cwe_798",
               "shortDescription": {
                 "text": "AWS access key"
               },
@@ -164,6 +179,10 @@
               },
               "defaultConfiguration": {
                 "level": "error"
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/798.html",
+              "help": {
+                "text": "AWS access key"
               },
               "properties": {
                 "tags": [
@@ -193,12 +212,11 @@
                     "AC-2"
                   ]
                 }
-              },
-              "helpUri": "https://cwe.mitre.org/data/definitions/798.html"
+              }
             },
             {
               "id": "CWE-89",
-              "name": "SQLinjection",
+              "name": "arniko_cwe_89",
               "shortDescription": {
                 "text": "SQL injection"
               },
@@ -207,6 +225,10 @@
               },
               "defaultConfiguration": {
                 "level": "error"
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/89.html",
+              "help": {
+                "text": "SQL injection\n\nParameterise the query."
               },
               "properties": {
                 "tags": [
@@ -236,18 +258,26 @@
                     "SI-10"
                   ]
                 }
-              },
-              "helpUri": "https://cwe.mitre.org/data/definitions/89.html"
+              }
             }
           ]
+        }
+      },
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file:///"
         }
       },
       "results": [
         {
           "ruleId": "CWE-798",
+          "ruleIndex": 4,
           "level": "error",
           "message": {
             "text": "AWS access key: A key is committed in plaintext"
+          },
+          "partialFingerprints": {
+            "arniko/finding/v2": "OKAagdSdmrQsN/7L3/02l9QGXMdtUnpifasUa2YQWec="
           },
           "fingerprints": {
             "arniko/v1": "QVdTIGFjY2VzcyBrZXlBIGtleSBpcyBjb21taXR0ZWQgaW4gcGxhaW50ZXh0",
@@ -300,7 +330,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "app/billing.env"
+                  "uri": "app/billing.env",
+                  "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
                   "startLine": 3
@@ -311,9 +342,13 @@
         },
         {
           "ruleId": "CWE-89",
+          "ruleIndex": 5,
           "level": "error",
           "message": {
             "text": "SQL injection: User input concatenated into a query"
+          },
+          "partialFingerprints": {
+            "arniko/finding/v2": "3U3RBq9s39YoeHn+Rp+ZxOa/pYGfL7bPYY9lTVI67nQ="
           },
           "fingerprints": {
             "arniko/v1": "U1FMIGluamVjdGlvblVzZXIgaW5wdXQgY29uY2F0ZW5hdGVkIGludG8gYSBxdWVyeQ==",
@@ -367,7 +402,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "src/db.ts"
+                  "uri": "src/db.ts",
+                  "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
                   "startLine": 12
@@ -378,9 +414,13 @@
         },
         {
           "ruleId": "CWE-22",
+          "ruleIndex": 1,
           "level": "warning",
           "message": {
             "text": "Path traversal: A request parameter reaches readFile"
+          },
+          "partialFingerprints": {
+            "arniko/finding/v2": "xp9qfrAJKofbzp758vR7Ijss9P98bJunkHKavCO103o="
           },
           "fingerprints": {
             "arniko/v1": "UGF0aCB0cmF2ZXJzYWxBIHJlcXVlc3QgcGFyYW1ldGVyIHJlYWNoZXMgcmVhZEZpbGU=",
@@ -431,14 +471,20 @@
           "suppressions": [
             {
               "kind": "external",
-              "justification": "accepted.json#0 on 2026-11-20T09:00:00.000Z: the parameter is validated by the router before it reaches readFile"
+              "justification": "accepted.json#0 on 2026-11-20T09:00:00.000Z: the parameter is validated by the router before it reaches readFile",
+              "properties": {
+                "arniko/suppressionKind": "external",
+                "arniko/suppressionSource": "accepted.json#0",
+                "arniko/suppressionExpires": "2027-02-01T00:00:00.000Z"
+              }
             }
           ],
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "src/files.ts"
+                  "uri": "src/files.ts",
+                  "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
                   "startLine": 20
@@ -449,9 +495,13 @@
         },
         {
           "ruleId": "CVE-2021-23337",
+          "ruleIndex": 0,
           "level": "warning",
           "message": {
             "text": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337"
+          },
+          "partialFingerprints": {
+            "arniko/finding/v2": "b2inNei5DAGiPH4dwB9rmBobIhLk9tfK5fUo7QUnsAI="
           },
           "fingerprints": {
             "arniko/v1": "VnVsbmVyYWJsZSBkZXBlbmRlbmN5bG9kYXNoIDQuMTcuMTUgaXMgYWZmZWN0ZWQgYnkgQ1ZFLTIwMjEtMjMzMzc=",
@@ -481,14 +531,20 @@
           "suppressions": [
             {
               "kind": "external",
-              "justification": "openvex:https://supplier.example/vex/lodash-2021.json/0 on 2026-11-10T00:00:00.000Z: not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\""
+              "justification": "openvex:https://supplier.example/vex/lodash-2021.json/0 on 2026-11-10T00:00:00.000Z: not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\"",
+              "properties": {
+                "arniko/suppressionKind": "external",
+                "arniko/suppressionSource": "openvex:https://supplier.example/vex/lodash-2021.json/0",
+                "arniko/suppressionExpires": null
+              }
             }
           ],
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "pnpm-lock.yaml"
+                  "uri": "pnpm-lock.yaml",
+                  "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
                   "startLine": 42
@@ -499,9 +555,13 @@
         },
         {
           "ruleId": "CWE-259",
+          "ruleIndex": 2,
           "level": "note",
           "message": {
             "text": "Hard-coded password: A test fixture uses a fixed password"
+          },
+          "partialFingerprints": {
+            "arniko/finding/v2": "KCxojShXF9a1DW7OK8a8HBWy6r/tztryIVrJMrG8FeU="
           },
           "fingerprints": {
             "arniko/v1": "SGFyZC1jb2RlZCBwYXNzd29yZEEgdGVzdCBmaXh0dXJlIHVzZXMgYSBmaXhlZCBwYXNzd29yZA==",
@@ -553,14 +613,20 @@
           "suppressions": [
             {
               "kind": "inSource",
-              "justification": "src/inline.ts:5 on 2026-11-24T10:00:00.000Z: the fixture password never leaves the test"
+              "justification": "src/inline.ts:5 on 2026-11-24T10:00:00.000Z: the fixture password never leaves the test",
+              "properties": {
+                "arniko/suppressionKind": "inSource",
+                "arniko/suppressionSource": "src/inline.ts:5",
+                "arniko/suppressionExpires": null
+              }
             }
           ],
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "src/inline.ts"
+                  "uri": "src/inline.ts",
+                  "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
                   "startLine": 6
@@ -571,9 +637,13 @@
         },
         {
           "ruleId": "CWE-328",
+          "ruleIndex": 3,
           "level": "note",
           "message": {
             "text": "Weak hash: md5 is used to hash a password"
+          },
+          "partialFingerprints": {
+            "arniko/finding/v2": "zJhnCKUET3Tc5RExe96ojGsIFeonyw0AR0LKAcZbqbI="
           },
           "fingerprints": {
             "arniko/v1": "V2VhayBoYXNobWQ1IGlzIHVzZWQgdG8gaGFzaCBhIHBhc3N3b3Jk",
@@ -623,7 +693,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "src/hash.ts"
+                  "uri": "src/hash.ts",
+                  "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
                   "startLine": 4

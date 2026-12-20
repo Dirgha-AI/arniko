@@ -566,6 +566,25 @@ export class TsExtractor {
     };
     this.out.functions.push(rec);
 
+    // `return (req, res) => {...}`: the literal is what its enclosing function
+    // returns, which is how a route handler factory hands Express its handler.
+    // `() => (req, res) => {...}` returns it too, as the arrow's expression body.
+    let returned: TsNode = node;
+    let returnParent = node.parent;
+    while (returnParent && returnParent.type === 'parenthesized_expression') {
+      returned = returnParent;
+      returnParent = returnParent.parent;
+    }
+    const arrowBodyNode = returnParent?.type === 'arrow_function' ? returnParent.childForFieldName('body') : null;
+    const arrowBody =
+      !!arrowBodyNode &&
+      arrowBodyNode.startPosition.row === returned.startPosition.row &&
+      arrowBodyNode.startPosition.column === returned.startPosition.column;
+    if (returnParent?.type === 'return_statement' || arrowBody) {
+      const enclosing = this.currentFunc();
+      if (enclosing && enclosing !== id) rec.returnedBy = enclosing;
+    }
+
     const parentType = node.parent?.type;
     if (parentType === 'arguments' || parentType === 'object' || parentType === 'pair') {
       const caller = this.currentFunc();
@@ -672,10 +691,15 @@ export class TsExtractor {
       params.push({ name: text(list), index: 0, line: line(list) });
       return params;
     }
+    // A destructured parameter, `({ body }, res, next)`, binds no single name,
+    // but it still takes its argument's position. It is kept under a name no
+    // reference can spell, so the parameters after it keep theirs: skipping it
+    // handed `run(req.query, 'ls')`'s first argument to `cmd` in
+    // `run({ verbose }, cmd)`, a value path that does not exist (D-040).
     let index = 0;
     for (const param of list.namedChildren) {
-      const name = this.bindingParamName(param);
-      if (!name) continue;
+      if (param.type === 'comment') continue;
+      const name = this.bindingParamName(param) ?? `<pattern@${index}>`;
       params.push({ name, index, line: line(param) });
       index += 1;
     }
@@ -762,6 +786,16 @@ export class TsExtractor {
         case 'call_expression': {
           const rec = this.recordCall(cur);
           if (rec) calls.push(rec.id);
+          // `db.query(sql).then(cb)`: the call above is `.then`, and the call it
+          // is made on is a call too. Walk into that receiver, or the query is
+          // never recorded and the line has no sink. Only a call receiver is
+          // walked: `obj.method()` must not start reading `obj` as a value.
+          const receiver = this.chainedReceiver(cur);
+          if (receiver) visit(receiver);
+          // `'admin@' + config.get<string>('d')`: tree-sitter hands the call the
+          // whole concatenation as its function. The operands before the real
+          // callee are values like any other, and may hold calls of their own.
+          for (const operand of this.typedCallSplit(cur)?.operands ?? []) visit(operand);
           return;
         }
         case 'new_expression': {
@@ -836,16 +870,25 @@ export class TsExtractor {
   }
 
   private recordCall(node: TsNode, overrideText?: string): CallRec | null {
-    const fnNode = node.childForFieldName('function') ?? node.childForFieldName('constructor');
+    const fnNode =
+      this.typedCallSplit(node)?.callee ?? node.childForFieldName('function') ?? node.childForFieldName('constructor');
     if (!fnNode && !overrideText) return null;
     const calleeText = overrideText ?? this.calleeText(fnNode);
     const { root, prop } = this.splitCallee(calleeText);
     const argsNode = node.childForFieldName('arguments');
     const argNodes = argsNode ? argsNode.namedChildren : [];
     const args: RefSet[] = [];
-    for (const arg of argNodes) {
+    // A name passed as an argument may be a function the callee runs:
+    // `rows.then(processRow)`, `items.forEach(this.check)`. A function literal
+    // in that place is recorded as a callback where it is defined; a name is
+    // recorded here, and the graph decides whether it names a function.
+    const fnArgs: Array<{ index: number; name: string }> = [];
+    argNodes.forEach((arg, index) => {
       args.push(this.collectRefs(arg));
-    }
+      if (arg.type !== 'identifier' && arg.type !== 'member_expression') return;
+      const name = this.chainText(arg);
+      if (name && name !== 'undefined') fnArgs.push({ index, name });
+    });
     const id = `${this.rel}:${line(node)}:${calleeText}:${this.out.calls.length}`;
     const rec: CallRec = {
       id,
@@ -857,6 +900,7 @@ export class TsExtractor {
       line: line(node),
       args,
       source: isSourceCall(this.lang, calleeText) || undefined,
+      ...(fnArgs.length > 0 ? { fnArgs } : {}),
     };
     this.out.calls.push(rec);
 
@@ -909,12 +953,113 @@ export class TsExtractor {
     if (!fnNode) return '<expr>';
     const chain = this.chainText(fnNode);
     if (chain) return chain;
+    // `readFile(p).then` is a method named on a call's result, and
+    // `[...xs].sort` one on an array literal. Written with the arguments and
+    // elements elided, `readFile(…).then` and `[…].sort`, each splits into a
+    // receiver and a method name like any other member call; the source text
+    // was neither, and the call read as one through a value.
+    if (fnNode.type === 'member_expression') {
+      const through = this.callChainText(fnNode);
+      if (through) return through;
+    }
     if (fnNode.type === 'call_expression') {
       const inner = fnNode.childForFieldName('function');
       return `(${inner ? text(inner) : '<expr>'})()`;
     }
     const raw = text(fnNode);
     return raw.length > 60 ? `${raw.slice(0, 60)}…` : raw;
+  }
+
+  /**
+   * A member chain with calls in it, each call's arguments written `(…)`:
+   * `a.b(x).c` is `a.b(…).c`. An array literal is `[…]` and a computed index
+   * `[...]`, so `[...xs].sort` is `[…].sort` and `rows()[0].id` is
+   * `rows(…)[...].id`, and `new Date()` is `new Date(…)`. Null when any link
+   * is something else (a string, an
+   * operator), so only text this method builds carries `(…)` or `[…]`.
+   */
+  private callChainText(node: TsNode): string | null {
+    let cur: TsNode | null = node;
+    while (
+      cur &&
+      (cur.type === 'await_expression' ||
+        cur.type === 'parenthesized_expression' ||
+        cur.type === 'non_null_expression' ||
+        cur.type === 'as_expression')
+    ) {
+      cur = cur.namedChildren[0] ?? null;
+    }
+    if (!cur) return null;
+    if (cur.type === 'array') return '[…]';
+    if (cur.type === 'new_expression') {
+      const ctor = cur.childForFieldName('constructor');
+      const name = ctor ? this.chainText(ctor) : null;
+      return name ? `new ${name}(…)` : null;
+    }
+    if (cur.type === 'subscript_expression') {
+      const obj = cur.childForFieldName('object');
+      if (!obj) return null;
+      const base = this.chainText(obj) ?? this.callChainText(obj);
+      return base ? `${base}[...]` : null;
+    }
+    if (cur.type === 'call_expression') {
+      const fn = cur.childForFieldName('function');
+      if (!fn) return null;
+      const callee = this.chainText(fn) ?? this.callChainText(fn);
+      return callee ? `${callee}(…)` : null;
+    }
+    if (cur.type === 'member_expression') {
+      const obj = cur.childForFieldName('object');
+      const prop = cur.childForFieldName('property');
+      if (!obj || !prop) return null;
+      const base = this.chainText(obj) ?? this.callChainText(obj);
+      return base ? `${base}.${text(prop)}` : null;
+    }
+    return null;
+  }
+
+  /**
+   * The call a method call is made on, when there is one: the `db.query(sql)` in
+   * `db.query(sql).then(cb)`, or the `new Array(n)` in `new Array(n).fill(0)`,
+   * whose arguments are read like a call's. Looks through `await`, parentheses, `!` and `as`,
+   * which wrap a receiver without changing what was called. Null for a receiver
+   * that is a name or a property chain.
+   */
+  private chainedReceiver(call: TsNode): TsNode | null {
+    const fnNode = this.typedCallSplit(call)?.callee ?? call.childForFieldName('function');
+    if (!fnNode || fnNode.type !== 'member_expression') return null;
+    let obj = fnNode.childForFieldName('object');
+    while (
+      obj &&
+      (obj.type === 'await_expression' ||
+        obj.type === 'parenthesized_expression' ||
+        obj.type === 'non_null_expression' ||
+        obj.type === 'as_expression')
+    ) {
+      obj = obj.namedChildren[0] ?? null;
+    }
+    return obj && (obj.type === 'call_expression' || obj.type === 'new_expression') ? obj : null;
+  }
+
+  /**
+   * tree-sitter-typescript parses `'admin@' + config.get<string>('d')` as a
+   * call whose function is the whole `'admin@' + config.get`: the type
+   * arguments bind the operator into the callee. The call is the right-most
+   * operand; the ones before it are values. Null for any other call.
+   */
+  private typedCallSplit(call: TsNode): { callee: TsNode; operands: TsNode[] } | null {
+    const fn = call.childForFieldName('function');
+    if (!fn || fn.type !== 'binary_expression' || !call.childForFieldName('type_arguments')) return null;
+    const operands: TsNode[] = [];
+    let cur: TsNode = fn;
+    while (cur.type === 'binary_expression') {
+      const left = cur.childForFieldName('left');
+      const right = cur.childForFieldName('right');
+      if (!right) return null;
+      if (left) operands.push(left);
+      cur = right;
+    }
+    return { callee: cur, operands };
   }
 
   private splitCallee(calleeText: string): { root: string; prop: string | null } {
@@ -933,55 +1078,127 @@ export class TsExtractor {
     for (let depth = 0; depth < 4; depth++) {
       if (this.isFunctionNode(current) || current.type === 'identifier') return current;
       if (current.type !== 'call_expression') break;
-      const args = current.childForFieldName('arguments');
-      const inner = args?.namedChildren.find((c) => this.isFunctionNode(c) || c.type === 'identifier');
+      const args = current.childForFieldName('arguments')?.namedChildren ?? [];
+      // A function or a name is the handler; a factory call is only one when the
+      // wrapper holds neither. `validate(rules(), handleRun)` wraps `handleRun`,
+      // and `rules()` builds an argument for the wrapper.
+      const inner =
+        args.find((c) => this.isFunctionNode(c) || c.type === 'identifier') ??
+        args.find((c) => this.factoryName(c) !== null);
       if (!inner) break;
       current = inner;
     }
     return current;
   }
 
+  /**
+   * The name a handler factory is called by: `login` in `login()`. Only a call
+   * by a bare name with no function among its arguments, so a wrapper such as
+   * `asyncHandler(fn)` is not mistaken for one and a method call such as
+   * `upload.single('file')`, which the graph cannot place, is left alone.
+   */
+  private factoryName(node: TsNode): string | null {
+    if (node.type !== 'call_expression') return null;
+    const fnNode = node.childForFieldName('function');
+    if (!fnNode) return null;
+    // `login()` or `security.isAuthorized()`: a name or a property chain. A
+    // library factory, `express.json()`, resolves to nothing and gives no entry.
+    const name = fnNode.type === 'identifier' ? text(fnNode) : fnNode.type === 'member_expression' ? this.chainText(fnNode) : null;
+    if (!name) return null;
+    const args = node.childForFieldName('arguments')?.namedChildren ?? [];
+    if (args.some((a) => this.isFunctionNode(a))) return null;
+    return name;
+  }
+
+  /**
+   * The `route(path)` call a verb chain hangs from: `app.route('/item')` in
+   * `app.route('/item').get(show).put(update)`. Null when the receiver is not
+   * such a chain.
+   */
+  private routeChain(node: TsNode): { router: string; path: string } | null {
+    let cur: TsNode | null = node;
+    for (let depth = 0; cur && cur.type === 'call_expression' && depth < 16; depth++) {
+      const fn = cur.childForFieldName('function');
+      if (!fn || fn.type !== 'member_expression') return null;
+      const property = fn.childForFieldName('property');
+      const object = fn.childForFieldName('object');
+      const name = property ? text(property) : '';
+      if (name === 'route') {
+        const router = object ? this.chainText(object) : null;
+        const arg = cur.childForFieldName('arguments')?.namedChildren[0];
+        if (!router || !arg || arg.type !== 'string') return null;
+        return { router, path: unquote(text(arg)) };
+      }
+      if (!VERBS.has(name)) return null;
+      cur = object;
+    }
+    return null;
+  }
+
   private recordRoute(node: TsNode, prop: string | null, argNodes: TsNode[]): void {
     if (!prop || !VERBS.has(prop)) return;
     const rootNode = node.childForFieldName('function')?.childForFieldName('object');
-    const rootName = rootNode ? (this.chainText(rootNode) ?? '') : '';
+    // `app.route('/item').get(show).put(update)`: the receiver is a call, and
+    // the router and the path are on the `route(...)` call at its foot.
+    const routed = rootNode ? this.routeChain(rootNode) : null;
+    const rootName = routed?.router ?? (rootNode ? (this.chainText(rootNode) ?? '') : '');
     if (!rootName) return;
     const isRouter = this.routerVars.has(rootName) || ROUTERISH.has(rootName.split('.').pop() ?? '');
     if (!isRouter) return;
     const first = argNodes[0];
-    const pathNode = first && first.type === 'string' ? first : null;
-    const pathText = pathNode ? unquote(text(pathNode)) : '';
+    const pathNode = !routed && first && first.type === 'string' ? first : null;
+    const pathText = routed ? routed.path : pathNode ? unquote(text(pathNode)) : '';
     // Express handlers are commonly `router.post(path, asyncHandler(fn), respond)`
     // — the first function-shaped argument after the path is the handler.
     const candidates = pathNode ? argNodes.slice(1) : argNodes;
-    const handler = candidates.map((c) => this.unwrapHandler(c)).find((c) => this.isFunctionNode(c) || c.type === 'identifier');
-    if (!handler) return;
-    if (!pathNode && handler.type !== 'arrow_function' && handler.type !== 'function_expression' && handler.type !== 'identifier') {
-      return;
+    const unwrapped = candidates.map((c) => this.unwrapHandler(c));
+    // `app.post('/login', login())` and `app.use(security.isAuthorized())`: a
+    // call by name is a handler factory, and what it returns runs on the
+    // request. Each one is its own route record, so a middleware factory in
+    // front of the handler does not displace it, with a path or without one.
+    for (const candidate of unwrapped) {
+      const factory = this.factoryName(candidate);
+      if (!factory) continue;
+      this.out.routes.push({
+        framework: this.framework(),
+        verb: prop === 'use' ? 'use' : prop.toUpperCase(),
+        path: pathText,
+        handlerFactory: factory,
+        router: rootName,
+        line: line(node),
+      });
     }
-    let handlerId: string | undefined;
-    let handlerName: string | undefined;
-    if (this.isFunctionNode(handler)) {
-      const fn = this.processFunction(handler, {});
-      handlerId = fn?.id;
-      if (fn && fn.name.startsWith('<anon')) {
-        fn.routeLabel = `${prop === 'use' ? 'use' : prop.toUpperCase()} ${pathText || '/'}`.trim();
+    // Every handler of the registration runs: `app.get('/x', check, respond)`
+    // reaches `respond` when `check` calls `next()`, and Express is what calls
+    // it. Taking the first alone left the rest with no entry (decision 0028).
+    for (const handler of unwrapped) {
+      let handlerId: string | undefined;
+      let handlerName: string | undefined;
+      if (handler.type === 'arrow_function' || handler.type === 'function_expression') {
+        const fn = this.processFunction(handler, {});
+        handlerId = fn?.id;
+        if (fn && fn.name.startsWith('<anon')) {
+          fn.routeLabel = `${prop === 'use' ? 'use' : prop.toUpperCase()} ${pathText || '/'}`.trim();
+        }
+      } else if (this.isFunctionNode(handler) && pathNode) {
+        handlerId = this.processFunction(handler, {})?.id;
+      } else if (handler.type === 'identifier') {
+        handlerName = text(handler);
+      } else if (handler.type === 'member_expression') {
+        // `app.get('/users', users.list)`: a function named through a module.
+        handlerName = this.chainText(handler) ?? undefined;
       }
-    } else if (handler.type === 'identifier') {
-      handlerName = text(handler);
-    } else {
-      return;
+      if (!handlerId && !handlerName) continue;
+      this.out.routes.push({
+        framework: this.framework(),
+        verb: prop === 'use' ? 'use' : prop.toUpperCase(),
+        path: pathText,
+        handlerId,
+        handlerName,
+        router: rootName,
+        line: line(node),
+      });
     }
-    const route: RouteRec = {
-      framework: this.framework(),
-      verb: prop === 'use' ? 'use' : prop.toUpperCase(),
-      path: pathText,
-      handlerId,
-      handlerName,
-      router: rootName,
-      line: line(node),
-    };
-    this.out.routes.push(route);
   }
 }
 
