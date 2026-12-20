@@ -16,6 +16,8 @@ import { generateGitHubAction, generateGitLabCI } from '../../src/ci/github-acti
 import { parseFailOn } from '../../src/ci/gate.js';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+/** The declared version, which the Action's install pin must name. */
+const packageVersion = (JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
 const cli = join(repoRoot, 'dist', 'cli.js');
 
 describe('the generated workflows', () => {
@@ -210,10 +212,12 @@ exit 0
     const workflow = generateGitHubAction();
 
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
-    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.2\.1\.tgz/);
-    // The hash belongs to the unpublished v0.3.0 pilot build and must be
-    // regenerated from the real 0.2.1 asset before the tag is published. Written
-    // out here so an edit to the template that leaves the pin behind fails.
+    // Read from package.json, not written here: the pin moves with the release
+    // and a hardcoded version turns a bump into a false failure.
+    expect(workflow).toContain(`ARNIKO_TARBALL: dirgha-arniko-${packageVersion}.tgz`);
+    // The hash belongs to an older pilot build and must be regenerated from
+    // the real asset before the tag is published. Written out here so an edit
+    // to the template that leaves the pin behind fails.
     expect(workflow).toContain('ARNIKO_SHA256: 0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8');
     expect(workflow).toMatch(/sha256sum -c -/);
     expect(workflow).not.toMatch(/\|\s*sh\b/);
