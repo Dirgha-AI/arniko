@@ -29,11 +29,32 @@ const COMPILED = new Map<string, CompiledPack>();
 
 export interface CompiledRule extends SecretRule {
   pattern: RegExp;
+  /** Compiled `path`, when the rule names one. */
+  pathPattern?: RegExp;
+  /** Per-rule allowlists, from a compatible rule pack. */
+  allowlists: CompiledAllowlist[];
 }
 
 export interface CompiledDenylistEntry extends DenylistEntry {
   pattern: RegExp;
   keywords: string[];
+}
+
+/**
+ * A path/regex/stopword allowlist.
+ *
+ * Semantics follow the TOML rule packs this loader reads: with `condition: OR`
+ * (the default) any criterion that is present and matches suppresses the
+ * finding; with `AND` every criterion group that is present must match.
+ */
+export interface CompiledAllowlist {
+  id: string;
+  description: string;
+  condition: 'OR' | 'AND';
+  paths: RegExp[];
+  regexes: RegExp[];
+  stopwords: string[];
+  regexTarget: 'secret' | 'match' | 'line';
 }
 
 /**
@@ -57,6 +78,12 @@ export interface CompiledPack {
   denylist: CompiledDenylistEntry[];
   /** Present when the pack asks the detector to unwrap encoded values. */
   decode?: CompiledDecodePolicy;
+  /** Pack-wide allowlists. */
+  allowlists: CompiledAllowlist[];
+  /** Citation fields for a pack that came from a file the caller supplied. */
+  licence?: string;
+  redistributable?: boolean;
+  locator?: string;
   /**
    * `sha256:<hex>` of the pack text this was compiled from.
    *
@@ -80,6 +107,16 @@ export function compilePattern(source: string, multiline = false): RegExp {
   const body = insensitive ? source.slice(4) : source;
   const flags = `${multiline ? 'm' : ''}${insensitive ? 'i' : ''}g`;
   return new RegExp(body, flags);
+}
+
+/**
+ * Compiles a matcher (path or allowlist expression) without the global flag,
+ * so calling `.test()` twice never depends on `lastIndex`.
+ */
+export function compileMatcher(source: string): RegExp {
+  const insensitive = source.startsWith('(?i)');
+  const body = insensitive ? source.slice(4) : source;
+  return new RegExp(body, insensitive ? 'i' : '');
 }
 
 function requireString(value: unknown, field: string, id: string): string {
@@ -136,6 +173,87 @@ export function compileDecode(raw: unknown, rules: CompiledRule[]): CompiledDeco
   return { encodings, maxDepth, ruleIds };
 }
 
+const ALLOWLIST_KEYS = new Set(['id', 'description', 'condition', 'paths', 'regexes', 'stopwords', 'stops', 'regexTarget']);
+
+/** Compiles one allowlist table, rejecting anything the detector cannot honour. */
+export function compileAllowlist(raw: unknown, owner: string, fallbackId: string): CompiledAllowlist {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new Error(`${SECRET_PACK_ID}: ${owner} has an allowlist that is not a table`);
+  }
+  const entry = raw as Record<string, unknown>;
+  for (const key of Object.keys(entry)) {
+    if (!ALLOWLIST_KEYS.has(key)) {
+      throw new Error(`${SECRET_PACK_ID}: ${owner} allowlist has unsupported field '${key}'`);
+    }
+  }
+  const description = typeof entry['description'] === 'string' ? entry['description'] : '';
+  const conditionRaw = entry['condition'] === undefined ? 'OR' : entry['condition'];
+  if (conditionRaw !== 'OR' && conditionRaw !== 'AND' && conditionRaw !== 'or' && conditionRaw !== 'and') {
+    throw new Error(`${SECRET_PACK_ID}: ${owner} allowlist condition must be OR or AND`);
+  }
+  const condition = String(conditionRaw).toUpperCase() === 'AND' ? 'AND' : 'OR';
+  const regexTargetRaw = entry['regexTarget'] === undefined ? 'secret' : entry['regexTarget'];
+  if (regexTargetRaw !== 'secret' && regexTargetRaw !== 'match' && regexTargetRaw !== 'line') {
+    throw new Error(`${SECRET_PACK_ID}: ${owner} allowlist regexTarget must be secret, match or line`);
+  }
+  const list = (field: string): string[] => {
+    const value = entry[field];
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || item === '')) {
+      throw new Error(`${SECRET_PACK_ID}: ${owner} allowlist '${field}' must be an array of non-empty strings`);
+    }
+    return value as string[];
+  };
+  const pathSources = list('paths');
+  const regexSources = list('regexes');
+  const stopwordSources = [...list('stopwords'), ...list('stops')];
+  if (pathSources.length === 0 && regexSources.length === 0 && stopwordSources.length === 0) {
+    throw new Error(`${SECRET_PACK_ID}: ${owner} allowlist names no paths, regexes or stopwords`);
+  }
+  const compile = (source: string, field: string): RegExp => {
+    try {
+      return compileMatcher(source);
+    } catch (error) {
+      throw new Error(`${SECRET_PACK_ID}: ${owner} allowlist has an invalid ${field} expression: ${(error as Error).message}`);
+    }
+  };
+  const id = typeof entry['id'] === 'string' && entry['id'] !== '' ? entry['id'] : fallbackId;
+  return {
+    id,
+    description: description === '' ? 'the rule pack allowlist excludes this match' : description,
+    condition,
+    paths: pathSources.map((source) => compile(source, 'path')),
+    regexes: regexSources.map((source) => compile(source, 'regex')),
+    stopwords: stopwordSources.map((word) => word.toLowerCase()),
+    regexTarget: regexTargetRaw as 'secret' | 'match' | 'line',
+  };
+}
+
+/** Compiles a rule's optional allowlist field (one table or a list of them). */
+function compileRuleAllowlists(raw: Record<string, unknown>, owner: string): CompiledAllowlist[] {
+  const single = raw['allowlist'];
+  const many = raw['allowlists'];
+  const out: CompiledAllowlist[] = [];
+  if (single !== undefined) {
+    if (Array.isArray(single)) {
+      for (const [index, entry] of single.entries()) {
+        out.push(compileAllowlist(entry, owner, `${owner}-allowlist-${index + 1}`));
+      }
+    } else {
+      out.push(compileAllowlist(single, owner, `${owner}-allowlist`));
+    }
+  }
+  if (many !== undefined) {
+    if (!Array.isArray(many)) {
+      throw new Error(`${SECRET_PACK_ID}: ${owner} 'allowlists' must be an array of tables`);
+    }
+    for (const [index, entry] of many.entries()) {
+      out.push(compileAllowlist(entry, owner, `${owner}-allowlist-${index + 1}`));
+    }
+  }
+  return out;
+}
+
 /** Turns the parsed document into rules with ready regexes, or throws. */
 export function compilePack(text: string, fallbackId = SECRET_PACK_ID): CompiledPack {
   const id = HEADER.exec(text)?.[1] ?? fallbackId;
@@ -144,7 +262,7 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
     throw new Error(`${SECRET_PACK_ID}: the pack file declares no '# version:' header, so a finding cannot cite it`);
   }
 
-  const document = parse(text) as { rules?: unknown; denylist?: unknown; decode?: unknown } | null;
+  const document = parse(text) as { rules?: unknown; denylist?: unknown; decode?: unknown; allowlists?: unknown } | null;
   const rawRules = Array.isArray(document?.rules) ? (document?.rules as unknown[]) : [];
   const rawDenylist = Array.isArray(document?.denylist) ? (document?.denylist as unknown[]) : [];
   if (rawRules.length === 0) {
@@ -155,6 +273,18 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
     const rule = entry as Partial<SecretRule>;
     const ruleId = requireString(rule.id, 'id', '(unnamed rule)');
     const regex = requireString(rule.regex, 'regex', ruleId);
+    if (rule.secretGroup !== undefined && (!Number.isInteger(rule.secretGroup) || rule.secretGroup < 0)) {
+      throw new Error(`${SECRET_PACK_ID}: ${ruleId} has an invalid secretGroup`);
+    }
+    let pathPattern: RegExp | undefined;
+    if (rule.path !== undefined) {
+      const pathSource = requireString(rule.path, 'path', ruleId);
+      try {
+        pathPattern = compileMatcher(pathSource);
+      } catch (error) {
+        throw new Error(`${SECRET_PACK_ID}: ${ruleId} has an invalid path expression: ${(error as Error).message}`);
+      }
+    }
     return {
       ...(rule as SecretRule),
       id: ruleId,
@@ -162,6 +292,8 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
       keywords: (rule.keywords ?? []).map((keyword) => keyword.toLowerCase()),
       cwe: rule.cwe ?? [],
       pattern: compilePattern(regex, rule.multiline === true),
+      allowlists: compileRuleAllowlists(entry as Record<string, unknown>, ruleId),
+      ...(pathPattern !== undefined ? { pathPattern } : {}),
     };
   });
 
@@ -209,9 +341,27 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
   });
 
   const decode = compileDecode(document?.decode, rules);
+  const rawAllowlists = document?.allowlists;
+  const allowlists: CompiledAllowlist[] = [];
+  if (rawAllowlists !== undefined) {
+    if (!Array.isArray(rawAllowlists)) {
+      throw new Error(`${SECRET_PACK_ID}: 'allowlists' must be an array of tables`);
+    }
+    for (const [index, entry] of rawAllowlists.entries()) {
+      allowlists.push(compileAllowlist(entry, 'pack', `pack-allowlist-${index + 1}`));
+    }
+  }
 
   const digest = `sha256:${createHash('sha256').update(text).digest('hex')}`;
-  return { id, version, rules, denylist, digest, ...(decode !== undefined ? { decode } : {}) };
+  return {
+    id,
+    version,
+    rules,
+    denylist,
+    allowlists,
+    digest,
+    ...(decode !== undefined ? { decode } : {}),
+  };
 }
 
 /** The pack file's path, resolved from this module in a checkout or an install. */

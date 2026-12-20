@@ -40,9 +40,21 @@ describe('SARIF from the contract', () => {
       iec62443: ['62443-4-2 CR 3.5'],
       'nist800-53': ['SI-10'],    });
     expect(sqlInjection?.helpUri).toBe('https://cwe.mitre.org/data/definitions/89.html');
+    expect(sqlInjection?.name).toMatch(/^arniko_[a-z0-9_]+$/);
+    expect(sqlInjection?.help?.text.length ?? 0).toBeGreaterThan(0);
+    expect(sqlInjection?.properties?.tags).toEqual([...(sqlInjection?.properties?.tags ?? [])].sort());
 
     const sqlResult = run?.results.find((result) => result.ruleId === 'CWE-89');
     expect(sqlResult?.locations?.[0]?.physicalLocation.region?.startLine).toBe(12);
+    expect(sqlResult?.locations?.[0]?.physicalLocation.artifactLocation).toEqual({
+      uri: 'src/db.ts',
+      uriBaseId: '%SRCROOT%',
+    });
+    expect(sqlResult?.partialFingerprints?.['arniko/finding/v2']).toBeTruthy();
+    expect(sqlResult?.ruleIndex).toBe(run?.tool.driver.rules.findIndex((rule) => rule.id === 'CWE-89'));
+    expect(run?.tool.driver.semanticVersion).toBe('0.2.0');
+    expect(run?.tool.driver.organization).toBe('Dirgha');
+    expect(run?.originalUriBaseIds?.['%SRCROOT%']?.uri).toBe('file:///');
   });
 
   it('carries the state, the confidence and the provenance on every result', async () => {
@@ -108,8 +120,13 @@ describe('SARIF from the contract', () => {
     );
     const finding = document.findings[0] as NonNullable<ContractDocument['findings'][0]>;
 
-    expect(sarifRuleId(finding)).toBe(`custom-${finding.id}`);
-    expect(sarifFromContract(document).runs[0]?.tool.driver.rules[0]?.properties?.compliance).toBeUndefined();
+    const ruleId = `custom-${finding.id}`;
+    expect(sarifRuleId(finding)).toBe(ruleId);
+    const rule = sarifFromContract(document).runs[0]?.tool.driver.rules[0];
+    expect(rule?.properties?.compliance).toBeUndefined();
+    const slug = ruleId.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    expect(rule?.helpUri).toBe(`https://github.com/Dirgha-AI/arniko/blob/main/docs/rules.md#${slug}`);
+    expect(rule?.name).toBe(`arniko_${slug}`);
   });
 });
 

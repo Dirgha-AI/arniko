@@ -19,6 +19,7 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { deriveCapabilities } from '../capabilities/status.js';
 import { GRAPH_NOT_AVAILABLE, JudgementProtocol } from '../judge/protocol.js';
 import { J0_ID, J0_PROMPT_HASH } from '../judge/j0.js';
 import { resolveJudgement, type Resolution } from '../judge/resolver.js';
@@ -578,6 +579,10 @@ function assemble(
 
   const skippedScanners = scanners.filter((scanner) => scanner.status === 'skipped').map((scanner) => scanner.id);
   const failedScanners = scanners.filter((scanner) => scanner.status === 'failed').map((scanner) => scanner.id);
+  // Per-capability outcomes: what the scan proved by capability, not just how
+  // many scanners completed. Producer always writes this block; the verdict
+  // and exit code read it (see src/capabilities/verdict.ts).
+  const capabilityCoverage = deriveCapabilities(scanners, findings);
 
   const document: ContractDocument = {
     $schema: CONTRACT_SCHEMA_URI,
@@ -612,6 +617,10 @@ function assemble(
       // them, which is not an analysis that came up empty.
       notLocated: findings.filter((finding) => finding.location === null || finding.location.line === null).length,
       analysis: input.analysis ?? null,
+      capabilities: capabilityCoverage.capabilities,
+      inScope: capabilityCoverage.inScope,
+      complete: capabilityCoverage.complete,
+      unverified: capabilityCoverage.unverified,
     },
     summary,
     states,

@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { isCFamilyPath } from './languages.js';
+import { isCFamilyPath, langOf } from './languages.js';
 import type {
   CallEdge,
   CallRec,
@@ -53,6 +53,22 @@ const JVM_LANGS: ReadonlySet<string> = new Set(['java', 'kt', 'scala']);
  * "nothing calls it".
  */
 const STATIC_CALLEE = /^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
+
+/**
+ * A method named on a value the callee text does not name, as the TypeScript
+ * parser writes it: a call's result, `readFile(…).then`; an array literal,
+ * `[…].sort`; an element, `table[...].indexOf` or `rows(…)[...].id.trim`; an
+ * object built on the spot, `new Date(…).getTime`.
+ * Group 1 is the method. A plain dotted name matches too, and is excluded by
+ * the caller, because `STATIC_CALLEE` already decides it.
+ */
+const CHAINED_CALLEE = /^(?:\[…\]|new [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(…\)|[A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\(…\)|\[\.\.\.\])*\.([A-Za-z_$][\w$]*)$/;
+
+/** A file the TypeScript parser reads: TypeScript or JavaScript. */
+function isTsPath(file: string): boolean {
+  const lang = langOf(file);
+  return lang === 'ts' || lang === 'js';
+}
 
 /**
  * A PHP call written with its own separators: `$db->query`, `Runner::make`,
@@ -594,6 +610,38 @@ export class Resolver {
       const target = call.prop ?? call.calleeText;
       if (!this.nameIndex.has(target)) return false;
     }
+    // `readFile(p).then(cb)` calls a method of whatever `readFile` returned,
+    // `table[k].indexOf(x)` one of an element. `.call` and `.apply` invoke that
+    // value itself, which is a call through a value by definition. Only the
+    // TypeScript parser writes these shapes; C# subscripts are decided above.
+    const chained = isTsPath(call.file) && !STATIC_CALLEE.test(call.calleeText) ? CHAINED_CALLEE.exec(call.calleeText) : null;
+    if (chained) {
+      const method = chained[1] ?? '';
+      if (method === 'call' || method === 'apply') return true;
+      // `rows(…).then(svc.onRow)` hands over a function the graph cannot bind,
+      // because `svc` has no type here. When the property names a function the
+      // repository defines, the call may run it, and the site stays open.
+      const handsOver = (call.fnArgs ?? []).some((arg) => {
+        if (!arg.name.includes('.') || this.resolveArgument(call.file, caller.id, arg.name)) return false;
+        return this.nameIndex.has(arg.name.slice(arg.name.lastIndexOf('.') + 1));
+      });
+      if (handsOver) return true;
+      // `[…].sort` is a method of the array the literal builds: Array code,
+      // whatever the repository calls its own functions.
+      if (/^\[…\]\.[A-Za-z_$][\w$]*$/.test(call.calleeText)) return false;
+      // The chain's first call decides what the value is. When that call is
+      // library code by the rule a plain call is judged by — `res.status(…)`
+      // on an untyped `res`, `readFile(…)` named nowhere here — its result is a
+      // library value, and a method on it is as external as `res.send`. When
+      // it could be repo code, `getRunner()`, the value may be a repo object:
+      // a method name the repository defines stays a site the graph cannot
+      // place, and one it does not define is still library code.
+      if (call.calleeText.includes('(…)') && this.chainHeadIsLibrary(call, caller)) return false;
+      // An element of a table, `WORKERS[kind].perform(x)`, may be any object the
+      // table holds: a method name the repository defines keeps it open, as
+      // `_workers[kind].Perform(x)` does in C#, and any other is library code.
+      return this.nameIndex.has(method);
+    }
     if (
       !STATIC_CALLEE.test(call.calleeText) &&
       !STATIC_PHP_CALLEE.test(call.calleeText) &&
@@ -666,6 +714,38 @@ export class Resolver {
     return this.classFile(file, ctor) !== null;
   }
 
+  /**
+   * Whether the first call of a chain like `res.status(…).send` is library
+   * code: a member call whose method the repository does not define or whose
+   * receiver is not repo code, or a bare name the repository does not define
+   * and the caller does not hold as a value.
+   */
+  private chainHeadIsLibrary(call: CallRec, caller: FuncRec): boolean {
+    const head = call.calleeText.slice(0, call.calleeText.indexOf('(…)'));
+    // `new Date(…)` builds an object of the class it names: a library object
+    // unless the repository declares the class or the caller holds it as a
+    // value. A repository class is bound by the resolver, not here.
+    if (head.startsWith('new ')) {
+      const cls = head.slice(4);
+      if (!STATIC_CALLEE.test(cls)) return false;
+      const root = cls.split('.')[0] ?? cls;
+      if (caller.params.some((param) => param.name === root)) return false;
+      if (this.localNames.has(`${caller.id}::${root}`) || this.localNames.has(`${call.file}::${root}`)) return false;
+      return (this.classesByName.get(cls.slice(cls.lastIndexOf('.') + 1)) ?? []).length === 0;
+    }
+    if (!STATIC_CALLEE.test(head)) return false;
+    const dot = head.lastIndexOf('.');
+    if (dot === -1) {
+      if (this.nameIndex.has(head)) return false;
+      if (caller.params.some((param) => param.name === head)) return false;
+      return !this.localNames.has(`${caller.id}::${head}`) && !this.localNames.has(`${call.file}::${head}`);
+    }
+    const prop = head.slice(dot + 1);
+    if (!this.nameIndex.has(prop)) return true;
+    const headCall: CallRec = { ...call, calleeText: head, root: head.slice(0, dot), prop };
+    return !this.receiverIsInternal(call.file, headCall, caller);
+  }
+
   private receiverIsInternal(file: string, call: CallRec, caller: FuncRec): boolean {
     if (!call.prop) return true;
     if (file.endsWith('.cs')) return this.csReceiverIsRepo(file, call, caller);
@@ -728,6 +808,39 @@ export class Resolver {
     const found = this.findMethod(file, className, name);
     if (found) return found;
     return this.findTopLevel(file, name);
+  }
+
+  /**
+   * A function named as an argument: `processRow` or `this.check`. A bare name
+   * binds as a function value does; `this.x` and `self.x` bind to the caller's
+   * own method. Anything else is a property of a value the graph does not
+   * type, and is null.
+   */
+  resolveArgument(file: string, callerId: string, name: string): FuncRec | null {
+    if (!name.includes('.')) return this.resolveFunctionValue(file, name);
+    const member = /^(?:this|self)\.([A-Za-z_$][\w$]*)$/.exec(name);
+    if (!member) return null;
+    const caller = this.fnsById.get(callerId);
+    return caller ? this.methodOf(caller, member[1] ?? '') : null;
+  }
+
+  /**
+   * A handler named through a module, `security.isAuthorized` or `users.list`:
+   * a function of the module `security` names, or a static method of a class.
+   * A bare name binds as `resolveName` does. Anything else is null.
+   */
+  resolveMemberName(file: string, name: string): FuncRec | null {
+    const dot = name.lastIndexOf('.');
+    if (dot === -1) return this.resolveName(file, name);
+    const root = name.slice(0, dot);
+    const prop = name.slice(dot + 1);
+    const target = this.namespaceFile(file, root) ?? this.importedFrom(file, root);
+    if (target) {
+      const found = this.findTopLevel(target, prop) ?? this.findMethod(target, root, prop);
+      if (found) return found;
+    }
+    if (this.classesByFile.get(file)?.has(root)) return this.findMethod(file, root, prop);
+    return null;
   }
 
   /** Binds a bare identifier used as a value: a route handler passed by name. */
@@ -847,6 +960,11 @@ export class Resolver {
 
     if (prop) {
       if (root === 'this' || root === 'self') return this.methodOf(caller, prop);
+
+      // `new Runner().perform(x)`: the receiver is an object of the class the
+      // expression names, as `const r = new Runner(); r.perform(x)` would be.
+      const built = /^new ([A-Za-z_$][\w$]*)\(…\)$/.exec(root);
+      if (built) return this.methodOnClass(file, built[1] ?? '', prop);
 
       if (root.startsWith('this.') || root.startsWith('self.')) return null;
 
@@ -2292,6 +2410,17 @@ export function assembleGraph(
   const callsById = new Map<string, CallRec>();
   for (const file of files.values()) for (const call of file.calls) callsById.set(call.id, call);
 
+  // Function literals by the function that returns them, for handler factories.
+  const returnedBy = new Map<string, string[]>();
+  for (const file of files.values()) {
+    for (const fn of file.functions) {
+      if (!fn.returnedBy) continue;
+      const list = returnedBy.get(fn.returnedBy);
+      if (list) list.push(fn.id);
+      else returnedBy.set(fn.returnedBy, [fn.id]);
+    }
+  }
+
   for (const file of files.values()) {
     const fnIndex = new Map(file.functions.map((f) => [f.id, f]));
 
@@ -2316,7 +2445,23 @@ export function assembleGraph(
         });
       }
       const callee = callBinding.get(call.id);
-      if (!callee) continue;
+      if (!callee) {
+        // A call the graph does not place still runs what it is handed:
+        // `rows.then(processRow)` and `items.forEach(this.check)` call the named
+        // function from inside library code. A function literal in that place
+        // already has its edge from the enclosing function; a name gets the same
+        // one, or a sink in it reads as unreachable for want of a library body.
+        for (const fnArg of call.fnArgs ?? []) {
+          const target = resolver.resolveArgument(file.path, call.caller, fnArg.name);
+          if (!target || target.id === call.caller) continue;
+          const argEdge: CallEdge = { caller: call.caller, callee: target.id, file: file.path, line: call.line };
+          callEdges.push(argEdge);
+          const handed = callEdgeByCaller.get(argEdge.caller) ?? [];
+          handed.push(argEdge);
+          callEdgeByCaller.set(argEdge.caller, handed);
+        }
+        continue;
+      }
       const edge: CallEdge = {
         caller: call.caller,
         callee: callee.id,
@@ -2334,7 +2479,7 @@ export function assembleGraph(
       // the program wrote.
       for (const fnArg of call.fnArgs ?? []) {
         if (!callee.params[fnArg.index]) continue;
-        const target = resolver.resolveFunctionValue(file.path, fnArg.name);
+        const target = resolver.resolveArgument(file.path, call.caller, fnArg.name);
         if (!target || target.id === callee.id) continue;
         const callbackEdge: CallEdge = { caller: callee.id, callee: target.id, file: file.path, line: call.line };
         callEdges.push(callbackEdge);
@@ -2403,7 +2548,7 @@ export function assembleGraph(
       }
     }
 
-    for (const entry of entryPointsFor(file, resolver, library, swiftLibrary)) {
+    for (const entry of entryPointsFor(file, resolver, library, swiftLibrary, returnedBy)) {
       const key = `${entry.fnId}::${entry.kind}`;
       if (seenEntry.has(key)) continue;
       seenEntry.add(key);
@@ -2412,6 +2557,8 @@ export function assembleGraph(
 
     void fnIndex;
   }
+
+  const expressEntries = new Set(entries.filter((entry) => entry.detail.startsWith('express ')).map((entry) => entry.fnId));
 
   const stats: GraphStats = {
     files: files.size,
@@ -2448,7 +2595,9 @@ export function assembleGraph(
     entries,
     sinks,
     stats,
-    unresolved: resolver.unresolved,
+    unresolved: resolver.unresolved.filter(
+      (site) => site.candidates.length > 0 || !isRouterContinuation(site.call, expressEntries, fns),
+    ),
   };
 }
 
@@ -2526,19 +2675,32 @@ function hasCMain(files: Map<string, ParsedFile>): boolean {
   return false;
 }
 
-function entryPointsFor(file: ParsedFile, resolver: Resolver, library: boolean, swiftLibrary = false): EntryPoint[] {
+function entryPointsFor(
+  file: ParsedFile,
+  resolver: Resolver,
+  library: boolean,
+  swiftLibrary = false,
+  returnedBy: ReadonlyMap<string, readonly string[]> = new Map(),
+): EntryPoint[] {
   const out: EntryPoint[] = [...nextEntries(file)];
   for (const route of file.routes) {
-    const fnId = route.handlerId ?? resolveHandlerName(file, route, resolver);
-    if (!fnId) continue;
-    out.push({
-      fnId,
-      file: file.path,
-      line: route.line,
-      kind: 'http',
-      detail: `${route.framework} ${route.verb} ${route.path || '/'}`.replace(/\s+/g, ' ').trim(),
-      paramsTainted: true,
-    });
+    // A factory route's handlers are the functions the factory returns. A
+    // factory that does not resolve, or returns no function literal, gives no
+    // entry: the factory itself only runs at registration.
+    const fnIds = route.handlerFactory
+      ? [...(returnedBy.get(resolver.resolveMemberName(file.path, route.handlerFactory)?.id ?? '') ?? [])]
+      : [route.handlerId ?? resolveHandlerName(file, route, resolver)];
+    for (const fnId of fnIds) {
+      if (!fnId) continue;
+      out.push({
+        fnId,
+        file: file.path,
+        line: route.line,
+        kind: 'http',
+        detail: `${route.framework} ${route.verb} ${route.path || '/'}`.replace(/\s+/g, ' ').trim(),
+        paramsTainted: true,
+      });
+    }
   }
   for (const start of file.console ?? []) {
     // A script, a server or a worker only has these starts when something runs
@@ -2643,5 +2805,23 @@ function resolveHandlerName(file: ParsedFile, route: RouteRec, resolver: Resolve
     if (!route.handlerClass) return resolver.resolveName(file.path, route.handlerName)?.id;
     return resolver.resolveMethodInFile(file.path, route.handlerClass, route.handlerName)?.id;
   }
-  return resolver.resolveName(file.path, route.handlerName)?.id ?? resolver.resolveRouteHandler(file.path, route.handlerName)?.id;
+  return (
+    resolver.resolveName(file.path, route.handlerName)?.id ??
+    resolver.resolveRouteHandler(file.path, route.handlerName)?.id ??
+    resolver.resolveMemberName(file.path, route.handlerName)?.id
+  );
+}
+
+/**
+ * A call to the router's continuation: `next()` in a function Express calls,
+ * where `next` is its third parameter of three or its fourth of four. The
+ * router runs only registered handlers, which are entries already, so the site
+ * reaches nothing the entries do not (decision 0028). Keyed to the entry and
+ * the position, never to the name alone.
+ */
+function isRouterContinuation(call: CallRec, expressEntries: ReadonlySet<string>, fns: ReadonlyMap<string, FuncRec>): boolean {
+  if (!expressEntries.has(call.caller) || call.prop) return false;
+  const params = fns.get(call.caller)?.params ?? [];
+  const index = params.findIndex((param) => param.name === call.calleeText);
+  return (index === 2 && params.length === 3) || (index === 3 && params.length === 4);
 }

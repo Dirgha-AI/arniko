@@ -1,0 +1,10 @@
+{
+  "class": "sast",
+  "description": "Request data reaches subprocess.call with shell=True.",
+  "expect": {
+    "ruleIds": [
+      "arniko.command-injection.python"
+    ]
+  },
+  "id": "python-command-injection"
+}

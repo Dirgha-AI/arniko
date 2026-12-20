@@ -14,6 +14,7 @@ import { CodeQLScanner } from './scanners/codeql.js';
 import { BetterLeaksScanner } from './scanners/betterleaks.js';
 import { SecretsScanner } from './secrets/index.js';
 import { CheckovScanner } from './scanners/checkov.js';
+import { KicsScanner } from './scanners/kics.js';
 import { ArnikoIacScanner } from './scanners/arnikoIac.js';
 import { FalcoScanner } from './scanners/falco.js';
 import { GrypeScanner } from './scanners/grype.js';
@@ -1503,6 +1504,7 @@ export class ArnikoOrchestrator {
       case 'betterleaks': return new BetterLeaksScanner(config as never);
       case 'arniko-secrets': return new SecretsScanner(config as never);
       case 'checkov': return new CheckovScanner(config as never);
+      case 'kics': return new KicsScanner(config as never);
       case 'arniko-iac': return new ArnikoIacScanner(config as never);
       case 'falco': return new FalcoScanner(config as never);
       case 'grype': return new GrypeScanner(config as never);
