@@ -1632,6 +1632,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     failed,
     nothingRan,
     partialCoverage: reported.coverage.completed < reported.coverage.requested,
+    // Fail closed: a document without the capability block is not complete.
+    capabilitiesComplete: reported.coverage.complete === true,
     allUnknown: isAllUnknown(reported.findings),
     proofUnavailable,
   });
