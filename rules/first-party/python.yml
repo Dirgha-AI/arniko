@@ -1,5 +1,5 @@
 # pack: arniko-core-python
-# version: 1.2.0
+# version: 1.3.0
 #
 # The templates of the shared pack, for Python alone, so a suite can pin exactly
 # the rules a default install applies to Python code and cite the version it
@@ -296,3 +296,191 @@ rules:
         followed. The registry's bandit-derived rules cover the same calls plus
         `pycrypto` imports and weak key sizes, which this pack does not.
       references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── SQL injection through a raw ORM fragment (CWE-89) ─────────────────────
+  # The sibling `arniko.sql-injection.python` names the DB-API and SQLAlchemy
+  # execute entry points, and its limitation says a statement built elsewhere is
+  # missed. This is the other half: a value concatenated into a raw fragment the
+  # ORM runs verbatim (`extra(where=…)`, `from_statement(…)`, `mogrify`). The
+  # safe twin keeps the statement constant and passes the value in `params`,
+  # which is the pairing a greedy matcher on `extra(` would fail.
+  - id: arniko.framework-sql-injection.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is concatenated into a raw SQL fragment that the ORM runs
+      verbatim. Keep the fragment constant and pass the value as a bound
+      parameter (`extra(where=["… %s"], params=[value])`, `filter(field=value)`),
+      which keeps the value out of the statement.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.args[...]
+          - pattern: request.form.get(...)
+          - pattern: request.form[...]
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $QS.extra(where=[$SQL], ...)
+              - pattern: $QS.extra(..., where=[$SQL], ...)
+              - pattern: '$QS.extra(select={$K: $SQL}, ...)'
+              - pattern: '$QS.extra(..., select={$K: $SQL}, ...)'
+              - pattern: $CONN.from_statement($SQL, ...)
+              - pattern: $CUR.mogrify($SQL, ...)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89: Improper Neutralization of Special Elements used in an SQL Command']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        Names the raw-fragment entry points: Django's `extra` (the `where` and
+        `select` keywords), `from_statement` and `mogrify`. A statement built in
+        one module and executed in another is missed, because the taint does not
+        cross a file. Django's `raw()` and the DB-API execute family are
+        `arniko.sql-injection.python`, not this rule.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Server-side template injection (CWE-1336) ─────────────────────────────
+  # A template is code. `render_template_string` and `from_string` compile the
+  # text they are handed, so a caller who controls it runs expressions on the
+  # server. The sink is the template argument alone: rendering a constant
+  # template with a request value as a variable is the fix, and the negative
+  # fixture is exactly that, so a rule matching the whole call would fail it.
+  - id: arniko.template-injection.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      Request data is compiled as a template. A template is code: Jinja
+      evaluates `{{ … }}` in it, so a caller can run expressions on the server.
+      Render a template file the application ships and pass the value as a
+      variable instead.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args[...]
+          - pattern: request.form.get(...)
+          - pattern: request.form[...]
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.data
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: render_template_string($TEMPLATE, ...)
+              - pattern: flask.render_template_string($TEMPLATE, ...)
+              - pattern: $ENV.from_string($TEMPLATE, ...)
+              - pattern: $ENV.from_string($TEMPLATE)
+              - pattern: Template($TEMPLATE, ...)
+              - pattern: Template($TEMPLATE)
+              - pattern: jinja2.Template($TEMPLATE, ...)
+              - pattern: $LOADER.load($TEMPLATE, ...)
+          - focus-metavariable: $TEMPLATE
+    metadata:
+      cwe: ['CWE-1336: Improper Neutralization of Special Elements Used in a Template Engine', 'CWE-94: Improper Control of Generation of Code']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: HIGH
+      technology: [python]
+      arniko.class: template-injection
+      arniko.limitation: >-
+        Names the calls that compile template text from a string. A template
+        name that reaches `render_template` is not reported, because a name is
+        not code; the value rendered through it is `arniko.reflected-xss.python`
+        in the web pack. A template assembled in a helper in another file is
+        missed, because the taint does not cross a file.
+      references: ['https://cwe.mitre.org/data/definitions/1336.html']
+
+  # ── Server-side request forgery (CWE-918) ────────────────────────────────
+  # Neither Python pack modelled an outbound request at all, so a handler that
+  # fetched whatever URL the caller named scored as clean. The sink is the URL
+  # argument: a value from the request reaches the HTTP client, and the server
+  # makes the request from inside the network.
+  - id: arniko.ssrf.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+    message: >-
+      Request data is used as the URL of an outbound request, so the caller
+      chooses which host the server reaches. Resolve the value against an
+      allow-list of fixed endpoints and request that, rather than the URL the
+      caller sent.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args[...]
+          - pattern: request.form.get(...)
+          - pattern: request.form[...]
+          - pattern: request.values.get(...)
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.GET.get(...)
+          - pattern: request.POST.get(...)
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.GET.get(...)
+          - pattern: $REQ.POST.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.get($URL, ...)
+              - pattern: requests.post($URL, ...)
+              - pattern: requests.put($URL, ...)
+              - pattern: requests.patch($URL, ...)
+              - pattern: requests.delete($URL, ...)
+              - pattern: requests.request($METHOD, $URL, ...)
+              - pattern: httpx.get($URL, ...)
+              - pattern: httpx.post($URL, ...)
+              - pattern: httpx.request($METHOD, $URL, ...)
+              - pattern: urllib.request.urlopen($URL, ...)
+              - pattern: urlopen($URL, ...)
+          - focus-metavariable: $URL
+    metadata:
+      cwe: ['CWE-918: Server-Side Request Forgery']
+      owasp: ['A10:2021 - Server-Side Request Forgery']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: ssrf
+      arniko.limitation: >-
+        Names `requests`, `httpx` and `urllib` as the clients, and the request
+        accessors as the source. A URL assembled in another module, or an
+        outbound call through a wrapper the rule does not name, is missed. A
+        host allow-list written as an `if` is not read as a sanitiser, so a
+        handler that validates and then requests the same value still reports;
+        a URL selected from a fixed table does not.
+      references: ['https://cwe.mitre.org/data/definitions/918.html']

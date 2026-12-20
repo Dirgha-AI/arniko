@@ -1,5 +1,5 @@
 # pack: arniko-core-java
-# version: 2.0.0
+# version: 2.1.0
 #
 # The shared pack's templates for this language alone, so a scan can cite the
 # exact pack and version it applied and a suite can pin them.
@@ -512,3 +512,162 @@ rules:
         Covers `javax.xml.xpath`. A DOM query written directly with a document
         API is not modelled.
       references: ['https://cwe.mitre.org/data/definitions/643.html']
+
+  # ── SQL injection through a framework query (CWE-89) ──────────────────────
+  # The sibling `arniko.sql-injection.java` names the JDBC statement methods and
+  # says in its own limitation that a query built by a framework is not covered.
+  # Here the statement is a framework query string: `createQuery` parses it as
+  # JPQL, `createNativeQuery` as SQL, and a concatenated value is already inside
+  # the statement before the framework sees it. The bound form
+  # (`setParameter("name", value)`) keeps the statement text constant and is what
+  # the safe twin does, so a rule that fired on the call alone would fail it.
+  - id: arniko.framework-sql-injection.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is concatenated into a JPA, Hibernate or JPQL query string.
+      Keep the query text constant and bind the value (`setParameter`), or use
+      a criteria query, rather than building the statement from the request.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getQueryString()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $EM.createQuery($SQL, ...)
+              - pattern: $EM.createNativeQuery($SQL, ...)
+              - pattern: $EM.createQuery($SQL)
+              - pattern: $EM.createNativeQuery($SQL)
+              - pattern: $SESSION.createQuery($SQL, ...)
+              - pattern: $SESSION.createNativeQuery($SQL, ...)
+              - pattern: $SESSION.createSQLQuery($SQL, ...)
+              - pattern: $SESSION.createQuery($SQL)
+              - pattern: $SESSION.createSQLQuery($SQL)
+          - focus-metavariable: $SQL
+    metadata:
+      cwe: ['CWE-89']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: sql-injection
+      arniko.limitation: >-
+        Names the JPA and Hibernate entry points a service builds a query
+        through. A statement assembled in a repository class and executed in
+        another is not followed, because the taint does not cross a file. The
+        JDBC half of this class is `arniko.sql-injection.java`; MyBatis keeps
+        its statement in XML with `${}` interpolation and is not covered by
+        either rule.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
+
+  # ── Unsafe polymorphic deserialisation (CWE-502) ──────────────────────────
+  # Not a taint rule: the defect is the mapper's own configuration, and it is
+  # wrong whatever the payload. `enableDefaultTyping` reads the class name out of
+  # the document, which is a gadget chain on the classpath rather than a bug in
+  # one request. The safe form configures a `PolymorphicTypeValidator`, so the
+  # rule fires on the LaissezFaire validator by name and on the un-validated
+  # overloads; a custom validator is the remediation and must stay quiet.
+  - id: arniko.unsafe-polymorphic-deserialization.java
+    languages: [java]
+    message: >-
+      Jackson default typing is enabled without a type validator. With it on,
+      the document names the class to construct (`@class`), which is remote code
+      execution through a gadget chain on the classpath. Keep default typing off,
+      or pass a `PolymorphicTypeValidator` that allows named subtypes.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $MAPPER.enableDefaultTyping(...)
+          - pattern: $MAPPER.enableDefaultTypingAsProperty(...)
+          - pattern: $MAPPER.activateDefaultTyping($VALIDATOR)
+          - patterns:
+              - pattern: $MAPPER.activateDefaultTyping($VALIDATOR, ...)
+              - metavariable-regex:
+                  metavariable: $VALIDATOR
+                  regex: (?i).*laissezfaire.*
+    metadata:
+      cwe: ['CWE-502']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: HIGH
+      technology: [java]
+      arniko.class: deserialization
+      arniko.limitation: >-
+        Reads the mapper configuration written in the file. A mapper built in a
+        factory in another class is not seen, and the `@JsonTypeInfo` annotation
+        on the receiving class is not read either. The validator exemption is by
+        name: a `LaissezFaireSubTypeValidator` reports, any other validator is
+        treated as the remediation it is meant to be.
+      references: ['https://cwe.mitre.org/data/definitions/502.html']
+
+  # ── Path traversal through a writing file API (CWE-22) ────────────────────
+  # The sibling `arniko.path-traversal.java` names the reading APIs and the
+  # `File` constructor. A servlet that writes an upload, appends a log line or
+  # opens a temp file uses a different family with the same defect: the name the
+  # caller chose is the path. `getName()` and `getFileName()` drop every
+  # directory component, which is the only sanitiser modelled here.
+  - id: arniko.path-traversal-file-write.java
+    languages: [java]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is used as the path of a file the code writes. Reduce it to a
+      name (`getName`, `getFileName`) or resolve it against a fixed root and
+      reject anything that escapes; a `..` segment writes outside the directory
+      the code intended.
+    severity: WARNING
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.getParameter(...)
+          - pattern: $REQ.getParameterValues(...)
+          - pattern: $REQ.getHeaders(...)
+          - pattern: $REQ.getParameterMap()
+          - pattern: $REQ.getHeader(...)
+          - pattern: $REQ.getQueryString()
+          - pattern: $REQ.getPart(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: new FileWriter($PATH, ...)
+          - pattern: new FileWriter($PATH)
+          - pattern: new java.io.FileWriter($PATH, ...)
+          - pattern: new FileOutputStream($PATH, ...)
+          - pattern: new FileOutputStream($PATH)
+          - pattern: new java.io.FileOutputStream($PATH, ...)
+          - pattern: new RandomAccessFile($PATH, ...)
+          - pattern: new java.io.RandomAccessFile($PATH, ...)
+          - pattern: File.createTempFile($PREFIX, ...)
+          - pattern: java.io.File.createTempFile($PREFIX, ...)
+          - pattern: Files.newOutputStream($PATH, ...)
+          - pattern: Files.newBufferedWriter($PATH, ...)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: $FILE.getName()
+          - pattern: $PATH.getFileName()
+          - pattern: $PATH.getFileName().toString()
+          - pattern: FilenameUtils.getName(...)
+          - pattern: $FU.getName(...)
+    metadata:
+      cwe: ['CWE-22']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [java]
+      arniko.class: path-traversal
+      arniko.limitation: >-
+        Names the writing file APIs; the reading half of the class is
+        `arniko.path-traversal.java`. A path canonicalised and compared against
+        a root in a guard is still reported, because the guard is not read as a
+        sanitiser. A name resolved through a helper in another file is missed,
+        because the taint does not cross a file.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
