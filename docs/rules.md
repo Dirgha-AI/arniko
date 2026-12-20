@@ -198,6 +198,64 @@ OWASP Benchmark Java.
 That is zero findings on 2,766 files, which is the honest cost of a pack whose
 classes that suite does not label.
 
+## The rule and language matrix
+
+[rule-matrix.md](rule-matrix.md) is the generated answer to "what does the
+first-party scanner cover, in which language, with how many rules". It is built
+from the shipped packs and registries by `scripts/scanner-matrix.ts`; the
+machine-readable copy is `benchmark/rule-matrix.json`.
+`tests/scanners/rule-matrix.test.ts` runs the generator in check mode and fails
+when either artifact disagrees with the packs. The matrix covers the in-process
+`arniko-secrets`, `arniko-iac` and `dependencies` scanners, the local SAST rule
+packs, and the other in-process scanners that ship no rule pack. It states what
+it does not claim: rule presence is not recall parity, secrets rules are
+language-agnostic text patterns, dependency matching needs a local advisory
+database, and IaC checks cover seven frameworks.
+
+## The opt-in extra pack: `arniko-extra`
+
+`rules/security-extra/` holds clean-room rules for classes the default packs do
+not cover in JavaScript and Python: `insecure-tls` (CWE-295) in both languages
+and `ssrf-request-url` (CWE-918) in JavaScript. The pack is bundled and offline
+but is not in `DEFAULT_RULE_SOURCES`, so the digests pinned by the published
+suite results do not move. Name it explicitly to run it:
+
+```bash
+ARNIKO_RULES_SOURCES=arniko-extra arniko scan --target .
+```
+
+Each rule carries the same `metadata.arniko.limitation` requirement as the
+default pack, and `rules/security-extra/fixtures/<class>/` holds the vulnerable,
+safe and negative files `tests/scanners/security-extra-rules.test.ts` runs
+through the real engine.
+
+## Hardening: deterministic output and the offline benchmark
+
+The in-process scanners (`arniko-secrets`, `arniko-iac`, `dependencies`) sort
+findings by tool, file, line, column, rule and id, and attach a stable
+`metadata.fingerprint` derived from that identity plus the scanner's own
+discriminator (resource address, decode chain, blob id, purl). The IaC adapter's
+finding id is deterministic rather than a random UUID, so two runs over the same
+tree produce the same finding ids, order and fingerprints.
+
+[offline-benchmark.md](offline-benchmark.md) is the evaluation harness for those
+scanners on the pinned synthetic corpus under `benchmark/offline-corpus/`. It
+reports explicit expected/caught/TP/FP counts, recall and precision per class
+(SAST local rules, secrets, IaC, dependencies). It states its limitations beside
+the numbers and verifies the corpus digest. No network call is made: secret
+validation is off and the SAST child runs with dead proxies and no version
+check. Run it with:
+
+```bash
+node --import tsx scripts/offline-benchmark.ts \
+  --json benchmark/offline-results.json \
+  --report docs/offline-benchmark.md
+```
+
+The corpus is synthetic and labelled by this project. Its numbers measure the
+built-in scanner pipeline on those labels and are not comparable with an
+external suite.
+
 ## Opting into an upstream set
 
 Registry sets are opt-in twice: the operator names them, and the operator

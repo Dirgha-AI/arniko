@@ -23,6 +23,7 @@ import { classifySource, materialiseSource, scrubUrl } from './git.js';
 import { scanHistory } from './history.js';
 import { loadSecretPack, SECRET_PACK_ID, SECRET_PACK_LOCATOR, type CompiledPack } from './pack.js';
 import { validateSecret, hasProbe } from './validate.js';
+import { sortFindings, withFingerprint } from '../scanners/deterministic.js';
 import type { HistoryOrigin, ValidationOutcome } from './types.js';
 
 export interface SecretsScannerConfig {
@@ -90,7 +91,7 @@ export function toFinding(entry: PairedMatch, validation?: ValidationOutcome): S
         : ` Its paired value in the file is ${describeDecode(entry.decoded)}; the scan unwrapped it before matching.`;
   const committed = describeCommit(entry);
 
-  return {
+  const finding: ScanFinding = {
     // A rule, a place and a blob are one finding. The blob is in the id because
     // a history scan can find the same rule at the same path and line in two
     // different commits, and those are two events.
@@ -138,6 +139,14 @@ export function toFinding(entry: PairedMatch, validation?: ValidationOutcome): S
         : {}),
     },
   };
+  return withFingerprint(finding, {
+    discriminator: [
+      component?.rule.id ?? '',
+      ...(entry.decoded?.map((step) => step.encoding) ?? []),
+      entry.decodedRuleId ?? '',
+      entry.origin?.blob.slice(0, 12) ?? '',
+    ].join(':'),
+  });
 }
 
 /** A history finding says which commit carried the value, in one sentence. */
@@ -437,10 +446,11 @@ export class SecretsScanner {
       }
       findings.push(toFinding(entry, validation));
     }
+    const ordered = sortFindings(findings);
     return {
-      findings,
-      validated: findings.filter((finding) => finding.metadata?.['validationStatus'] === 'valid').length,
-      needsValidation: findings.filter((finding) => finding.metadata?.['validationStatus'] === 'needs_validation')
+      findings: ordered,
+      validated: ordered.filter((finding) => finding.metadata?.['validationStatus'] === 'valid').length,
+      needsValidation: ordered.filter((finding) => finding.metadata?.['validationStatus'] === 'needs_validation')
         .length,
     };
   }
