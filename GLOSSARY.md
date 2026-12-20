@@ -29,6 +29,14 @@ digest, candidate count and selected target. The graph must still walk a route
 through it.
 *Forbids:* a binding becoming a verdict on its own.
 
+**bundle** — One signed archive carrying what an air-gapped install needs: rule
+packs, the credential pack, feed snapshots, advisory databases, an SBOM and
+assets. Its manifest lists every file's digest, and the signature covers the
+manifest.
+*Requires:* a pinned public key before it is trusted.
+*Forbids:* treating the signer key inside the archive as trust, and installing a
+bundle whose manifest did not verify.
+
 **claimed finding** — A finding more than one rule source reported. Two packs that
 ship one rule id match the same code on the same line, and that is one finding
 with several claimants, not several findings. Its identity is the rule, the file,

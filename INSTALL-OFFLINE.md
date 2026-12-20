@@ -4,6 +4,10 @@ Three artifacts, three different situations. Read the one that matches yours, an
 read the caveats in its section: they are the difference between an install that
 works and one that only looks like it did.
 
+For a regulated install that needs signed rules and databases, `arniko bundle`
+is the signed path: one verified archive for the rule packs, credential pack,
+feeds, advisory database and SBOM. Its runbook is `docs/enterprise-bundle.md`.
+
 Everything below was run on the built artifacts, not on the tree. The commands are
 the ones that produced the output quoted.
 

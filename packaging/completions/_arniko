@@ -22,6 +22,7 @@ _arniko() {
     'benchmark:Score the benchmark corpus'
     'feeds:Refresh and inspect the KEV, EPSS and NVD snapshot'
     'pool:Publish, verify and query the threat-intelligence pool'
+    'bundle:Build, verify and install an air-gapped enterprise bundle'
     'loop:Compare two scan documents'
     'aggregate:Imported runs: history, diff, trend, VEX, dashboard, API'
     'energy:Annotate a scan with energy domain knowledge'
@@ -78,6 +79,7 @@ _arniko() {
     benchmark) flags=(--corpus --rules --output --report --baseline --only --jobs --no-graph --help -h --version -v);;
     feeds) flags=( --help -h --version -v);;
     pool) flags=( --help -h --version -v);;
+    bundle) flags=(--out --key --rules --database --feeds --secrets-pack --sbom --asset --created-at --trust --dest --force --no-gzip --json --help -h --version -v);;
     loop) flags=(--base --head --format --out --json --help -h --version -v);;
     aggregate) flags=(--store --run-id --at --vex --vex-product --json --from --to --by --out --title --port --host --help -h --version -v);;
     energy) flags=( --help -h --version -v);;

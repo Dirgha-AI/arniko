@@ -236,6 +236,11 @@ export const COMMANDS: CompletionCommand[] = [
     flags: [],
   },
   {
+    name: 'bundle',
+    summary: 'Build, verify and install an air-gapped enterprise bundle',
+    flags: ['--out', '--key', '--rules', '--database', '--feeds', '--secrets-pack', '--sbom', '--asset', '--created-at', '--trust', '--dest', '--force', '--no-gzip', '--json'],
+  },
+  {
     name: 'loop',
     summary: 'Compare two scan documents',
     flags: ['--base', '--head', '--format', '--out', '--json'],

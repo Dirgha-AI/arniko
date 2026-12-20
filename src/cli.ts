@@ -795,6 +795,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   benchmark Score the benchmark corpus: recall, precision, false negatives
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
+  bundle    Build, verify and install an air-gapped enterprise bundle
   loop      Compare two scan documents: state transitions, KPIs, proposed tasks
   aggregate Imported runs: SARIF import, history, diff, trend, VEX, dashboard, API
   energy    Annotate a scan with energy domain knowledge from the knowledge graph
@@ -1428,7 +1429,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.history ||
     args.secretsRules ||
     args.secretsBaseline ||
-    args.writeSecretsBaseline
+    args.writeSecretsBaseline ||
+    process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
             ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
@@ -1436,14 +1438,17 @@ async function handleScan(args: ParsedArgs): Promise<number> {
             args.history ||
             args.secretsRules ||
             args.secretsBaseline ||
-            args.writeSecretsBaseline
+            args.writeSecretsBaseline ||
+            process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
                     enabled: true,
                     config: {
                       ...(args.validateSecrets ? { validation: true } : {}),
                       ...(args.history ? { history: true } : {}),
-                      ...(args.secretsRules ? { packPath: args.secretsRules } : {}),
+                      ...((args.secretsRules ?? process.env.ARNIKO_SECRET_PACK)
+                        ? { packPath: args.secretsRules ?? process.env.ARNIKO_SECRET_PACK }
+                        : {}),
                       ...(args.secretsBaseline ? { baselinePath: args.secretsBaseline } : {}),
                       ...(args.writeSecretsBaseline
                         ? { baselineWritePath: args.writeSecretsBaseline }
@@ -2603,7 +2608,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'aggregate', 'policy']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'aggregate', 'policy']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2864,6 +2869,7 @@ const SELF_PARSING = new Set([
   'loop',
   'benchmark',
   'pool',
+  'bundle',
   'feeds',
   'deps',
   'energy',
@@ -3019,6 +3025,9 @@ async function main(): Promise<void> {
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));
+        break;
+      case 'bundle':
+        exitCode = await (await import('./bundle/cli.js')).handleBundleCommand(process.argv.slice(3));
         break;
       case 'ci':
         exitCode = await handleCi(args);
