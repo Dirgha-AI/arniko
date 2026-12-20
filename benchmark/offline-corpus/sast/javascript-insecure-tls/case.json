@@ -1,0 +1,10 @@
+{
+  "class": "sast",
+  "description": "A Node TLS agent disables certificate verification.",
+  "expect": {
+    "ruleIds": [
+      "arniko.insecure-tls.javascript"
+    ]
+  },
+  "id": "javascript-insecure-tls"
+}

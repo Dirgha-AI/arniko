@@ -1,0 +1,64 @@
+# Arniko with two scanners: opengrep (code) and trivy (dependencies, images).
+#
+# The product image (./Dockerfile) installs no scanner, so every CLI adapter in
+# it reports `skipped`. This layer adds the two that cover the most ground,
+# pinned to the versions and SHA-256 sums the testbed already uses, which live
+# in one place: docker/testbed/versions.env.
+#
+# Build the product image first, then this one, from the repository root:
+#   podman build --format docker -t arniko:local .
+#   podman build --format docker -t arniko:scanners -f docker/scanners/Containerfile .
+# Under Docker, drop --format and pass --build-arg ARNIKO_IMAGE=arniko:local:
+# Docker does not tag local builds under localhost/.
+#
+# --format docker keeps the HEALTHCHECK; podman's default OCI format drops it.
+
+ARG ARNIKO_IMAGE=localhost/arniko:local
+FROM ${ARNIKO_IMAGE}
+
+# Set to 0 to leave the trivy database out of the image. trivy then fetches it
+# on the first scan, which needs network access from the container.
+ARG WITH_TRIVY_DB=1
+
+USER root
+COPY docker/testbed/versions.env /tmp/versions.env
+
+# opengrep is a glibc build; gcompat is the shim that lets it run on musl.
+RUN set -eux; \
+    . /tmp/versions.env; \
+    apk add --no-cache gcompat libstdc++; \
+    arch="$(apk --print-arch)"; \
+    case "$arch" in \
+        x86_64) \
+            trivy_asset="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"; trivy_sum="$TRIVY_SHA256_AMD64"; \
+            opengrep_asset="opengrep_linux_x86"; opengrep_sum="$OPENGREP_SHA256_AMD64" ;; \
+        aarch64) \
+            trivy_asset="trivy_${TRIVY_VERSION}_Linux-ARM64.tar.gz"; trivy_sum="$TRIVY_SHA256_ARM64"; \
+            opengrep_asset="opengrep_linux_aarch64"; opengrep_sum="$OPENGREP_SHA256_ARM64" ;; \
+        *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    wget -q -O "$tmp/$trivy_asset" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${trivy_asset}"; \
+    echo "$trivy_sum  $tmp/$trivy_asset" | sha256sum -c -; \
+    tar -xzf "$tmp/$trivy_asset" -C /usr/local/bin trivy; \
+    wget -q -O "$tmp/$opengrep_asset" "https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_VERSION}/${opengrep_asset}"; \
+    echo "$opengrep_sum  $tmp/$opengrep_asset" | sha256sum -c -; \
+    install -m 0755 "$tmp/$opengrep_asset" /usr/local/bin/opengrep; \
+    rm -rf "$tmp" /tmp/versions.env; \
+    trivy --version; \
+    opengrep --version
+
+# The trivy database is kept in a directory the runtime user owns, so trivy can
+# refresh it. Arniko passes --cache-dir from TRIVY_CACHE_DIR. A database baked
+# at build time goes stale; findings from a stale database are reported as
+# stale, and an empty result from one is refused rather than called clean.
+ENV TRIVY_CACHE_DIR=/var/lib/arniko/db/trivy
+RUN set -eux; \
+    mkdir -p "$TRIVY_CACHE_DIR"; \
+    if [ "$WITH_TRIVY_DB" = "1" ]; then \
+        trivy filesystem --download-db-only --cache-dir "$TRIVY_CACHE_DIR"; \
+        test -f "$TRIVY_CACHE_DIR/db/metadata.json"; \
+    fi; \
+    chown -R arniko:arniko /var/lib/arniko/db
+
+USER arniko

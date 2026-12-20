@@ -42,14 +42,20 @@ export function iacPackDirectory(): string {
   return fileURLToPath(new URL(`../../${IAC_PACK_DIR}`, import.meta.url));
 }
 
-/** The shipped probe catalogue, and where it came from. */
+let cachedShippedProbes: Probe[] | null = null;
+
+/** The shipped probe catalogue, and where it came from. Loaded once per process. */
 export function shippedProbes(): Probe[] {
-  return loadProbes(fileURLToPath(new URL(`../../${PROBE_PACK_DIR}`, import.meta.url))).probes;
+  cachedShippedProbes ??= loadProbes(fileURLToPath(new URL(`../../${PROBE_PACK_DIR}`, import.meta.url))).probes;
+  return cachedShippedProbes;
 }
 
-/** The shipped pack, and where it came from. */
+let cachedShippedChecks: { checks: ReturnType<typeof loadChecks>['checks']; files: string[] } | null = null;
+
+/** The shipped pack, and where it came from. Loaded once per process. */
 export function shippedChecks(): { checks: ReturnType<typeof loadChecks>['checks']; files: string[] } {
-  return loadChecks(iacPackDirectory());
+  cachedShippedChecks ??= loadChecks(iacPackDirectory());
+  return cachedShippedChecks;
 }
 
 export interface IacScanRequest {

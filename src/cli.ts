@@ -186,6 +186,12 @@ interface ParsedArgs {
   validateSecrets: boolean;
   /** Read the target's git history, not only the files it holds now. */
   history: boolean;
+  /** `--secrets-rules`: a YAML or compatible TOML credential rule pack. */
+  secretsRules: string | null;
+  /** `--secrets-baseline`: a fingerprint-based baseline of known secret findings. */
+  secretsBaseline: string | null;
+  /** `--write-secrets-baseline`: where this run's secret findings become a baseline. */
+  writeSecretsBaseline: string | null;
   /** An explicit directory for the graph index. */
   graphIndex: string | null;
   /** `--baseline`: a file of accepted findings. */
@@ -364,6 +370,9 @@ function parseArgs(): ParsedArgs {
     fast: false,
     validateSecrets: false,
     history: false,
+    secretsRules: null,
+    secretsBaseline: null,
+    writeSecretsBaseline: null,
     proveTimeoutMs: 60_000,
     baseline: null,
     writeBaseline: null,
@@ -580,6 +589,30 @@ function parseArgs(): ParsedArgs {
         break;
       case '--history':
         result.history = true;
+        break;
+      case '--secrets-rules':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.secretsRules = nextArg;
+          i++;
+        } else {
+          result.errors.push('--secrets-rules needs a file path');
+        }
+        break;
+      case '--secrets-baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.secretsBaseline = nextArg;
+          i++;
+        } else {
+          result.errors.push('--secrets-baseline needs a file path');
+        }
+        break;
+      case '--write-secrets-baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.writeSecretsBaseline = nextArg;
+          i++;
+        } else {
+          result.errors.push('--write-secrets-baseline needs a file path');
+        }
         break;
       case '--prove':
         result.prove = true;
@@ -819,6 +852,15 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          read at that commit history. History is off by default
                          because it costs a walk over every blob the repository
                          has ever held
+  --secrets-rules <file> Use this credential rule pack instead of the shipped
+                         one. A .toml file is read as a compatible TOML pack;
+                         any other path is read as Arniko's YAML pack
+  --secrets-baseline <f> Suppress secret findings whose credential fingerprint
+                         is in this baseline. A new or changed secret is still
+                         reported, and stale entries are surfaced
+  --write-secrets-baseline <f>
+                         Write this run's secret findings to a fingerprint-based
+                         baseline file, with a masked preview and no raw value
   --prove                Run an executed check for findings whose value path the
                          graph proved, so a proven one carries 'exploitable'
                          instead of 'reachable'. Off by default: a scan reports,
@@ -1376,17 +1418,31 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // Per-scanner options reach the adapters here. Anything a scanner can be
     // told on the command line goes through this map, or it is a setting with
     // no way to set it.
-    ...(args.fast || args.validateSecrets || args.history
+    ...(args.fast ||
+    args.validateSecrets ||
+    args.history ||
+    args.secretsRules ||
+    args.secretsBaseline ||
+    args.writeSecretsBaseline
       ? {
           scanners: {
             ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
-            ...(args.validateSecrets || args.history
+            ...(args.validateSecrets ||
+            args.history ||
+            args.secretsRules ||
+            args.secretsBaseline ||
+            args.writeSecretsBaseline
               ? {
                   'arniko-secrets': {
                     enabled: true,
                     config: {
                       ...(args.validateSecrets ? { validation: true } : {}),
                       ...(args.history ? { history: true } : {}),
+                      ...(args.secretsRules ? { packPath: args.secretsRules } : {}),
+                      ...(args.secretsBaseline ? { baselinePath: args.secretsBaseline } : {}),
+                      ...(args.writeSecretsBaseline
+                        ? { baselineWritePath: args.writeSecretsBaseline }
+                        : {}),
                     },
                   },
                 }
@@ -1632,6 +1688,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     failed,
     nothingRan,
     partialCoverage: reported.coverage.completed < reported.coverage.requested,
+    // Fail closed: a document without the capability block is not complete.
+    capabilitiesComplete: reported.coverage.complete === true,
     allUnknown: isAllUnknown(reported.findings),
     proofUnavailable,
   });

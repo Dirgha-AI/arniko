@@ -449,6 +449,42 @@ export interface AnalysisCoverage {
   graph: GraphCoverage;
 }
 
+/**
+ * What happened to one security capability in a scan.
+ *
+ * `ran_clean` is only legal when every contributing scanner completed. A
+ * capability with any contributor that did not run is never `ran_clean` and
+ * never `findings`-free clean: it is `partial`, a skip status, or `error`.
+ * `findings` means evidence was produced even if another contributor was
+ * missing; `complete` still stays false until every contributor ran.
+ */
+export const CAPABILITY_STATUSES = [
+  'ran_clean',
+  'findings',
+  'partial',
+  'binary_missing',
+  'binary_corrupt',
+  'version_unsupported',
+  'error',
+  'skipped_by_config',
+  'offline_db_stale',
+  'unsupported',
+  'not_applicable',
+] as const;
+export type CapabilityStatus = (typeof CAPABILITY_STATUSES)[number];
+
+export interface CapabilityCoverage {
+  /** A capability id from the registry, or an unmapped scanner id (status `unsupported`). */
+  id: string;
+  status: CapabilityStatus;
+  /** Scanner ids that contributed to (or were asked for) this capability, sorted. */
+  scanners: string[];
+  /** Whether this capability is required by default when the scan was not narrowed. */
+  required: boolean;
+  /** Deterministic explanation for a non-clean status; null for ran_clean/findings. */
+  reason: string | null;
+}
+
 export interface Coverage {
   requested: number;
   completed: number;
@@ -468,6 +504,18 @@ export interface Coverage {
    * one at all (such as a projection with no tree to walk).
    */
   analysis: AnalysisCoverage | null;
+  /**
+   * Per-capability outcomes for the scanners that were requested. Optional so
+   * documents written before this block existed still validate; an absent
+   * block is never read as clean (`scanVerdict` returns inconclusive).
+   */
+  capabilities?: CapabilityCoverage[];
+  /** Capability ids in scope for this scan, sorted. */
+  inScope?: string[];
+  /** True only when every in-scope capability is `ran_clean` or `findings`. */
+  complete?: boolean;
+  /** In-scope capability ids that did not verify, sorted. */
+  unverified?: string[];
 }
 
 /** Where a set of exclusion rules came from, and how many rules it carried. */
