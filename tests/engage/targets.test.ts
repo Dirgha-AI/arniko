@@ -12,6 +12,7 @@ import {
   addTarget,
   getTarget,
   listTargets,
+  publishNoClobber,
   removeTarget,
   TargetFileError,
 } from '../../src/engage/targets.js';
@@ -130,6 +131,20 @@ describe('target mandate store', () => {
       expect(addTarget(dir, id, mandate(id), { now: T0 }).ok).toBe(true);
     }
     expect(listTargets(dir).map((t) => t.id)).toEqual(['t-a', 't-b', 't-c']);
+  });
+
+  it('never replaces a target written after the duplicate check', () => {
+    // The check and the write are not one atomic step. The publish is
+    // link-based, so a writer that stored the id in between wins and this one
+    // refuses instead of overwriting a mandate.
+    const target = path.join(dir, 't-race.json');
+    const partial = `${target}.partial`;
+    fs.writeFileSync(target, '{"the":"first writer"}\n');
+    fs.writeFileSync(partial, '{"the":"second writer"}\n');
+
+    expect(publishNoClobber(partial, target)).toBe(false);
+    expect(fs.readFileSync(target, 'utf8')).toBe('{"the":"first writer"}\n');
+    expect(fs.existsSync(partial)).toBe(false);
   });
 
   it('refuses a corrupt stored file rather than returning a blank record', () => {

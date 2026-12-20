@@ -17,11 +17,11 @@ import {
   closeSync,
   existsSync,
   fsyncSync,
+  linkSync,
   mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
-  renameSync,
   unlinkSync,
   writeSync,
 } from 'node:fs';
@@ -100,6 +100,34 @@ function flushDirectory(directory: string): void {
 }
 
 /**
+ * Publishes `partial` as `target` without replacing an existing file.
+ *
+ * `renameSync` would silently overwrite a target another process stored
+ * between a caller's existence check and its write, and a mandate store must
+ * never replace the target it refused as a duplicate. A hard link fails with
+ * `EEXIST` instead, so exactly one writer wins; the partial is removed either
+ * way. Returns false when the target already existed.
+ *
+ * Needs a filesystem with hard links (Linux, macOS, NTFS); the store is a
+ * server-side directory, not a removable FAT volume.
+ */
+export function publishNoClobber(partial: string, target: string): boolean {
+  try {
+    linkSync(partial, target);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
+  } finally {
+    try {
+      unlinkSync(partial);
+    } catch {
+      // Already gone, or cleanup itself failed; the publish result stands.
+    }
+  }
+}
+
+/**
  * Validates and stores one target, atomically.
  *
  * Refusals carry a named reason: `invalid-mandate`, `unverified-mandate`,
@@ -162,7 +190,12 @@ export function addTarget(
     } finally {
       closeSync(fd);
     }
-    renameSync(partial, target);
+    // The existsSync above is a fast path with a nice message, not the guard:
+    // a concurrent add can slip between it and this write, and the publish
+    // refuses rather than replacing what the other writer stored.
+    if (!publishNoClobber(partial, target)) {
+      return { ok: false, reason: `duplicate-target: ${JSON.stringify(parsed.id)} already exists` };
+    }
   } catch (error) {
     try {
       unlinkSync(partial);

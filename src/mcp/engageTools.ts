@@ -56,7 +56,7 @@ export function engageToolDefinitions(): McpToolDef[] {
     {
       name: PLAN_TOOL,
       description:
-        'Preview the deterministic engagement plan built from the shipped DAST packs and a signed mandate. Returns one summary line per probe naming its step id, class, oracle, method and path. Requires the mandate as a JSON string; classes optionally narrows the packs.',
+        'Preview the deterministic engagement plan built from the shipped DAST packs and a mandate document. Returns one summary line per probe naming its step id, class, oracle, method and path. The mandate is parsed, not signature-verified: a preview sends no request, and the run verifies it before any engagement is created. Requires the mandate as a JSON string; classes optionally narrows the packs.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -173,7 +173,9 @@ export async function callEngageTool(
   args: Record<string, unknown> | undefined,
   deps: EngageToolDeps = {},
 ): Promise<ToolResult | EngageToolError> {
-  if (typeof args !== 'object' || args === null || Array.isArray(args)) {
+  // A tool that takes no arguments may be called with none at all.
+  const call = args ?? {};
+  if (typeof call !== 'object' || call === null || Array.isArray(call)) {
     return errorResult('invalid_args', "'arguments' must be an object");
   }
   try {
@@ -181,7 +183,7 @@ export async function callEngageTool(
       case DEMO_TOOL:
         return await engageDemo(deps);
       case PLAN_TOOL:
-        return await planPreview(args, deps);
+        return await planPreview(call, deps);
       case DOCTOR_TOOL:
         return await suiteDoctor(deps);
       default:

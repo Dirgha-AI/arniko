@@ -261,6 +261,26 @@ function parseReportArgs(argv: readonly string[]): ReportArgs | string {
 }
 
 /**
+ * The oracle reasons a stored engagement can carry, as a runtime set.
+ *
+ * The oracle contract is frozen and the vocabulary is a type-only union, so
+ * the list is repeated here as a Record keyed by `OracleReason`: if the union
+ * gains or loses a member this object stops compiling, which is the drift
+ * check. A stored reason outside the set is not a reason the product knows.
+ */
+const ORACLE_REASONS: Record<OracleReason, true> = {
+  'baseline-missing': true,
+  'no-discriminating-difference': true,
+  'callback-not-received': true,
+  'timing-below-threshold': true,
+  'second-identity-unavailable': true,
+  'request-blocked-by-scope': true,
+  'step-errored': true,
+  'step-timed-out': true,
+  'pack-without-oracle': true,
+};
+
+/**
  * The stored engagement keeps outcomes and checkpoints, not evidence bytes.
  * Rebuild a report record from what is on disk without inventing evidence: a
  * stored proved/not-proved outcome has no retained evidence, so it is surfaced
@@ -282,9 +302,19 @@ function recordFromStoredStep(step: EngagementStep): StepRecord {
   }
   switch (outcome.kind) {
     case 'inconclusive': {
+      // The stored reason is a plain string (a hand-edited or older store can
+      // hold anything), so it is checked against the closed vocabulary before
+      // it reaches the typed report. An unknown reason is reported as
+      // step-errored with the stored text kept, never passed through.
       const separator = outcome.reason.indexOf(': ');
-      const reason = (separator >= 0 ? outcome.reason.slice(0, separator) : outcome.reason) as OracleReason;
-      const detail = separator >= 0 ? outcome.reason.slice(separator + 2) : outcome.reason;
+      const stored = separator >= 0 ? outcome.reason.slice(0, separator) : outcome.reason;
+      const known = Object.hasOwn(ORACLE_REASONS, stored);
+      const reason = known ? (stored as OracleReason) : 'step-errored';
+      const detail = known
+        ? separator >= 0
+          ? outcome.reason.slice(separator + 2)
+          : outcome.reason
+        : outcome.reason;
       return {
         stepId: step.id,
         class: step.class,

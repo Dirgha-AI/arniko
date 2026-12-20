@@ -100,8 +100,38 @@ describe('arniko engage report', () => {
     expect(out.join('\n')).toMatch(/No engagement nope-1/);
   });
 
-  it('prints a stored engagement report with its receipt hash prefix and engagement id', async () => {
-    const engagement = storedEngagement();
+  it('keeps only a known oracle reason, and reports an unknown one as step-errored', async () => {
+    const created = start(
+      authorise(
+        createEngagement({
+          id: 'eng-report-2',
+          mandate,
+          verification: { valid: true, failures: [], digest: 'sha256:deadbeef' },
+          budget,
+          plan: [{ id: 'step-1', class: 'sqli' }],
+          now: FIXED_NOW,
+        }),
+      ),
+      { now: FIXED_NOW },
+    );
+    // The stored reason is a plain string; a hand-edited store can hold one the
+    // product never emits, and the report must not print it as a typed reason.
+    const tampered = recordStep(created, {
+      stepId: 'step-1',
+      outcome: { kind: 'inconclusive', reason: 'invented-reason: from nowhere' },
+      now: FIXED_NOW,
+    });
+    writeEngagement(dir, tampered);
+
+    const out = captureConsole();
+    expect(await handleEngageCommand(['report', '--store', dir, '--id', 'eng-report-2'])).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('step-errored');
+    expect(text).toContain('invented-reason: from nowhere');
+    expect(text).not.toContain('| inconclusive | invented-reason');
+  });
+
+  it('prints a stored engagement report with its receipt hash prefix and engagement id', async () => {    const engagement = storedEngagement();
     writeEngagement(dir, engagement);
 
     const receipts = buildEngagementReceipt({

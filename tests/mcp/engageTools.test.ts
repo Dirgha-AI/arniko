@@ -124,7 +124,7 @@ describe('arniko_engage_demo', () => {
     let sawQuiet: boolean | undefined;
     const result = await callEngageTool(
       'arniko_engage_demo',
-      {},
+      undefined,
       {
         runDemo: async (options) => {
           sawQuiet = options?.quiet;
