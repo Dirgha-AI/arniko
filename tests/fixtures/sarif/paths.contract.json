@@ -1,0 +1,590 @@
+{
+  "$schema": "urn:arniko:findings:2",
+  "schema": "arniko.findings/2",
+  "engine": {
+    "name": "arniko",
+    "version": "0.2.1",
+    "contract": "arniko.findings/2",
+    "judges": [
+      {
+        "id": "J0",
+        "kind": "deterministic",
+        "version": "0",
+        "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997"
+      }
+    ],
+    "binders": []
+  },
+  "scan": {
+    "id": "scan-sarif-paths",
+    "status": "completed",
+    "target": {
+      "kind": "path",
+      "value": "/srv/app",
+      "digest": null
+    },
+    "startedAt": "2026-11-24T09:59:58.000Z",
+    "completedAt": "2026-11-24T10:00:00.000Z",
+    "durationMs": 2000,
+    "error": null
+  },
+  "scanners": [
+    {
+      "id": "opengrep",
+      "version": null,
+      "status": "completed",
+      "skipReason": null,
+      "failureKind": null,
+      "reason": null,
+      "durationMs": 10,
+      "findings": 8
+    }
+  ],
+  "coverage": {
+    "requested": 1,
+    "completed": 1,
+    "skipped": 0,
+    "failed": 0,
+    "skippedScanners": [],
+    "failedScanners": [],
+    "notLocated": 0,
+    "analysis": null
+  },
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 8,
+    "low": 0,
+    "info": 0,
+    "total": 8
+  },
+  "states": {
+    "exploitable": 0,
+    "reachable": 0,
+    "present": 8,
+    "unreachable": 0,
+    "not_applicable": 0,
+    "unknown": 0
+  },
+  "suppressions": {
+    "total": 0,
+    "baseline": 0,
+    "inline": 0,
+    "vex": 0,
+    "sources": [],
+    "ignored": []
+  },
+  "risk": null,
+  "policy": null,
+  "bindings": [],
+  "ruleSets": {
+    "packs": [],
+    "excluded": []
+  },
+  "findings": [
+    {
+      "id": "fnd_409c78803dfe6490",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Escaping parent segment",
+      "message": "Escaping parent segment: Escaping parent segment description",
+      "location": {
+        "file": "../escape/leak.ts",
+        "line": 8,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_6f233358d4529259",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Dot segments",
+      "message": "Dot segments: Dot segments description",
+      "location": {
+        "file": "./src/./dot.ts",
+        "line": 6,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_adb82c27f54d8e10",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Absolute outside root",
+      "message": "Absolute outside root: Absolute outside root description",
+      "location": {
+        "file": "/outside/place/secret.ts",
+        "line": 5,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_db96a55283731ee4",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Absolute under root",
+      "message": "Absolute under root: Absolute under root description",
+      "location": {
+        "file": "/srv/app/src/absolute.ts",
+        "line": 4,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_cf957c6f68928db7",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Internal parent segment",
+      "message": "Internal parent segment: Internal parent segment description",
+      "location": {
+        "file": "src/../other.ts",
+        "line": 7,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_2a8d4e83ffee1037",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Path with spaces",
+      "message": "Path with spaces: Path with spaces description",
+      "location": {
+        "file": "src/my file.ts",
+        "line": 1,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_81ed4a1b9090ba4d",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Non-ASCII path",
+      "message": "Non-ASCII path: Non-ASCII path description",
+      "location": {
+        "file": "src/日本語/файл.ts",
+        "line": 2,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_30f6b849745b12ea",
+      "scanner": "opengrep",
+      "rule": "arniko.paths.fixture",
+      "severity": "medium",
+      "title": "Windows separators",
+      "message": "Windows separators: Windows separators description",
+      "location": {
+        "file": "src\\windows\\dir\\file.ts",
+        "line": 3,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    }
+  ]
+}

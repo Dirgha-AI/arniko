@@ -1,0 +1,8 @@
+{
+  "class": "sast",
+  "description": "Parameterised query, constant command and verified TLS: looks sensitive but is safe.",
+  "expect": {
+    "ruleIds": []
+  },
+  "id": "sast-negative"
+}

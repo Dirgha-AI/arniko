@@ -1,0 +1,10 @@
+{
+  "class": "iac",
+  "description": "A Kubernetes container requests privileged mode.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO_K8S_PRIVILEGED_CONTAINER"
+    ]
+  },
+  "id": "kubernetes-privileged-pod"
+}

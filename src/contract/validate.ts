@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020, type AnySchema, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js';
 import {
+  CAPABILITY_STATUSES,
   FINDING_STATES,
   SEVERITIES,
   type ContractDocument,
@@ -258,6 +259,79 @@ export function semanticIssues(document: ContractDocument): string[] {
   }
   if (failed.join(',') !== [...document.coverage.failedScanners].sort().join(',')) {
     issues.push('/coverage/failedScanners: does not name the failed scanners');
+  }
+
+  // Capability coverage invariants: when the block is present all four fields
+  // must agree with the scanner rows and findings. An absent block is allowed
+  // for documents written before it existed, and `scanVerdict` reads it as
+  // inconclusive rather than clean.
+  const coverage = document.coverage;
+  const hasCapabilities =
+    coverage.capabilities !== undefined ||
+    coverage.inScope !== undefined ||
+    coverage.complete !== undefined ||
+    coverage.unverified !== undefined;
+  if (hasCapabilities) {
+    if (
+      !Array.isArray(coverage.capabilities) ||
+      !Array.isArray(coverage.inScope) ||
+      typeof coverage.complete !== 'boolean' ||
+      !Array.isArray(coverage.unverified)
+    ) {
+      issues.push('/coverage: capability coverage requires capabilities, inScope, complete and unverified together');
+    } else {
+      const statuses = new Set<string>(CAPABILITY_STATUSES);
+      const ids = coverage.capabilities.map((capability) => capability.id);
+      if (new Set(ids).size !== ids.length) {
+        issues.push('/coverage/capabilities: duplicate capability ids');
+      }
+      for (const capability of coverage.capabilities) {
+        if (!statuses.has(capability.status)) {
+          issues.push(`/coverage/capabilities/${capability.id}: unknown status '${capability.status}'`);
+        }
+        if (!Array.isArray(capability.scanners) || capability.scanners.length === 0) {
+          issues.push(`/coverage/capabilities/${capability.id}: must name at least one scanner`);
+        }
+        if (capability.status === 'ran_clean') {
+          for (const scannerId of capability.scanners) {
+            const row = document.scanners.find((scanner) => scanner.id === scannerId);
+            if (!row || row.status !== 'completed') {
+              issues.push(`/coverage/capabilities/${capability.id}: ran_clean requires every contributing scanner to be completed (${scannerId})`);
+            }
+          }
+        }
+        if (capability.status === 'findings') {
+          const hasFinding = document.findings.some((finding) =>
+            capability.scanners.includes(finding.scanner),
+          );
+          if (!hasFinding) {
+            issues.push(`/coverage/capabilities/${capability.id}: findings requires at least one finding from its scanners`);
+          }
+        }
+      }
+      const sortedIds = [...ids].sort();
+      if (JSON.stringify(coverage.inScope) !== JSON.stringify(sortedIds)) {
+        issues.push('/coverage/inScope: must list every capability id in sorted order');
+      }
+      const expectedUnverified = coverage.capabilities
+        .filter((capability) => capability.status !== 'ran_clean' && capability.status !== 'findings')
+        .map((capability) => capability.id)
+        .sort();
+      if (JSON.stringify(coverage.unverified) !== JSON.stringify(expectedUnverified)) {
+        issues.push('/coverage/unverified: must list every non-verified capability id in sorted order');
+      }
+      const expectedComplete = expectedUnverified.length === 0 && coverage.capabilities.length > 0;
+      if (coverage.complete !== expectedComplete) {
+        issues.push(`/coverage/complete: must be ${expectedComplete} for the listed capabilities`);
+      }
+      if (coverage.complete === true) {
+        for (const capability of coverage.capabilities) {
+          if (capability.status !== 'ran_clean' && capability.status !== 'findings') {
+            issues.push(`/coverage/complete: cannot be true while ${capability.id} is ${capability.status}`);
+          }
+        }
+      }
+    }
   }
 
   // The file census: every source file the analysis saw is either indexed or in
