@@ -305,6 +305,8 @@ export interface TruffleHogConfig {
   results?: string;
   gitRepo?: string;         // Git repo URL to scan
   onlyVerified?: boolean;   // Only report verified secrets
+  /** Opt in to live verification; off by default so the adapter stays offline. */
+  verify?: boolean;
   since?: string;           // Git commit hash to scan from
   excludePaths?: string[];  // Paths to exclude
   includePaths?: string[];  // Paths to include
