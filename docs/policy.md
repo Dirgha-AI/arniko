@@ -46,12 +46,42 @@ pipeline that treats 2 as green has removed the gate.
 | `requireFreshSnapshots` | Feeds that must be fresh. A missing or stale one exits 2. |
 | `snapshotMaxAgeHours` | Per-feed freshness window, in hours, overriding the feed default. |
 | `pathExceptions` | Per-path overrides of `maxSeverity`, `failOnNew` or an `ignore` with a reason. |
+| `licenses` | The licence gate's lists and switches. Read by `arniko licenses`. |
 
 Every field is optional. An unknown field is an error, because `maxSeverty`
 silently doing nothing is how a gate stops gating.
 
 Path exceptions are read in file order. The last matching one wins for each
 field it sets. `maxSeverity: null` removes the ceiling for that path.
+
+## Licences
+
+A policy may carry a `licenses` section. It is the same vocabulary as the
+standalone `arniko.license-policy/1` file, read by the same parser and decided
+by the same evaluator.
+
+```json
+{
+  "schema": "arniko.policy/1",
+  "maxSeverity": "high",
+  "licenses": {
+    "allow": ["GPL-2.0-only"],
+    "deny": ["AGPL-3.0-only"],
+    "failOnReview": true,
+    "includeDev": true,
+    "failOnDev": false
+  }
+}
+```
+
+`arniko licenses --policy policy.json` reads the section and answers `pass`,
+`warn`, `fail` or `error`. A `review` outcome is a warning, so it exits 0
+unless `failOnReview` is set. `arniko policy check` reads the same file for
+findings and says in its warnings that it did not evaluate the licence section.
+
+A policy with no `licenses` section still validates. The built-in licence
+policy applies, and the decision says so. The lists and the boundary exception
+are documented in `docs/license-compliance.md`.
 
 ## The ignore file
 

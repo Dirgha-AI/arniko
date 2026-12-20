@@ -30,6 +30,12 @@ CLI.
   Two runs over one set are byte-identical. `src/policy/prioritize.ts`.
 - **The score is the risk model, not a second one.** `src/scoring/risk.ts`
   supplies the factors; this module only joins a contract finding to the feeds.
+- **The licence section is the licence gate's own vocabulary.** `licenses` is
+  read by `readLicensePolicySection` and decided by `evaluateLicensePolicy`;
+  `src/policy/licenses.ts` joins them and never re-derives an action.
+  `arniko licenses` calls it, so the command and the engine cannot disagree.
+- **A policy without a section still validates.** The section is additive; an
+  old `arniko.policy/1` file gates findings exactly as it did.
 
 ## Tests
 
@@ -44,7 +50,9 @@ pnpm vitest run tests/policy
 (freshness windows both ways, fail-closed), `baseline.test.ts` (key vs id,
 expiry, saving), and `prioritize.test.ts` (feed join, explained factors,
 determinism). `engine.test.ts` holds the gate matrix and exit codes, and
-`cli.test.ts` runs the command's exit codes end to end.
+`cli.test.ts` runs the command's exit codes end to end. `license-section.test.ts`
+covers the licence section's five decisions, policy-versus-CLI agreement and
+both policy shapes.
 
 ## Owner
 

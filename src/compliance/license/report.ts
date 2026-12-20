@@ -13,6 +13,20 @@
 import { LICENSE_CLASSES, type LicenseClassCounts, type LicenseComponent, type LicenseReport } from './analyze.js';
 import type { LicensePolicyDecision } from './policy.js';
 
+/**
+ * The decision a report renders. The policy engine adds `status` (`pass`,
+ * `warn`, `fail`, `error`); the standalone licence policy does not, so the
+ * renderer falls back to `outcome` and the two commands read the same way.
+ */
+type RenderedDecision = Omit<LicensePolicyDecision, 'schema'> & {
+  schema?: string;
+  status?: 'pass' | 'warn' | 'fail' | 'error';
+};
+
+function decisionLabel(decision: RenderedDecision): string {
+  return decision.status ?? decision.outcome;
+}
+
 function escapeMarkdown(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 }
@@ -48,7 +62,7 @@ function normalizedLabel(component: LicenseComponent): string {
   return component.normalized === '' ? '(unparsed)' : component.normalized;
 }
 
-export function renderLicenseSummary(report: LicenseReport, decision?: LicensePolicyDecision): string {
+export function renderLicenseSummary(report: LicenseReport, decision?: RenderedDecision): string {
   const lines: string[] = [];
   const { counts } = report;
   lines.push(`Licence compliance: ${report.root.name}@${report.root.version}`);
@@ -75,7 +89,7 @@ export function renderLicenseSummary(report: LicenseReport, decision?: LicensePo
   if (decision) {
     lines.push('');
     lines.push(
-      `Policy ${decision.policyPath ?? '(built-in)'}: ${decision.outcome} (exit ${decision.exitCode})`,
+      `Policy ${decision.policyPath ?? '(built-in)'}: ${decisionLabel(decision)} (exit ${decision.exitCode})`,
     );
     lines.push(
       `  ${decision.counts.allow} allowed · ${decision.counts.review} review · ${decision.counts.deny} denied · ${decision.counts.notJudged} not judged` +
@@ -132,7 +146,7 @@ export function renderLicenseTable(report: LicenseReport, options: TableOptions 
   return lines.join('\n');
 }
 
-export function renderLicenseMarkdown(report: LicenseReport, decision?: LicensePolicyDecision): string {
+export function renderLicenseMarkdown(report: LicenseReport, decision?: RenderedDecision): string {
   const lines: string[] = [];
   lines.push(`# Licence report: ${escapeMarkdown(report.root.name)}@${escapeMarkdown(report.root.version)}`, '');
   lines.push(
@@ -195,7 +209,7 @@ export function renderLicenseMarkdown(report: LicenseReport, decision?: LicenseP
   if (decision) {
     lines.push('## Policy', '');
     lines.push(
-      `Policy \`${escapeMarkdown(decision.policyPath ?? '(built-in)')}\`: **${decision.outcome}** (exit ${decision.exitCode}). ` +
+      `Policy \`${escapeMarkdown(decision.policyPath ?? '(built-in)')}\`: **${decisionLabel(decision)}** (exit ${decision.exitCode}). ` +
         `${decision.counts.allow} allowed, ${decision.counts.review} review, ${decision.counts.deny} denied, ${decision.counts.notJudged} not judged.`,
     );
     lines.push('');
@@ -229,6 +243,6 @@ export function renderLicenseMarkdown(report: LicenseReport, decision?: LicenseP
   return lines.join('\n');
 }
 
-export function renderLicenseJson(report: LicenseReport, decision?: LicensePolicyDecision): string {
+export function renderLicenseJson(report: LicenseReport, decision?: RenderedDecision): string {
   return JSON.stringify(decision ? { report, decision } : { report }, null, 2);
 }

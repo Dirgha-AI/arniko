@@ -62,8 +62,12 @@ runtime. The report says so in its warnings.
 
 ## Policy
 
-A policy is JSON with the schema `arniko.license-policy/1`. Every field except
-`schema` is optional.
+A licence policy is JSON. It can be a file of its own with the schema
+`arniko.license-policy/1`, or a `licenses` section of an `arniko.policy/1`
+document. Both shapes carry the same vocabulary and are read by the same
+parser, so they cannot mean different things.
+
+A standalone file is the shorter form for a pipeline that only gates licences:
 
 ```json
 {
@@ -86,6 +90,19 @@ A policy is JSON with the schema `arniko.license-policy/1`. Every field except
 }
 ```
 
+The same policy inside a findings policy is one more section:
+
+```json
+{
+  "schema": "arniko.policy/1",
+  "maxSeverity": "high",
+  "licenses": { "deny": ["AGPL-3.0-only"], "failOnReview": true }
+}
+```
+
+`arniko licenses --policy policy.json` reads the section. A unified policy with
+no section still validates, and the built-in licence policy applies.
+
 The lists are overrides over each family's default. Permissive ids are allowed,
 weak copyleft is reviewed, strong copyleft is denied at runtime, and unknown ids
 are reviewed. A `deny` entry wins over every other list. An `allow` entry can
@@ -99,12 +116,15 @@ refused when the policy is read: that is a decision, not a boundary.
 
 ## Exit codes
 
-The gate uses the same three codes as the `arniko.policy/1` engine.
+The gate uses the same three codes as the `arniko.policy/1` engine. It also
+names the outcome `pass`, `warn`, `fail` or `error`, so a review is visible in
+the decision even when it does not fail the build.
 
 | Code | Outcome | When |
 | --- | --- | --- |
-| 0 | pass | every judged component was judged, and none crossed the gate |
-| 1 | violation | a component was denied, or was in review and `failOnReview` is set |
+| 0 | pass | every judged component was allowed |
+| 0 | warn | a component is in review, or a denial does not gate (`failOnDev` is off) |
+| 1 | fail | a component was denied, or was in review and `failOnReview` is set |
 | 2 | error | the policy, the SBOM or a required input could not be read |
 
 Code 2 is fail-closed. A policy that cannot be read is never a pass. A violation

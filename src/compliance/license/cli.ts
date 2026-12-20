@@ -13,15 +13,11 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { readLicensePolicy, evaluateLicenses } from '../../policy/licenses.js';
+import { PolicyFileError, type PolicyLicenseDecision } from '../../policy/types.js';
 import { buildInventory } from '../sbom/index.js';
 import { analyzeLicenses } from './analyze.js';
-import {
-  defaultLicensePolicy,
-  evaluateLicensePolicy,
-  LICENSE_EXIT,
-  LicensePolicyError,
-  parseLicensePolicy,
-} from './policy.js';
+import { LICENSE_EXIT, LicensePolicyError } from './policy.js';
 import { renderLicenseJson, renderLicenseMarkdown, renderLicenseSummary, renderLicenseTable } from './report.js';
 import { fromInventory, LicenseSourceError, readSbomFile, type LicenseInput } from './sbom-input.js';
 
@@ -32,7 +28,8 @@ against a licence policy.
 
   --target <dir>       Read the SBOM inventory from this tree (default: .)
   --sbom <file>        Read a CycloneDX or SPDX JSON document instead
-  --policy <file>      The licence policy (JSON, arniko.license-policy/1)
+  --policy <file>      The policy file: arniko.policy/1 (its licenses section) or
+                       the standalone arniko.license-policy/1
   --format <type>      table (default), json or md
   --output, -o <file>  Write the report to a file instead of stdout
   --include-dev        Judge dev-only components too (the default unless --no-dev)
@@ -138,16 +135,14 @@ async function inputFromTree(target: string): Promise<LicenseInput> {
   return fromInventory(inventory);
 }
 
-async function readPolicy(path: string) {
-  let text: string;
+async function readPolicyText(path: string): Promise<string> {
   try {
-    text = await readFile(path, 'utf8');
+    return await readFile(path, 'utf8');
   } catch (error) {
     throw new LicensePolicyError(path, [
       `the file could not be read: ${error instanceof Error ? error.message : String(error)}`,
     ]);
   }
-  return parseLicensePolicy(text, path);
 }
 
 async function writeAll(stream: NodeJS.WriteStream, text: string): Promise<void> {
@@ -189,10 +184,25 @@ export async function handleLicensesCommand(argv: string[]): Promise<number> {
   try {
     const input = args.sbom !== null ? await readSbomFile(resolve(args.sbom)) : await inputFromTree(args.target);
     const report = analyzeLicenses(input);
-    const policy = args.policy !== null ? await readPolicy(resolve(args.policy)) : defaultLicensePolicy();
-    if (args.includeDev !== null) policy.includeDev = args.includeDev;
-    if (args.failOnReview !== null) policy.failOnReview = args.failOnReview;
-    const decision = evaluateLicensePolicy(report, policy);
+
+    // One decision path. A policy file is read by the engine's licence section
+    // (or its standalone predecessor); with no file the engine's built-in
+    // policy is the same constant this command always used. The CLI never
+    // re-derives an action, so it cannot disagree with the policy engine.
+    let decision: PolicyLicenseDecision;
+    if (args.policy !== null) {
+      const policyPath = resolve(args.policy);
+      const source = readLicensePolicy(await readPolicyText(policyPath), policyPath);
+      decision = evaluateLicenses(report, {
+        section: source.section,
+        policyPath: source.policyPath,
+        sectionPath: source.sectionPath,
+        includeDev: args.includeDev,
+        failOnReview: args.failOnReview,
+      });
+    } else {
+      decision = evaluateLicenses(report, { includeDev: args.includeDev, failOnReview: args.failOnReview });
+    }
 
     const rendered =
       args.format === 'json'
@@ -207,7 +217,11 @@ export async function handleLicensesCommand(argv: string[]): Promise<number> {
 
     return decision.exitCode;
   } catch (error) {
-    if (error instanceof LicenseSourceError || error instanceof LicensePolicyError) {
+    if (
+      error instanceof LicenseSourceError ||
+      error instanceof LicensePolicyError ||
+      error instanceof PolicyFileError
+    ) {
       console.error(error.message);
       return LICENSE_EXIT.error;
     }

@@ -63,6 +63,35 @@ export interface LicensePolicy {
   path: string | null;
 }
 
+/**
+ * The licence policy as a section of another policy document.
+ *
+ * This is the same vocabulary as `LicensePolicy` without the standalone file's
+ * `schema` and `path`, so the `arniko.policy/1` document can carry it as one
+ * more section. The parser is shared with `parseLicensePolicy`: a section is
+ * read by the same code and refused for the same reasons, so a policy cannot
+ * mean one thing standalone and another inside the unified document.
+ */
+export type LicensePolicySection = Omit<LicensePolicy, 'schema' | 'path'>;
+
+/** The section a licence policy file states, for the unified engine. */
+export function licensePolicySectionOf(policy: LicensePolicy): LicensePolicySection {
+  return {
+    allow: policy.allow,
+    deny: policy.deny,
+    review: policy.review,
+    boundaryExceptions: policy.boundaryExceptions,
+    includeDev: policy.includeDev,
+    failOnDev: policy.failOnDev,
+    failOnReview: policy.failOnReview,
+  };
+}
+
+/** A section, with the defaults and the path the decision records. */
+export function licensePolicyFromSection(section: LicensePolicySection, path: string | null): LicensePolicy {
+  return { schema: LICENSE_POLICY_SCHEMA, ...section, path };
+}
+
 /** A policy file that cannot be used. The exit code is the decision's `2`. */
 export class LicensePolicyError extends Error {
   readonly issues: string[];
@@ -154,8 +183,7 @@ function readBoolean(value: unknown, where: string, issues: string[], fallback: 
   return value;
 }
 
-const POLICY_KEYS = new Set([
-  'schema',
+const SECTION_KEYS = new Set([
   'allow',
   'deny',
   'review',
@@ -167,23 +195,32 @@ const POLICY_KEYS = new Set([
 
 const EXCEPTION_KEYS = new Set(['license', 'scope', 'reason', 'approvedBy', 'expires']);
 
-function readBoundaryExceptions(value: unknown, issues: string[]): LicenseBoundaryException[] {
+/**
+ * One issue path. The standalone file starts at the root (`/allow`); a section
+ * of another document names its parent (`licenses/allow`), so a reader can
+ * find the field in the file they actually wrote.
+ */
+function at(where: string, path: string): string {
+  return where === '' ? `/${path}` : `${where}/${path}`;
+}
+
+function readBoundaryExceptions(value: unknown, where: string, issues: string[]): LicenseBoundaryException[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
-    issues.push('/boundaryExceptions: expected a list');
+    issues.push(`${at(where, 'boundaryExceptions')}: expected a list`);
     return [];
   }
   const out: LicenseBoundaryException[] = [];
   for (const [index, entry] of value.entries()) {
-    const where = `/boundaryExceptions[${index}]`;
+    const entryAt = at(where, `boundaryExceptions[${index}]`);
     if (!isRecord(entry)) {
-      issues.push(`${where}: expected an object`);
+      issues.push(`${entryAt}: expected an object`);
       continue;
     }
     for (const key of Object.keys(entry)) {
-      if (!EXCEPTION_KEYS.has(key)) issues.push(`${where}/${key}: unknown field`);
+      if (!EXCEPTION_KEYS.has(key)) issues.push(`${entryAt}/${key}: unknown field`);
     }
-    const license = readId(entry.license, `${where}/license`, issues);
+    const license = readId(entry.license, `${entryAt}/license`, issues);
     if (license !== null) {
       const parsed = parseSpdxExpression(license);
       const term = parsed.alternatives[0]?.[0];
@@ -195,7 +232,7 @@ function readBoundaryExceptions(value: unknown, issues: string[]): LicenseBounda
               ? 'permissive'
               : 'not a known weak-copyleft licence';
         issues.push(
-          `${where}/license: ${license} is ${what}. A boundary exception is only for weak copyleft (LGPL, MPL, EPL and their peers); a strong copyleft component needs a decision, and a permissive one needs no exception.`,
+          `${entryAt}/license: ${license} is ${what}. A boundary exception is only for weak copyleft (LGPL, MPL, EPL and their peers); a strong copyleft component needs a decision, and a permissive one needs no exception.`,
         );
       }
     }
@@ -203,21 +240,21 @@ function readBoundaryExceptions(value: unknown, issues: string[]): LicenseBounda
     let scope: LicenseBoundaryException['scope'] = 'runtime';
     if (scopeValue !== undefined) {
       if (scopeValue === 'runtime' || scopeValue === 'dev' || scopeValue === 'any') scope = scopeValue;
-      else issues.push(`${where}/scope: expected runtime, dev or any`);
+      else issues.push(`${entryAt}/scope: expected runtime, dev or any`);
     }
     const reason = typeof entry.reason === 'string' ? entry.reason.trim() : '';
     if (reason === '') {
-      issues.push(`${where}/reason: a boundary exception needs a written reason; an unexplained exception is not one`);
+      issues.push(`${entryAt}/reason: a boundary exception needs a written reason; an unexplained exception is not one`);
     }
     const approvedBy = entry.approvedBy;
     if (approvedBy !== undefined && typeof approvedBy !== 'string') {
-      issues.push(`${where}/approvedBy: expected a name`);
+      issues.push(`${entryAt}/approvedBy: expected a name`);
     }
     const expiresValue = entry.expires;
     let expires: string | null = null;
     if (expiresValue !== undefined) {
       if (typeof expiresValue !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(expiresValue) || Number.isNaN(new Date(expiresValue).getTime())) {
-        issues.push(`${where}/expires: expected an ISO date such as 2027-01-31`);
+        issues.push(`${entryAt}/expires: expected an ISO date such as 2027-01-31`);
       } else {
         expires = expiresValue;
       }
@@ -227,6 +264,64 @@ function readBoundaryExceptions(value: unknown, issues: string[]): LicenseBounda
     }
   }
   return out;
+}
+
+/**
+ * Reads the fields of a licence policy from an object and collects every
+ * problem before returning.
+ *
+ * `where` is `''` when the object is a whole `arniko.license-policy/1` file and
+ * the section's key (`licenses`) when it is one section of an
+ * `arniko.policy/1` document. The parser is shared, so a list that is refused
+ * standalone is refused in the unified document for the same reason and with
+ * the same sentence.
+ */
+export function readLicensePolicySection(value: unknown, where: string, issues: string[]): LicensePolicySection {
+  if (!isRecord(value)) {
+    issues.push(`${where === '' ? 'the document' : where}: expected an object`);
+    return { allow: [], deny: [], review: [], boundaryExceptions: [], includeDev: true, failOnDev: false, failOnReview: false };
+  }
+
+  for (const key of Object.keys(value)) {
+    if (key === 'schema' && where === '') continue;
+    if (!SECTION_KEYS.has(key)) {
+      issues.push(`${at(where, key)}: unknown field; a policy states only what this gate reads`);
+    }
+  }
+
+  const allow = readIdList(value.allow, at(where, 'allow'), issues);
+  const deny = readIdList(value.deny, at(where, 'deny'), issues);
+  const review = readIdList(value.review, at(where, 'review'), issues);
+
+  const lists: Array<[string, string[]]> = [
+    [at(where, 'allow'), allow],
+    [at(where, 'deny'), deny],
+    [at(where, 'review'), review],
+  ];
+  const seen = new Map<string, string>();
+  for (const [listAt, ids] of lists) {
+    for (const id of ids) {
+      const previous = seen.get(id);
+      if (previous) issues.push(`${listAt}: ${id} also appears in ${previous}; one id has one action`);
+      else seen.set(id, listAt);
+    }
+  }
+
+  const boundaryExceptions = readBoundaryExceptions(value.boundaryExceptions, where, issues);
+  const includeDev = readBoolean(value.includeDev, at(where, 'includeDev'), issues, true);
+  const failOnDev = readBoolean(value.failOnDev, at(where, 'failOnDev'), issues, false);
+  const failOnReview = readBoolean(value.failOnReview, at(where, 'failOnReview'), issues, false);
+
+  const exceptionKeys = new Set<string>();
+  for (const exception of boundaryExceptions) {
+    const key = `${exception.license}:${exception.scope}`;
+    if (exceptionKeys.has(key)) {
+      issues.push(`${at(where, 'boundaryExceptions')}: ${exception.license} for ${exception.scope} is recorded twice`);
+    }
+    exceptionKeys.add(key);
+  }
+
+  return { allow, deny, review, boundaryExceptions, includeDev, failOnDev, failOnReview };
 }
 
 /**
@@ -245,56 +340,13 @@ export function parseLicensePolicy(text: string, path: string): LicensePolicy {
   if (!isRecord(value)) throw new LicensePolicyError(path, ['the document is not a JSON object']);
 
   const issues: string[] = [];
-  for (const key of Object.keys(value)) {
-    if (!POLICY_KEYS.has(key)) issues.push(`/${key}: unknown field; a policy states only what this gate reads`);
-  }
   if (value.schema !== LICENSE_POLICY_SCHEMA) {
     issues.push(`/schema: expected "${LICENSE_POLICY_SCHEMA}", got ${JSON.stringify(value.schema ?? null)}`);
   }
-
-  const allow = readIdList(value.allow, '/allow', issues);
-  const deny = readIdList(value.deny, '/deny', issues);
-  const review = readIdList(value.review, '/review', issues);
-
-  const lists: Array<[string, string[]]> = [
-    ['/allow', allow],
-    ['/deny', deny],
-    ['/review', review],
-  ];
-  const seen = new Map<string, string>();
-  for (const [where, ids] of lists) {
-    for (const id of ids) {
-      const previous = seen.get(id);
-      if (previous) issues.push(`${where}: ${id} also appears in ${previous}; one id has one action`);
-      else seen.set(id, where);
-    }
-  }
-
-  const boundaryExceptions = readBoundaryExceptions(value.boundaryExceptions, issues);
-  const includeDev = readBoolean(value.includeDev, '/includeDev', issues, true);
-  const failOnDev = readBoolean(value.failOnDev, '/failOnDev', issues, false);
-  const failOnReview = readBoolean(value.failOnReview, '/failOnReview', issues, false);
-
-  const exceptionKeys = new Set<string>();
-  for (const exception of boundaryExceptions) {
-    const key = `${exception.license}:${exception.scope}`;
-    if (exceptionKeys.has(key)) issues.push(`/boundaryExceptions: ${exception.license} for ${exception.scope} is recorded twice`);
-    exceptionKeys.add(key);
-  }
+  const section = readLicensePolicySection(value, '', issues);
 
   if (issues.length > 0) throw new LicensePolicyError(path, issues);
-
-  return {
-    schema: LICENSE_POLICY_SCHEMA,
-    allow,
-    deny,
-    review,
-    boundaryExceptions,
-    includeDev,
-    failOnDev,
-    failOnReview,
-    path,
-  };
+  return { schema: LICENSE_POLICY_SCHEMA, ...section, path };
 }
 
 export type LicenseAction = 'allow' | 'review' | 'deny' | 'not_judged';

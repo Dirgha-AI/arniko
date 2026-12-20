@@ -18,3 +18,5 @@ export { prioritizeFindings } from './prioritize.js';
 export type { PrioritizedFinding, PriorityFactor } from './prioritize.js';
 export { evaluatePolicy, parsePolicy } from './engine.js';
 export type { EvaluateOptions } from './engine.js';
+export { evaluateLicenses, readLicensePolicy } from './licenses.js';
+export type { EvaluateLicensesOptions, LicensePolicySource } from './licenses.js';

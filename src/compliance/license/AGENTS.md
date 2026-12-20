@@ -27,6 +27,10 @@ a pipeline reads.
 - **A boundary exception is written.** It names a weak-copyleft id, carries a
   reason, and a strong-copyleft id is refused when the policy is read.
 - **Exit codes are the `arniko.policy/1` codes**: 0 pass, 1 violation, 2 error.
+- **The policy is one shape, read one way.** A standalone
+  `arniko.license-policy/1` file and the `licenses` section of an
+  `arniko.policy/1` document share `readLicensePolicySection`; `arniko licenses`
+  decides through `src/policy/licenses.ts`, so the CLI has no second opinion.
 
 ## Tests
 

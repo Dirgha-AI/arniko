@@ -35,6 +35,7 @@ describe('reading a policy', () => {
       pathExceptions: [],
       baseline: null,
       ignore: null,
+      licenses: null,
     });
   });
 
