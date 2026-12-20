@@ -22,6 +22,7 @@ _arniko() {
         --graph-state) COMPREPLY=( $(compgen -W "exploitable reachable present unreachable not_applicable unknown" -- "$cur") ); return 0 ;;
         --ecosystem) COMPREPLY=( $(compgen -W "npm pypi maven cargo go" -- "$cur") ); return 0 ;;
         --framework) COMPREPLY=( $(compgen -W "terraform kubernetes dockerfile cloudformation" -- "$cur") ); return 0 ;;
+        --vex-format) COMPREPLY=( $(compgen -W "openvex cyclonedx" -- "$cur") ); return 0 ;;
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
@@ -36,7 +37,7 @@ _arniko() {
 
   opts="--help -h --version -v"
   case "$command" in
-    scan) opts="--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline" ;;
+    scan) opts="--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --vex-format --fail-on-new --no-inline" ;;
     cost) opts="--target --diff --tools --all --token-price --format --output" ;;
     sbom) opts="--target --output --format" ;;
     licenses) opts="--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all" ;;

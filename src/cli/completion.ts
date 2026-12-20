@@ -14,6 +14,7 @@
  */
 
 import { FINDING_STATES, SEVERITIES } from '../contract/types.js';
+import { VEX_FORMATS } from '../vex/emit.js';
 
 export const SHELLS = ['bash', 'zsh', 'fish'] as const;
 export type Shell = (typeof SHELLS)[number];
@@ -34,6 +35,7 @@ export const FLAG_VALUES: Record<string, readonly string[]> = {
   '--graph-state': FINDING_STATES,
   '--ecosystem': ['npm', 'pypi', 'maven', 'cargo', 'go'],
   '--framework': ['terraform', 'kubernetes', 'dockerfile', 'cloudformation'],
+  '--vex-format': VEX_FORMATS,
 };
 
 /**
@@ -117,6 +119,7 @@ export const COMMANDS: CompletionCommand[] = [
       '--vex',
       '--vex-product',
       '--emit-vex',
+      '--vex-format',
       '--fail-on-new',
       '--no-inline',
     ],
@@ -399,6 +402,7 @@ export const VALUE_FLAGS = [
   '--graph-state',
   '--ecosystem',
   '--framework',
+  '--vex-format',
 ];
 
 /** Flags that take a value at all, so `--flag value` is not completed as a flag. */
