@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.4.0",
+  "id": "ARNIKO-PARITY-0001",
+  "modified": "2026-01-01T00:00:00Z",
+  "published": "2026-01-01T00:00:00Z",
+  "summary": "Prototype pollution in lodash before 4.17.21",
+  "details": "Written for Arniko's parity benchmark from the public facts of the upstream lodash prototype-pollution advisory: versions before 4.17.21 are affected. This record is a benchmark fixture and is not a replacement for the upstream advisory.",
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "4.17.21"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

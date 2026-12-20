@@ -12,6 +12,7 @@
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
+import { TOOL_VERSIONS } from '../../src/scanners/versions.js';
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -67,12 +68,14 @@ exit ${options.exitCode ?? 0}`;
 esac
 `
     : '';
+  const tool = Object.keys(TOOL_VERSIONS).find((id) => name === id || name.startsWith(`${id}-`));
+  const defaultVersion = tool ? (TOOL_VERSIONS[tool]?.min ?? 'stub 0.0.0') : 'stub 0.0.0';
   writeFileSync(
     bin,
     `#!/bin/sh
 prev=""
 out=""
-if ${versionCheck || 'false'}; then echo "${options.versionOutput ?? 'stub 0.0.0'}"; exit 0; fi
+if ${versionCheck || 'false'}; then echo "${options.versionOutput ?? defaultVersion}"; exit 0; fi
 ${gate}${body}
 `
   );

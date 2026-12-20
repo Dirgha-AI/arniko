@@ -43,6 +43,7 @@ export const SCANNER_PREREQUISITES: Record<string, ScannerPrerequisite> = {
   bandit: { kind: 'cli', binary: 'bandit' },
   betterleaks: { kind: 'cli', binary: 'betterleaks' },
   checkov: { kind: 'cli', binary: 'checkov' },
+  kics: { kind: 'cli', binary: 'kics' },
   codeql: { kind: 'cli', binary: 'codeql' },
   grype: { kind: 'cli', binary: 'grype' },
   snyk: { kind: 'cli', binary: 'snyk' },

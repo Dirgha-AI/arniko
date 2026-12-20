@@ -2,7 +2,7 @@
   {
     "description": "AWS access key: A key is committed in plaintext (unknown, critical severity, low confidence; app/billing.env:3)",
     "check_name": "aws-access-key",
-    "fingerprint": "98eb5d90ca0fbb581e2acb3af925f4c7c309c534893ca354db89e0011dd5e4cd",
+    "fingerprint": "31312629127c0aad60721894aa54824dc18e6d3ce7b5de0b01546827037f4287",
     "severity": "critical",
     "location": {
       "path": "app/billing.env",
@@ -14,7 +14,7 @@
   {
     "description": "SQL injection: User input concatenated into a query (reachable, high severity, medium confidence; src/db.ts:12)",
     "check_name": "python.lang.security.audit.sqli",
-    "fingerprint": "081af1eab6ab74d387629b96690cc7903980b4cffcde175287f12fe7d555a234",
+    "fingerprint": "2b1383b481487a77ee09d0213004a930c67df2134cd6c9d919b0c34d7fbd29e1",
     "severity": "major",
     "location": {
       "path": "src/db.ts",
@@ -26,7 +26,7 @@
   {
     "description": "Path traversal: A request parameter reaches readFile (reachable, medium severity, medium confidence; src/files.ts:20; suppressed by baseline accepted.json#0: the parameter is validated by the router before it reaches readFile)",
     "check_name": "javascript.lang.security.audit.path-traversal",
-    "fingerprint": "65fd0101ce281d4b775ba3b8550ed0341a31bdeedbe1127cfc70e77a612fd2a9",
+    "fingerprint": "a40f509ea2af9d9fa04561cd921ee3727eac9b64151e938de05835903cf31c59",
     "severity": "info",
     "location": {
       "path": "src/files.ts",
@@ -38,7 +38,7 @@
   {
     "description": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337 (not_applicable, medium severity, low confidence; pnpm-lock.yaml:42; suppressed by vex openvex:https://supplier.example/vex/lodash-2021.json/0: not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\")",
     "check_name": "CVE-2021-23337",
-    "fingerprint": "eebc1a6797668d6c7979c65f5065b5f02c1aaf8a915cdd8c0b75a09f77323b58",
+    "fingerprint": "472af3950ff671f73d4d6d6d95f1015d4d7eef1f77946ff8060e52757c5ae75b",
     "severity": "info",
     "location": {
       "path": "pnpm-lock.yaml",
@@ -50,7 +50,7 @@
   {
     "description": "Hard-coded password: A test fixture uses a fixed password (present, low severity, low confidence; src/inline.ts:6; suppressed by inline src/inline.ts:5: the fixture password never leaves the test)",
     "check_name": "javascript.lang.security.audit.hardcoded-password",
-    "fingerprint": "e71a60544ce81e33e18ffff5cf0d15f181743f85827352a9bdc8ad539c6a7923",
+    "fingerprint": "46aa05ba3fae271fdeee4d81182de997681f0ecf75c0e7fb4fbebbb025c80b6d",
     "severity": "info",
     "location": {
       "path": "src/inline.ts",
@@ -62,7 +62,7 @@
   {
     "description": "Weak hash: md5 is used to hash a password (unreachable, low severity, high confidence; src/hash.ts:4)",
     "check_name": "python.lang.security.audit.weak-hash",
-    "fingerprint": "74d478c548ca660510e9d186e84a82a055883851282e1caa0586598607619eff",
+    "fingerprint": "f58221d6942d06de966e27483be19375fc8ebe6ac818b0743eecb1f2d7f77a50",
     "severity": "info",
     "location": {
       "path": "src/hash.ts",

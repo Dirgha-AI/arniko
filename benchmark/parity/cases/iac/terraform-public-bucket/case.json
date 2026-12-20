@@ -1,0 +1,32 @@
+{
+  "id": "terraform-public-bucket",
+  "category": "iac",
+  "kind": "planted",
+  "scanners": ["arniko-iac"],
+  "planted": [
+    {
+      "id": "s3-public-acl",
+      "file": "main.tf",
+      "line": 1,
+      "rule": "ARNIKO_TF_S3_PUBLIC_ACL"
+    },
+    {
+      "id": "s3-pab-block-public-policy",
+      "file": "main.tf",
+      "line": 6,
+      "rule": "ARNIKO_TF_S3_PAB_BLOCK_PUBLIC_POLICY"
+    },
+    {
+      "id": "s3-pab-ignore-public-acls",
+      "file": "main.tf",
+      "line": 6,
+      "rule": "ARNIKO_TF_S3_PAB_IGNORE_PUBLIC_ACLS"
+    },
+    {
+      "id": "s3-pab-restrict-public-buckets",
+      "file": "main.tf",
+      "line": 6,
+      "rule": "ARNIKO_TF_S3_PAB_RESTRICT_PUBLIC_BUCKETS"
+    }
+  ]
+}

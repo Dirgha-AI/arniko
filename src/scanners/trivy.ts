@@ -3,10 +3,10 @@ import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
-import { failedResult, reportedPath, skippedResult } from './contract.js';
+import { failedResult, reportedPath } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import type {
   ScanFinding,
   ScanResult,
@@ -231,14 +231,17 @@ export class TrivyScanner {
         throw new Error(`Unsupported target type: ${target.type}. Trivy supports: container, codebase, config`);
       }
 
-      if (!(await this.checkInstalled())) {
-        return skippedResult(
-          'trivy',
-          target,
-          startedAt,
-          `trivy CLI not found (checked \`${this.binary} version\`); install from https://aquasecurity.github.io/trivy/`
-        );
-      }
+      const probe = await probeTool('trivy', this.binary, ['version'], 10_000);
+      const unavailable = probeUnavailable(
+        'trivy',
+        target,
+        startedAt,
+        probe,
+        this.binary,
+        ['version'],
+        'install from https://aquasecurity.github.io/trivy/'
+      );
+      if (unavailable) return unavailable;
 
       const run = await runTool(
         {
@@ -354,7 +357,7 @@ export class TrivyScanner {
    * @returns {Promise<boolean>} True if Trivy is installed
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['version'], 10_000);
+    return (await probeTool('trivy', this.binary, ['version'], 10_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
@@ -796,25 +799,31 @@ export class TrivyScanner {
    * Creates a TrivyFinding from a misconfiguration entry.
    */
   private createFindingFromMisconfiguration(misconfig: any, result: any, root?: string): TrivyFinding {
+    const file = reportedPath(result.Target || result.target, root);
+    const line = misconfig.CauseMetadata?.StartLine || misconfig.startLine;
+    // Trivy's `ID` is the rule (DS-0002), not the result: two files violating
+    // one rule would otherwise be one finding. The result's identity is the
+    // rule at a place, the same shape checkov and kics use.
+    const ruleId = misconfig.ID || misconfig.id;
     return {
-      id: misconfig.ID || misconfig.id || randomUUID(),
+      id: `${ruleId ?? 'unknown'}:${file ?? 'unknown'}:${line ?? 0}`,
       tool: 'trivy',
       severity: this.mapSeverity(misconfig.Severity || misconfig.severity || 'MEDIUM'),
       title: misconfig.Title || misconfig.title || 'Misconfiguration',
       description: misconfig.Description || misconfig.description || misconfig.Message || '',
       location: {
-        file: reportedPath(result.Target || result.target, root),
-        line: misconfig.CauseMetadata?.StartLine || misconfig.startLine,
+        file,
+        line,
       },
       // DS002 and friends, at the top level: a caller identifies a finding by
       // its rule, not by reaching into metadata for it.
-      ruleId: misconfig.ID || misconfig.id,
+      ruleId,
       category: 'misconfiguration',
       metadata: {
         // Trivy's rule id for a misconfiguration is its `ID` (DS-0001). It is
         // exposed as `ruleId` so a caller can identify the finding without
         // reaching for the title; the orchestrator reads this key.
-        ruleId: misconfig.ID || misconfig.id,
+        ruleId,
         type: misconfig.Type,
         resolution: misconfig.Resolution,
         references: misconfig.References,
