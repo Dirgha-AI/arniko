@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@hono/node-server':
-        specifier: ^2.1.3
-        version: 2.1.11(hono@4.13.17)
+        specifier: ^2.1.13
+        version: 2.1.13(hono@5.0.3)
       '@tree-sitter-grammars/tree-sitter-kotlin':
         specifier: 1.1.0
         version: 1.1.0(tree-sitter@0.25.1)
@@ -182,8 +182,8 @@ importers:
         specifier: 5.12.1
         version: 5.12.1
       hono:
-        specifier: ^4.6.0
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       pg:
         specifier: ^8.13.0
         version: 8.23.1
@@ -197,8 +197,8 @@ importers:
         specifier: 0.24.1
         version: 0.24.1(tree-sitter@0.25.1)
       tree-sitter-c-sharp:
-        specifier: 0.24.0
-        version: 0.24.0(tree-sitter@0.25.1)
+        specifier: 0.25.0
+        version: 0.25.0(tree-sitter@0.25.1)
       tree-sitter-cpp:
         specifier: 0.23.4
         version: 0.23.4(tree-sitter@0.25.1)
@@ -1016,8 +1016,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@hono/node-server@2.1.11':
-    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
+  '@hono/node-server@2.1.13':
+    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
     engines: {node: '>=20'}
     peerDependencies:
       hono: ^4 || ^5.0.0-0
@@ -2150,9 +2150,9 @@ packages:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
     engines: {node: '>=8'}
 
-  hono@4.13.17:
-    resolution: {integrity: sha512-vZIcbkvjOR5hHRWERbGkr8fGfF0GGM1ooYkuH448iO3b2AdVEr3AXZSw4Z3Kn+1L5z0CVoVeyV29VGYmFh05kQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
@@ -2885,8 +2885,8 @@ packages:
     resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
 
-  tree-sitter-c-sharp@0.24.0:
-    resolution: {integrity: sha512-M7VLq8mZEmPz3HNyocw484Pdai/DdSycrSlFrLqzjmhUPqhph3VellWbtx9mWcyTXgHWpNQzymFDrLt8IIna5w==}
+  tree-sitter-c-sharp@0.25.0:
+    resolution: {integrity: sha512-Wg80E+Se1of+qzrqZ+hx8aSZYPxwJPeoYz5E1KdoH7caiqZFcI8nUirm/wGrETuxfqfg9c+WPBxr9aVmEu7tdQ==}
     peerDependencies:
       tree-sitter: ^0.25.0
     peerDependenciesMeta:
@@ -3723,9 +3723,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@2.1.11(hono@4.13.17)':
+  '@hono/node-server@2.1.13(hono@5.0.3)':
     dependencies:
-      hono: 4.13.17
+      hono: 5.0.3
 
   '@isaacs/cliui@8.0.2':
     dependencies:
@@ -4749,7 +4749,7 @@ snapshots:
 
   has-flag@4.0.0: {}
 
-  hono@4.13.17: {}
+  hono@5.0.3: {}
 
   html-escaper@2.0.2: {}
 
@@ -5565,7 +5565,7 @@ snapshots:
 
   tinyrainbow@3.2.1: {}
 
-  tree-sitter-c-sharp@0.24.0(tree-sitter@0.25.1):
+  tree-sitter-c-sharp@0.25.0(tree-sitter@0.25.1):
     dependencies:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
