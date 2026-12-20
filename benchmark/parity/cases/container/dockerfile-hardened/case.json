@@ -1,0 +1,7 @@
+{
+  "id": "dockerfile-hardened",
+  "category": "container",
+  "kind": "clean",
+  "scanners": ["arniko-iac"],
+  "planted": []
+}

@@ -65,6 +65,7 @@
     "test:rust": "cargo test --workspace",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
+    "benchmark:parity": "tsx src/benchmark/parity/cli.ts",
     "dev": "tsx src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
