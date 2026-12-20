@@ -26,8 +26,12 @@ nothing else produces it.
   reports a refusal once, as `no sandbox available: ...` (decision 0025). A host
   that answers `docker version` and cannot apply limits otherwise turns its own
   failure into a finding's `reason`.
-- **Four CWEs have templates**: `CWE-89`, `CWE-78`, `CWE-22`, `CWE-95`. Anything
-  else is refused with a reason, never guessed at.
+- **Six CWEs have templates**: `CWE-89`, `CWE-78`, `CWE-22`, `CWE-95`,
+  `CWE-79`, `CWE-918`. Anything else is refused with a reason, never guessed
+  at. CWE-79 proves only a raw tag in the response (escaping keeps a marker
+  intact, so a marker is not a proof), and CWE-918 proves only a callback to the
+  harness's own loopback listener: no callback is `inconclusive`, never
+  `not-reproducible`.
 - **Framework detection reads manifests and nothing else.** No framework is
   inferred from a filename; an unreadable manifest is reported.
 - **The proof record carries the evidence a reviewer needs**: the assertion, the
@@ -44,7 +48,8 @@ The five conditions a module must meet to count as tested are in
 pnpm vitest run tests/verify tests/e2e/verify.test.ts
 ```
 
-`templates.test.ts` (one per CWE), `manifest.test.ts` (detection and its
+`templates.test.ts` (one per CWE), `xss-ssrf-templates.test.ts` (the two new
+templates and their refusals), `manifest.test.ts` (detection and its
 refusals), `probe.test.ts` (symbol discovery), `reports-and-state.test.ts` (the
 state chokepoint), `verifier.e2e.test.ts` and `tests/e2e/verify.test.ts` (a real
 container, skipped where Docker is absent), `cli.test.ts` (`arniko verify`).

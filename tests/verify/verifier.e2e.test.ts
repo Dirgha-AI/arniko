@@ -91,6 +91,8 @@ const VULNERABLE: Case[] = [
   { project: 'jest/sql-injection/vulnerable', file: 'src/users.ts', cwe: 'CWE-89' },
   { project: 'jest/path-traversal/vulnerable', file: 'src/reader.ts', cwe: 'CWE-22' },
   { project: 'ts/command-injection/multi-arg/vulnerable', file: 'src/listing.ts', cwe: 'CWE-78' },
+  { project: 'ts/xss/vulnerable', file: 'src/render.ts', cwe: 'CWE-79' },
+  { project: 'ts/ssrf/vulnerable', file: 'src/fetcher.ts', cwe: 'CWE-918' },
 ];
 
 const SAFE: Case[] = [
@@ -109,6 +111,7 @@ const SAFE: Case[] = [
   { project: 'jest/sql-injection/safe', file: 'src/users.ts', cwe: 'CWE-89' },
   { project: 'jest/path-traversal/safe-basename', file: 'src/reader.ts', cwe: 'CWE-22' },
   { project: 'ts/command-injection/multi-arg/safe', file: 'src/listing.ts', cwe: 'CWE-78' },
+  { project: 'ts/xss/safe', file: 'src/render.ts', cwe: 'CWE-79' },
 ];
 
 describe.skipIf(!sandbox.ok)('verification proves the vulnerable fixtures', () => {
@@ -179,6 +182,19 @@ describe.skipIf(!sandbox.ok)('a check that never finishes', () => {
       expect(record.assertion).toBeUndefined();
     },
     120_000,
+  );
+});
+
+describe.skipIf(!sandbox.ok)('a target that never calls back', () => {
+  it(
+    'reports inconclusive for CWE-918, never not-reproducible',
+    async () => {
+      const record = await verify('ts/ssrf/safe', 'src/fetcher.ts', 'CWE-918');
+      expect(record.verdict, record.reason).toBe('inconclusive');
+      expect(record.reason).toContain('no callback');
+      expect(record.assertion).toBeUndefined();
+    },
+    240_000,
   );
 });
 
@@ -256,7 +272,7 @@ describe('the graph gates verification', () => {
 
 describe('verification refuses what it cannot verify', () => {
   it('refuses a CWE with no template, without touching the sandbox', async () => {
-    const record = await verifier.verify({ finding: { file: 'src/calc.ts', line: 1, cwe: 'CWE-79' }, projectRoot: join(FIXTURES, 'ts/code-injection/vulnerable') });
+    const record = await verifier.verify({ finding: { file: 'src/calc.ts', line: 1, cwe: 'CWE-502' }, projectRoot: join(FIXTURES, 'ts/code-injection/vulnerable') });
     expect(record.verdict).toBe('inconclusive');
     expect(record.reason).toContain('not one of the CWEs');
     expect(record.execution).toBeUndefined();
