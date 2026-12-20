@@ -14,7 +14,7 @@
 
 import { mapFinding } from '../compliance/control-mappings.js';
 import type { Framework } from '../compliance/control-mappings.js';
-import type { ContractDocument, ContractFinding, Severity } from './types.js';
+import type { ContractDocument, ContractFinding, FindingFix, Severity } from './types.js';
 
 // ─── SARIF 2.1.0 shapes, as far as Arniko projects into them ────────────────
 
@@ -26,6 +26,21 @@ export interface SarifRule {
   defaultConfiguration?: { level: 'error' | 'warning' | 'note' | 'none' };
   helpUri?: string;
   properties?: { tags: string[]; compliance?: Partial<Record<Framework, string[]>> };
+}
+
+export interface SarifFix {
+  description: { text: string };
+  /** Required by SARIF 2.1.0. Arniko emits a zero-width no-op edit: suggestions are data and no patch is executed. */
+  artifactChanges: Array<{
+    artifactLocation: { uri: string };
+    replacements: Array<{
+      deletedRegion: { startLine: number; startColumn?: number; endLine?: number; endColumn?: number };
+      insertedContent?: { text: string };
+      properties?: Record<string, unknown>;
+    }>;
+    properties?: Record<string, unknown>;
+  }>;
+  properties?: { 'arniko/fix': FindingFix; [key: string]: unknown };
 }
 
 export interface SarifResult {
@@ -40,6 +55,8 @@ export interface SarifResult {
   }>;
   fingerprints?: Record<string, string>;
   suppressions?: Array<{ kind: string; justification?: string }>;
+  /** Data-only fix suggestions, with the structured fix preserved on `properties`. */
+  fixes?: SarifFix[];
   properties?: Record<string, unknown>;
 }
 
@@ -245,6 +262,27 @@ function resultFor(
     };
   }
 
+  if (finding.fixes && finding.fixes.length > 0) {
+    const uri = finding.location?.file ?? 'dependency-manifest';
+    result.fixes = finding.fixes.map((fix) => ({
+      description: { text: fix.remediation },
+      artifactChanges: [
+        {
+          artifactLocation: { uri },
+          replacements: [
+            {
+              deletedRegion: { startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 },
+              insertedContent: { text: '' },
+              properties: { 'arniko/data-only': true },
+            },
+          ],
+          properties: { 'arniko/data-only': true },
+        },
+      ],
+      properties: { 'arniko/fix': fix },
+    }));
+  }
+
   const suppressions = suppressionFor(finding, mode);
   if (suppressions) result.suppressions = suppressions;
 
@@ -351,4 +389,34 @@ export function sarifFromContract(
     $schema: 'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json',
     runs: [sarifRun(document, options)],
   };
+}
+
+/**
+ * Recover the structured fix data from one SARIF result.
+ *
+ * The roundtrip is deliberate: a consumer that reads the SARIF `fixes` array
+ * gets back the same `fixedVersion`, `firstPatched` and `upgradePath` the
+ * contract carried, without executing the suggestion.
+ */
+export function fixesFromSarifResult(result: SarifResult): FindingFix[] {
+  const fixes: FindingFix[] = [];
+  for (const fix of result.fixes ?? []) {
+    const structured = fix.properties?.['arniko/fix'];
+    if (structured && typeof structured === 'object') fixes.push(structured);
+  }
+  return fixes;
+}
+
+/** Recover fixes from a SARIF document, keyed by the contract finding id fingerprint. */
+export function fixesFromSarif(document: SarifDocument): Map<string, FindingFix[]> {
+  const byFinding = new Map<string, FindingFix[]>();
+  for (const run of document.runs) {
+    for (const result of run.results) {
+      const id = result.fingerprints?.['arniko/finding/2'];
+      if (!id) continue;
+      const fixes = fixesFromSarifResult(result);
+      if (fixes.length > 0) byFinding.set(id, fixes);
+    }
+  }
+  return byFinding;
 }

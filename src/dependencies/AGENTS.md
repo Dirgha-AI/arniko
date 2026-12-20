@@ -30,6 +30,7 @@ separate command an operator runs.
 - **A schema-version mismatch is refused, not migrated.** A file built under other
   derivations would answer with the old rules; bump `DEPENDENCY_DB_SCHEMA_VERSION`
   whenever a derivation changes.
+- **Fix suggestions are data, never executed.** A finding carries `fixedVersion`, `firstPatched`, `upgradePath` and deterministic remediation text; no command runs and no file is edited. No recorded fix is stated as `fixedVersion: null` with the words "no fixed version is available in the advisory data".
 - **An `unanalysed` citation outranks nothing that ran.** It resolves to `unknown`
   only after a completed or failed graph analysis has had its say.
 

@@ -2719,7 +2719,8 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
         finding.severity,
         `${finding.package.name}@${finding.package.version}`,
         finding.id,
-        finding.fixedIn.length > 0 ? finding.fixedIn.join(', ') : 'none recorded',
+        finding.fix?.fixedVersion ??
+          (finding.fixedIn.length > 0 ? finding.fixedIn.join(', ') : 'no fixed version available'),
       ]);
       const header = ['SEVERITY', 'PACKAGE', 'ADVISORY', 'FIXED IN'];
       const widths = header.map((cell, column) =>
@@ -2730,6 +2731,12 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
       lines.push(format(header));
       lines.push(widths.map((width) => '-'.repeat(width)).join('  '));
       for (const row of rows) lines.push(format(row));
+      for (const finding of result.findings) {
+        if (!finding.fix) continue;
+        lines.push(
+          `${COLORS.dim}  fix ${finding.package.name}@${finding.package.version} (${finding.id}): ${finding.fix.remediation} Accept with justification: ${finding.fix.acceptanceReference}${COLORS.reset}`,
+        );
+      }
     }
 
     lines.push(

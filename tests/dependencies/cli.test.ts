@@ -104,6 +104,8 @@ describe('arniko deps', () => {
     const result = runDeps(['scan', '--db', database, '--target', join(fixtures, 'tree')]);
     expect(result.status, result.output).toBe(1);
     expect(result.output).toContain('dependency findings');
+    expect(result.output).toContain('fix lodash@4.17.15');
+    expect(result.output).toContain('Accept with justification');
   });
 
   it('exits 2 when part of the tree was not checked', () => {

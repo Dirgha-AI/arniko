@@ -48,6 +48,12 @@ every finding under it agrees. Six keys, one per framework: `soc2`, `iso27001`,
 `pci-dss`, `nis2`, `iec62443`, `nist800-53`. The key is absent when no entry
 matches the finding, and `arniko compliance` lists those findings as unmapped.
 
+A finding with fix data carries SARIF `result.fixes`: the description is the
+deterministic remediation text and the structured object (`fixedVersion`,
+`firstPatched`, `upgradePath`) is preserved on `properties["arniko/fix"]`. The
+change is a zero-width no-op marked data-only; nothing in the suggestion path
+runs a command or applies a patch.
+
 ## Baselines
 
 A baseline is a file of findings a person has accepted. An entry carries a

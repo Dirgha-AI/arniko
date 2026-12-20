@@ -304,6 +304,63 @@ export interface FindingSuppression {
   expires: string | null;
 }
 
+/**
+ * The class of remediation a fix suggestion belongs to.
+ *
+ * A suggestion is data that a report or dashboard renders. Nothing in Arniko
+ * executes it: `upgrade` and `pin` name a version, `remove` names a dependency
+ * to drop, `boundary_note` records that no fixed version is available, and
+ * `accept_with_justification` points at the deterministic acceptance reference a
+ * baseline entry can cite.
+ */
+export type FixRemediationClass =
+  | 'upgrade'
+  | 'pin'
+  | 'remove'
+  | 'boundary_note'
+  | 'accept_with_justification';
+
+/** One hop in an upgrade path from the installed version to a fixed one. */
+export interface FixUpgradeStep {
+  from: string;
+  to: string;
+  /** Patch, minor or major change as SemVer classifies it; unknown when unorderable. */
+  delta: 'patch' | 'minor' | 'major' | 'unknown';
+  /** Whether `to` satisfies the manifest range when one was declared, else null. */
+  satisfiesDeclaredRange: boolean | null;
+}
+
+/**
+ * Structured fix data attached to a finding.
+ *
+ * The fixed version is resolved from the offline advisory data, none of it is
+ * executed, and absence of a fix is stated as `fixedVersion: null` rather than
+ * guessed. `upgradePath` is a chain of versions with the range check per hop.
+ */
+export interface FindingFix {
+  remediationClass: FixRemediationClass;
+  /** Minimum fixed version that closes this finding, or null when none is recorded. */
+  fixedVersion: string | null;
+  /** The first patched version recorded by the matched advisory range, or null. */
+  firstPatched: string | null;
+  upgradePath: FixUpgradeStep[];
+  /** Deterministic remediation text rendered by reports and the dashboard. */
+  remediation: string;
+  /** Deterministic reference a baseline or acceptance entry can carry. */
+  acceptanceReference: string;
+  scope: 'runtime' | 'development' | 'optional';
+  devOnly: boolean;
+  direct: boolean;
+  declaredRange: string | null;
+  satisfiesDeclaredRange: boolean | null;
+  /** Risk classification reused from the reachability/risk model. */
+  priority?: {
+    score: number;
+    sla: string;
+    reachability: string;
+  };
+}
+
 interface FindingBase {
   /** `fnd_` and 16 hex characters, derived from content, stable across runs. */
   id: string;
@@ -330,6 +387,12 @@ interface FindingBase {
    * record a consumer that predates this field reads.
    */
   ruleSources?: RuleProvenance[] | null;
+  /**
+   * Fix suggestions, as data only. Optional and additive inside findings/2: a
+   * document written before this field existed still validates, and absence
+   * means the producer recorded no fix data rather than "no fix exists".
+   */
+  fixes?: FindingFix[] | null;
   judgement: Judgement;
   /** Set when a baseline, an inline comment or a VEX statement excluded this finding. */
   suppression: FindingSuppression | null;

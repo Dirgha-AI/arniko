@@ -44,6 +44,25 @@ const findings: Finding[] = [
       evidence: 'graph: a value path from an entry point to the sink was proven; path: handler (src/app.ts:12) → run (src/db.ts:40)',
     },
     evidence: 'query = "SELECT * FROM t WHERE id = " + req.query.id',
+    remediation: 'Upgrade demo-pkg from 1.2.0 to 1.2.3 or later (first patched: 1.2.3).',
+    fixes: [
+      {
+        remediationClass: 'upgrade',
+        fixedVersion: '1.2.3',
+        firstPatched: '1.2.3',
+        upgradePath: [
+          { from: '1.2.0', to: '1.2.1', delta: 'patch', satisfiesDeclaredRange: true },
+          { from: '1.2.1', to: '1.2.3', delta: 'patch', satisfiesDeclaredRange: true },
+        ],
+        remediation: 'Upgrade demo-pkg from 1.2.0 to 1.2.3 or later (first patched: 1.2.3).',
+        acceptanceReference: 'accept-risk:pkg:npm/demo-pkg@1.2.0:CVE-2026-9999',
+        scope: 'runtime',
+        devOnly: false,
+        direct: true,
+        declaredRange: '^1.2.0',
+        satisfiesDeclaredRange: true,
+      },
+    ],
   },
   {
     tool: 'opengrep',
@@ -372,6 +391,14 @@ describe('the scan detail', () => {
     expect(response.text).toContain('Reachable');
     expect(response.text).toContain('path: handler (src/app.ts:12) → run (src/db.ts:40)');
     expect(response.text).toContain('from the analysis answer <code>analysed</code>');
+  });
+
+  it('renders a data-only fix suggestion with its path and acceptance reference', async () => {
+    const response = await html('/ui/scans/scan-1', { headers: { cookie: COOKIE } });
+    expect(response.text).toContain('Fix suggestion (upgrade)');
+    expect(response.text).toContain('<code>1.2.3</code>');
+    expect(response.text).toContain('1.2.0 to 1.2.1 (patch, in range)');
+    expect(response.text).toContain('accept-risk:pkg:npm/demo-pkg@1.2.0:CVE-2026-9999');
   });
 
   it('shows the scanner evidence and the words for a finding the analysis could not decide', async () => {

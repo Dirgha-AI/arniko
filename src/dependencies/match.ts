@@ -13,7 +13,7 @@
 
 import { normaliseName, purlFor, type Ecosystem } from './ecosystems.js';
 import { evaluateRange, fixVersionsFrom, type MatchedWindow, type OsvRange } from './ranges.js';
-import { isComparable, versionsEqual, VersionParseError } from './versions/index.js';
+import { compareVersions, isComparable, versionsEqual, VersionParseError } from './versions/index.js';
 import type { AffectedMatch, OpenOutcome } from './database/open.js';
 import { canonicalId } from './database/osv-record.js';
 import type {
@@ -303,10 +303,20 @@ function mergeFindings(
         purl: pkg.purl || purlFor(pkg.ecosystem, pkg.name, version),
       },
       matchedRanges: windows,
-      fixedIn: [...fixes].sort(),
+      fixedIn: [...fixes].sort((a, b) => {
+        try {
+          return compareVersions(pkg.ecosystem, a, b);
+        } catch {
+          return a.localeCompare(b);
+        }
+      }),
       references: [...references].sort(),
       published,
       modified,
+      scope: pkg.scope,
+      origin: pkg.origin,
+      direct: pkg.direct ?? false,
+      declaredRange: pkg.declaredRange ?? null,
     });
   }
 

@@ -15,6 +15,7 @@ import { ECOSYSTEMS, type Ecosystem } from './ecosystems.js';
 import { readManifests } from './adapters/index.js';
 import { openAdvisoryDatabase } from './database/open.js';
 import { matchPackages } from './match.js';
+import { attachFixSuggestions } from './fixes.js';
 import type {
   DatabaseAssessment,
   DependencyCoverage,
@@ -49,6 +50,9 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
   }
 
   const matched = matchPackages(manifests.packages, { database, assessments, now });
+  const findings = attachFixSuggestions(matched.findings, {
+    availableVersions: options.upgradeCatalog,
+  });
 
   let checked = 0;
   let matchedPackages = 0;
@@ -131,7 +135,7 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
       `${unchecked} of ${manifests.packages.length} resolved packages were not checked; their absence from the findings is not a clean result`,
     );
   }
-  const unrated = matched.findings.filter((finding) => finding.severitySource === 'none');
+  const unrated = findings.filter((finding) => finding.severitySource === 'none');
   if (unrated.length > 0) {
     warnings.push(
       `${unrated.length} finding(s) carry no severity in their source record (${unrated
@@ -156,7 +160,7 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
     databaseBuiltAt: database.kind === 'open' ? database.db.builtAt : null,
     adapters: manifests.reports,
     databases: [...assessments.values()],
-    findings: matched.findings,
+    findings,
     resolutions: matched.resolutions,
     unresolved: manifests.unresolved,
     coverage,

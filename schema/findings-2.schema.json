@@ -430,6 +430,47 @@
         }
       }
     },
+    "fixUpgradeStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "delta", "satisfiesDeclaredRange"],
+      "description": "One hop in an upgrade path from the installed version toward a fixed one.",
+      "properties": {
+        "from": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "to": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "delta": { "enum": ["patch", "minor", "major", "unknown"] },
+        "satisfiesDeclaredRange": { "type": ["boolean", "null"] }
+      }
+    },
+    "findingFix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["remediationClass", "fixedVersion", "firstPatched", "upgradePath", "remediation", "acceptanceReference", "scope", "devOnly", "direct", "declaredRange", "satisfiesDeclaredRange"],
+      "description": "Data-only fix suggestion: fixed version, upgrade path and deterministic remediation text. Never executed by Arniko.",
+      "properties": {
+        "remediationClass": { "enum": ["upgrade", "pin", "remove", "boundary_note", "accept_with_justification"] },
+        "fixedVersion": { "type": ["string", "null"], "maxLength": 128 },
+        "firstPatched": { "type": ["string", "null"], "maxLength": 128 },
+        "upgradePath": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/fixUpgradeStep" } },
+        "remediation": { "type": "string", "minLength": 1, "maxLength": 8192 },
+        "acceptanceReference": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "scope": { "enum": ["runtime", "development", "optional"] },
+        "devOnly": { "type": "boolean" },
+        "direct": { "type": "boolean" },
+        "declaredRange": { "type": ["string", "null"], "maxLength": 256 },
+        "satisfiesDeclaredRange": { "type": ["boolean", "null"] },
+        "priority": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "sla", "reachability"],
+          "properties": {
+            "score": { "type": "number", "minimum": 0, "maximum": 10 },
+            "sla": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "reachability": { "type": "string", "minLength": 1, "maxLength": 32 }
+          }
+        }
+      }
+    },
     "ruleProvenance": {
       "title": "RuleProvenance",
       "description": "Which rule set a finding's detection came from. A finding is a rule firing, so a legal review asks whose rule and under which licence, per detection. `redistributable` answers whether Arniko may ship those rules with its own package and `commercialUse` whether a customer may use them as part of their own work. Null means the scanner applies no rules, never that the source is unknown.",
@@ -1022,6 +1063,21 @@
               "maxItems": 16,
               "items": {
                 "$ref": "#/$defs/ruleProvenance"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixes": {
+          "description": "Fix suggestions as data only: fixed version, first patched version, upgrade path and deterministic remediation text. Optional and additive inside findings/2.",
+          "oneOf": [
+            {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/findingFix"
               }
             },
             {

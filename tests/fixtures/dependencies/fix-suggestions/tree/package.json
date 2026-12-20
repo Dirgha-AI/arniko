@@ -1,0 +1,14 @@
+{
+  "name": "fix-suggestions-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "lodash": "^4.17.0",
+    "ranged-pkg": "^1.0.0",
+    "nofix-pkg": "1.2.0"
+  },
+  "devDependencies": {
+    "dev-nofix": "0.4.0",
+    "dev-fixable": "^1.0.0"
+  }
+}

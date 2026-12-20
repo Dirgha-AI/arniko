@@ -1,0 +1,20 @@
+{
+  "id": "FIX-2026-0004",
+  "summary": "Fixture advisory with no fixed version in a development dependency",
+  "aliases": ["CVE-2026-0004"],
+  "database_specific": { "severity": "low" },
+  "affected": [
+    {
+      "package": { "ecosystem": "npm", "name": "dev-nofix" },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            { "introduced": "0" },
+            { "last_affected": "0.5.0" }
+          ]
+        }
+      ]
+    }
+  ]
+}

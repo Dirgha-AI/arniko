@@ -34,7 +34,10 @@ const REASON_TITLES: Record<PackageUncheckedReason, string> = {
 };
 
 function fixSentence(finding: DependencyFinding): string {
-  if (finding.fixedIn.length === 0) return 'the advisory records no fixed version';
+  if (finding.fix?.fixedVersion) {
+    return `fixed in ${finding.fix.fixedVersion}${finding.fix.firstPatched && finding.fix.firstPatched !== finding.fix.fixedVersion ? ` (first patched ${finding.fix.firstPatched})` : ''}`;
+  }
+  if (finding.fixedIn.length === 0) return 'no fixed version is available in the advisory data';
   return `fixed in ${finding.fixedIn.join(', ')}`;
 }
 
@@ -56,9 +59,10 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
         `${finding.package.ecosystem} package ${finding.package.name}@${finding.package.version} falls inside the affected range of ${finding.id}` +
         `${finding.aliases.length > 0 ? ` (${finding.aliases.join(', ')})` : ''}; ${fixSentence(finding)}.`,
       remediation:
-        finding.fixedIn.length > 0
+        finding.fix?.remediation ??
+        (finding.fixedIn.length > 0
           ? `Upgrade ${finding.package.name} to ${finding.fixedIn[0]} or later.`
-          : `No fixed version is recorded; check the advisory for a workaround.`,
+          : `No fixed version is available in the advisory data; check the advisory for a workaround.`),
       evidence: JSON.stringify({
         advisory: finding.advisoryIds,
         ranges: finding.matchedRanges,
@@ -67,6 +71,7 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
       }),
       ruleId: finding.id,
       category: 'dependency_vulnerability',
+      ...(finding.fix ? { fixes: [finding.fix] } : {}),
       metadata: {
         state: 'present',
         ecosystem: finding.package.ecosystem,
@@ -74,6 +79,10 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
         installedVersion: finding.package.version,
         purl: finding.package.purl,
         fixedIn: finding.fixedIn,
+        fixedVersion: finding.fix?.fixedVersion ?? null,
+        firstPatched: finding.fix?.firstPatched ?? null,
+        upgradePath: finding.fix?.upgradePath ?? [],
+        fix: finding.fix ?? null,
         aliases: finding.aliases,
         references: finding.references,
       },
@@ -197,16 +206,18 @@ export function toContractFindings(result: DependencyScanResult): ContractFindin
       message: `${finding.package.name}@${finding.package.version} is affected by ${finding.id}`,
       ruleId: finding.id,
       category: 'dependency_vulnerability',
-      remediation:
-        finding.fixedIn.length > 0
-          ? `Upgrade ${finding.package.name} to ${finding.fixedIn[0]} or later.`
-          : undefined,
+      remediation: finding.fix?.remediation,
+      ...(finding.fix ? { fixes: [finding.fix] } : {}),
       metadata: {
         ecosystem: finding.package.ecosystem,
         purl: finding.package.purl,
         aliases: finding.aliases,
         advisoryIds: finding.advisoryIds,
         fixedIn: finding.fixedIn,
+        fixedVersion: finding.fix?.fixedVersion ?? null,
+        firstPatched: finding.fix?.firstPatched ?? null,
+        upgradePath: finding.fix?.upgradePath ?? [],
+        fix: finding.fix ?? null,
         matchedRanges: finding.matchedRanges,
         severitySource: finding.severitySource,
         severityBasis: finding.severityBasis,
