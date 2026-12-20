@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "detekt",
+          "version": "1.23.8",
+          "rules": [{ "id": "TooManyFunctions" }, { "id": "MagicNumber" }]
+        }
+      },
+      "invocations": [{ "executionSuccessful": true }],
+      "results": [
+        {
+          "ruleId": "MagicNumber",
+          "level": "warning",
+          "message": { "text": "This expression contains a magic number." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/main/kotlin/App.kt" },
+                "region": { "startLine": 12, "startColumn": 5, "endLine": 12 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "TooManyFunctions",
+          "level": "error",
+          "message": { "text": "Too many functions in file." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/main/kotlin/App.kt" },
+                "region": { "startLine": 3, "startColumn": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

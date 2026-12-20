@@ -27,7 +27,7 @@ The first sits in a route handler a request reaches. The second sits in a functi
 
 ## What it does
 
-- **Runs 31 registered adapters.** Source code, secrets, container images, infrastructure, model and prompt surfaces, supply chain. Three transports: a scanner CLI on `PATH`, an HTTP service, and eight adapters that run in process. The registry is `scanners` in [`src/scanners/index.ts`](src/scanners/index.ts).
+- **Runs 36 registered adapters.** Source code, secrets, container images, infrastructure, model and prompt surfaces, supply chain. Three transports: a scanner CLI on `PATH`, an HTTP service, and eight adapters that run in process. The registry is `scanners` in [`src/scanners/index.ts`](src/scanners/index.ts).
 - **Emits one document.** Every scan writes `arniko.findings/2`, a JSON Schema 2020-12 document. The CLI table, the JSON, SARIF and the MCP tools are projections of it, so they cannot disagree.
 - **Gives every finding a state.** `exploitable`, `reachable`, `present`, `unreachable`, `not_applicable` or `unknown`. Each state requires specific evidence, and the schema rejects a document that claims a state without it.
 - **Answers reachability from code.** A tree-sitter graph over fourteen languages traces a finding back to a route, a command or a request handler, and records the path hop by hop.

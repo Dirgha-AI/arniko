@@ -1,0 +1,39 @@
+{
+  "GosecVersion": "v2.29.0",
+  "Stats": { "files": 3, "lines": 120, "nosec": 0, "found": 3 },
+  "Issues": [
+    {
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "cwe": { "id": "78", "url": "https://cwe.mitre.org/data/definitions/78.html" },
+      "rule_id": "G204",
+      "details": "Subprocess launched with a variable, which may be attacker-controlled.",
+      "file": "/src/main.go",
+      "code": "exec.Command(cmd)",
+      "line": "21",
+      "column": "5"
+    },
+    {
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "cwe": { "id": "89", "url": "https://cwe.mitre.org/data/definitions/89.html" },
+      "rule_id": "G201",
+      "details": "SQL string formatting.",
+      "file": "/src/db.go",
+      "code": "fmt.Sprintf(query, name)",
+      "line": "9",
+      "column": "2"
+    },
+    {
+      "severity": "LOW",
+      "confidence": "LOW",
+      "cwe": { "id": "703", "url": "https://cwe.mitre.org/data/definitions/703.html" },
+      "rule_id": "G104",
+      "details": "Errors unhandled.",
+      "file": "/src/io.go",
+      "code": "_ = f.Close()",
+      "line": "4",
+      "column": "1"
+    }
+  ]
+}

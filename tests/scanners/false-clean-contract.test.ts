@@ -134,6 +134,41 @@ const DOCUMENTS: Record<string, { findings: string; clean: string; versionArgs: 
       '{"results":[{"attack":"prompt_injection","vulnerability":"v","severity":"HIGH","input":"i","output":"o","score":0.9,"passed":false}]}',
     clean: '{"results":[]}',
   },
+  'osv-scanner': {
+    versionArgs: ['--version'],
+    findings:
+      '{"results":[{"source":{"path":"package-lock.json"},"packages":[{"package":{"name":"lodash","version":"4.17.15","ecosystem":"npm"},"vulnerabilities":[{"id":"GHSA-1","summary":"s","database_specific":{"severity":"HIGH"}}]}]}]}',
+    clean: '{"results":[]}',
+  },
+  syft: {
+    versionArgs: ['--version'],
+    findings:
+      '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"type":"library","name":"lodash","version":"4.17.15"}]}',
+    clean: '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[]}',
+  },
+  gosec: {
+    versionArgs: ['--version'],
+    findings:
+      '{"Issues":[{"rule_id":"G204","severity":"HIGH","details":"d","file":"main.go","line":"1"}],"Stats":{}}',
+    clean: '{"Issues":null,"Stats":{}}',
+  },
+  detekt: {
+    versionArgs: ['--version'],
+    findings:
+      '{"runs":[{"results":[{"ruleId":"MagicNumber","level":"warning","message":{"text":"m"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"App.kt"},"region":{"startLine":1}}}]}]}]}',
+    clean: '{"runs":[]}',
+  },
+  spotbugs: {
+    versionArgs: ['-version'],
+    findings:
+      '<BugCollection><BugInstance type="NP_NULL" priority="1" rank="2"><ShortMessage>npe</ShortMessage><Class classname="A"><SourceLine sourcepath="A.java" start="3" /></Class></BugInstance></BugCollection>',
+    clean: '<BugCollection></BugCollection>',
+  },
+  scorecard: {
+    versionArgs: ['--version'],
+    findings: '{"checks":[{"name":"Branch-Protection","score":3,"reason":"r"}]}',
+    clean: '{"checks":[{"name":"Branch-Protection","score":10,"reason":"r"}]}',
+  },
 };
 
 /**
@@ -162,13 +197,14 @@ function writeStub(tool: string, name: string, payload: string, options: {
 prev=""
 for a in "$@"; do
   case "$prev" in
-    --report-path|--out|--output) out="$a" ;;
+    --report-path|--report|--out|--output|-output) out="$a" ;;
     -o|--output-path) out="$a/results.json" ;;
   esac
   prev="$a"
 done
 if [ -n "$out" ]; then
   if [ -d "$out" ]; then out="$out/report.json"; fi
+  case "$out" in sarif:*) out="\${out#sarif:}" ;; esac
   cat "${payloadPath}" > "$out"
 fi
 `
@@ -188,7 +224,7 @@ esac
     bin,
     `#!/bin/sh
 for a in "$@"; do
-  if [ "$a" = "--version" ] || [ "$a" = "version" ]; then echo "${version}"; exit 0; fi
+  if [ "$a" = "--version" ] || [ "$a" = "-version" ] || [ "$a" = "version" ]; then echo "${version}"; exit 0; fi
 done
 ${gate}${options.stderr ? `printf '%s\\n' "${options.stderr}" >&2\n` : ""}${emit}exit ${options.exitCode ?? 0}
 `
@@ -271,6 +307,36 @@ async function adapterFor(
       const scanner = new GrypeScanner({ binary: bin });
       return { run: (t) => scanner.run(t) };
     }
+    case 'osv-scanner': {
+      const { OsvScanner } = await import('../../src/scanners/osv.js');
+      const scanner = new OsvScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'syft': {
+      const { SyftScanner } = await import('../../src/scanners/syft.js');
+      const scanner = new SyftScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'gosec': {
+      const { GosecScanner } = await import('../../src/scanners/gosec.js');
+      const scanner = new GosecScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'detekt': {
+      const { DetektScanner } = await import('../../src/scanners/detekt.js');
+      const scanner = new DetektScanner({ binary: bin, reportDir: mkdtempSync(join(binDir, 'detekt-')) });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'spotbugs': {
+      const { SpotBugsScanner } = await import('../../src/scanners/spotbugs.js');
+      const scanner = new SpotBugsScanner({ binary: bin, reportDir: mkdtempSync(join(binDir, 'spotbugs-')) });
+      return { run: (t) => scanner.run(t) };
+    }
+    case 'scorecard': {
+      const { ScorecardScanner } = await import('../../src/scanners/scorecard.js');
+      const scanner = new ScorecardScanner({ binary: bin });
+      return { run: (t) => scanner.run(t) };
+    }
     case 'promptfoo': {
       const { PromptfooScanner } = await import('../../src/scanners/promptfoo.js');
       const scanner = new PromptfooScanner({});
@@ -298,7 +364,7 @@ async function adapterFor(
 
 /** Tools that run their binary by name, so their stub has to be on PATH. */
 const BY_NAME: Record<string, string> = { promptfoo: 'promptfoo', snyk: 'snyk' };
-const FILLS_A_FILE = new Set(['betterleaks', 'owasp-dependency-check', 'codeql', 'kics']);
+const FILLS_A_FILE = new Set(['betterleaks', 'owasp-dependency-check', 'codeql', 'detekt', 'spotbugs', 'kics']);
 
 /** Runs one adapter against one shape. */
 async function runShape(

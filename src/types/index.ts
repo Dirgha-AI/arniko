@@ -20,6 +20,13 @@ export type ScanTool =
   | 'grype'           // Container vulnerability scanning
   | 'dependencies'    // Offline package-vulnerability matching, in-process
   | 'eslint-security' // JS security rules
+  | 'codeql'          // Whole-program analysis, opt-in under GitHub's terms
+  | 'osv-scanner'     // Dependency advisories from OSV
+  | 'syft'            // SBOM generation
+  | 'gosec'           // Go static analysis
+  | 'detekt'          // Kotlin static analysis
+  | 'spotbugs'        // JVM bytecode analysis
+  | 'scorecard'       // Repository posture checks
   | 'custom';         // User-defined
 
 export type ScanSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
@@ -458,6 +465,12 @@ export interface ScanRequest {
     betterleaks?: Record<string, unknown>;
     trivy?: Record<string, unknown>;
     grype?: Record<string, unknown>;
+    'osv-scanner'?: Record<string, unknown>;
+    syft?: Record<string, unknown>;
+    scorecard?: Record<string, unknown>;
+    gosec?: Record<string, unknown>;
+    detekt?: Record<string, unknown>;
+    spotbugs?: Record<string, unknown>;
     checkov?: Record<string, unknown>;
     falco?: Record<string, unknown>;
     socket?: Record<string, unknown>;

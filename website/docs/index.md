@@ -17,7 +17,7 @@ non-zero when it cannot tell you anything about your code.
 
 ## What it does today
 
-- **Runs 31 registered adapters.** They cover source code, secrets, container
+- **Runs 36 registered adapters.** They cover source code, secrets, container
   images, infrastructure, model and prompt surfaces, and supply chain. Three
   transports: a scanner CLI on `PATH`, an HTTP service you point it at, and eight
   adapters that run in process.
