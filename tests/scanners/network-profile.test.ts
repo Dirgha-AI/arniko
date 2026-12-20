@@ -156,7 +156,9 @@ describe('the orchestrator applies the ceiling', () => {
     orchestrators.push(orchestrator);
 
     const scanId = await orchestrator.startScan('user-1', 'repository', '.', [tool]);
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    // Ten seconds, not the 2.5 the arithmetic suggests: starting a scan loads
+    // the module graph and the schema, and a loaded host takes seconds.
+    for (let attempt = 0; attempt < 400; attempt += 1) {
       if (await orchestrator.isComplete(scanId)) break;
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
