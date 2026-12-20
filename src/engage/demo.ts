@@ -92,7 +92,7 @@ const FIXED_EXPECTATIONS: Readonly<Record<string, { outcome: string; reason?: st
 
 function startServer(script: string): Promise<Running> {
   return new Promise((resolveP, reject) => {
-    const proc = spawn(process.execPath, [script, '0', '0', '400'], {
+    const proc = spawn(process.execPath, [script, '0', '0', '1000'], {
       cwd: FIXTURE_DIR,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
