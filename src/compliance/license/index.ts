@@ -29,7 +29,10 @@ export {
   LICENSE_EXIT,
   LICENSE_POLICY_SCHEMA,
   LicensePolicyError,
+  licensePolicyFromSection,
+  licensePolicySectionOf,
   parseLicensePolicy,
+  readLicensePolicySection,
   type EvaluateOptions,
   type LicenseAction,
   type LicenseBoundaryException,
@@ -38,6 +41,7 @@ export {
   type LicensePolicyCounts,
   type LicensePolicyDecision,
   type LicensePolicyOutcome,
+  type LicensePolicySection,
   type LicenseProblem,
 } from './policy.js';
 export {

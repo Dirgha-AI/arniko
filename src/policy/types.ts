@@ -20,6 +20,7 @@
  * naming a configuration error rather than an inconclusive scan.
  */
 
+import type { LicensePolicyDecision, LicensePolicySection } from '../compliance/license/policy.js';
 import type { FindingState, Severity } from '../contract/types.js';
 import type { FeedId } from '../feeds/types.js';
 import type { BaselineComparison } from './baseline.js';
@@ -31,6 +32,9 @@ export const POLICY_SCHEMA = 'arniko.policy/1';
 
 /** The decision report's schema string. */
 export const POLICY_DECISION_SCHEMA = 'arniko.policy-decision/1';
+
+/** The licence decision's schema string. */
+export const POLICY_LICENSE_DECISION_SCHEMA = 'arniko.policy-license-decision/1';
 
 /** The ignore file's schema string. */
 export const IGNORE_SCHEMA = 'arniko.ignore/1';
@@ -101,6 +105,13 @@ export interface Policy {
   baseline: string | null;
   /** Ignore-file path recorded in the policy. A CLI `--ignore` overrides it. */
   ignore: string | null;
+  /**
+   * The licence gate, as one more section of the same document. Null when the
+   * policy states none, which is every `arniko.policy/1` file written before
+   * the section existed: those still validate and still gate findings exactly
+   * as they did.
+   */
+  licenses: LicensePolicySection | null;
 }
 
 /** A policy file or a field in it that cannot be used. */
@@ -180,4 +191,36 @@ export interface PolicyDecision {
   unmatchedIgnores: string[];
   /** Most urgent first, deterministically ordered, each with its factors. */
   prioritized: PrioritizedFinding[];
+}
+
+/**
+ * The licence gate's outcome, named the way a reader reads it.
+ *
+ * `allow`, `review` and `deny` are per component. This is per decision:
+ *
+ *   pass   every judged component was allowed
+ *   warn   at least one component is in review (or denied where the policy does
+ *          not gate it, such as a dev-only denial without `failOnDev`), and the
+ *          gate itself does not fail
+ *   fail   a component is denied, or is in review and `failOnReview` is set
+ *   error  the licence report, the policy or a required input could not be read
+ *
+ * The exit code is still the licence gate's 0/1/2 contract, so `warn` exits 0.
+ * A warning is a decision a reader can see, not a hidden one: the per-component
+ * outcomes and their reasons travel with the decision.
+ */
+export type PolicyLicenseStatus = 'pass' | 'warn' | 'fail' | 'error';
+
+/**
+ * The decision `arniko licenses` reads when it is given a policy file.
+ *
+ * It is the licence policy's own decision, with the status vocabulary above and
+ * the section it came from recorded. The engine produces it; the command prints
+ * it and returns its exit code, so the two cannot disagree about a component.
+ */
+export interface PolicyLicenseDecision extends Omit<LicensePolicyDecision, 'schema'> {
+  schema: typeof POLICY_LICENSE_DECISION_SCHEMA;
+  status: PolicyLicenseStatus;
+  /** `${policyPath}#licenses` for a unified policy, or the standalone file's path. */
+  sectionPath: string | null;
 }

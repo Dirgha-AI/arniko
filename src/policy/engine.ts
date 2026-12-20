@@ -28,6 +28,7 @@
 
 import { SEVERITIES, FINDING_STATES, type ContractDocument, type FindingState, type Severity } from '../contract/types.js';
 import type { Baseline } from '../contract/baseline.js';
+import { readLicensePolicySection, type LicensePolicySection } from '../compliance/license/policy.js';
 import { compileGlob } from '../extensions/glob.js';
 import type { FeedCatalog, FeedId } from '../feeds/types.js';
 import { GATING_STATES } from '../gates.js';
@@ -61,6 +62,7 @@ const POLICY_KEYS = new Set([
   'pathExceptions',
   'baseline',
   'ignore',
+  'licenses',
 ]);
 const RULE_KEYS = new Set(['state', 'severity', 'path']);
 const EXCEPTION_KEYS = new Set(['path', 'maxSeverity', 'failOnNew', 'ignore', 'reason']);
@@ -241,6 +243,17 @@ export function parsePolicy(text: string, path = 'policy.json'): Policy {
   const baseline = stringOrNull(source.baseline);
   const ignore = stringOrNull(source.ignore);
 
+  let licenses: LicensePolicySection | null = null;
+  if (source.licenses !== undefined && source.licenses !== null) {
+    if (typeof source.licenses !== 'object' || Array.isArray(source.licenses)) {
+      issues.push('licenses: expected an object');
+    } else {
+      // The same reader the standalone licence policy uses, so a section cannot
+      // mean one thing here and another in `arniko.license-policy/1`.
+      licenses = readLicensePolicySection(source.licenses, 'licenses', issues);
+    }
+  }
+
   if (issues.length > 0) throw new PolicyFileError(path, issues);
   return {
     schema: POLICY_SCHEMA,
@@ -252,6 +265,7 @@ export function parsePolicy(text: string, path = 'policy.json'): Policy {
     pathExceptions,
     baseline,
     ignore,
+    licenses,
   };
 }
 
@@ -318,6 +332,15 @@ export function evaluatePolicy(options: EvaluateOptions): PolicyDecision {
   const policy = options.policy ?? null;
   const errors: PolicyProblem[] = [];
   const warnings: string[] = [];
+
+  // A shared policy may carry a licence section too. This command judges a
+  // findings document and has no licence report in hand, so it says the section
+  // was not evaluated rather than letting a reader assume it was.
+  if (policy?.licenses) {
+    warnings.push(
+      'the policy declares a licenses section; `arniko policy check` judges findings and does not evaluate it. Run `arniko licenses` with the same file for the licence gate.',
+    );
+  }
 
   const snapshotOutcome = checkSnapshots(
     options.catalog ?? null,
