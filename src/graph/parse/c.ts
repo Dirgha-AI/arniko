@@ -521,6 +521,14 @@ export class CExtractor {
    */
   private recordDeclaration(declaration: TsNode): void {
     const type = userTypeName(declaration.childForFieldName('type'));
+    // The declarators an initializer already handled, so the plain loop below
+    // does not record their construction a second time.
+    const initialized = new Set<number>();
+    for (const child of declaration.namedChildren) {
+      if (child.type !== 'init_declarator') continue;
+      const inner = child.childForFieldName('declarator');
+      if (inner) initialized.add(inner.id);
+    }
     for (const child of declaration.namedChildren) {
       if (child.type !== 'init_declarator') continue;
       const declarator = child.childForFieldName('declarator');
@@ -535,7 +543,27 @@ export class CExtractor {
       }
       if (value.type === 'initializer_list') {
         this.recordInitializerList(name, value);
-        this.collectRefs(value);
+        const elements = value.namedChildren.filter((entry) => entry.type !== 'comment');
+        // A braced list with no designators is the constructor's argument
+        // list, so `Reader r{argv[1]}` builds an object the way `Reader(argv[1])`
+        // does. An aggregate initializer (`.read = my_read`) is not a call.
+        const positional = elements.every((entry) => entry.type !== 'initializer_pair');
+        if (type && positional && !this.memberOwner) this.recordConstruction(type, child, elements);
+        else this.collectRefs(value);
+        continue;
+      }
+      if (type && value.type === 'new_expression') {
+        // `new Reader(x)` builds the object and passes x to the constructor.
+        // The call record carries both the edge and the argument, so the
+        // assignment below takes its value from the same collection.
+        const args = this.recordConstruction(type, child, this.newArguments(value));
+        this.out.assigns.push({
+          func: this.currentFunc(),
+          target: name,
+          value: this.mergeRefs(args),
+          line: line(child),
+          ctor: type,
+        });
         continue;
       }
       this.pushAssignment(name, value, child, type ? { ctor: type } : undefined);
@@ -553,7 +581,68 @@ export class CExtractor {
         line: line(declaration),
         ctor: type,
       });
+      // `Reader r;` builds a Reader here. A pointer or a reference names an
+      // object built elsewhere, and a member is built by its class's
+      // constructor, whose body this pass does not join to the declaration.
+      if (
+        !initialized.has(declarator.id) &&
+        !this.memberOwner &&
+        declarator.type !== 'pointer_declarator' &&
+        declarator.type !== 'reference_declarator'
+      ) {
+        this.recordConstruction(type, declaration);
+      }
     }
+  }
+
+  /** The argument nodes of a `new T(...)` expression. */
+  private newArguments(node: TsNode): TsNode[] {
+    const args = node.namedChildren.find((child) => child.type === 'argument_list');
+    return args ? args.namedChildren.filter((child) => child.type !== 'comment') : [];
+  }
+
+  /** One value from the parts a construction was given. */
+  private mergeRefs(parts: RefSet[]): RefSet {
+    const merged: RefSet = { refs: [], calls: [], built: false };
+    for (const part of parts) {
+      merged.refs.push(...part.refs);
+      merged.calls.push(...part.calls);
+      if (part.built) merged.built = true;
+    }
+    return merged;
+  }
+
+  /**
+   * The construction a declaration or a `new` performs, as a call.
+   *
+   * A constructor runs when an object is built, but the grammar writes that as
+   * a declaration (`Reader r;`) or an operator (`new Reader(x)`), not as a
+   * call. Without this record the constructor's body has no caller, and a sink
+   * inside it answers `unreachable` however plainly the program builds the
+   * object. The record is named by the type, which is what the resolver's
+   * constructor lookup reads, and it carries the arguments so the value path
+   * into the constructor's parameters is the same one a written call gives.
+   */
+  private recordConstruction(type: string, at: TsNode, argNodes: TsNode[] = []): RefSet[] {
+    const segments = type.split('::');
+    const className = segments[segments.length - 1] ?? type;
+    // The constructor's own name, `Reader::Reader`, not the type's: a call
+    // named only `Reader` could bind a free function of that name, and a
+    // declaration does not call one. The qualified name is what the resolver's
+    // constructor lookup reads.
+    const ctor = `${type}::${className}`;
+    const args = argNodes.map((arg) => this.collectRefs(arg));
+    this.out.calls.push({
+      id: `${this.rel}:${line(at)}:${ctor}:${this.out.calls.length}`,
+      caller: this.currentFunc(),
+      calleeText: ctor,
+      root: type,
+      prop: className,
+      file: this.rel,
+      line: line(at),
+      args,
+    });
+    return args;
   }
 
   /** `struct ops o = { .read = my_read };` — the C vtable, field by field. */
@@ -600,7 +689,11 @@ export class CExtractor {
       return;
     }
     if (right.type === 'identifier') this.recordAlias(target, right, node);
-    const value = this.collectRefs(right);
+    const ctor = this.constructedType(right);
+    const value =
+      ctor && right.type === 'new_expression'
+        ? this.mergeRefs(this.recordConstruction(ctor, node, this.newArguments(right)))
+        : this.collectRefs(right);
     const operator = node.childForFieldName('operator');
     const compound = operator !== null && text(operator) !== '=';
     if (compound) {
@@ -609,7 +702,6 @@ export class CExtractor {
       value.calls = [...previous.calls, ...value.calls];
       value.built = true;
     }
-    const ctor = this.constructedType(right);
     this.out.assigns.push({
       func: this.currentFunc(),
       target,
@@ -693,9 +785,15 @@ export class CExtractor {
     const enclosing = this.scope().ns;
     const namespaceOf = [enclosing, explicitScope].filter(Boolean).join('::');
     const lastScope = parts[parts.length - 1] ?? '';
+    // A constructor or destructor written outside its class spells the class as
+    // the scope before its own name: `Reader::Reader` and `Reader::~Reader` are
+    // members of `Reader` even when this file never declares the class. The name
+    // alone proves it, and the class index cannot: a `.cpp` that includes its
+    // header does not parse it here.
+    const memberName = lastScope !== '' && (name === lastScope || name.startsWith('~'));
     const className = options.inClass
       ? this.classStack[this.classStack.length - 1]
-      : this.classNames.has(lastScope)
+      : lastScope && (this.classNames.has(lastScope) || memberName)
         ? lastScope
         : undefined;
     const qname = options.inClass
@@ -714,7 +812,7 @@ export class CExtractor {
       file: this.rel,
       qname,
       name,
-      kind: (options.inClass ? 'method' : 'function') as FuncKind,
+      kind: (options.inClass || memberName ? 'method' : 'function') as FuncKind,
       ...(className ? { className } : {}),
       startLine: line(node),
       endLine: node.endPosition.row + 1,
@@ -939,6 +1037,18 @@ export class CExtractor {
           }
           return;
         }
+        case 'new_expression': {
+          // `take(new Reader(x))` builds an object in the argument. The
+          // construction is a call wherever it is written, and its arguments
+          // are collected once, by the record.
+          const type = this.constructedType(current);
+          if (type) {
+            this.recordConstruction(type, current, this.newArguments(current));
+            return;
+          }
+          for (const child of current.namedChildren) visit(child);
+          return;
+        }
         case 'string_literal':
         case 'raw_string_literal':
         case 'char_literal':
@@ -990,7 +1100,9 @@ export class CExtractor {
         const segments = calleeText.split('::');
         if (segments.length > 1) {
           root = segments.slice(0, -1).join('::');
-          prop = segments[segments.length - 1] ?? null;
+          // `R::run<int>` names `run`: the template arguments specialize the
+          // function the repository defines, they are not part of its name.
+          prop = (segments[segments.length - 1] ?? null)?.replace(/<.*$/, '') ?? null;
         }
         break;
       }
@@ -1002,7 +1114,9 @@ export class CExtractor {
         const separator = text(fn).includes('->') ? '->' : '.';
         calleeText = `${base}${separator}${text(field)}`;
         root = base;
-        prop = text(field);
+        // `r.run<int>(x)` calls `run`; the instantiation is written at the
+        // call site, and the method lookup is by the name the class declares.
+        prop = text(field).replace(/<.*$/, '');
         // C has no methods, so a member call is a function pointer there. In
         // C++ it is a method unless the class declares the field as a pointer.
         dynamic = this.lang === 'c' || this.classFieldIsPointer(prop);
