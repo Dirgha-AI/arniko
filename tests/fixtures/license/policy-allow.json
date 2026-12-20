@@ -1,0 +1,6 @@
+{
+  "schema": "arniko.license-policy/1",
+  "allow": ["AGPL-3.0-only", "GPL-3.0-only"],
+  "deny": ["MIT"],
+  "review": ["MPL-2.0"]
+}
