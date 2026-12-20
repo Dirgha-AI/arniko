@@ -113,6 +113,8 @@ export interface ScanFinding {
    * an adapter's silence is indistinguishable from a clean result.
    */
   unanalysed?: { kind: 'unanalysed'; ref: string };
+  /** Data-only fix suggestions attached by the dependency scanner. */
+  fixes?: import('../contract/types.js').FindingFix[];
   timestamp?: Date;        // When finding was produced
   metadata?: Record<string, unknown>;
 }

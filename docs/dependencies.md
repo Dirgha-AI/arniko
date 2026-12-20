@@ -47,6 +47,38 @@ entry, a path or git dependency, a crate with no registry source and a floating
 specifier such as `urllib3>=1.26` each appear in `unresolved`. The entry carries a
 reason code, and the file and locator it came from.
 
+## Fix suggestions, as data only
+
+A matched finding carries structured fix data. Arniko resolves the minimum fixed
+version from the offline advisory data. That is the first `fixed` event at or
+above the installed version across the matched ranges. It records the first
+patched version and computes an upgrade path from the installed version through
+any offline available-version catalogue you supply to the fixed version. Each hop records
+the SemVer change (`patch`, `minor` or `major`) and whether the target still
+satisfies the range the manifest declared for a direct dependency.
+
+Nothing here executes. The suggestion is data rendered by the CLI report, the
+dashboard and SARIF; no package manager command runs and no file is edited.
+
+| suggestion class | when it applies |
+|---|---|
+| `upgrade` | a fixed version exists and satisfies the declared range |
+| `pin` | a fixed version exists but falls outside the declared range |
+| `remove` | a development-only dependency has no fixed version |
+| `boundary_note` | a runtime dependency has no fixed version; the advisory data records none |
+| `accept_with_justification` | template for citing the deterministic acceptance reference in a baseline entry |
+
+A finding with no recorded fixed version says so honestly (`fixedVersion: null`,
+"no fixed version is available in the advisory data") rather than inventing one.
+Development-only dependencies are marked `devOnly` and sorted behind equally
+risky runtime suggestions. Suggestions are prioritised through the same
+reachability/risk model as every other finding, so an exploitable finding's
+suggestion sorts before a present or unreachable one at the same severity.
+
+The contract carries the data on `finding.fixes`, and SARIF 2.1.0 exports it in
+`result.fixes` with the structured object preserved on
+`properties["arniko/fix"]` for a lossless roundtrip.
+
 ## The database
 
 `arniko deps update` fetches `<ecosystem>/all.zip` from the OSV bucket, verifies

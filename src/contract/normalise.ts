@@ -38,6 +38,7 @@ import {
   type ContractDocument,
   type ContractFinding,
   type FailureKind,
+  type FindingFix,
   type FindingLocation,
   type FindingPath,
   type FindingState,
@@ -75,6 +76,8 @@ export interface ContractFindingInput extends Finding {
    * probe or model vote can raise it.
    */
   unanalysed?: Citation;
+  /** Data-only fix suggestions. Rendered, never executed. */
+  fixes?: FindingFix[] | null;
 }
 
 export interface ContractInput {
@@ -546,6 +549,7 @@ function assemble(
           // cannot name different packs as canonical.
           ruleSource: ruleSources?.[0] ?? null,
           ruleSources,
+          ...(finding.fixes && finding.fixes.length > 0 ? { fixes: finding.fixes } : {}),
           judgement: resolution.judgement,
           suppression: null,
         },

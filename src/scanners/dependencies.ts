@@ -22,6 +22,8 @@ export interface DependencyScannerConfig {
   databasePath?: string | null;
   /** Days after which a database's read date makes it stale. */
   maxAgeDays?: number;
+  /** Offline available-version catalogue for upgrade paths, keyed by package. */
+  upgradeCatalog?: Readonly<Record<string, readonly string[]>>;
 }
 
 export class DependencyScanner {
@@ -41,6 +43,7 @@ export class DependencyScanner {
         projectPath,
         databasePath: this.config.databasePath ?? null,
         maxAgeDays: this.config.maxAgeDays,
+        upgradeCatalog: this.config.upgradeCatalog,
       });
     } catch (error) {
       return failedResult(

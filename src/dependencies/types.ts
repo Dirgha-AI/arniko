@@ -20,6 +20,7 @@
 export type { Ecosystem, EcosystemSource } from './ecosystems.js';
 
 import type { Ecosystem } from './ecosystems.js';
+import type { FindingFix } from '../contract/types.js';
 import type { OpenOutcome } from './database/open.js';
 
 /**
@@ -47,6 +48,10 @@ export interface PackageRef {
   purl: string;
   scope: 'runtime' | 'development' | 'optional';
   origin: PackageOrigin;
+  /** True when the manifest names this package directly, when the adapter can tell. */
+  direct?: boolean;
+  /** The range or specifier the manifest declared, when the adapter recorded one. */
+  declaredRange?: string | null;
 }
 
 /**
@@ -151,6 +156,21 @@ export interface DependencyFinding {
   references: string[];
   published: string | null;
   modified: string | null;
+  /** Where the package came from in the manifest, carried for the fix suggestion. */
+  scope?: 'runtime' | 'development' | 'optional';
+  origin?: PackageOrigin;
+  /** True when the manifest declares the package directly. */
+  direct?: boolean;
+  /** Manifest range/specifier for a direct dependency, when the adapter read one. */
+  declaredRange?: string | null;
+  /**
+   * Reachability verdict from the analysis layer, when a graph or proof has one.
+   * Dependency findings default to `present`; reachability-aware prioritisation
+   * reads this through the shared risk model.
+   */
+  reachability?: 'exploitable' | 'reachable' | 'present' | 'unreachable' | 'not_applicable' | 'unknown';
+  /** Data-only fix suggestion attached by the scan. Never executed. */
+  fix?: FindingFix;
 }
 
 /**
@@ -219,6 +239,12 @@ export interface DependencyScanOptions {
   now?: Date;
   /** Restricts the scan to these ecosystems; all supported ones otherwise. */
   ecosystems?: Ecosystem[];
+  /**
+   * Offline list of available versions per package, for intermediate upgrade
+   * hops. Keys are `ecosystem:name` or `name`. Absent means the path is the
+   * single hop from the installed version to the resolved fixed version.
+   */
+  upgradeCatalog?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface DependencyScanResult {
