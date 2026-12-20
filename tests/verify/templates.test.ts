@@ -38,12 +38,14 @@ function generate(cwe: SupportedCwe, overrides: Partial<ResolvedTarget> = {}, fr
   return TEMPLATES[cwe](target({ cwe, framework: targetFramework, ...overrides }), 'run-1234-5678');
 }
 
-describe('the four CWEs each generate a check', () => {
+describe('every CWE with a template generates a check', () => {
   const cases: { cwe: SupportedCwe; sink: string; cweNumber: string }[] = [
     { cwe: 'CWE-89', sink: "db.prepare(`SELECT * FROM users WHERE name = '${name}'`)", cweNumber: 'cwe-89' },
     { cwe: 'CWE-78', sink: 'execSync(`ls ${input}`)', cweNumber: 'cwe-78' },
     { cwe: 'CWE-22', sink: 'readFileSync(join(ROOT, input), "utf8")', cweNumber: 'cwe-22' },
     { cwe: 'CWE-95', sink: 'eval(input)', cweNumber: 'cwe-95' },
+    { cwe: 'CWE-79', sink: 'res.send(`<p>${input}</p>`)', cweNumber: 'cwe-79' },
+    { cwe: 'CWE-918', sink: 'await fetch(input)', cweNumber: 'cwe-918' },
   ];
 
   for (const testCase of cases) {
@@ -84,6 +86,8 @@ describe('the four CWEs each generate a check', () => {
       ['CWE-78', "subprocess.check_output('ls ' + path, shell=True)"],
       ['CWE-22', 'open(os.path.join(ROOT, name))'],
       ['CWE-95', 'eval(expression)'],
+      ['CWE-79', "return f'<p>{name}</p>'"],
+      ['CWE-918', 'urllib.request.urlopen(url)'],
     ] as [SupportedCwe, string][]) {
       const result = generate(cwe, { sinkCall: sink, framework: 'pytest', language: 'python', driver: 'sqlite3', moduleSpecifier: 'app.users' });
       expect('unsupported' in result).toBe(false);
@@ -120,6 +124,8 @@ describe('the generated check cannot pass without running', () => {
       ['CWE-78', 'execSync(`ls ${input}`)'],
       ['CWE-22', 'readFileSync(join(ROOT, input), "utf8")'],
       ['CWE-95', 'eval(input)'],
+      ['CWE-79', 'res.send(`<p>${input}</p>`)'],
+      ['CWE-918', 'await fetch(input)'],
     ] as [SupportedCwe, string][]) {
       const result = generate(cwe, { sinkCall: sink });
       expect('unsupported' in result).toBe(false);
@@ -183,5 +189,31 @@ describe('the generated check asserts effects, not patterns', () => {
     if ('unsupported' in result) return;
     const contents = result.files.map((f) => f.contents).join('\n');
     expect(contents).toContain('__arnikoProof');
+  });
+
+  it('CWE-79 asserts the raw tag is absent, so escaped output is not a proof', () => {
+    const result = generate('CWE-79', { sinkCall: 'res.send(`<p>${input}</p>`)' });
+    expect('unsupported' in result).toBe(false);
+    if ('unsupported' in result) return;
+    const contents = result.files.map((f) => f.contents).join('\n');
+    // The payload is a tag built from the run id, and the assertion tests the
+    // whole payload: an alphanumeric marker survives escaping and would pass.
+    expect(contents).toContain('arniko-run-1234');
+    expect(contents).toContain('indexOf(PAYLOAD)');
+    expect(contents).toContain('no response arrived');
+    expect(contents).toContain('never appeared');
+    expect(contents).not.toMatch(/expect\([^)]*sinkCall/);
+  });
+
+  it('CWE-918 listens on loopback and keeps a missing callback inconclusive', () => {
+    const result = generate('CWE-918', { sinkCall: 'await fetch(input)' });
+    expect('unsupported' in result).toBe(false);
+    if ('unsupported' in result) return;
+    const contents = result.files.map((f) => f.contents).join('\n');
+    expect(contents).toContain("listen(0, '127.0.0.1'");
+    expect(contents).toContain('no callback arrived');
+    // The proof tag is only on the branch where the listener was hit; the
+    // no-callback branch throws untagged, which reads as inconclusive.
+    expect(contents).toMatch(/check\(false, 'ARNIKO_PROOF:cwe-918:callback-received'/);
   });
 });

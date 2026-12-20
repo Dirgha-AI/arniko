@@ -200,12 +200,30 @@ export const CANARIES: Record<RequestCwe, Canary> = {
     arrivedNote: 'unused: CWE-90 has no canary',
     missNote: 'unused: CWE-90 has no canary',
   },
+
+  'CWE-918': {
+    cwe: 'CWE-918',
+    // The function-level template owns this CWE: it starts its own loopback
+    // listener. The request driver has no listener to receive a callback, so
+    // there is nothing here that could observe the effect.
+    payloads: () => [],
+    effect: () => false,
+    arrived: () => false,
+    effectNote: 'unused: CWE-918 has no request-level canary',
+    arrivedNote: 'unused: CWE-918 has no request-level canary',
+    missNote: 'unused: CWE-918 has no request-level canary',
+  },
 };
 
 /** Why a family cannot be decided, when it cannot. */
 export function canaryRefusal(cwe: RequestCwe): string | null {
-  if (cwe !== 'CWE-90') return null;
-  return 'no canary is defined for CWE-90: an LDAP injection is visible in the directory server\'s answer, and the sandbox has no network, so nothing in this run could observe the effect';
+  if (cwe === 'CWE-90') {
+    return 'no canary is defined for CWE-90: an LDAP injection is visible in the directory server\'s answer, and the sandbox has no network, so nothing in this run could observe the effect';
+  }
+  if (cwe === 'CWE-918') {
+    return 'no canary is defined for CWE-918 at request level: an SSRF proof needs a listener the target calls back to, and the request driver has none; the function-level template starts one instead';
+  }
+  return null;
 }
 
 export type CanaryVerdict = 'proven' | 'refuted' | 'inconclusive';

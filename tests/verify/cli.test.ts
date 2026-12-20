@@ -107,7 +107,7 @@ describe.skipIf(!sandbox.ok)('arniko verify', () => {
   });
 
   it('exits 2 for a finding it cannot verify, and still prints the record', () => {
-    const { status, record } = runCli('tests/verify/fixtures/ts/code-injection/safe/src/calc.ts:3', 'CWE-79');
+    const { status, record } = runCli('tests/verify/fixtures/ts/code-injection/safe/src/calc.ts:3', 'CWE-502');
     expect(status).toBe(2);
     expect(record.verdict).toBe('inconclusive');
     expect(record.reason).toContain('not one of the CWEs');
