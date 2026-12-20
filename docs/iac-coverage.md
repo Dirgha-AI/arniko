@@ -20,8 +20,8 @@ checks in the pack today.
 | Cloud Asset Inventory export | — | 15 | — |
 | IAM policy and RBAC document | — | 16 | — |
 | Kubernetes | 125 | 84 | 67% |
-| Terraform | 1021 | 250 | 24% |
-| **Total** | **1318** | **449** | **31%** |
+| Terraform | 1021 | 252 | 25% |
+| **Total** | **1318** | **451** | **31%** |
 <!-- coverage:counts:end -->
 
 Check-level share is not the same as coverage. Checkov counts every rule it
@@ -517,6 +517,7 @@ the suite, so no check gets to leave the question unasked.
 | `ARNIKO_TF_LB_HTTP_REDIRECT` | CKV2_AWS_20 | terraform | high | NETWORKING | `aws_lb_listener`, `aws_alb_listener` |
 | `ARNIKO_TF_LB_LISTENER_HTTPS` | CKV_AWS_2 | terraform | high | NETWORKING | `aws_lb_listener`, `aws_alb_listener` |
 | `ARNIKO_TF_LB_LISTENER_TLS12` | CKV_AWS_103 | terraform | high | ENCRYPTION | `aws_lb_listener`, `aws_alb_listener` |
+| `ARNIKO_TF_LOG_GROUP_KMS` | CKV_AWS_158 | terraform | high | ENCRYPTION | `aws_cloudwatch_log_group` |
 | `ARNIKO_TF_LOG_GROUP_RETENTION` | CKV_AWS_338 | terraform | medium | LOGGING | `aws_cloudwatch_log_group` |
 | `ARNIKO_TF_MEMORYDB_CMK` | CKV_AWS_201 | terraform | high | ENCRYPTION | `aws_memorydb_cluster` |
 | `ARNIKO_TF_MQ_AUDIT_LOGGING` | CKV_AWS_197 | terraform | medium | LOGGING | `aws_mq_broker` |
@@ -538,6 +539,7 @@ the suite, so no check gets to leave the question unasked.
 | `ARNIKO_TF_OPENSEARCH_VPC` | CKV_AWS_137 | terraform | high | NETWORKING | `aws_elasticsearch_domain`, `aws_opensearch_domain` |
 | `ARNIKO_TF_QLDB_DELETION_PROTECTION` | CKV_AWS_172 | terraform | medium | BACKUP_AND_RECOVERY | `aws_qldb_ledger` |
 | `ARNIKO_TF_RDS_AUTO_MINOR_UPGRADE` | CKV_AWS_226 | terraform | low | GENERAL_SECURITY | `aws_db_instance` |
+| `ARNIKO_TF_RDS_BACKUP_RETENTION` | — | terraform | medium | BACKUP_AND_RECOVERY | `aws_db_instance` |
 | `ARNIKO_TF_RDS_CLUSTER_CMK` | CKV_AWS_327 | terraform | high | ENCRYPTION | `aws_rds_cluster` |
 | `ARNIKO_TF_RDS_CLUSTER_DELETION_PROTECTION` | CKV_AWS_139 | terraform | medium | BACKUP_AND_RECOVERY | `aws_rds_cluster` |
 | `ARNIKO_TF_RDS_CLUSTER_IAM_AUTH` | CKV_AWS_162 | terraform | medium | IAM | `aws_rds_cluster` |

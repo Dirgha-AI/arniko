@@ -1,0 +1,15 @@
+{
+  "description": "Pinned synthetic corpus for the first-party offline scanners (SAST local rules, secrets, IaC, dependencies). Every value is synthetic; no live credential, account or package is named.",
+  "fixedDate": "2026-12-19T00:00:00.000Z",
+  "limitations": [
+    "The corpus is written by this project. It measures whether the built-in scanners find the weaknesses this project planted; it is not an independent benchmark and is not comparable with an external suite.",
+    "Secrets cases use synthetic provider-shaped values materialised at run time from split fragments, so no live credential exists in the repository.",
+    "Dependency cases use synthetic advisory records built into a local SQLite database; they prove the offline matcher and its accounting, not agreement with a real advisory feed.",
+    "IaC cases cover three representative checks plus a compliant negative tree; they do not measure the full check pack.",
+    "SAST cases run through the local opengrep binary with the bundled rule packs; if opengrep is absent the SAST class is reported as not run, not clean.",
+    "Precision is computed over findings produced on the case trees only; a finding outside the expected rule ids on a vulnerable tree or any finding on a safe or negative tree counts as a false positive."
+  ],
+  "pinned": "sha256:df05eeab5134804ef15a56ed415e1a69c712a039f8de6bf5b38a30cdb1b8a09b",
+  "schema": "arniko.offline-corpus/1",
+  "version": "1.0.0"
+}

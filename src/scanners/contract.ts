@@ -10,40 +10,11 @@ import path from 'node:path';
  */
 
 import type { ScanFinding, ScanResult, ScanSeverity, ScanStatus, ScanTarget, ScanTool } from '../types/index.js';
+import { severityForScanModel } from '../triage/severity.js';
 
 /** Outcome of one scanner within a scan. */
 export type ScannerOutcome = Extract<ScanStatus, 'completed' | 'skipped' | 'failed'>;
 
-const SEVERITY_BY_NAME: Record<string, ScanSeverity> = {
-  critical: 'critical',
-  crit: 'critical',
-  blocker: 'critical',
-  high: 'high',
-  error: 'high',
-  major: 'high',
-  severe: 'high',
-  medium: 'medium',
-  moderate: 'medium',
-  warning: 'medium',
-  warn: 'medium',
-  low: 'low',
-  minor: 'low',
-  negligible: 'low',
-  note: 'low',
-  info: 'info',
-  informational: 'info',
-  unknown: 'info',
-  none: 'info',
-};
-
-/**
- * Normalises any tool's severity label into Arniko's five-level scale.
- *
- * Adapters emit mixed casing (`CRITICAL` from deepteam) and non-standard
- * labels (`Negligible`, `Unknown` from grype, `informational`). Without one
- * mapping the CLI's critical check, the SARIF levels and the risk score all
- * disagree about what a finding is worth.
- */
 /**
  * A finding's file path, in the form the target was given in.
  *
@@ -61,17 +32,17 @@ export function reportedPath(reported: unknown, root?: string): string | undefin
   return path.join(root, relative);
 }
 
+/**
+ * Normalises any tool's severity label into Arniko's five-level scale.
+ *
+ * Adapters emit mixed casing (`CRITICAL` from deepteam) and non-standard
+ * labels (`Negligible`, `Unknown` from grype, `informational`), and some emit
+ * a CVSS vector. The canonical mapping lives in `src/triage/severity.ts`; this
+ * is its projection onto the five-level model the scan types carry, where
+ * `unknown` reads `info`.
+ */
 export function normaliseSeverity(value: unknown): ScanSeverity {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    if (value >= 9) return 'critical';
-    if (value >= 7) return 'high';
-    if (value >= 4) return 'medium';
-    if (value > 0) return 'low';
-    return 'info';
-  }
-
-  const key = String(value ?? '').trim().toLowerCase();
-  return SEVERITY_BY_NAME[key] ?? 'info';
+  return severityForScanModel(value);
 }
 
 /** Orders severities so findings can be sorted most-severe first. */

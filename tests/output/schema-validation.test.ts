@@ -22,6 +22,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import { sarifFromContract } from '../../src/contract/sarif.js';
+import type { ContractDocument } from '../../src/contract/types.js';
 import { contractIssues } from '../../src/contract/validate.js';
 import { renderReport } from '../../src/exporters/registry.js';
 import { vexFromContract } from '../../src/vex/emit.js';
@@ -73,6 +75,25 @@ describe('SARIF 2.1.0', () => {
     const sarif = JSON.parse(renderReport(document, 'sarif').body);
     expect(validate(sarif), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
   });
+
+  const fixtures = [
+    'empty',
+    'all-states',
+    'suppressed',
+    'missing-scanner',
+    'image',
+    'paths',
+    'mixed-rules',
+  ] as const;
+
+  for (const name of fixtures) {
+    it(`validates the ${name} fixture and its contract`, () => {
+      const document = JSON.parse(read(`tests/fixtures/sarif/${name}.contract.json`)) as ContractDocument;
+      expect(contractIssues(document)).toEqual([]);
+      const sarif = sarifFromContract(document, { toolVersion: '0.2.1' });
+      expect(validate(sarif), `${name}: ${JSON.stringify(validate.errors?.slice(0, 3))}`).toBe(true);
+    });
+  }
 
   it('refuses a document that breaks the schema, so the check is not a no-op', () => {
     // The SARIF schema permits an empty `runs` array, so the controls target the

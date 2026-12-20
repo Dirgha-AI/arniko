@@ -22,6 +22,16 @@ export interface SecretRule {
   regex: string;
   /** Match across the whole file rather than line by line. */
   multiline?: boolean;
+  /**
+   * Which capture group holds the credential, when a pack says so explicitly.
+   *
+   * `0` means the whole match (the convention a Gitleaks-compatible TOML pack
+   * uses by default); a positive number is that capture group. Absent keeps the
+   * pack's original convention: group one when it exists, otherwise the match.
+   */
+  secretGroup?: number;
+  /** A regular expression over the file's path, so a rule can be scoped. */
+  path?: string;
   /** Minimum Shannon entropy of the credential, in bits per character. */
   entropy?: number;
   /** Another rule this credential pairs with, and the line window to pair in. */

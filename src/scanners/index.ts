@@ -131,6 +131,7 @@ export { GrypeScanner } from './grype.js';
 
 // Infrastructure Security
 export { CheckovScanner } from './checkov.js';
+export { KicsScanner, createKicsScanner } from './kics.js';
 export { FalcoScanner } from './falco.js';
 
 // Supply Chain
@@ -152,6 +153,7 @@ export const scanners: Record<string, ScannerRegistration> = {
   betterleaks: { adapter: 'BetterLeaksScanner', licence: MIT, transport: 'cli', signals: 'betterleaks' },
   'arniko-secrets': { adapter: 'SecretsScanner', licence: FIRST_PARTY, transport: 'in-process' },
   checkov: { adapter: 'CheckovScanner', licence: APACHE, transport: 'cli', signals: 'checkov' },
+  kics: { adapter: 'KicsScanner', licence: APACHE, transport: 'cli', signals: 'kics' },
   falco: { adapter: 'FalcoScanner', licence: APACHE, transport: 'http' },
   grype: { adapter: 'GrypeScanner', licence: APACHE, transport: 'cli', signals: 'grype' },
   nemoGuardrails: { adapter: 'NeMoGuardrailsScanner', licence: APACHE, transport: 'http' },

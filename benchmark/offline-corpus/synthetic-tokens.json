@@ -1,0 +1,17 @@
+{
+  "AWS_KEY_ID": [
+    "AKIA",
+    "Q7W2N5P8R3T6V9X4"
+  ],
+  "AWS_SECRET": [
+    "vJ9kQ2mX7pLr4TsW8yBn6HcD3fGa1ZeU0iRo5PqK"
+  ],
+  "GITHUB_PAT": [
+    "ghp_",
+    "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+  ],
+  "STRIPE_WEBHOOK": [
+    "whsec_",
+    "7Kq2mXpLr4TsW8yBn6HcD3fGa1ZeU0"
+  ]
+}
