@@ -14,7 +14,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,7 +92,7 @@ const FIXED_EXPECTATIONS: Readonly<Record<string, { outcome: string; reason?: st
 
 function startServer(script: string): Promise<Running> {
   return new Promise((resolveP, reject) => {
-    const proc = spawn(process.execPath, [script, '0', '0', '150'], {
+    const proc = spawn(process.execPath, [script, '0', '0', '400'], {
       cwd: FIXTURE_DIR,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -131,7 +131,7 @@ function startServer(script: string): Promise<Running> {
 function mandateFor(
   port: number,
   id: string,
-  privateKey: ReturnType<typeof generateKeyPairSync>['privateKey'],
+  privateKey: KeyObject,
 ): Mandate {
   const now = Date.now();
   const unsigned: UnsignedMandate = {
@@ -155,7 +155,7 @@ function mandateFor(
 function judgeFor(
   mandate: Mandate,
   log: ScopeLog,
-  resolveKey: () => ReturnType<typeof generateKeyPairSync>['publicKey'],
+  resolveKey: () => KeyObject,
 ): (req: ScopeRequest) => ScopeVerdict {
   const counter = createInMemoryRateCounter();
   return (req: ScopeRequest): ScopeVerdict => {
@@ -201,8 +201,8 @@ function probeFor(bug: SeedBug, base: string, foreignBase: string): AttackProbe 
 async function runServer(
   running: Running,
   idSuffix: string,
-  resolveKey: () => ReturnType<typeof generateKeyPairSync>['publicKey'],
-  privateKey: ReturnType<typeof generateKeyPairSync>['privateKey'],
+  resolveKey: () => KeyObject,
+  privateKey: KeyObject,
 ): Promise<{ readonly results: Record<string, RunOutcome>; readonly log: ScopeLog; readonly base: string; readonly foreignBase: string }> {
   const mandate = mandateFor(running.main, `offline-demo-${idSuffix}`, privateKey);
   const log: ScopeLog = { denials: [], sends: [] };
@@ -296,8 +296,13 @@ export async function runOfflineDemo(
     const vulnForeign = vuln.foreign;
     const fixedForeign = fixed.foreign;
 
-    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-    const resolveKey = (): typeof publicKey => publicKey;
+    // The ed25519 overload yields KeyObject at runtime; the declaration's
+    // return type is a union of every key representation, so it is narrowed
+    // once here rather than at each use.
+    const pair = generateKeyPairSync('ed25519');
+    const publicKey = pair.publicKey as KeyObject;
+    const privateKey = pair.privateKey as KeyObject;
+    const resolveKey = (): KeyObject => publicKey;
 
     const vulnerable = await runServer(vuln, 'vulnerable', resolveKey, privateKey);
     const fixedRun = await runServer(fixed, 'fixed', resolveKey, privateKey);

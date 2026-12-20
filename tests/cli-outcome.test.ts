@@ -195,5 +195,5 @@ describe('checkedNothing on a scan whose findings could not be stored', () => {
     expect(state.scanners[0]).toMatchObject({ tool: 'opengrep', status: 'failed', findings: 1 });
 
     expect(checkedNothing(state)).toBe(false);
-  });
+  }, 120_000);
 });

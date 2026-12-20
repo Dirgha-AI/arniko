@@ -735,7 +735,56 @@
           ],
           "failed": [
             "bandit"
-          ]
+          ],
+          "capabilities": [
+            {
+              "id": "container",
+              "status": "findings",
+              "scanners": [
+                "trivy"
+              ],
+              "required": false,
+              "reason": null
+            },
+            {
+              "id": "sast",
+              "status": "error",
+              "scanners": [
+                "bandit",
+                "opengrep"
+              ],
+              "required": true,
+              "reason": "bandit: bandit exited with status 2"
+            },
+            {
+              "id": "sca",
+              "status": "findings",
+              "scanners": [
+                "trivy"
+              ],
+              "required": true,
+              "reason": null
+            },
+            {
+              "id": "secrets",
+              "status": "findings",
+              "scanners": [
+                "betterleaks"
+              ],
+              "required": true,
+              "reason": null
+            },
+            {
+              "id": "semgrep",
+              "status": "unsupported",
+              "scanners": [
+                "semgrep"
+              ],
+              "required": false,
+              "reason": "semgrep: not found on PATH"
+            }
+          ],
+          "complete": false
         },
         "judges": [
           {

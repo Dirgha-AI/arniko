@@ -99,13 +99,11 @@ interface RunShape {
   exitCode: number | null;
   signal: NodeJS.Signals | null;
   timedOut: boolean;
-  /** The child was stopped because it wrote more than the invocation allows. */
+  /** The process was stopped because its output crossed the cap. */
   outputLimit: boolean;
   durationMs: number;
   /** The process never started; the message says why. */
   spawnError?: string;
-  /** The process was stopped because its output crossed the cap. */
-  outputLimit?: string;
 }
 
 export type ToolRun<T> =
@@ -208,10 +206,6 @@ export async function runTool<T>(
 
   if (shape.spawnError) {
     return failed(`${tool} could not be started: ${shape.spawnError}`, 'internal');
-  }
-
-  if (shape.outputLimit) {
-    return failed(shape.outputLimit, 'internal');
   }
 
   if (shape.timedOut) {
@@ -377,7 +371,6 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
     let graceTimer: NodeJS.Timeout | undefined;
     let timer: NodeJS.Timeout | undefined;
 
-    let outputLimit: string | undefined;
     // Assigned after spawnTool; appendOutput is only called once the child
     // exists.
     let child: ChildProcess;
