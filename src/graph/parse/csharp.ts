@@ -462,8 +462,17 @@ export class CSharpExtractor {
   private processNamespace(node: TsNode): void {
     const name = node.childForFieldName('name');
     if (name) this.out.pkg = stripGenerics(text(name));
+    // A block namespace holds its declarations in a `body`. A file-scoped one
+    // (`namespace App.Http;`) has no body field: since tree-sitter-c-sharp
+    // 0.25 the declarations after it are its own named children, and before
+    // 0.25 they were siblings at the compilation unit, which walks them anyway.
+    // Walking the node itself covers both grammars without visiting the name.
     const body = node.childForFieldName('body');
-    if (body) for (const child of body.namedChildren) this.walk(child);
+    const scope = body ?? node;
+    for (const child of scope.namedChildren) {
+      if (child === name) continue;
+      this.walk(child);
+    }
   }
 
   /**
