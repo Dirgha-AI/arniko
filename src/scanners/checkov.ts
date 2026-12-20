@@ -12,6 +12,8 @@ export interface CheckovConfig {
   path?: string;
   binary?: string;
   framework?: 'terraform' | 'cloudformation' | 'kubernetes' | 'dockerfile' | 'all';
+  /** How long checkov may run. Defaults to the shared runner's five minutes. */
+  timeoutMs?: number;
 }
 
 interface CheckovCheck {
@@ -106,6 +108,7 @@ export class CheckovScanner {
           bin: binary,
           args: this.scanArguments(this.config.path ?? scanTarget.identifier),
           signals: SIGNALS['checkov'],
+          timeoutMs: this.config.timeoutMs,
           cwd: this.config.path,
           env: { ...process.env, PYTHONUNBUFFERED: '1' },
         },

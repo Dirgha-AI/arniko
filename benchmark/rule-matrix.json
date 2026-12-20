@@ -1,0 +1,731 @@
+{
+  "schema": "arniko.rule-matrix/1",
+  "scanners": {
+    "arniko-secrets": {
+      "transport": "in-process",
+      "pack": {
+        "id": "arniko-secrets",
+        "version": "2.2.0",
+        "rules": 203,
+        "providers": 172,
+        "denylist": 26,
+        "decode": {
+          "encodings": [
+            "base64",
+            "base64url",
+            "hex",
+            "url"
+          ],
+          "maxDepth": 2,
+          "confidence": "high",
+          "rules": 110
+        }
+      },
+      "languages": [
+        "any text file"
+      ],
+      "classes": [
+        "secrets"
+      ]
+    },
+    "arniko-iac": {
+      "transport": "in-process",
+      "frameworks": {
+        "arm": 14,
+        "cloudformation": 54,
+        "dockerfile": 16,
+        "gcp-asset": 15,
+        "iam": 16,
+        "kubernetes": 84,
+        "terraform": 252
+      },
+      "totalChecks": 451,
+      "languages": [
+        "terraform-hcl",
+        "terraform-state",
+        "kubernetes-yaml",
+        "cloudformation-json-yaml",
+        "dockerfile",
+        "arm-json",
+        "cloud-asset-jsonl"
+      ],
+      "classes": [
+        "iac-misconfiguration"
+      ]
+    },
+    "dependencies": {
+      "transport": "in-process",
+      "ecosystems": [
+        {
+          "id": "npm",
+          "versionFormat": "semver",
+          "licence": "CC-BY-4.0",
+          "inputs": [
+            "package-lock.json",
+            "npm-shrinkwrap.json",
+            "pnpm-lock.yaml"
+          ]
+        },
+        {
+          "id": "PyPI",
+          "versionFormat": "pep440",
+          "licence": "CC-BY-4.0",
+          "inputs": [
+            "poetry.lock",
+            "Pipfile.lock",
+            "requirements*.txt"
+          ]
+        },
+        {
+          "id": "Go",
+          "versionFormat": "golang",
+          "licence": "CC-BY-4.0",
+          "inputs": [
+            "go.mod",
+            "vendor/modules.txt"
+          ]
+        },
+        {
+          "id": "crates.io",
+          "versionFormat": "semver",
+          "licence": "CC0-1.0",
+          "inputs": [
+            "Cargo.lock",
+            "rust-toolchain.toml"
+          ]
+        }
+      ],
+      "classes": [
+        "dependency-vulnerability"
+      ],
+      "limitation": "Matches resolved packages against a locally held advisory database. A package with no fresh database row is unknown, not clean; no symbol-level reachability and no CPE fallback."
+    },
+    "first-party-sast": {
+      "engine": "opengrep (local binary; rules bundled, no registry fetch)",
+      "transport": "external-engine-local-rules",
+      "packs": [
+        {
+          "id": "arniko-core-c",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/c.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "c": 8
+          },
+          "languages": [
+            "c"
+          ],
+          "classes": [
+            "buffer-overflow",
+            "command-injection",
+            "deserialization",
+            "format-string",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-csharp",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/csharp.yml",
+          "rules": 6,
+          "ruleCounts": {
+            "csharp": 6
+          },
+          "languages": [
+            "csharp"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-go",
+          "version": "2.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/go.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "go": 8
+          },
+          "languages": [
+            "go"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-tls",
+            "path-traversal",
+            "sql-injection",
+            "template-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-java",
+          "version": "2.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/java.yml",
+          "rules": 12,
+          "ruleCounts": {
+            "java": 12
+          },
+          "languages": [
+            "java"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-cookie",
+            "ldap-injection",
+            "path-traversal",
+            "sql-injection",
+            "trust-boundary",
+            "weak-crypto",
+            "weak-randomness",
+            "xpath-injection",
+            "xss"
+          ]
+        },
+        {
+          "id": "arniko-core-javascript",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/javascript.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "javascript": 8,
+            "typescript": 8
+          },
+          "languages": [
+            "javascript",
+            "typescript"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-kotlin",
+          "version": "1.1.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/kotlin.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "kotlin": 8
+          },
+          "languages": [
+            "kotlin"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-tls",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto",
+            "weak-randomness"
+          ]
+        },
+        {
+          "id": "arniko-core-php",
+          "version": "2.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/php.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "php": 8
+          },
+          "languages": [
+            "php"
+          ],
+          "classes": [
+            "code-injection",
+            "command-injection",
+            "deserialization",
+            "file-inclusion",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-python",
+          "version": "1.2.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/python.yml",
+          "rules": 6,
+          "ruleCounts": {
+            "python": 6
+          },
+          "languages": [
+            "python"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-ruby",
+          "version": "2.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/ruby.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "ruby": 8
+          },
+          "languages": [
+            "ruby"
+          ],
+          "classes": [
+            "code-injection",
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "mass-assignment",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-scala",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/scala.yml",
+          "rules": 8,
+          "ruleCounts": {
+            "scala": 8
+          },
+          "languages": [
+            "scala"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto",
+            "weak-randomness",
+            "xxe"
+          ]
+        },
+        {
+          "id": "arniko-core-swift",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/swift.yml",
+          "rules": 6,
+          "ruleCounts": {
+            "swift": 6
+          },
+          "languages": [
+            "swift"
+          ],
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-extra",
+          "version": "1.0.0",
+          "source": "arniko-extra",
+          "file": "rules/security-extra/security-extra.yml",
+          "rules": 3,
+          "ruleCounts": {
+            "javascript": 2,
+            "python": 1,
+            "typescript": 2
+          },
+          "languages": [
+            "javascript",
+            "python",
+            "typescript"
+          ],
+          "classes": [
+            "insecure-tls",
+            "ssrf-request-url"
+          ]
+        },
+        {
+          "id": "arniko-java-web",
+          "version": "1.0.0",
+          "source": "arniko-java-web",
+          "file": "rules/java-web/java-web.yml",
+          "rules": 15,
+          "ruleCounts": {
+            "java": 15
+          },
+          "languages": [
+            "java"
+          ],
+          "classes": [
+            "constant-gcm-nonce",
+            "csrf-disabled",
+            "documentbuilder-xxe",
+            "hardcoded-crypto-key",
+            "jwt-hardcoded-secret",
+            "jwt-none-algorithm",
+            "jwt-unverified-parse",
+            "null-cipher",
+            "permit-all-requests",
+            "rsa-no-padding",
+            "saxparser-xxe",
+            "security-ignored",
+            "short-rsa-key",
+            "ssrf-request-url",
+            "xmlinputfactory-xxe"
+          ]
+        },
+        {
+          "id": "arniko-python-web",
+          "version": "1.1.0",
+          "source": "arniko-python-web",
+          "file": "rules/python-web/python-web.yml",
+          "rules": 10,
+          "ruleCounts": {
+            "python": 10
+          },
+          "languages": [
+            "python"
+          ],
+          "classes": [
+            "code-injection",
+            "insecure-cookie",
+            "ldap-injection",
+            "open-redirect",
+            "trust-boundary",
+            "weak-randomness",
+            "xpath-injection",
+            "xss",
+            "xxe"
+          ]
+        }
+      ],
+      "languages": [
+        {
+          "language": "c",
+          "packs": [
+            "arniko-core-c"
+          ],
+          "rules": 8,
+          "classes": [
+            "buffer-overflow",
+            "command-injection",
+            "deserialization",
+            "format-string",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "csharp",
+          "packs": [
+            "arniko-core-csharp"
+          ],
+          "rules": 6,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "go",
+          "packs": [
+            "arniko-core-go"
+          ],
+          "rules": 8,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-tls",
+            "path-traversal",
+            "sql-injection",
+            "template-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "java",
+          "packs": [
+            "arniko-core-java",
+            "arniko-java-web"
+          ],
+          "rules": 27,
+          "classes": [
+            "command-injection",
+            "constant-gcm-nonce",
+            "csrf-disabled",
+            "deserialization",
+            "documentbuilder-xxe",
+            "hardcoded-credentials",
+            "hardcoded-crypto-key",
+            "insecure-cookie",
+            "jwt-hardcoded-secret",
+            "jwt-none-algorithm",
+            "jwt-unverified-parse",
+            "ldap-injection",
+            "null-cipher",
+            "path-traversal",
+            "permit-all-requests",
+            "rsa-no-padding",
+            "saxparser-xxe",
+            "security-ignored",
+            "short-rsa-key",
+            "sql-injection",
+            "ssrf-request-url",
+            "trust-boundary",
+            "weak-crypto",
+            "weak-randomness",
+            "xmlinputfactory-xxe",
+            "xpath-injection",
+            "xss"
+          ]
+        },
+        {
+          "language": "javascript",
+          "packs": [
+            "arniko-core-javascript",
+            "arniko-extra"
+          ],
+          "rules": 10,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-tls",
+            "path-traversal",
+            "sql-injection",
+            "ssrf-request-url",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "kotlin",
+          "packs": [
+            "arniko-core-kotlin"
+          ],
+          "rules": 8,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-tls",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto",
+            "weak-randomness"
+          ]
+        },
+        {
+          "language": "php",
+          "packs": [
+            "arniko-core-php"
+          ],
+          "rules": 8,
+          "classes": [
+            "code-injection",
+            "command-injection",
+            "deserialization",
+            "file-inclusion",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "python",
+          "packs": [
+            "arniko-core-python",
+            "arniko-extra",
+            "arniko-python-web"
+          ],
+          "rules": 17,
+          "classes": [
+            "code-injection",
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-cookie",
+            "insecure-tls",
+            "ldap-injection",
+            "open-redirect",
+            "path-traversal",
+            "sql-injection",
+            "ssrf-request-url",
+            "trust-boundary",
+            "weak-crypto",
+            "weak-randomness",
+            "xpath-injection",
+            "xss",
+            "xxe"
+          ]
+        },
+        {
+          "language": "ruby",
+          "packs": [
+            "arniko-core-ruby"
+          ],
+          "rules": 8,
+          "classes": [
+            "code-injection",
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "mass-assignment",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "scala",
+          "packs": [
+            "arniko-core-scala"
+          ],
+          "rules": 8,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto",
+            "weak-randomness",
+            "xxe"
+          ]
+        },
+        {
+          "language": "swift",
+          "packs": [
+            "arniko-core-swift"
+          ],
+          "rules": 6,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "path-traversal",
+            "sql-injection",
+            "weak-crypto"
+          ]
+        },
+        {
+          "language": "typescript",
+          "packs": [
+            "arniko-core-javascript",
+            "arniko-extra"
+          ],
+          "rules": 10,
+          "classes": [
+            "command-injection",
+            "deserialization",
+            "hardcoded-credentials",
+            "insecure-tls",
+            "path-traversal",
+            "sql-injection",
+            "ssrf-request-url",
+            "weak-crypto"
+          ]
+        }
+      ],
+      "classes": [
+        "buffer-overflow",
+        "code-injection",
+        "command-injection",
+        "constant-gcm-nonce",
+        "csrf-disabled",
+        "deserialization",
+        "documentbuilder-xxe",
+        "file-inclusion",
+        "format-string",
+        "hardcoded-credentials",
+        "hardcoded-crypto-key",
+        "insecure-cookie",
+        "insecure-tls",
+        "jwt-hardcoded-secret",
+        "jwt-none-algorithm",
+        "jwt-unverified-parse",
+        "ldap-injection",
+        "mass-assignment",
+        "null-cipher",
+        "open-redirect",
+        "path-traversal",
+        "permit-all-requests",
+        "rsa-no-padding",
+        "saxparser-xxe",
+        "security-ignored",
+        "short-rsa-key",
+        "sql-injection",
+        "ssrf-request-url",
+        "template-injection",
+        "trust-boundary",
+        "weak-crypto",
+        "weak-randomness",
+        "xmlinputfactory-xxe",
+        "xpath-injection",
+        "xss",
+        "xxe"
+      ]
+    },
+    "otherInProcess": [
+      {
+        "id": "agentic-security",
+        "adapter": "AgenticSecurityScanner"
+      },
+      {
+        "id": "custom",
+        "adapter": "ExtensionChecksScanner"
+      },
+      {
+        "id": "indirect-injection",
+        "adapter": "IndirectInjectionScanner"
+      },
+      {
+        "id": "slsa-model",
+        "adapter": "ModelProvenance"
+      },
+      {
+        "id": "tool-attestation",
+        "adapter": "ToolAttestationScanner"
+      }
+    ]
+  }
+}

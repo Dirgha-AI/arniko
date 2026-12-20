@@ -99,7 +99,10 @@ grammar; the recorded language is the grammar that read it whole.
 **Entry points** (`build.ts`, `entryPointsFor`). Discovered syntactically:
 Express/Fastify/Hono/Koa/NestJS route registration (`app.post('/x', handler)`,
 including `router.post('/', asyncHandler(fn), respond)` where the handler is
-wrapped, and `@Controller('x')` + `@Get(':id')`), Next.js route handlers and
+wrapped, `app.post('/x', login())` or `app.use(security.isAuthorized())` where a
+factory returns the handler and the function literals it returns are the
+entries, every handler of one registration, `app.route('/x').get(show)`, and
+`@Controller('x')` + `@Get(':id')`), Next.js route handlers and
 `pages/api` exports, Flask/FastAPI decorators (`@app.route`, `@router.post`,
 `@bp.get`), Django view functions and `urls.py` `path()` registrations, Click/
 Typer commands, Spring MVC mapping annotations (`@GetMapping`, `@PostMapping`,
@@ -114,6 +117,42 @@ program's own start: its module body, a `main`, or something the runtime calls
 with the command line. A helper that reads `process.argv` to decide whether to be
 verbose is an entry for reachability, and its parameters are still its caller's.
 The rule is one loop over `file.sources`, so it holds for every language.
+
+A method called on a call's result, `readFile(p).then(cb)`, is recorded as
+`readFile(…).then`: a receiver and a method name, like `res.send`. It is an
+external call when the chain's first call is library code, as in
+`res.status(…).send`, or when no function in the repository has the method's
+name. Otherwise it stays a site the graph cannot place, and `.call` or `.apply`
+on a returned value is a call through a value.
+
+A method on an array literal, `[...xs].sort()`, is recorded as `[…].sort` and
+is Array code. A method on an element, `table[k].indexOf(x)`, is recorded as
+`table[...].indexOf`. It is library code unless the repository defines a
+function by the method's name. Then the table may hold one of the repository's
+objects, as `WORKERS[kind].perform(x)` does, and the site stays open.
+
+A method on an object built on the spot, `new Date().getTime()`, is recorded as
+`new Date(…).getTime`, and the constructor's arguments are read. It is library
+code when the repository declares no class of that name. `new Runner().perform(x)`
+binds to the repository's `Runner`, as a variable built from it would.
+
+tree-sitter-typescript parses `'admin@' + config.get<string>('d')` as a call
+whose function is the whole concatenation, because the type arguments bind the
+operator into the callee. The parser takes the right-most operand as the callee
+and reads the operands before it as values, so their calls and sinks are kept.
+
+Express's `next` is a parameter, and a call to a parameter is a call through a
+value. In a function Express calls, the third parameter of three or the fourth of
+four is the router's continuation, and the router runs only registered handlers,
+which are entries. So that call is read as external (decision 0028). The rule
+depends on every registration being read, and the shapes that are not are listed
+in `docs/defects.md` (D-039).
+
+A function handed by name to a call the graph does not place,
+`rows.forEach(processRow)` or `.then(this.onRow)`, gets an edge from the caller.
+A function literal in that place always had one. A member the graph cannot bind,
+`svc.onRow` on an untyped `svc`, keeps a chained call open when the repository
+defines its name.
 
 Kotlin and Scala run on the JVM and are parsed as JVM languages: they share
 `parse/jvm.ts` with Java for the parts that do not depend on syntax — a type is

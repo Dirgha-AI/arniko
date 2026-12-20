@@ -49,6 +49,7 @@ resource "aws_db_instance" "reporting" {
   iam_database_authentication_enabled = true
   deletion_protection                 = true
   performance_insights_enabled        = true
+  backup_retention_period             = 7
 }
 
 resource "aws_kms_key" "logs" {

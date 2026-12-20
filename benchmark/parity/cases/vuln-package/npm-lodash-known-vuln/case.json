@@ -1,0 +1,15 @@
+{
+  "id": "npm-lodash-known-vuln",
+  "category": "vuln-package",
+  "kind": "planted",
+  "scanners": ["dependencies"],
+  "advisories": {
+    "npm": "advisory/npm"
+  },
+  "planted": [
+    {
+      "id": "lodash-prototype-pollution",
+      "rule": "ARNIKO-PARITY-0001"
+    }
+  ]
+}

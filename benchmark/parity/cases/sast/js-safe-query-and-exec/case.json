@@ -1,0 +1,7 @@
+{
+  "id": "js-safe-query-and-exec",
+  "category": "sast",
+  "kind": "clean",
+  "scanners": ["opengrep"],
+  "planted": []
+}

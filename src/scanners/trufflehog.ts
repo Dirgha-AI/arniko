@@ -158,6 +158,11 @@ export class TruffleHogScanner {
           verifiedCount: rawFindings.filter(f => f.Verified).length,
           unverifiedCount: rawFindings.filter(f => !f.Verified).length,
           onlyVerified: this.config.onlyVerified,
+          // The external binary is AGPL-3.0-only and is never bundled or
+          // linked. Verification is off by default so a scan stays offline.
+          licence: 'AGPL-3.0-only',
+          invocation: 'external-binary',
+          verification: this.config.onlyVerified === true || this.config.verify === true ? 'enabled' : 'disabled-by-default',
         }
       };
     } catch (error) {
@@ -218,8 +223,14 @@ export class TruffleHogScanner {
   private scanArguments(target: string): string[] {
     const args: string[] = ['--json'];
 
+    const verify = this.config.onlyVerified === true || this.config.verify === true;
     if (this.config.onlyVerified) {
       args.push('--only-verified');
+    }
+    if (!verify) {
+      // Offline default: the external binary does not send candidates to
+      // provider endpoints to ask whether they are live.
+      args.push('--no-verification');
     }
 
     if (this.config.since) {
@@ -337,13 +348,15 @@ export class TruffleHogScanner {
       const redacted = rawSecret.length > 8
         ? `${rawSecret.slice(0, 4)}${'*'.repeat(rawSecret.length - 8)}${rawSecret.slice(-4)}`
         : '****';
+      const extraData = scrubDeep(raw.ExtraData, rawSecret) as Record<string, unknown> | undefined;
+      const structuredData = scrubDeep(raw.StructuredData, rawSecret) as Record<string, unknown> | undefined;
 
       return {
         id: randomUUID(),
         tool: 'trufflehog',
         severity,
         title: `${isVerified ? 'VERIFIED' : 'POTENTIAL'} Secret: ${detectorName}`,
-        description: this.createDescription(detectorName, isVerified, raw),
+        description: this.createDescription(detectorName, isVerified, { ...raw, ExtraData: extraData }),
         remediation: this.createRemediation(detectorName, isVerified),
         evidence: redacted,
         location: {
@@ -355,8 +368,8 @@ export class TruffleHogScanner {
           decoderName: raw.DecoderName,
           verified: isVerified,
           redactedSecret: redacted,
-          extraData: raw.ExtraData,
-          structuredData: raw.StructuredData,
+          extraData,
+          structuredData,
           commit,
           branch,
           repository: git.repository,
@@ -460,6 +473,21 @@ export class TruffleHogScanner {
       error: errorMessage,
     };
   }
+}
+
+/** Replaces any occurrence of the raw secret in a metadata value. */
+function scrubDeep(value: unknown, secret: string): unknown {
+  if (secret.length === 0) return value;
+  if (typeof value === 'string') return value.split(secret).join('[REDACTED]');
+  if (Array.isArray(value)) return value.map((entry) => scrubDeep(entry, secret));
+  if (typeof value === 'object' && value !== null) {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = scrubDeep(entry, secret);
+    }
+    return out;
+  }
+  return value;
 }
 
 /**

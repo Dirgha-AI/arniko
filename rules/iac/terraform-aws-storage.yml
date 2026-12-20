@@ -1,5 +1,5 @@
 # pack: arniko-iac-terraform-aws-storage
-# version: 1.1.0
+# version: 1.2.0
 #
 # AWS storage, database and messaging resources: S3, SQS, SNS, DynamoDB,
 # Kinesis, RDS, DocumentDB, Redshift, ElastiCache, MemoryDB, EFS, FSx, AWS
@@ -993,4 +993,19 @@ checks:
       cond_type: attribute
       attribute: deletion_protection
       operator: is_true
+      when_missing: fail
+
+  - id: ARNIKO_TF_RDS_BACKUP_RETENTION
+    name: RDS instance keeps automated backups for at least seven days
+    framework: terraform
+    severity: medium
+    category: BACKUP_AND_RECOVERY
+    resource_types: [aws_db_instance]
+    # The provider defaults backup_retention_period to 0, which disables
+    # automated backups entirely.
+    definition:
+      cond_type: attribute
+      attribute: backup_retention_period
+      operator: greater_than_or_equal
+      value: 7
       when_missing: fail
