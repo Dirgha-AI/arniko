@@ -1,0 +1,85 @@
+{
+  "$schema": "urn:arniko:findings:2",
+  "schema": "arniko.findings/2",
+  "engine": {
+    "name": "arniko",
+    "version": "0.2.1",
+    "contract": "arniko.findings/2",
+    "judges": [
+      {
+        "id": "J0",
+        "kind": "deterministic",
+        "version": "0",
+        "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997"
+      }
+    ],
+    "binders": []
+  },
+  "scan": {
+    "id": "scan-sarif-empty",
+    "status": "completed",
+    "target": {
+      "kind": "path",
+      "value": "/srv/app",
+      "digest": null
+    },
+    "startedAt": "2026-11-24T09:59:58.000Z",
+    "completedAt": "2026-11-24T10:00:00.000Z",
+    "durationMs": 2000,
+    "error": null
+  },
+  "scanners": [
+    {
+      "id": "opengrep",
+      "version": null,
+      "status": "completed",
+      "skipReason": null,
+      "failureKind": null,
+      "reason": null,
+      "durationMs": 10,
+      "findings": 0
+    }
+  ],
+  "coverage": {
+    "requested": 1,
+    "completed": 1,
+    "skipped": 0,
+    "failed": 0,
+    "skippedScanners": [],
+    "failedScanners": [],
+    "notLocated": 0,
+    "analysis": null
+  },
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "total": 0
+  },
+  "states": {
+    "exploitable": 0,
+    "reachable": 0,
+    "present": 0,
+    "unreachable": 0,
+    "not_applicable": 0,
+    "unknown": 0
+  },
+  "suppressions": {
+    "total": 0,
+    "baseline": 0,
+    "inline": 0,
+    "vex": 0,
+    "sources": [],
+    "ignored": []
+  },
+  "risk": null,
+  "policy": null,
+  "bindings": [],
+  "ruleSets": {
+    "packs": [],
+    "excluded": []
+  },
+  "findings": []
+}
