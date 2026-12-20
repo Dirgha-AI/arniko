@@ -157,15 +157,45 @@ exploitable is rejected.
 ### Coverage and degradation
 
 A document that silently omits a scanner is a lie by omission, so every requested
-scanner appears in `scanners[]` with a status. A scanner that did not run carries a
-`skipReason` from a finite vocabulary (`binary_missing`, `service_unavailable`,
+scanner appears in `scanners[]` with a status and the version its binary reported
+when probed. A scanner that did not run carries a `skipReason` from a finite
+vocabulary (`binary_missing`, `version_unsupported`, `service_unavailable`,
 `unsupported_target`, `policy_excluded`) plus the scanner's own explanation. A
 scanner that failed carries a `failureKind` (`timeout`, `exit_nonzero`,
-`parse_error`, `crash`, `service_unavailable`, `internal`).
+`parse_error`, `crash`, `service_unavailable`, `version_unverified`, `internal`).
+The two probe values are additive inside `arniko.findings/2`: a consumer must
+tolerate an enum value it does not know rather than folding it into a clean or
+missing state.
 
 `coverage` gives the denominators: `requested`, `completed`, `skipped`, `failed`
 and the ids that did not run. `risk` is Arniko's weighted severity, optional and
 marked as a triage aid: it is derived from the findings, never from a judgement.
+
+#### Binary probe v2 (missing, corrupt, wrong-version)
+
+`src/scanners/versions.ts` runs `<binary> <version-flag>` through the shared
+no-shell process runner with a bounded timeout, captures stdout and stderr, and
+parses `major.minor.patch`. Each tool has a supported range in `TOOL_VERSIONS`;
+the CI-pinned engines carry measured ranges and the rest stay marked unverified
+until measured. The probe answers one of four kinds, and the scanner row says
+which:
+
+- `missing` — the process could not start (`ENOENT`) → `skipped` with
+  `skipReason: binary_missing`.
+- `corrupt` — non-zero exit, signal, timeout or unparseable output → `failed`
+  with `failureKind: version_unverified`; a broken install is never reported as
+  "not installed" and never runs against a target.
+- `unsupported` — a parseable version outside `[min, max]` → `skipped` with
+  `skipReason: version_unsupported`.
+- `ok` — a parseable version inside the range; the version is recorded on the
+  scanner row (`scanners[].version`) and in the scan result's `scannerVersions`.
+
+The probe is cached for the life of the process and `resetAvailabilityCache()`
+clears it. Capability coverage derives `binary_corrupt` when a capability's
+failed contributors all failed with `version_unverified`, and
+`version_unsupported` when every contributor was skipped for an unsupported
+version; the validator rejects those capability statuses without the matching
+scanner row.
 
 #### Capability coverage (fail-closed)
 

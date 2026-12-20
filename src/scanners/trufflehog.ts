@@ -19,9 +19,8 @@ import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
-import { skippedResult } from './contract.js';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget, TruffleHogConfig } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 /**
  * Internal type representing a TruffleHog raw JSON finding.
@@ -103,15 +102,17 @@ export class TruffleHogScanner {
     const startedAt = new Date();
 
     try {
-      if (!(await this.checkInstalled())) {
-        return skippedResult(
-          'trufflehog',
-          target,
-          startedAt,
-          `trufflehog CLI not found (checked \`${this.binary} --version\`); install from https://github.com/trufflesecurity/trufflehog`,
-          { licence: 'AGPL-3.0-only', invocation: 'external-binary' }
-        );
-      }
+      const probe = await probeTool('trufflehog', this.binary, ['--version'], 10_000);
+      const unavailable = probeUnavailable(
+        'trufflehog',
+        target,
+        startedAt,
+        probe,
+        this.binary,
+        ['--version'],
+        'install from https://github.com/trufflesecurity/trufflehog'
+      );
+      if (unavailable) return unavailable;
 
       // Determine target path/URL from the scan target
       const scanTarget = this.determineScanTarget(target);
@@ -215,7 +216,7 @@ export class TruffleHogScanner {
    * @returns {Promise<boolean>} True if TruffleHog is installed
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['--version'], 10_000);
+    return (await probeTool('trufflehog', this.binary, ['--version'], 10_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */

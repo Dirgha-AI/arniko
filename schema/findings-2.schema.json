@@ -1273,6 +1273,7 @@
               "type": "string",
               "enum": [
                 "binary_missing",
+                "version_unsupported",
                 "service_unavailable",
                 "unsupported_target",
                 "policy_excluded"
@@ -1294,6 +1295,7 @@
                 "parse_error",
                 "crash",
                 "service_unavailable",
+                "version_unverified",
                 "internal"
               ]
             },

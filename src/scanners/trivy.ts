@@ -3,10 +3,10 @@ import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
-import { failedResult, reportedPath, skippedResult } from './contract.js';
+import { failedResult, reportedPath } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import type {
   ScanFinding,
   ScanResult,
@@ -231,14 +231,17 @@ export class TrivyScanner {
         throw new Error(`Unsupported target type: ${target.type}. Trivy supports: container, codebase, config`);
       }
 
-      if (!(await this.checkInstalled())) {
-        return skippedResult(
-          'trivy',
-          target,
-          startedAt,
-          `trivy CLI not found (checked \`${this.binary} version\`); install from https://aquasecurity.github.io/trivy/`
-        );
-      }
+      const probe = await probeTool('trivy', this.binary, ['version'], 10_000);
+      const unavailable = probeUnavailable(
+        'trivy',
+        target,
+        startedAt,
+        probe,
+        this.binary,
+        ['version'],
+        'install from https://aquasecurity.github.io/trivy/'
+      );
+      if (unavailable) return unavailable;
 
       const run = await runTool(
         {
@@ -354,7 +357,7 @@ export class TrivyScanner {
    * @returns {Promise<boolean>} True if Trivy is installed
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['version'], 10_000);
+    return (await probeTool('trivy', this.binary, ['version'], 10_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */

@@ -62,6 +62,7 @@ export type ScannerStatus = (typeof SCANNER_STATUSES)[number];
 /** Why a skipped scanner never ran. Finite so a consumer can branch on it. */
 export const SKIP_REASONS = [
   'binary_missing',
+  'version_unsupported',
   'service_unavailable',
   'unsupported_target',
   'policy_excluded',
@@ -81,6 +82,7 @@ export const FAILURE_KINDS = [
   'parse_error',
   'crash',
   'service_unavailable',
+  'version_unverified',
   'internal',
 ] as const;
 export type FailureKind = (typeof FAILURE_KINDS)[number];

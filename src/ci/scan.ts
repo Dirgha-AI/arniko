@@ -115,6 +115,7 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
       target: options.target,
       findings,
       scanners: state.scanners,
+      scannerVersions: state.scannerVersions,
       startedAt: state.startedAt,
       completedAt: state.completedAt,
       durationMs: state.durationMs,
