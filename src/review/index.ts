@@ -55,6 +55,17 @@ export {
   type ReviewToolName,
   type Usage,
 } from './reviewer.js';
+export {
+  DEFAULT_MAX_RESPONSE_BYTES,
+  DEFAULT_TIMEOUT_MS,
+  ProviderAbortError,
+  ProviderHttpError,
+  ProviderResponseError,
+  ProviderTimeoutError,
+  ProviderTransportError,
+  chatCompletionsTransport,
+  type ChatCompletionsTransportOptions,
+} from './transport.js';
 export { openSnapshot, snapshotFromFiles, refuseMissing, type Snapshot } from './snapshot.js';
 export { checkQuote } from './evidence.js';
 export { diffSnapshots, lineDelta, parseUnifiedZero, changedFilePaths, type SnapshotDelta } from './change.js';
