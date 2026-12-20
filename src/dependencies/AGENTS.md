@@ -37,6 +37,13 @@ separate command an operator runs.
 - **Fix suggestions are data, never executed.** A finding carries `fixedVersion`, `firstPatched`, `upgradePath` and deterministic remediation text; no command runs and no file is edited. No recorded fix is stated as `fixedVersion: null` with the words "no fixed version is available in the advisory data".
 - **An `unanalysed` citation outranks nothing that ran.** It resolves to `unknown`
   only after a completed or failed graph analysis has had its say.
+- **Dependency reachability is a state with provenance, never a rewrite of the
+  finding's own state.** `annotateDependencyReachability` reports `reachable` only
+  when an importing file the injected predicate reaches exists, `unreachable` only
+  when every importing file is unreachable in a completed import scan, and
+  `unknown` for no predicate, no importer, any unknown importer, a throwing
+  predicate or an incomplete scan. An absent importer is never evidence of
+  unreachability, and the import walk is bounded and deterministic.
 
 ## Tests
 
@@ -52,6 +59,8 @@ separate command an operator runs.
 - `cli.test.ts` — exit codes 0 / 1 / 2 and the update/scan split
 - `a5.test.ts` — offline agreement corpus (42/42 package decisions = 100.0%,
   target ≥95%), stale-DB warning, injectable loader, database format, no network
+- `reachability.test.ts` — dependency reachability states, unknown never folded
+  into unreachable, throwing predicates, no importer, determinism
 
 `tests/contract/unanalysed.test.ts` — the judgement seam, and that no model vote
 raises it.
