@@ -798,6 +798,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   banking   Annotate a scan with banking domain knowledge from the knowledge graph
   check     Write, lint, test and run your own checks (arniko check --help)
   rules     Rule packs: run every rule against its fixtures
+  policy    Declarative gate over a findings document: check, baseline
 
 ${COLORS.bold}OPTIONS:${COLORS.reset}
   --version, -v          Show version number
@@ -2598,7 +2599,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'deps', 'operator', 'check', 'policy']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2866,6 +2867,7 @@ const SELF_PARSING = new Set([
   'operator',
   'check',
   'rules',
+  'policy',
 ]);
 
 async function main(): Promise<void> {
@@ -3003,6 +3005,9 @@ async function main(): Promise<void> {
         break;
       case 'feeds':
         exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(process.argv.slice(3));
+        break;
+      case 'policy':
+        exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));
