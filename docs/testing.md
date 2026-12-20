@@ -273,6 +273,11 @@ test of nobody's product, and the department rule is wire or delete.
 
 ## Focused runs in a worktree
 
-Scope a focused run by directory (
-ode node_modules/vitest/vitest.mjs run tests/oracle), not by a single file path. Directory filters were observed to narrow correctly in every lane worktree; a single-file argument formed from an untracked path was observed to fall back to the full project (271 files), which is why the command in this section is the directory form. The full suite is the gate; a directory run is a convenience.
+Scope a focused run by directory (`node node_modules/vitest/vitest.mjs run tests/oracle`),
+not by a single file path. Directory filters were observed to narrow correctly in every
+lane worktree. A single-file argument formed from an untracked path was observed to
+fall back to the full project (271 files), which is why the command in this section is
+the directory form.
+
+The full suite is the gate; a directory run is a convenience.
 
