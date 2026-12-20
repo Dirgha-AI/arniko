@@ -56,6 +56,13 @@ export {
   DEPENDENCY_SCANNER_ID,
 } from './findings.js';
 export {
+  annotateDependencyReachability,
+  type AnnotatedDependencyFinding,
+  type DependencyFileReachability,
+  type DependencyReachabilityInput,
+  type ReachableDependencyFinding,
+} from './reachability.js';
+export {
   ECOSYSTEMS,
   ECOSYSTEM_SOURCES,
   EXCLUDED_OSV_ECOSYSTEMS,
@@ -72,6 +79,10 @@ export type {
   DatabaseState,
   DependencyCoverage,
   DependencyFinding,
+  DependencyFindingReachability,
+  DependencyFindingReachabilityState,
+  DependencyReachabilityState,
+  DependencyReachabilityVerdict,
   DependencyScanOptions,
   DependencyScanResult,
   PackageOutcome,

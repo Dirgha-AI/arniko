@@ -27,7 +27,10 @@ import type {
 import { findingRisk, rankFindings, type ScoringOptions } from '../scoring/risk.js';
 import { severityRank, normaliseSeverity } from '../scanners/contract.js';
 import { compareVersions, parseSemver } from './versions/index.js';
-import type { DependencyFinding } from './types.js';
+import type {
+  DependencyFinding,
+  DependencyFindingReachabilityState,
+} from './types.js';
 
 export type { FindingFix, FixRemediationClass, FixUpgradeStep };
 
@@ -331,8 +334,15 @@ export function acceptanceReferenceFor(finding: DependencyFinding): string {
   return `accept-risk:${finding.package.purl}:${finding.id}`;
 }
 
+function findingReachabilityState(finding: DependencyFinding): DependencyFindingReachabilityState {
+  const reachability = finding.reachability;
+  if (typeof reachability === 'string') return reachability;
+  if (reachability && typeof reachability === 'object') return reachability.state;
+  return 'present';
+}
+
 function riskPriorityFor(finding: DependencyFinding, options: FixResolutionOptions): FindingFix['priority'] {
-  const reachability = finding.reachability ?? 'present';
+  const reachability = findingReachabilityState(finding);
   const scoring = findingRisk(
     {
       severity: finding.severity,
@@ -432,7 +442,7 @@ export function prioritiseFindings(
     metadata?: Record<string, unknown>;
   };
   const withRisk: Ranked[] = findings.map((finding) => {
-    const reachability = finding.reachability ?? 'present';
+    const reachability = findingReachabilityState(finding);
     const risk = findingRisk(
       {
         severity: finding.severity,

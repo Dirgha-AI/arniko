@@ -124,6 +124,42 @@ export interface DatabaseAssessment {
   detail: string;
 }
 
+/**
+ * The three states dependency reachability can report. `unreachable` is only
+ * ever produced by a completed analysis of every importing file; anything
+ * inconclusive stays `unknown`.
+ */
+export type DependencyReachabilityState = 'reachable' | 'unreachable' | 'unknown';
+
+/** An annotated reachability verdict carrying its reasoning and provenance. */
+export interface DependencyReachabilityVerdict {
+  state: DependencyReachabilityState;
+  reason: string;
+  provenance: string;
+}
+
+/**
+ * What a dependency finding carries in `reachability`: either the legacy risk
+ * state string used by prioritisation, or the structured verdict produced by
+ * `annotateDependencyReachability`, which keeps the finding's own state intact.
+ */
+export type DependencyFindingReachabilityState =
+  | 'exploitable'
+  | 'reachable'
+  | 'present'
+  | 'unreachable'
+  | 'not_applicable'
+  | 'unknown';
+
+/**
+ * What a dependency finding carries in `reachability`: either the legacy risk
+ * state string used by prioritisation, or the structured verdict produced by
+ * `annotateDependencyReachability`, which keeps the finding's own state intact.
+ */
+export type DependencyFindingReachability =
+  | DependencyFindingReachabilityState
+  | DependencyReachabilityVerdict;
+
 /** One advisory that a package version falls inside. */
 export interface DependencyFinding {
   /** The canonical id: the first CVE alias when the group has one, else the advisory id. */
@@ -164,11 +200,12 @@ export interface DependencyFinding {
   /** Manifest range/specifier for a direct dependency, when the adapter read one. */
   declaredRange?: string | null;
   /**
-   * Reachability verdict from the analysis layer, when a graph or proof has one.
-   * Dependency findings default to `present`; reachability-aware prioritisation
-   * reads this through the shared risk model.
+   * Reachability verdict from the analysis layer, when a graph, proof or the
+   * dependency import scan has one. A plain state string is the legacy shape
+   * read by prioritisation; `annotateDependencyReachability` attaches a
+   * structured verdict with its reason and provenance.
    */
-  reachability?: 'exploitable' | 'reachable' | 'present' | 'unreachable' | 'not_applicable' | 'unknown';
+  reachability?: DependencyFindingReachability;
   /** Data-only fix suggestion attached by the scan. Never executed. */
   fix?: FindingFix;
 }
