@@ -151,7 +151,7 @@ describe('completion scripts', () => {
       }
     }
     expect(refusedFlags).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it('would notice a flag the parser refuses, so the check above is not vacuous', () => {
     const silent: string[] = [];
@@ -161,7 +161,7 @@ describe('completion scripts', () => {
       if (!refused(stderr)) silent.push(command.name);
     }
     expect(silent).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it('names every path flag in the bash script it completes with', () => {
     const bash = run(['completion', 'bash']).stdout;

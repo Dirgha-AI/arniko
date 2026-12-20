@@ -104,6 +104,13 @@ describe('arniko policy check', () => {
     expect(result.code).toBe(2);
     expect(result.stderr).toMatch(/unknown option/);
   });
+
+  it('names a mistyped flag as an unknown option, not as a subcommand', async () => {
+    const result = await run(['--frobnicate']);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toMatch(/unknown option: --frobnicate/);
+    expect(result.stderr).not.toMatch(/unknown subcommand/);
+  });
 });
 
 describe('arniko policy baseline', () => {
