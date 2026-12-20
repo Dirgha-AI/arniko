@@ -11,7 +11,14 @@ export default defineConfig({
     // replaces vitest's defaults, a bare 'node_modules' matches no file, and the
     // fixture trees are scanner input rather than suite members.
     exclude: [...TEST_EXCLUDE],
-    testTimeout: 30000,
+    // 30s is not enough for the CLI suites on a loaded host: docs/testing.md
+    // says they are load-sensitive enough to fail for reasons that are not
+    // the code, and this suite spawns the built binary (or tsx) per case. A
+    // hang still fails, two minutes later; a slow box no longer reports
+    // itself as a product failure. Hooks build databases and servers, so they
+    // get the same allowance.
+    testTimeout: 120000,
+    hookTimeout: 60000,
     // Three captured trees are committed as tarballs (they carry synthetic
     // provider-shaped tokens), so they are extracted here, before any test file
     // is imported: `tests/scanners/*.test.ts` read `tests/fixtures/output/**` at

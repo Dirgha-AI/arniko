@@ -10,9 +10,15 @@ const mocks = vi.hoisted(() => ({
   runTool: vi.fn(),
 }));
 
-vi.mock('../../src/scanners/availability.js', () => ({
-  probeOnce: vi.fn(async () => true),
-}));
+vi.mock('../../src/scanners/availability.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/scanners/availability.js')>();
+  return {
+    ...actual,
+    probeOnce: vi.fn(async () => true),
+    // The adapter probes with the structured probe; this test is about argv.
+    probeTool: vi.fn(async () => ({ kind: 'ok', version: '3.90.0', raw: '3.90.0' })),
+  };
+});
 
 vi.mock('../../src/scanners/execution.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/scanners/execution.js')>();

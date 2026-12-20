@@ -19,6 +19,7 @@
 import { probeOnce } from './availability.js';
 import { completedResult, failedResult, skippedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 
@@ -89,6 +90,7 @@ export class SyftScanner {
           args: ['scan', target.identifier, '--output', 'cyclonedx-json', '--quiet'],
           signals: SIGNALS['syft'],
           timeoutMs: this.config.timeoutMs,
+          env: scannerEnv(),
           ...(this.config.maxOutputBytes === undefined ? {} : { maxOutputBytes: this.config.maxOutputBytes }),
         },
         (text) => this.readDocument(text)

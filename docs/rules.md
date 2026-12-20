@@ -574,6 +574,11 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_command_injection_swift"></a>
 <a id="arniko_constant_gcm_nonce_java"></a>
 <a id="arniko_csrf_disabled_java"></a>
+<a id="arniko_dast_bfla"></a>
+<a id="arniko_dast_bola"></a>
+<a id="arniko_dast_open_redirect"></a>
+<a id="arniko_dast_path_traversal"></a>
+<a id="arniko_dast_reflected_xss"></a>
 <a id="arniko_deserialization_c"></a>
 <a id="arniko_deserialization_csharp"></a>
 <a id="arniko_deserialization_go"></a>
@@ -647,7 +652,9 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_insecure_cookie_python"></a>
 <a id="arniko_insecure_randomness_python"></a>
 <a id="arniko_insecure_tls_go"></a>
+<a id="arniko_insecure_tls_javascript"></a>
 <a id="arniko_insecure_tls_kotlin"></a>
+<a id="arniko_insecure_tls_python"></a>
 <a id="arniko_jwt_hardcoded_secret_java"></a>
 <a id="arniko_jwt_none_algorithm_java"></a>
 <a id="arniko_jwt_unverified_parse_java"></a>
@@ -857,6 +864,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_gcp_oauth_client_secret"></a>
 <a id="arniko_secret_gcp_oauth_refresh_token"></a>
 <a id="arniko_secret_gcp_service_account_key"></a>
+<a id="arniko_secret_github_app_client_secret"></a>
 <a id="arniko_secret_github_fine_grained_token"></a>
 <a id="arniko_secret_github_token"></a>
 <a id="arniko_secret_gitlab_deploy_token"></a>
@@ -945,6 +953,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_singlestore_key"></a>
 <a id="arniko_secret_slack_app_token"></a>
 <a id="arniko_secret_slack_refresh_token"></a>
+<a id="arniko_secret_slack_signing_secret"></a>
 <a id="arniko_secret_slack_token"></a>
 <a id="arniko_secret_slack_webhook"></a>
 <a id="arniko_secret_snyk_token"></a>
@@ -955,6 +964,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_statsig_key"></a>
 <a id="arniko_secret_storyblok_token"></a>
 <a id="arniko_secret_stripe_secret_key"></a>
+<a id="arniko_secret_stripe_webhook_secret"></a>
 <a id="arniko_secret_sumologic_key"></a>
 <a id="arniko_secret_sumup_key"></a>
 <a id="arniko_secret_supabase_service_key"></a>
@@ -995,6 +1005,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_sql_injection_scala"></a>
 <a id="arniko_sql_injection_swift"></a>
 <a id="arniko_ssrf_request_url_java"></a>
+<a id="arniko_ssrf_request_url_javascript"></a>
 <a id="arniko_template_injection_go"></a>
 <a id="arniko_tf_apigw_access_logging"></a>
 <a id="arniko_tf_apigw_deployment_create_first"></a>
@@ -1178,6 +1189,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_tf_lb_http_redirect"></a>
 <a id="arniko_tf_lb_listener_https"></a>
 <a id="arniko_tf_lb_listener_tls12"></a>
+<a id="arniko_tf_log_group_kms"></a>
 <a id="arniko_tf_log_group_retention"></a>
 <a id="arniko_tf_memorydb_cmk"></a>
 <a id="arniko_tf_mq_audit_logging"></a>
@@ -1199,6 +1211,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_tf_opensearch_vpc"></a>
 <a id="arniko_tf_qldb_deletion_protection"></a>
 <a id="arniko_tf_rds_auto_minor_upgrade"></a>
+<a id="arniko_tf_rds_backup_retention"></a>
 <a id="arniko_tf_rds_cluster_cmk"></a>
 <a id="arniko_tf_rds_cluster_deletion_protection"></a>
 <a id="arniko_tf_rds_cluster_iam_auth"></a>
@@ -1275,7 +1288,11 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="betterleaks_test_value"></a>
 <a id="branch_io_publishable_key"></a>
 <a id="cloudflare_turnstile_site_key"></a>
+<a id="cross_tenant_user_read"></a>
+<a id="dotdot_name"></a>
+<a id="encoded_dotdot_name"></a>
 <a id="environment_interpolation"></a>
+<a id="external_next"></a>
 <a id="firebase_cloud_messaging_key"></a>
 <a id="hcaptcha_site_key"></a>
 <a id="launchdarkly_client_side_id"></a>
@@ -1283,13 +1300,16 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="letters_only_placeholder"></a>
 <a id="mapbox_public_token"></a>
 <a id="mercadopago_public_key"></a>
+<a id="non_admin_create_user"></a>
 <a id="one_repeated_character"></a>
 <a id="placeholder_phrasing"></a>
 <a id="plaid_sandbox_key"></a>
 <a id="posthog_project_key"></a>
+<a id="protocol_relative_next"></a>
 <a id="pubnub_publish_key"></a>
 <a id="puppeteer_recaptcha_key"></a>
 <a id="recaptcha_v2_site_key"></a>
+<a id="search_reflects_script"></a>
 <a id="sentry_dsn"></a>
 <a id="stripe_publishable_key"></a>
 <a id="stripe_restricted_test_key"></a>

@@ -27,6 +27,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { probeOnce } from './availability.js';
 import { failedResult, normaliseSeverity, skippedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import type { ScanFinding, ScanResult, ScanSeverity, ScanTarget } from '../types/index.js';
 
@@ -97,6 +98,7 @@ export class SpotBugsScanner {
           args: this.scanArguments(target.identifier, reportPath),
           signals: SIGNALS['spotbugs'],
           timeoutMs: this.config.timeoutMs,
+          env: scannerEnv(),
           ...(this.config.maxOutputBytes === undefined ? {} : { maxOutputBytes: this.config.maxOutputBytes }),
           readReport: () => readFile(reportPath, 'utf8'),
         },

@@ -28,6 +28,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'aggregate' -d 'Imported runs: 
 complete -c arniko -n '__fish_use_subcommand' -a 'energy' -d 'Annotate a scan with energy domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'banking' -d 'Annotate a scan with banking domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'rules' -d 'Run every rule in a pack against its fixtures'
+complete -c arniko -n '__fish_use_subcommand' -a 'policy' -d 'Declarative gate over a findings document: check, baseline'
 complete -c arniko -n '__fish_use_subcommand' -a 'completion' -d 'Print the completion script for a shell'
 complete -c arniko -l help
 complete -c arniko -s h
@@ -199,5 +200,16 @@ complete -c arniko -n '__fish_seen_subcommand_from rules' -l format -x -a 'table
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l engine
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l timeout
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l json
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l findings -r -F
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l policy -r -F
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l baseline -r -F
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l ignore
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l feeds-cache
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l json
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l now
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l out -r -F
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l reason
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l expires
+complete -c arniko -n '__fish_seen_subcommand_from policy' -l accepted-by
 complete -c arniko -n '__fish_seen_subcommand_from completion' -l shell -x -a 'bash zsh fish'
 complete -c arniko -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'

@@ -27,6 +27,7 @@ import { join } from 'node:path';
 import { probeOnce } from './availability.js';
 import { failedForReportedErrors, failedResult, normaliseSeverity, skippedResult, type ToolReportError } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 
@@ -108,6 +109,7 @@ export class DetektScanner {
           args: ['--input', target.identifier, '--report', `sarif:${reportPath}`],
           signals: SIGNALS['detekt'],
           timeoutMs: this.config.timeoutMs,
+          env: scannerEnv(),
           ...(this.config.maxOutputBytes === undefined ? {} : { maxOutputBytes: this.config.maxOutputBytes }),
           readReport: () => readReport(reportPath),
         },

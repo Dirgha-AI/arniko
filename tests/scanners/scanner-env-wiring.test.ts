@@ -10,9 +10,16 @@ const mocks = vi.hoisted(() => ({
   runTool: vi.fn(),
 }));
 
-vi.mock('../../src/scanners/availability.js', () => ({
-  probeOnce: vi.fn(async () => true),
-}));
+vi.mock('../../src/scanners/availability.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/scanners/availability.js')>();
+  return {
+    ...actual,
+    probeOnce: vi.fn(async () => true),
+    // The adapters moved to the structured probe; a stub answer keeps this
+    // test about the environment handed to runTool, not about a binary.
+    probeTool: vi.fn(async () => ({ kind: 'ok', version: '1.0.0', raw: '1.0.0' })),
+  };
+});
 
 vi.mock('../../src/scanners/execution.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/scanners/execution.js')>();

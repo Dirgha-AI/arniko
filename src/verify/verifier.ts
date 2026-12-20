@@ -64,9 +64,27 @@ export function normaliseCwe(value: string | undefined): SupportedCwe | null {
  * The reporter is requested on the command line, not in the config file: the
  * verdict is read from the report the framework wrote, so the flags that
  * produce it belong where they cannot be version-dependent.
+ *
+ * `deps` links the runtime's packages in instead of mounting them writable, and
+ * the link is per entry into a directory the sandbox owns: vitest 5 (vite) writes
+ * a bundled config under `<root>/node_modules/.vite-temp` before it runs, and a
+ * `node_modules` that is itself a symlink to the read-only `/deps` mount fails
+ * that write with EROFS. The packages stay read-only; only the directory is
+ * writable.
  */
+function depsLink(): string {
+  return [
+    'for root in /work/app /work/check; do',
+    'mkdir -p "$root/node_modules";',
+    'for entry in /deps/node_modules/* /deps/node_modules/.bin; do',
+    'ln -sfn "$entry" "$root/node_modules/$(basename "$entry")";',
+    'done;',
+    'done;',
+  ].join(' ');
+}
+
 function commandFor(framework: GeneratedCheck['framework']): string {
-  const link = 'ln -sfn /deps/node_modules /work/app/node_modules; ln -sfn /deps/node_modules /work/check/node_modules;';
+  const link = depsLink();
   if (framework === 'vitest') {
     return `${link} node /deps/node_modules/vitest/vitest.mjs run --config /work/check/vitest.config.mjs --reporter=json --outputFile=/work/check/report.json`;
   }

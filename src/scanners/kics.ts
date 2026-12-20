@@ -30,6 +30,7 @@ import {
 import type { ToolReportError } from './contract.js';
 import { probeOnce } from './availability.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 
@@ -141,6 +142,7 @@ export class KicsScanner {
           args: this.scanArguments(path, outputDir),
           signals: SIGNALS['kics'],
           timeoutMs: this.config.timeoutMs ?? this.DEFAULT_TIMEOUT,
+          env: scannerEnv(),
           readReport: async () => this.readReport(reportPath),
         },
         (text) => this.readDocument(text)

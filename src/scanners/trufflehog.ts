@@ -113,7 +113,18 @@ export class TruffleHogScanner {
         ['--version'],
         'install from https://github.com/trufflesecurity/trufflehog'
       );
-      if (unavailable) return unavailable;
+      // A skipped external binary still declares what it is: the licence and
+      // the invocation are facts about the adapter, not about the run.
+      if (unavailable) {
+        return {
+          ...unavailable,
+          metadata: {
+            ...(unavailable.metadata ?? {}),
+            licence: 'AGPL-3.0-only',
+            invocation: 'external-binary',
+          },
+        };
+      }
 
       // Determine target path/URL from the scan target
       const scanTarget = this.determineScanTarget(target);

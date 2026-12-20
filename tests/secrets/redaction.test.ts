@@ -33,7 +33,11 @@ describe('credential redaction across every output', () => {
     expect(finding?.evidence).toBe('gh************eU');
     expect(finding?.evidence).not.toContain(SECRET);
     expect(finding?.metadata?.['secretHash']).toMatch(/^[0-9a-f]{64}$/);
-    expect(finding?.metadata?.['fingerprint']).toMatch(/^[0-9a-f]{64}$/);
+    // The finding fingerprint is the deterministic `sha256:<hex>` identity the
+    // in-process scanners attach (src/scanners/deterministic.ts), and it must
+    // carry no part of the credential.
+    expect(finding?.metadata?.['fingerprint']).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(finding?.metadata?.['fingerprint']).not.toContain(SECRET);
     expect(JSON.stringify(result)).not.toContain(SECRET);
   });
 
