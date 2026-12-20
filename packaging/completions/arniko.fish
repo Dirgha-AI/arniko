@@ -2,6 +2,7 @@
 complete -c arniko -n '__fish_use_subcommand' -a 'scan' -d 'Run security scanners against a directory or a container image'
 complete -c arniko -n '__fish_use_subcommand' -a 'cost' -d 'Preview a scan CPU time and token spend before it runs'
 complete -c arniko -n '__fish_use_subcommand' -a 'sbom' -d 'Write a CycloneDX SBOM for the project lockfile'
+complete -c arniko -n '__fish_use_subcommand' -a 'licenses' -d 'Check dependency licences against a policy'
 complete -c arniko -n '__fish_use_subcommand' -a 'shield' -d 'Check a prompt or read the shield metrics'
 complete -c arniko -n '__fish_use_subcommand' -a 'compliance' -d 'Map a scan document to the controls six frameworks name'
 complete -c arniko -n '__fish_use_subcommand' -a 'iac' -d 'Check Terraform, Kubernetes, Dockerfiles and CloudFormation'
@@ -62,6 +63,15 @@ complete -c arniko -n '__fish_seen_subcommand_from cost' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from sbom' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from sbom' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from sbom' -l format -x -a 'cyclonedx-json spdx-json'
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l target -r -F
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l sbom -r -F
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l policy -r -F
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l format -x -a 'table json md'
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l output -r -F
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l include-dev
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l no-dev
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l fail-on-review
+complete -c arniko -n '__fish_seen_subcommand_from licenses' -l all
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l check -x
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l metrics
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l target -r -F

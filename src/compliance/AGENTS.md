@@ -2,9 +2,13 @@
 
 ## Purpose
 
-Three honest artefacts: a CycloneDX 1.5 SBOM generated from the installed tree,
-control-to-finding mappings for six frameworks, and the auditor document built
-from one of those maps.
+Four honest artefacts:
+
+- a CycloneDX 1.5 SBOM generated from the installed tree;
+- control-to-finding mappings for six frameworks, and the auditor document
+  built from one of those maps;
+- the licence report and policy gate in `license/` (its own module contract is
+  `license/AGENTS.md`).
 
 ## Invariants
 
@@ -40,11 +44,14 @@ The five conditions a module must meet to count as tested are in
 pnpm vitest run tests/compliance
 ```
 
-`sbom.test.ts` (real lockfile, real hashes, structure validated),
-`control-mappings.test.ts` (matching order and the no-status rule),
-`audit-report.test.ts` (an unmapped finding is listed, the counts add up, a failed
-scanner is a gap), `cli-sarif.test.ts` and `cli-compliance.test.ts` (the
-commands).
+`sbom.test.ts` checks the real lockfile, its hashes and the document's structure.
+`control-mappings.test.ts` checks the matching order and the no-status rule.
+`audit-report.test.ts` checks that an unmapped finding is listed, that the counts
+add up and that a failed scanner is a gap. `cli-sarif.test.ts` and
+`cli-compliance.test.ts` cover the commands.
+
+The `license-*.test.ts` files cover SPDX normalization, the findings class, the
+0/1/2 policy gate, the rendered report and the `licenses` command.
 
 ## Owner
 

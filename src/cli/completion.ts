@@ -57,6 +57,7 @@ export interface CompletionSources {
  */
 const COMMAND_VALUES: Record<string, Record<string, readonly string[]>> = {
   sbom: { '--format': ['cyclonedx-json', 'spdx-json'] },
+  licenses: { '--format': ['table', 'json', 'md'] },
 };
 
 /** Flags whose value is a path, where the shell should complete files. */
@@ -82,6 +83,7 @@ export const PATH_FLAGS = [
   '--write-baseline',
   '--vex',
   '--emit-vex',
+  '--sbom',
 ];
 
 export const COMMANDS: CompletionCommand[] = [
@@ -124,6 +126,21 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'sbom',
     summary: 'Write a CycloneDX SBOM for the project lockfile',
     flags: ['--target', '--output', '--format'],
+  },
+  {
+    name: 'licenses',
+    summary: 'Check dependency licences against a policy',
+    flags: [
+      '--target',
+      '--sbom',
+      '--policy',
+      '--format',
+      '--output',
+      '--include-dev',
+      '--no-dev',
+      '--fail-on-review',
+      '--all',
+    ],
   },
   {
     name: 'shield',
