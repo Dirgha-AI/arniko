@@ -89,7 +89,7 @@ describe('the generated workflows, run with their own argv', () => {
     writeFileSync(
       join(bin, 'opengrep'),
       `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.186.0"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
 echo '{"results":[],"errors":[],"paths":{"scanned":["src/a.ts"]}}'
 exit 0
 `

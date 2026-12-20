@@ -81,7 +81,7 @@ function fakeOpenGrepReportingAwsKey(): string {
   writeFileSync(
     executable,
     `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.186.0"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
 cat <<'JSON'
 ${JSON.stringify(report)}
 JSON
@@ -99,7 +99,7 @@ function fakeOpenGrepClean(): string {
   writeFileSync(
     executable,
     `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.186.0"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
 printf '%s' '{"version":"1.186.0","results":[],"errors":[],"paths":{"scanned":["src/config.ts"]}}'
 exit 0
 `

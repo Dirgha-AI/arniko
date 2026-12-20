@@ -56,6 +56,8 @@ export interface ScanReportInput {
    * about the files nobody read.
    */
   analysis?: AnalysisCoverage | null;
+  /** Versions reported by the binary probes, keyed by tool id. */
+  scannerVersions?: ContractInput['scannerVersions'];
 }
 
 /**
@@ -70,6 +72,7 @@ export async function buildScanReport(input: ScanReportInput): Promise<ScanRepor
     target: input.target ?? null,
     findings: input.findings,
     scanners: input.scanners,
+    scannerVersions: input.scannerVersions,
     startedAt: input.startedAt ?? null,
     completedAt: input.completedAt ?? null,
     durationMs: input.durationMs ?? null,

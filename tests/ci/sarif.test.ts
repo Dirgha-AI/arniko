@@ -43,7 +43,14 @@ describe('SARIF for a pull request', () => {
       const region = entry.locations?.[0]?.physicalLocation.region;
       expect(region?.startLine).toBeGreaterThanOrEqual(1);
       expect(entry.locations?.[0]?.physicalLocation.artifactLocation.uri).toBe('src/db.ts');
+      expect(entry.locations?.[0]?.physicalLocation.artifactLocation.uriBaseId).toBe('%SRCROOT%');
+      expect(entry.partialFingerprints?.['arniko/finding/v2']).toBeTruthy();
+      expect(entry.ruleIndex).toBe(
+        (run?.tool.driver.rules ?? []).findIndex((rule) => rule.id === entry.ruleId),
+      );
+      expect(run?.tool.driver.rules.find((rule) => rule.id === entry.ruleId)?.helpUri.length ?? 0).toBeGreaterThan(0);
     }
+    expect(run?.originalUriBaseIds?.['%SRCROOT%']?.uri).toBe('file:///');
   });
 
   it('carries the state as a property and what changed about it', async () => {

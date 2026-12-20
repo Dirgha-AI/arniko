@@ -27,7 +27,7 @@ import { buildInventory, renderCycloneDx, renderSpdx } from '../../src/complianc
 const FIXTURES = join(__dirname, '..', 'fixtures', 'sbom');
 const PINNED = new Date('2026-01-02T03:04:05.000Z');
 
-const validator = new Validation.JsonValidator(Spec.Version.v1dot5);
+const validator = new Validation.JsonValidator(Spec.Version.v1dot6);
 
 interface Expectation {
   fixture: string;
@@ -192,7 +192,7 @@ describe('the inventory reads every ecosystem the tree has', () => {
 });
 
 describe('the CycloneDX document', () => {
-  it('validates against the published 1.5 schema', async () => {
+  it('validates against the published 1.6 schema', async () => {
     const inventory = await buildInventory({ root: join(FIXTURES, 'python-poetry'), timestamp: PINNED });
     const document = renderCycloneDx(inventory, { timestamp: PINNED, toolVersion: '0.3.0' });
     expect(await validator.validate(JSON.stringify(document))).toBeNull();

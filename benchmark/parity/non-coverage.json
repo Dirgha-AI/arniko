@@ -1,0 +1,65 @@
+{
+  "schema": "arniko.parity-non-coverage/1",
+  "items": [
+    {
+      "id": "independent-labels",
+      "statement": "This is not an independent measurement of detection quality.",
+      "why": "The corpus is small and hand-labelled by this project. The OWASP suites in docs/benchmarks.md are the independent measurement; a figure here is not comparable with them."
+    },
+    {
+      "id": "parity-with-other-tools",
+      "statement": "It does not prove parity with any other scanner.",
+      "why": "Every row is about the scanners configured here. No second product's output is compared, so no cell is a head-to-head claim."
+    },
+    {
+      "id": "image-layers",
+      "statement": "It does not scan container image layers or OS packages.",
+      "why": "The container category is Dockerfile/Containerfile misconfiguration read by the IaC check pack. Image CVEs need an image scanner and a registry, which this offline run does not have."
+    },
+    {
+      "id": "live-verification",
+      "statement": "It does not verify secrets against a provider.",
+      "why": "The run is offline. The credential detector reports pattern matches; a validation probe is opt-in and needs a network."
+    },
+    {
+      "id": "reachability",
+      "statement": "It does not judge reachability or exploitability.",
+      "why": "A finding is counted where it lands, not whether an attacker can reach it. The graph and proof layers are measured by their own suites."
+    },
+    {
+      "id": "database-freshness",
+      "statement": "It does not test advisory database freshness.",
+      "why": "The database is built from a pinned local fixture. Staleness, a missing database and a malformed one are covered by the dependency tests, not scored here."
+    },
+    {
+      "id": "tool-versions",
+      "statement": "It does not pin the external engine.",
+      "why": "Opengrep and its rule pack are whatever the host has. The scorecard records the scanner status and rule pack digests, but a different engine version can change a cell."
+    },
+    {
+      "id": "mocked-scanners",
+      "statement": "It never mocks a scanner into a pass.",
+      "why": "A missing or failed scanner is reported as missing or failed, and the gate fails if a planted issue then goes undetected. There is no replay of recorded tool output."
+    },
+    {
+      "id": "performance",
+      "statement": "It measures no performance or resource use.",
+      "why": "The corpus is a handful of tiny files. Timing on a two-core host would be noise, and the performance tests own that number."
+    },
+    {
+      "id": "ecosystems",
+      "statement": "Only one package ecosystem and one advisory are exercised.",
+      "why": "The dependency case is an npm lockfile against one pinned OSV record. Python, Go, Ruby, Java and OS package matching are not covered."
+    },
+    {
+      "id": "llm-and-dynamic-scanners",
+      "statement": "It does not cover LLM, agentic or dynamic scanners.",
+      "why": "Those need an endpoint or a running service, and this run is offline and deterministic."
+    },
+    {
+      "id": "gating-policy",
+      "statement": "It is not a policy or exit-code contract test.",
+      "why": "The gate here is about false cleans in this corpus. The CLI's exit codes and severity gates are tested by their own suites."
+    }
+  ]
+}

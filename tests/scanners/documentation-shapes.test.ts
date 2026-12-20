@@ -464,7 +464,7 @@ describe('owasp dependency-check install probe (shape-only: stub binary)', () =>
     const dir = mkdtempSync(join(tmpdir(), 'arniko-odc-'));
     const good = join(dir, 'dependency-check');
     const bad = join(dir, 'dependency-check-bad');
-    writeFileSync(good, '#!/bin/sh\nexit 0\n');
+    writeFileSync(good, '#!/bin/sh\necho "dependency-check 12.0.0"\nexit 0\n');
     writeFileSync(bad, '#!/bin/sh\nexit 3\n');
     chmodSync(good, 0o755);
     chmodSync(bad, 0o755);

@@ -74,6 +74,37 @@ Tests that need something the machine does not have are skipped **by a condition
 that names the requirement** (`skipIf(!hasBinary('opengrep'))`, `skipIf(!DOCKER)`),
 never silently. When a skip means a gate could not run, the pull request says so.
 
+### Built-in scanner matrix and offline benchmark
+
+Two generated artifacts keep the first-party offline scanners honest:
+
+- `docs/rule-matrix.md` and `benchmark/rule-matrix.json` are produced by
+  `scripts/scanner-matrix.ts` from the shipped packs and registries.
+  `tests/scanners/rule-matrix.test.ts` runs the script in check mode and also
+  compares the committed artifacts with `buildRuleMatrix()`, so a rule or check
+  added without regenerating the matrix fails.
+- `docs/offline-benchmark.md` and `benchmark/offline-results.json` are produced
+  by `scripts/offline-benchmark.ts` from the pinned synthetic corpus under
+  `benchmark/offline-corpus/`. `tests/scanners/offline-benchmark.test.ts` checks
+  the corpus pin. It runs the harness with `fetch` stubbed to throw and dead
+  proxies, then compares the per-class counts with the committed result. SAST is
+  reported `not_run` rather than clean when opengrep is absent. The suite also
+  asserts a second run is byte-identical. `tests/scanners/builtin-determinism.test.ts`
+  checks the in-process secrets and IaC scanners directly for stable ids,
+  ordering and fingerprints.
+
+```bash
+node --import tsx scripts/scanner-matrix.ts --check
+node --import tsx scripts/offline-benchmark.ts \
+  --json benchmark/offline-results.json --report docs/offline-benchmark.md
+pnpm vitest run tests/scanners/rule-matrix.test.ts \
+  tests/scanners/offline-benchmark.test.ts tests/scanners/builtin-determinism.test.ts
+```
+
+The benchmark's labels are this project's own, not an independent suite, and
+the page says so beside every table. When a scanner is not installed the SAST
+class is reported as not run with its reason; it is never counted as clean.
+
 ## How to run
 
 ```bash

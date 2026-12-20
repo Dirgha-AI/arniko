@@ -1273,6 +1273,7 @@
               "type": "string",
               "enum": [
                 "binary_missing",
+                "version_unsupported",
                 "service_unavailable",
                 "unsupported_target",
                 "policy_excluded"
@@ -1294,6 +1295,7 @@
                 "parse_error",
                 "crash",
                 "service_unavailable",
+                "version_unverified",
                 "internal"
               ]
             },
@@ -1553,6 +1555,79 @@
               }
             }
           ]
+        },
+        "capabilities": {
+          "type": "array",
+          "description": "Per-capability outcomes for the requested scanners. Optional for documents written before this block existed; an absent block is never read as clean.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "status",
+              "scanners",
+              "required",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "ran_clean",
+                  "findings",
+                  "partial",
+                  "binary_missing",
+                  "binary_corrupt",
+                  "version_unsupported",
+                  "error",
+                  "skipped_by_config",
+                  "offline_db_stale",
+                  "unsupported",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              "scanners": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        "inScope": {
+          "type": "array",
+          "description": "Capability ids in scope for this scan, sorted.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "complete": {
+          "type": "boolean",
+          "description": "True only when every in-scope capability is ran_clean or findings."
+        },
+        "unverified": {
+          "type": "array",
+          "description": "In-scope capability ids that did not verify, sorted.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },

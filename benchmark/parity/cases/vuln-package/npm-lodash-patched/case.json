@@ -1,0 +1,7 @@
+{
+  "id": "npm-lodash-patched",
+  "category": "vuln-package",
+  "kind": "clean",
+  "scanners": ["dependencies"],
+  "planted": []
+}

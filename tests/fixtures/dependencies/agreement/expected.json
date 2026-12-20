@@ -1,0 +1,348 @@
+{
+  "description": "Hand-derived expected outcomes for the offline matching agreement corpus, computed from tests/fixtures/dependencies/osv records. No external scanner comparison is claimed.",
+  "projects": [
+    "npm",
+    "pypi",
+    "go-0",
+    "go-1",
+    "go-2",
+    "go-3",
+    "go-4",
+    "cargo"
+  ],
+  "packages": [
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.17.15",
+      "findings": [
+        "CVE-2020-28500",
+        "CVE-2020-8203",
+        "CVE-2021-23337",
+        "CVE-2025-13465",
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.17.21",
+      "findings": [
+        "CVE-2025-13465",
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.17.23",
+      "findings": [
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.18.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimist",
+      "version": "1.2.8",
+      "findings": []
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimist",
+      "version": "1.2.5",
+      "findings": [
+        "CVE-2021-44906"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimist",
+      "version": "0.2.0",
+      "findings": [
+        "CVE-2020-7598",
+        "CVE-2021-44906"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash-es",
+      "version": "4.17.20",
+      "findings": [
+        "CVE-2020-28500",
+        "CVE-2021-23337",
+        "CVE-2025-13465",
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.template",
+      "version": "4.5.0",
+      "findings": [
+        "CVE-2021-23337",
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.template",
+      "version": "4.5.1",
+      "findings": [
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.pick",
+      "version": "4.4.0",
+      "findings": [
+        "CVE-2020-8203"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.pick",
+      "version": "4.4.1",
+      "findings": []
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.set",
+      "version": "4.3.2",
+      "findings": [
+        "CVE-2020-8203"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.set",
+      "version": "4.3.3",
+      "findings": []
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.update",
+      "version": "4.10.2",
+      "findings": [
+        "CVE-2020-8203"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.updatewith",
+      "version": "4.10.2",
+      "findings": [
+        "CVE-2020-8203"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.omit",
+      "version": "4.17.20",
+      "findings": [
+        "CVE-2025-13465"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.omit",
+      "version": "4.18.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash.unset",
+      "version": "4.17.20",
+      "findings": [
+        "CVE-2025-13465"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash-amd",
+      "version": "4.17.20",
+      "findings": [
+        "CVE-2025-13465",
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash-rails",
+      "version": "4.12.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash-rails",
+      "version": "5.0.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "version": "2.19.0",
+      "findings": [
+        "CVE-2018-18074",
+        "CVE-2023-32681",
+        "CVE-2024-35195",
+        "CVE-2024-47081",
+        "CVE-2026-25645"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "version": "2.31.0",
+      "findings": [
+        "CVE-2024-35195",
+        "CVE-2024-47081",
+        "CVE-2026-25645"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "version": "2.32.0",
+      "findings": [
+        "CVE-2024-47081",
+        "CVE-2026-25645"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "version": "2.32.3",
+      "findings": [
+        "CVE-2024-47081",
+        "CVE-2026-25645"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "version": "2.32.4",
+      "findings": [
+        "CVE-2026-25645"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "version": "2.33.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "version": "5.1",
+      "findings": [
+        "CVE-2019-20477",
+        "CVE-2020-14343",
+        "CVE-2020-1747"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "version": "5.3.1",
+      "findings": [
+        "CVE-2020-14343"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "version": "5.4",
+      "findings": []
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "version": "6.0.2",
+      "findings": []
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "version": "v0.3.0",
+      "findings": [
+        "CVE-2020-14040",
+        "CVE-2021-38561",
+        "CVE-2022-32149",
+        "CVE-2026-56851",
+        "CVE-2026-56852"
+      ]
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "version": "v0.3.7",
+      "findings": [
+        "CVE-2022-32149",
+        "CVE-2026-56851",
+        "CVE-2026-56852"
+      ]
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "version": "v0.39.0",
+      "findings": [
+        "CVE-2026-56851"
+      ]
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "version": "v0.41.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "Go",
+      "name": "gopkg.in/yaml.v2",
+      "version": "v2.4.0",
+      "findings": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "version": "0.6.13",
+      "findings": [
+        "CVE-2021-25900"
+      ]
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "version": "0.6.14",
+      "findings": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "version": "1.6.0",
+      "findings": [
+        "CVE-2021-25900"
+      ]
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "version": "1.6.1",
+      "findings": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "version": "2.0.0",
+      "findings": []
+    }
+  ]
+}

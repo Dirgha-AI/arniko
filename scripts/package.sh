@@ -254,12 +254,24 @@ update_pins() {
 
 for target in "${TARGETS[@]}"; do
   case "$target" in
-    tgz) pack_tarball ;;
-    deb) build_deb ;;
-    rpm) build_rpm ;;
+    tgz) pack_tarball; BUILT=1 ;;
+    deb) build_deb; BUILT=1 ;;
+    rpm) build_rpm; BUILT=1 ;;
     pins) : ;;
   esac
 done
+
+# The release directory also carries the project's own SBOM and a checksums
+# file over every artifact it holds. Signing is a separate step and needs the
+# key: `pnpm release:sign -- --dir dist-pkg`. Keeping it separate means a local
+# build without a key still produces inspectable artifacts, and a release that
+# claims to be signed always had a key.
+if [ "${BUILT:-0}" -eq 1 ]; then
+  say "self-SBOM"
+  ( cd "$ROOT" && pnpm exec tsx scripts/supplychain.ts sbom --output "$OUT/sbom.cdx.json" )
+  say "checksums"
+  ( cd "$ROOT" && pnpm exec tsx scripts/supplychain.ts checksums --dir "$OUT" )
+fi
 
 if [ "$UPDATE_PINS" -eq 1 ]; then update_pins "$PIN_ASSET"; fi
 

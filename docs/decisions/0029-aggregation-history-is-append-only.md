@@ -1,4 +1,4 @@
-# 0028. The aggregation history is an append-only JSONL file, and a suppressed finding stays in it
+# 0029. The aggregation history is an append-only JSONL file, and a suppressed finding stays in it
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
