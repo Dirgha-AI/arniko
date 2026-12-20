@@ -21,6 +21,15 @@ export type { Ecosystem, EcosystemSource } from './ecosystems.js';
 
 import type { Ecosystem } from './ecosystems.js';
 import type { FindingFix } from '../contract/types.js';
+import type { OpenOutcome } from './database/open.js';
+
+/**
+ * Opens the local advisory database for a scan. Injectable so a caller can
+ * supply its own loader — an already-verified bundle, a test double, or a
+ * mirror-selected file — without the scan path reaching the network or opening
+ * a path the caller did not choose.
+ */
+export type AdvisoryDatabaseLoader = (path: string | null) => OpenOutcome;
 
 /** Where a manifest or lockfile gave us a package. */
 export interface PackageOrigin {
@@ -222,6 +231,8 @@ export interface DependencyScanOptions {
   projectPath: string;
   /** The advisory database file. When absent, every ecosystem reads `missing`. */
   databasePath?: string | null;
+  /** Loader for the advisory database. Defaults to the local file opener; no network. */
+  openDatabase?: AdvisoryDatabaseLoader;
   /** Days after which a database's read date makes it stale. Default 30. */
   maxAgeDays?: number;
   /** The instant to measure freshness against. Defaults to now. */

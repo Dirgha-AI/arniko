@@ -1,6 +1,6 @@
 /**
  * `arniko sbom` produces a document that validates against the published
- * CycloneDX 1.5 schema, and the validator rejects a corrupted copy of it — so
+ * CycloneDX 1.6 schema, and the validator rejects a corrupted copy of it — so
  * the validation is not a rubber stamp.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -10,8 +10,8 @@ import { Spec, Validation } from '@cyclonedx/cyclonedx-library';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT, runCli } from './helpers.js';
 
-const validator = new Validation.JsonValidator(Spec.Version.v1dot5);
-const strictValidator = new Validation.JsonStrictValidator(Spec.Version.v1dot5);
+const validator = new Validation.JsonValidator(Spec.Version.v1dot6);
+const strictValidator = new Validation.JsonStrictValidator(Spec.Version.v1dot6);
 
 interface CycloneDxDocument {
   bomFormat: string;
@@ -22,18 +22,18 @@ interface CycloneDxDocument {
 }
 
 describe('arniko sbom', () => {
-  it('writes a CycloneDX 1.5 document for this tree that validates against the published schema', async () => {
+  it('writes a CycloneDX 1.6 document for this tree that validates against the published schema', async () => {
     const result = runCli(['sbom', '--target', REPO_ROOT], { timeoutMs: 180_000 });
     expect(result.status, `sbom exited ${result.status}; stderr: ${result.stderr.slice(-800)}`).toBe(0);
 
     const document = JSON.parse(result.stdout) as CycloneDxDocument;
     expect(document.bomFormat).toBe('CycloneDX');
-    expect(document.specVersion).toBe('1.5');
+    expect(document.specVersion).toBe('1.6');
     expect(document.serialNumber).toMatch(/^urn:uuid:/);
     expect(document.metadata.component.name).toBe('@dirgha/arniko');
 
     const serialized = JSON.stringify(document);
-    expect(await validator.validate(serialized), 'the document does not validate against CycloneDX 1.5').toBeNull();
+    expect(await validator.validate(serialized), 'the document does not validate against CycloneDX 1.6').toBeNull();
     expect(await strictValidator.validate(serialized), 'the document has fields the strict schema rejects').toBeNull();
 
     expect(document.components.length, 'an SBOM of this repository with no components proves nothing').toBeGreaterThan(100);

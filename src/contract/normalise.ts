@@ -17,14 +17,15 @@
  *   a matched secret value has no field to travel in.
  */
 
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { deriveCapabilities } from '../capabilities/status.js';
 import { GRAPH_NOT_AVAILABLE, JudgementProtocol } from '../judge/protocol.js';
 import { J0_ID, J0_PROMPT_HASH } from '../judge/j0.js';
 import { resolveJudgement, type Resolution } from '../judge/resolver.js';
 import type { JudgeInput } from '../judge/types.js';
 import { severityRank } from '../scanners/contract.js';
+import { assignStableIds, stableFindingId } from '../triage/fingerprint.js';
 import type { RuleProvenance as SourceProvenance, ScannerReport } from '../types/index.js';
 import type { Finding } from '../orchestrator.js';
 import {
@@ -197,21 +198,6 @@ export function redactExcerpt(text: string): string {
   return out.length > EXCERPT_LIMIT ? `${out.slice(0, EXCERPT_LIMIT - 1)}…` : out;
 }
 
-/** `fnd_` plus 16 hex characters, derived from the finding's identity only. */
-export function findingId(finding: Finding, occurrence = 1): string {
-  const rule = finding.ruleId ?? finding.rule ?? '';
-  const key = [
-    finding.tool,
-    rule,
-    finding.file ?? '',
-    finding.line ?? '',
-    finding.title,
-    finding.message || finding.description || '',
-    occurrence,
-  ].join('\u0000');
-  return `fnd_${createHash('sha256').update(key, 'utf8').digest('hex').slice(0, 16)}`;
-}
-
 /**
  * The message a finding carries, bounded.
  *
@@ -357,6 +343,11 @@ function toJudgeInput(id: string, finding: ContractFindingInput): JudgeInput {
  */
 export function skipReasonFor(reason: string | undefined): SkipReason {
   const text = (reason ?? '').toLowerCase();
+  // A version outside the supported range is not a missing binary: the tool is
+  // installed and answers, it is just a major nobody tested. Checked before the
+  // missing pattern because the reason carries the range text.
+  if (/version_unsupported|unsupported version|version .*(outside|unsupported|range|requires|below minimum|above maximum)/.test(text))
+    return 'version_unsupported';
   // A bare `policy` matched "Policy check failed: fetch failed" from the NeMo
   // adapter and read a server that was down as a licensing decision.
   if (/disabled|excluded|not enabled|hosted|licen[cs]e/.test(text)) return 'policy_excluded';
@@ -371,6 +362,8 @@ export function skipReasonFor(reason: string | undefined): SkipReason {
 
 export function failureKindFor(reason: string | undefined): FailureKind {
   const text = (reason ?? '').toLowerCase();
+  if (/version_unverified|version check (failed|timed out)|unparseable version|version output was not parseable/.test(text))
+    return 'version_unverified';
   if (/timeout|timed out|deadline/.test(text)) return 'timeout';
   if (/parse|invalid json|unexpected token|schema/.test(text)) return 'parse_error';
   if (/exit|non-zero|nonzero|status [1-9]/.test(text)) return 'exit_nonzero';
@@ -459,15 +452,45 @@ interface Identified {
   id: string;
 }
 
-/** Assigns each finding its content-derived id, disambiguating exact duplicates. */
-function identify(findings: ContractFindingInput[]): Identified[] {
-  const seen = new Map<string, number>();
-  return findings.map((finding) => {
-    const base = findingId(finding);
-    const occurrence = (seen.get(base) ?? 0) + 1;
-    seen.set(base, occurrence);
-    return { finding, id: occurrence === 1 ? base : findingId(finding, occurrence) };
-  });
+/**
+ * The path a finding's file is relative to, when the target is one.
+ *
+ * An image reference is not a directory, and a target that is already relative
+ * is not a root to strip. The id has to be the same for a checkout at any
+ * absolute path, so when the target is absolute it is the root.
+ */
+function scanRoot(input: ContractInput): string | undefined {
+  if (input.targetKind === 'image') return undefined;
+  const target = input.target;
+  if (typeof target !== 'string' || target.length === 0) return undefined;
+  // Only an absolute target is a root to strip: a relative one is where the
+  // caller stood, and the finding's path is already relative to that.
+  const absolute = target.startsWith('/') || /^[A-Za-z]:[\\/]/.test(target);
+  return absolute ? target : undefined;
+}
+
+/**
+ * Assigns each finding its content-derived id, disambiguating exact duplicates.
+ *
+ * The id is a digest of what the finding is about (class, rule, normalised
+ * location, content), not of how a tool phrased it, and a duplicate's suffix is
+ * chosen by a digest of its differing content rather than its position. Two
+ * runs over the same findings therefore produce the same ids whatever order
+ * the scanners finished in, and a message that changed wording keeps its id.
+ */
+function identify(findings: ContractFindingInput[], root?: string): Identified[] {
+  const ids = assignStableIds(findings, root ? { root } : {});
+  return findings.map((finding, index) => ({ finding, id: ids[index] as string }));
+}
+
+/**
+ * `fnd_` plus 16 hex characters for one finding.
+ *
+ * Kept for callers that named a finding one at a time; `assignStableIds` is the
+ * authoritative form because disambiguating duplicates needs the whole list.
+ */
+export function findingId(finding: Finding, occurrence = 1): string {
+  return stableFindingId(finding, {}, occurrence);
 }
 
 /**
@@ -567,6 +590,10 @@ function assemble(
 
   const skippedScanners = scanners.filter((scanner) => scanner.status === 'skipped').map((scanner) => scanner.id);
   const failedScanners = scanners.filter((scanner) => scanner.status === 'failed').map((scanner) => scanner.id);
+  // Per-capability outcomes: what the scan proved by capability, not just how
+  // many scanners completed. Producer always writes this block; the verdict
+  // and exit code read it (see src/capabilities/verdict.ts).
+  const capabilityCoverage = deriveCapabilities(scanners, findings);
 
   const document: ContractDocument = {
     $schema: CONTRACT_SCHEMA_URI,
@@ -601,6 +628,10 @@ function assemble(
       // them, which is not an analysis that came up empty.
       notLocated: findings.filter((finding) => finding.location === null || finding.location.line === null).length,
       analysis: input.analysis ?? null,
+      capabilities: capabilityCoverage.capabilities,
+      inScope: capabilityCoverage.inScope,
+      complete: capabilityCoverage.complete,
+      unverified: capabilityCoverage.unverified,
     },
     summary,
     states,
@@ -640,7 +671,7 @@ export async function normaliseScan(
   input: ContractInput,
   protocol: JudgementProtocol = new JudgementProtocol(),
 ): Promise<ContractDocument> {
-  const identified = identify(input.findings);
+  const identified = identify(input.findings, scanRoot(input));
   const resolutions = await Promise.all(
     identified.map(({ finding, id }) => protocol.judge(toJudgeInput(id, finding))),
   );
@@ -653,7 +684,7 @@ export async function normaliseScan(
  * hold scanner results and nothing else, such as the in-memory SARIF exporter.
  */
 export function buildContractDocument(input: ContractInput): ContractDocument {
-  const identified = identify(input.findings);
+  const identified = identify(input.findings, scanRoot(input));
   const resolutions = identified.map(({ finding, id }) =>
     resolveJudgement(
       toJudgeInput(id, finding),

@@ -1,0 +1,401 @@
+{
+  "$schema": "urn:arniko:findings:2",
+  "schema": "arniko.findings/2",
+  "engine": {
+    "name": "arniko",
+    "version": "0.2.1",
+    "contract": "arniko.findings/2",
+    "judges": [
+      {
+        "id": "J0",
+        "kind": "deterministic",
+        "version": "0",
+        "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997"
+      }
+    ],
+    "binders": []
+  },
+  "scan": {
+    "id": "scan-sarif-mixed-rules",
+    "status": "completed",
+    "target": {
+      "kind": "path",
+      "value": "/srv/app",
+      "digest": null
+    },
+    "startedAt": "2026-11-24T09:59:58.000Z",
+    "completedAt": "2026-11-24T10:00:00.000Z",
+    "durationMs": 2000,
+    "error": null
+  },
+  "scanners": [
+    {
+      "id": "opengrep",
+      "version": null,
+      "status": "completed",
+      "skipReason": null,
+      "failureKind": null,
+      "reason": null,
+      "durationMs": 10,
+      "findings": 5
+    }
+  ],
+  "coverage": {
+    "requested": 1,
+    "completed": 1,
+    "skipped": 0,
+    "failed": 0,
+    "skippedScanners": [],
+    "failedScanners": [],
+    "notLocated": 0,
+    "analysis": null
+  },
+  "summary": {
+    "critical": 1,
+    "high": 0,
+    "medium": 2,
+    "low": 2,
+    "info": 0,
+    "total": 5
+  },
+  "states": {
+    "exploitable": 0,
+    "reachable": 0,
+    "present": 5,
+    "unreachable": 0,
+    "not_applicable": 0,
+    "unknown": 0
+  },
+  "suppressions": {
+    "total": 0,
+    "baseline": 0,
+    "inline": 0,
+    "vex": 0,
+    "sources": [],
+    "ignored": []
+  },
+  "risk": null,
+  "policy": null,
+  "bindings": [],
+  "ruleSets": {
+    "packs": [],
+    "excluded": []
+  },
+  "findings": [
+    {
+      "id": "fnd_7d98c9960b5be8b9",
+      "scanner": "opengrep",
+      "rule": "arniko.sql-injection.python",
+      "severity": "critical",
+      "title": "Critical SQL injection",
+      "message": "Critical SQL injection: Critical SQL injection description",
+      "location": {
+        "file": "src/sqli.ts",
+        "line": 12,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": "Parameterise the query.",
+      "cwe": "CWE-89",
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_5f290deadf0a7c9f",
+      "scanner": "opengrep",
+      "rule": "arniko.xss.javascript",
+      "severity": "medium",
+      "title": "Medium cross-site scripting",
+      "message": "Medium cross-site scripting: Medium cross-site scripting description",
+      "location": {
+        "file": "src/xss.ts",
+        "line": 10,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": "CWE-79",
+      "owasp": "A03:2021",
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_6573c6c4e7267ff5",
+      "scanner": "opengrep",
+      "rule": "custom.lint.rule",
+      "severity": "medium",
+      "title": "Custom lint finding",
+      "message": "Custom lint finding: Custom lint finding description",
+      "location": {
+        "file": "src/custom.ts",
+        "line": 7,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": null,
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_26a0b73400f261fd",
+      "scanner": "opengrep",
+      "rule": "arniko.sql-injection.python",
+      "severity": "low",
+      "title": "Low SQL injection",
+      "message": "Low SQL injection: Low SQL injection description",
+      "location": {
+        "file": "src/sqli-low.ts",
+        "line": 3,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": "Parameterise the query.",
+      "cwe": "CWE-89",
+      "owasp": null,
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    },
+    {
+      "id": "fnd_1e1ca1cd59fc26c0",
+      "scanner": "opengrep",
+      "rule": "arniko.xss.javascript",
+      "severity": "low",
+      "title": "Low cross-site scripting",
+      "message": "Low cross-site scripting: Low cross-site scripting description",
+      "location": {
+        "file": "src/xss-other.ts",
+        "line": 4,
+        "column": null
+      },
+      "path": null,
+      "excerpt": null,
+      "remediation": null,
+      "cwe": "CWE-79",
+      "owasp": "A03:2021",
+      "category": null,
+      "ruleSource": null,
+      "ruleSources": null,
+      "judgement": {
+        "verdict": "present",
+        "confidence": "low",
+        "rule": "scanner_reported",
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "opengrep"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "verdict": null,
+          "dissent": []
+        },
+        "disagreement": null,
+        "judges": [
+          {
+            "id": "J0",
+            "kind": "deterministic",
+            "version": "0",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "confidence": "low",
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "discarded": false,
+            "discardedReason": null
+          }
+        ]
+      },
+      "suppression": null,
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "opengrep"
+      }
+    }
+  ]
+}

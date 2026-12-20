@@ -18,7 +18,9 @@ complete -c arniko -n '__fish_use_subcommand' -a 'graph' -d 'Build the code grap
 complete -c arniko -n '__fish_use_subcommand' -a 'benchmark' -d 'Score the benchmark corpus'
 complete -c arniko -n '__fish_use_subcommand' -a 'feeds' -d 'Refresh and inspect the KEV, EPSS and NVD snapshot'
 complete -c arniko -n '__fish_use_subcommand' -a 'pool' -d 'Publish, verify and query the threat-intelligence pool'
+complete -c arniko -n '__fish_use_subcommand' -a 'bundle' -d 'Build, verify and install an air-gapped enterprise bundle'
 complete -c arniko -n '__fish_use_subcommand' -a 'loop' -d 'Compare two scan documents'
+complete -c arniko -n '__fish_use_subcommand' -a 'aggregate' -d 'Imported runs: history, diff, trend, VEX, dashboard, API'
 complete -c arniko -n '__fish_use_subcommand' -a 'energy' -d 'Annotate a scan with energy domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'banking' -d 'Annotate a scan with banking domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'rules' -d 'Run every rule in a pack against its fixtures'
@@ -129,11 +131,38 @@ complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l baseline -r -F
 complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l only -x
 complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l jobs -x
 complete -c arniko -n '__fish_seen_subcommand_from benchmark' -l no-graph
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l out -r -F
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l key
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l rules -r -F
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l database
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l feeds
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l secrets-pack
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l sbom
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l asset
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l created-at
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l trust
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l dest
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l force
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l no-gzip
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l json
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l base -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l head -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l out -r -F
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l json
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l store -r -F
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l run-id
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l at
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l vex -r -F
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l vex-product
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l json
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l from -x
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l to
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l by
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l out -r -F
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l title
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l port -x
+complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l host
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l engine
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l timeout

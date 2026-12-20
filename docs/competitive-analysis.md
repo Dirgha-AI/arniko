@@ -89,9 +89,10 @@ consume them.
 
 ## Category 5 — IaC: at parity on checks, behind on policy
 
-Checkov, KICS and Trivy config are the OSS reference. Arniko drives Checkov
-and keeps a Checkov-compatible first-party pack ([docs/iac-coverage.md](iac-coverage.md)).
-Corpus 2026-11-24: Checkov 6/6 recall at 62.3% precision.
+Checkov, KICS and Trivy config are the OSS reference. Arniko drives Checkov,
+KICS and Trivy config, and keeps a Checkov-compatible first-party pack
+([docs/iac-coverage.md](iac-coverage.md)). Corpus 2026-11-24: Checkov 6/6 recall
+at 62.3% precision.
 
 The gap is the enterprise control frameworks: there is no OPA/Rego bridge, so
 a buyer cannot gate on their own policy pack.

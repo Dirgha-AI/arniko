@@ -64,9 +64,11 @@ and that department answers for its invariants wherever they are used.
 | `src/benchmark/` | 6 — Corpus and benchmark |
 | `src/knowledge/` | 6 — Corpus and benchmark |
 | `src/loop/` | 4 — Contract and reporting |
+| `src/aggregate/` | 4 — Contract and reporting |
 | `src/lsp/`, `editors/` | 4 — Contract and reporting |
 | `tests/e2e/fixtures/`, benchmark corpora | 6 — Corpus and benchmark |
 | `src/cli.ts`, `src/cliOutcome.ts` | 7 — Release and distribution |
+| `src/bundle/` | 7 — Release and distribution |
 | `src/ci/`, `src/performance/` | 7 — Release and distribution |
 | `scripts/`, `Dockerfile*`, `.github/`, packaging | 7 — Release and distribution |
 | `src/audit/` | 8 — Enterprise readiness |

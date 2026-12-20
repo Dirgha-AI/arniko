@@ -1,0 +1,99 @@
+{
+  "schema": "arniko.parity-manifest/1",
+  "corpus": "arniko-parity",
+  "version": "1.0.0",
+  "files": [
+    {
+      "path": "cases/container/dockerfile-hardened/case.json",
+      "sha256": "3f370b8091757df230572f4794b7abbec58395c0984896a6f00bf7ab9cbce5eb"
+    },
+    {
+      "path": "cases/container/dockerfile-hardened/tree/Dockerfile",
+      "sha256": "2c4573e54f5fbefb7848179705f9810bf1598224832d2dd51a8fc69415917511"
+    },
+    {
+      "path": "cases/container/dockerfile-unsafe/case.json",
+      "sha256": "184265acf55da5d4c36706f4ec4ea19bbb8296e4731feff6e97c0eee3446d382"
+    },
+    {
+      "path": "cases/container/dockerfile-unsafe/tree/Dockerfile",
+      "sha256": "30a17a956c929b28c1e2289731b09a8a7db964c61d349855934eb6a951a08ee0"
+    },
+    {
+      "path": "cases/iac/terraform-private-bucket/case.json",
+      "sha256": "b76ddde7201dab9b0862b91c30e24450fa770ee4a9810f94d39e5638684d8bd3"
+    },
+    {
+      "path": "cases/iac/terraform-private-bucket/tree/main.tf",
+      "sha256": "02928a5f7aba69af7ae4fb5e2d2af33172a29b6384a2354db38053ec713ab37e"
+    },
+    {
+      "path": "cases/iac/terraform-public-bucket/case.json",
+      "sha256": "28e432666a269473d1f23f38c5245aa9511dae001a71b28c1e38bf26912e5621"
+    },
+    {
+      "path": "cases/iac/terraform-public-bucket/tree/main.tf",
+      "sha256": "1dded20e57e7823c7bdf2d8a6a2a724b2ef44fe1b1f60667feb0c786acedbce7"
+    },
+    {
+      "path": "cases/sast/js-command-injection/case.json",
+      "sha256": "b3bf7072fce4e2598f12855c2fecd9861c990f259fdf2401f233ccc0ba587d6e"
+    },
+    {
+      "path": "cases/sast/js-command-injection/tree/app.js",
+      "sha256": "a5fcfa521281f30b4909c44bcdf986753590e8acb9e1d45f74dc80c0f40cfd8c"
+    },
+    {
+      "path": "cases/sast/js-safe-query-and-exec/case.json",
+      "sha256": "ef2f0c71f54d60b37e27f34fdde40f678c7d96a84e21f061278da0350443633f"
+    },
+    {
+      "path": "cases/sast/js-safe-query-and-exec/tree/app.js",
+      "sha256": "f1ef05fdeec36304976e80574d1fad05ae23d54c5ff6727480df87a5ed90c24b"
+    },
+    {
+      "path": "cases/secret/aws-key-in-env/case.json",
+      "sha256": "7693a498b92233db485c6193c5693ce5f27ec792abeb7431335597b188cf3973"
+    },
+    {
+      "path": "cases/secret/aws-key-in-env/tree/config/credentials.env",
+      "sha256": "8aafd757970c8b0062fbe416b58845cdf366816e2fb480f704a76ec8b404ccf7"
+    },
+    {
+      "path": "cases/secret/no-credential-in-config/case.json",
+      "sha256": "b5bae856715bcaa063053e806f41a7575dffba442e244e9e2840910ea6f36d6b"
+    },
+    {
+      "path": "cases/secret/no-credential-in-config/tree/config/credentials.env",
+      "sha256": "8e301dadeaaa1ce62755d0c91a0f5b8ce1fa8b7dd1e5adc6a7a0cd90f82b113f"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-known-vuln/advisory/npm/ARNIKO-PARITY-0001.json",
+      "sha256": "11d24d440c244101e1780c3b390a89ac7fa43ef301576e340f53bfe402ecc010"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-known-vuln/case.json",
+      "sha256": "68fdf8270b2348e328c819d062f7222df15e7bcb486181987ca4c79d963bafc2"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-known-vuln/tree/package-lock.json",
+      "sha256": "43e65df0d8cd3b025d23ebce3002d28187a65ce801823dc9604bb8b4d40654e7"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-known-vuln/tree/package.json",
+      "sha256": "55f6e607b4365fd8132f193e19c7c9a43d41482760fc21886ea92a9601acfa4d"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-patched/case.json",
+      "sha256": "586d782fb2e05b71b27e2b8b2dba05714c9d56885ea90b76e3930dd01b9bc8a0"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-patched/tree/package-lock.json",
+      "sha256": "5c3590e6114ddb91e3888878d9cafa0766aaf5a46e7ed4d9ec3ae27bed83dc53"
+    },
+    {
+      "path": "cases/vuln-package/npm-lodash-patched/tree/package.json",
+      "sha256": "3abd4446d7120185493043ad507df507ade335b000d8a5e6b7e4481348c00adb"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "class": "dependencies",
+  "description": "An npm lockfile pins a package inside a synthetic advisory range.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO-SYNTH-0001"
+    ]
+  },
+  "id": "npm-vulnerable"
+}

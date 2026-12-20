@@ -27,6 +27,10 @@ separate command an operator runs.
 - **The read date is evidence, not the clock.** A local `--from` build dates its
   records from the archive's own mtime, so an old mirror cannot build a fresh
   database.
+- **The database loader is injectable and offline.** `scanDependencies` takes an
+  optional `openDatabase(path)` loader (default `openAdvisoryDatabase`); it must
+  never add a network path. The file carries `meta.schema_version`,
+  `meta.built_at` and per-source read dates/provenance.
 - **A schema-version mismatch is refused, not migrated.** A file built under other
   derivations would answer with the old rules; bump `DEPENDENCY_DB_SCHEMA_VERSION`
   whenever a derivation changes.
@@ -46,6 +50,8 @@ separate command an operator runs.
 - `scan.test.ts` — the acceptance tests, including every degraded-database state
 - `contract-path.test.ts` — the shipped scanner → exporter path, not a helper
 - `cli.test.ts` — exit codes 0 / 1 / 2 and the update/scan split
+- `a5.test.ts` — offline agreement corpus (42/42 package decisions = 100.0%,
+  target ≥95%), stale-DB warning, injectable loader, database format, no network
 
 `tests/contract/unanalysed.test.ts` — the judgement seam, and that no model vote
 raises it.

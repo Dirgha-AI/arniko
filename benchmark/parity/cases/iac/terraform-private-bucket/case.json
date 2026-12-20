@@ -1,0 +1,7 @@
+{
+  "id": "terraform-private-bucket",
+  "category": "iac",
+  "kind": "clean",
+  "scanners": ["arniko-iac"],
+  "planted": []
+}

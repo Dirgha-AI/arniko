@@ -1,5 +1,5 @@
 # pack: arniko-iac-terraform-aws-compute
-# version: 1.0.0
+# version: 1.1.0
 #
 # AWS compute, network and identity checks over Terraform HCL: EC2 and its launch
 # types, autoscaling, load balancers, CloudFront, Lambda, API Gateway, ECR, ECS,
@@ -1149,4 +1149,19 @@ checks:
       attribute: direct_internet_access
       operator: not_equals
       value: Enabled
+      when_missing: fail
+
+  - id: ARNIKO_TF_LOG_GROUP_KMS
+    checkov: CKV_AWS_158
+    name: CloudWatch log group is encrypted with a KMS key
+    framework: terraform
+    severity: high
+    category: ENCRYPTION
+    resource_types: [aws_cloudwatch_log_group]
+    # CloudWatch encrypts with an AWS-owned key unless one is named; naming a
+    # customer managed key is what keeps the log readable only to this account.
+    definition:
+      cond_type: attribute
+      attribute: kms_key_id
+      operator: is_not_empty
       when_missing: fail

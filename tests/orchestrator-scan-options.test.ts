@@ -28,7 +28,7 @@ function recordingBinary(): { bin: string; argsFile: string } {
   writeFileSync(
     bin,
     `#!/bin/sh
-if [ "$1" = "--version" ]; then echo "1.50.0"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
 printf '%s\\n' "$*" >> "${argsFile}"
 printf '{"results":[],"errors":[],"paths":{"scanned":[]}}'
 exit 0

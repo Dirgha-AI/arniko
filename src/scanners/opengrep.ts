@@ -46,7 +46,7 @@ import {
   type RulePlan,
 } from './ruleSources.js';
 import type { OpenGrepConfig, OpenGrepFinding, RuleProvenance, ScanResult, ScanSeverity, ScanTarget } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 import { LANGUAGE_EXTENSIONS, languagePresence } from './languageCensus.js';
 
 /**
@@ -414,14 +414,17 @@ export class OpenGrepScanner {
   async run(target: ScanTarget): Promise<ScanResult> {
     const startedAt = new Date();
 
-    if (!(await this.checkInstalled())) {
-      return skippedResult(
-        'opengrep',
-        target,
-        startedAt,
-        `opengrep CLI not found (checked \`${this.binary} --version\`); install from https://github.com/opengrep/opengrep#installation`
-      );
-    }
+    const probe = await probeTool('opengrep', this.binary, ['--version'], 20_000);
+    const unavailable = probeUnavailable(
+      'opengrep',
+      target,
+      startedAt,
+      probe,
+      this.binary,
+      ['--version'],
+      'install from https://github.com/opengrep/opengrep#installation'
+    );
+    if (unavailable) return unavailable;
 
     const plan = resolveRulePlan(this.config);
     if (plan.used.length === 0) {
@@ -640,7 +643,7 @@ export class OpenGrepScanner {
    * concurrency limit is what made them cost the scan.
    */
   async checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['--version'], 20_000);
+    return (await probeTool('opengrep', this.binary, ['--version'], 20_000)).kind === 'ok';
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */

@@ -3,9 +3,9 @@ import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
-import { normaliseSeverity, skippedResult } from './contract.js';
+import { normaliseSeverity } from './contract.js';
 import type { ScanTarget, ScanResult, ScanFinding, ScanSeverity, ScanTool } from '../types/index.js';
-import { probeOnce } from './availability.js';
+import { probeTool, probeUnavailable } from './availability.js';
 
 /**
  * Configuration options for DeepTeam scanner.
@@ -62,14 +62,17 @@ export class DeepTeamScanner {
 
   async run(target: ScanTarget): Promise<ScanResult> {
     const startTime = Date.now();
-    if (!(await this.checkInstalled())) {
-      return skippedResult(
-        'deepteam',
-        target,
-        startTime,
-        `deepteam CLI not found (checked \`${this.binary} --version\`); install with: pip install deepteam`
-      );
-    }
+    const probe = await probeTool('deepteam', this.binary, ['--version'], 20_000);
+    const unavailable = probeUnavailable(
+      'deepteam',
+      target,
+      startTime,
+      probe,
+      this.binary,
+      ['--version'],
+      'install with: pip install deepteam'
+    );
+    if (unavailable) return unavailable;
     return this.scan(target, startTime);
   }
 
@@ -79,8 +82,8 @@ export class DeepTeamScanner {
   }
 
   /** Whether the binary runs, answered once per process. See `src/scanners/availability.ts`. */
-  checkInstalled(): Promise<boolean> {
-    return probeOnce(this.binary, ['--version'], 20_000);
+  async checkInstalled(): Promise<boolean> {
+    return (await probeTool('deepteam', this.binary, ['--version'], 20_000)).kind === 'ok';
   }
 
   /** The arguments for one run. The wrapper owns the process; this owns the flags. */

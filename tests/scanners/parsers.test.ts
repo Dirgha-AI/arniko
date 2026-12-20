@@ -181,16 +181,21 @@ describe('trivy parser (captured)', () => {
     );
   });
 
-  it('keys each misconfiguration on its Trivy rule id, not a random UUID', async () => {
+  it('keys each misconfiguration on its Trivy rule id and location, not a random UUID', async () => {
     const findings = await findingsOf();
     const misconfigs = findings.filter((f) => /^(DS|AWS)-\d+$/.test(String(f.metadata?.['ruleId'])));
 
-    // Each misconfiguration's Trivy rule id is both its `id` and its
-    // metadata.ruleId, so a caller can identify it without parsing the title.
-    // The secret findings carry Trivy's secret rule name instead, and their `id`
-    // is a per-run UUID: only the rule name is stable.
+    // A misconfiguration's key is its Trivy rule id and the place it fired: the
+    // rule alone would collapse two files that violate the same rule into one
+    // finding. The secret findings carry Trivy's secret rule name instead, and
+    // their `id` is a per-run UUID: only the rule name is stable.
     expect(misconfigs.length).toBe(15);
-    expect(misconfigs.map((f) => f.id)).toEqual(misconfigs.map((f) => String(f.metadata?.['ruleId'])));
+    expect(misconfigs.map((f) => f.id)).toEqual(
+      misconfigs.map(
+        (f) => `${String(f.metadata?.['ruleId'])}:${f.location?.file ?? 'unknown'}:${f.location?.line ?? 0}`
+      )
+    );
+    expect(new Set(misconfigs.map((f) => f.id)).size).toBe(misconfigs.length);
     expect(
       new Set(findings.map((f) => identity(f, (x) => String(x.metadata?.['ruleId'])))).size
     ).toBe(findings.length);

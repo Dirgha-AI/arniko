@@ -39,7 +39,7 @@ describe('probing a scanner binary', () => {
     const bin = join(dir, 'counted-tool');
     // Appends a byte per invocation, so the file length is the number of times
     // the binary actually started.
-    writeFileSync(bin, `#!/bin/sh\nprintf x >> "${tally}"\nexit 0\n`);
+    writeFileSync(bin, `#!/bin/sh\nprintf x >> "${tally}"\necho "1.2.3"\nexit 0\n`);
     chmodSync(bin, 0o755);
 
     const answers = await Promise.all([

@@ -15,10 +15,18 @@ export type ScanTool =
   | 'betterleaks'     // Secret scanning (Gitleaks fork)
   | 'arniko-secrets'  // Secret scanning, Arniko's own rules, in process
   | 'checkov'         // IaC security scanning (external CLI)
+  | 'kics'            // IaC security scanning (external CLI)
   | 'arniko-iac'      // IaC security scanning, in-process against our own check pack
   | 'grype'           // Container vulnerability scanning
   | 'dependencies'    // Offline package-vulnerability matching, in-process
   | 'eslint-security' // JS security rules
+  | 'codeql'          // Whole-program analysis, opt-in under GitHub's terms
+  | 'osv-scanner'     // Dependency advisories from OSV
+  | 'syft'            // SBOM generation
+  | 'gosec'           // Go static analysis
+  | 'detekt'          // Kotlin static analysis
+  | 'spotbugs'        // JVM bytecode analysis
+  | 'scorecard'       // Repository posture checks
   | 'custom';         // User-defined
 
 export type ScanSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
@@ -129,7 +137,7 @@ export interface ScanResult {
    * contract prefers this over reading the reason's wording, and falls back to
    * that reading only for a failure nobody classified.
    */
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   metadata?: Record<string, unknown>;
 }
 
@@ -166,7 +174,7 @@ export interface ScannerReport {
   findings: number;
   reason?: string;
   /** How a failed run stopped, when the adapter classified it. */
-  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal';
+  failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   /**
    * What the adapter examined and what it could not, for a target where that
    * is not obvious from a file path — a container image whose OS was not
@@ -307,6 +315,8 @@ export interface TruffleHogConfig {
   results?: string;
   gitRepo?: string;         // Git repo URL to scan
   onlyVerified?: boolean;   // Only report verified secrets
+  /** Opt in to live verification; off by default so the adapter stays offline. */
+  verify?: boolean;
   since?: string;           // Git commit hash to scan from
   excludePaths?: string[];  // Paths to exclude
   includePaths?: string[];  // Paths to include
@@ -457,6 +467,12 @@ export interface ScanRequest {
     betterleaks?: Record<string, unknown>;
     trivy?: Record<string, unknown>;
     grype?: Record<string, unknown>;
+    'osv-scanner'?: Record<string, unknown>;
+    syft?: Record<string, unknown>;
+    scorecard?: Record<string, unknown>;
+    gosec?: Record<string, unknown>;
+    detekt?: Record<string, unknown>;
+    spotbugs?: Record<string, unknown>;
     checkov?: Record<string, unknown>;
     falco?: Record<string, unknown>;
     socket?: Record<string, unknown>;

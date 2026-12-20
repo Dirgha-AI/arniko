@@ -96,6 +96,18 @@ The schema version is checked on open and refused rather than migrated. A file
 built under different derivations would answer with the old rules. A confidently
 wrong answer is worse than a recorded inability to answer.
 
+`scanDependencies` accepts an injectable `openDatabase(path)` loader (default
+`openAdvisoryDatabase`). It returns the open database or a named unavailable
+reason, so a caller can supply a verified bundle or test double without adding
+a network path.
+
+Matching agreement is checked offline against a committed 42-package fixture
+corpus: 27 matched packages, 15 clean, 54 canonical findings, 42/42 exact
+package decisions = 100.0% agreement (target ≥95%), 0 unchecked. The expected
+sets are derived by hand from the fixture advisory records; no external scanner
+comparison is claimed. See [`docs/sbom.md`](./sbom.md) for the corpus and the
+SBOM emit/ingest contract.
+
 ### Licences
 
 Records come only from feeds Arniko may redistribute: the GitHub Advisory
