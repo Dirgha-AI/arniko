@@ -20,6 +20,12 @@ reports the engine's absence honestly.
 - **The build is `pnpm build:native`** (`scripts/build-native.mjs`), which writes
   `native/arniko-vex.<platform>.node`.
 
+- **Two export formats, one mapping.** `emit.ts` writes OpenVEX 0.2.0 and
+  `cyclonedx.ts` writes CycloneDX 1.6 VEX from the same six states; the state
+  mapping table is in each header and neither writer invents a status. The
+  document identity is derived from the scan id, never random, so the same run
+  writes the same bytes.
+
 ## Tests
 
 The five conditions a module must meet to count as tested are in

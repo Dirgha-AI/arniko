@@ -16,6 +16,32 @@ Patch release after independent verification rejected v0.2.2 documentation facts
 
 ## [Unreleased]
 
+### Added
+- **Wave 8: six audit-parity lanes.**
+  - **CycloneDX VEX export (ARN-25).** `--vex-format cyclonedx` writes the six
+    states as a CycloneDX 1.6 VEX document beside the OpenVEX one, with a
+    deterministic serial derived from the scan id. `src/vex/cyclonedx.ts`.
+  - **The review provider transport.** `src/review/transport.ts` is an
+    OpenAI-compatible chat-completions transport (injected fetch, timeout,
+    body cap, key-scrubbed errors), wired to `--reviewer provider:<model>` from
+    `ARNIKO_REVIEW_BASE_URL`; unset is a usage error, never a fallback to none.
+  - **Dependency reachability.** `annotateDependencyReachability` adds
+    `reachable`/`unreachable`/`unknown` with a reason and provenance to a
+    dependency finding; `unreachable` needs every importer unreachable and a
+    completed analysis.
+  - **C/C++ graph depth.** Constructors and destructors are class members,
+    `this->` binds to the class's own method, templates bind once, and a
+    constructor reached across header and source is a real edge (PARSER 17,
+    RESOLVER 19).
+  - **Two more proof templates.** CWE-79 (reflected XSS by canary containment)
+    and CWE-918 (SSRF by a callback the harness owns), each with a vulnerable
+    fixture that proves, a safe twin that does not, and refusals.
+  - **Six first-party SAST rules** for Java and Python (framework SQL
+    injection, unsafe polymorphic deserialization, path-traversal file writes,
+    template injection, SSRF), each with vulnerable/safe/negative fixtures.
+    Measured on the pinned OWASP Java corpus: TPR 61.3% -> 62.5%, FPR 8.5% ->
+    9.5%, both figures recorded in `docs/java-first-party-recall.md`.
+
 ### Fixed
 - **The README publishes no count that moves with the machine or the registry.**
   A host-specific failing-test count, the adapter total, the IaC check total and
