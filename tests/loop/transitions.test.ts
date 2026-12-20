@@ -183,14 +183,16 @@ describe('a finding that moved', () => {
 
   it('pairs two scans of the same tree taken from different checkout paths', async () => {
     // A CI matrix gives each run its own directory, and a scanner reports
-    // absolute paths. The contract ids then differ; the weakness does not.
+    // absolute paths. The id is relative to the scan root, so it survives the
+    // move: the two documents name the same finding, and the row pairs on it
+    // rather than on a content guess.
     const base = await documentFrom([SINK], { scanId: 'scan-a', root: '/build/run-1' });
     const head = await documentFrom([{ ...SINK, state: 'unreachable' }], { scanId: 'scan-b', root: '/build/run-2' });
     const built = buildLoopReport({ base, head });
 
-    expect(base.findings[0]?.id).not.toBe(head.findings[0]?.id);
+    expect(base.findings[0]?.id).toBe(head.findings[0]?.id);
     const row = only(built, 'narrowed_proven');
-    expect(row.identity).toBe('content');
+    expect(row.identity).toBe('id');
     expect(row.location.head).toBe('app/service.ts:4');
   });
 

@@ -263,6 +263,10 @@ export function createUiRoutes(deps: UiRouteDeps): Hono<ApiEnv> {
   }
 
   function loginPage(options: { error?: string | null; csrf: string }): string {
+    // In development-key mode the server log already names the token; the
+    // page a first-time local user actually sees must name it too, or the
+    // dashboard is a dead end (audit F7). Null in every real mode.
+    const devKey = deps.authenticator.developmentKeyHint();
     return page({
       title: 'Sign in — Arniko',
       heading: 'Sign in to the Arniko dashboard',
@@ -271,6 +275,7 @@ export function createUiRoutes(deps: UiRouteDeps): Hono<ApiEnv> {
 <input type="hidden" name="csrf" value="${esc(options.csrf)}">
 <label for="token">API key</label>
 <input id="token" name="token" type="password" autocomplete="current-password" required autofocus>
+${devKey ? `<p>Development mode: no API key is configured on this server, so the documented development token <code>${esc(devKey)}</code> signs you in as owner of the <code>development</code> organisation. Do not expose this server beyond your own machine in this mode.</p>` : ''}
 ${options.error ? `<p class="error">${esc(options.error)}</p>` : ''}
 <p><button type="submit">Sign in</button></p>
 </form>`,

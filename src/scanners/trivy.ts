@@ -5,6 +5,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { failedResult, reportedPath } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { probeTool, probeUnavailable } from './availability.js';
 import type {
@@ -250,6 +251,18 @@ export class TrivyScanner {
           args: this.scanArguments(target),
           signals: SIGNALS['trivy'],
           timeoutMs: this.timeout,
+          env: scannerEnv([
+            'TRIVY_CACHE_DIR',
+            'TRIVY_SKIP_DB_UPDATE',
+            'TRIVY_DB_REPOSITORY',
+            'TRIVY_USERNAME',
+            'TRIVY_PASSWORD',
+            'TRIVY_INSECURE',
+            'TRIVY_TEMP_DIR',
+            'TRIVY_JAVA_DB_REPOSITORY',
+            'TRIVY_TIMEOUT',
+            'TRIVY_QUIET',
+          ]),
         },
         // Only an image scan may read trivy's `Results`-less document as zero
         // results. For a filesystem scan the same document stays what it was

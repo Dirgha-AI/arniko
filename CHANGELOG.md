@@ -1,25 +1,103 @@
 # Changelog
 
-All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
+## [0.4.0] - 2026-12-19
 
-## [0.2.1] — 2026-11-28
-
-Public suite release reconciling the `v0.3.0-pilot.1` security, reachability, IaC, SBOM/VEX, LSP, autofix, and CI-diff work onto the `Dirgha-AI/arniko` `0.2.x` public line (patch increment over `v0.2.0`).
-
-### Fixed
-- **Resolved `docs/benchmarks.md` Java recall contradiction (`SAL-220`).** Prose in the summary section previously quoted the superseded `19.2% / 2.4%` pre-pack baseline while the measured result table recorded `68.3% / 18.4%` for `shipped-default` (`arniko-java-web@1.0.0`). Both now align to the committed measurement artifact.
-- **`owasp-llm-top10` no longer reports `completed` with zero findings when the target endpoint is unreachable (`DIRG-13`).** When all HTTP probes fail to reach the configured endpoint, the adapter now returns `status: "failed"` with `service_unavailable` instead of silently returning an empty completed scan.
-- **Suite metadata & CI alignment.** Aligned `package.json`, `README.md`, and local Gitea/Forgejo CI workflow (`runs-on: ubuntu-latest`) with the unified Dirgha Suite (`Apache-2.0 OR MPL-2.0`).
-
-### Provenance Note
-- The committed OWASP benchmark JSON artifacts under `benchmark/results/` were recorded on 2026-11-24 under the pre-release pilot identifier `0.3.0` and are preserved byte-for-byte without re-stamping.
-
-## [0.3.0] — 2026-11-24
+Arniko becomes the umbrella entry point (ADR 0042): one command, one vocabulary, and a missing module reported rather than skipped.
 
 ### Added
-- **v0.3.0 pilot release.** The queue that was blocked on verification landed: the benchmark corpus and the OWASP suite scorer, request-level proof, the loop report, the first-party rule pack with provenance, and the crypto rules. Known limitations are in `RELEASE-NOTES-v0.3.0.md`, including that the web UI and the reachability-evidence branch are not in this tag.
+- `arniko suite` (module map), `arniko suite doctor` (probe every module; exit 1 only when a required one is missing), `arniko gate --` (fail-closed Lokahi runner) and `arniko decide --` (arniko-ddm runner); `src/suite/` registry, doctor and no-shell executor.
+- Dynamic engagement work: signed scope mandate and fail-closed predicate (`src/scope`), oracle evidence and runner (`src/oracle`), engagement lifecycle and plan (`src/engage`), recon (`src/recon`), declarative DAST packs (`src/dast`), static-to-dynamic proof bridge (`src/verify/dynamic`).
+- `arniko.findings/3` contract with the dynamic-evidence arm of `exploitable` (`schema/findings-3.schema.json`).
+- Decision records 0035-0042.
+
+## [0.2.3] - 2026-12-04
+
+Patch release after independent verification rejected v0.2.2 documentation facts. arniko-M3-readme replaces host-specific test counts and mirrored benchmark figures with links to their generated sources, and links CHANGELOG.md. The previous tag remains in history.
 
 ## [Unreleased]
+
+### Fixed
+- **The README publishes no count that moves with the machine or the registry.**
+  A host-specific failing-test count, the adapter total, the IaC check total and
+  the side-by-side benchmark table are each replaced by a link and a qualitative
+  sentence. The counts live where they are produced: the release status page,
+  `src/scanners/index.ts`, `rules/iac/` and `docs/benchmarks.md`. The README also
+  links `CHANGELOG.md`, which it did not before. Carried by `README.md`.
+
+### Changed
+- **The integration line's decision records are renumbered to 0032-0042.**
+  `origin/main` published 0028-0031 first (express `next`, aggregation history,
+  the air-gapped bundle, the unread licence), and decision records are
+  append-only, so the integration line yields the numbers. Every reference in
+  docs, rules and code follows, and the index lists both sets in order.
+- **The version claims agree on 0.4.0, the version `package.json` declares.**
+  The distribution, Docker, CI and offline-install pages, `action.yml`'s
+  default and the `/health` and dashboard payloads still said 0.2.1, the
+  settled public version of the 0.2 line; `arniko version-doctor` reports the
+  drift and now finds none but the missing v0.4.0 tag.
+
+### Fixed
+- **A file-scoped C# namespace now yields its declarations.**
+  tree-sitter-c-sharp 0.25 nests the declarations after `namespace X;` inside
+  the namespace node, and the extractor only walked a `body` field, so every
+  C# file written that way lost its classes, routes and fields (28 of 37 C#
+  graph tests). `processNamespace` walks the node itself when there is no
+  body. `PARSER_VERSION` is 16.
+- **The graph stand-in opengrep reports a supported version (2.0.0).** The
+  version probe refuses anything below 2.0.0, so a stand-in claiming 1.50.0
+  made every end-to-end graph scan `version_unsupported` and exit 2.
+- **The SARIF coverage property test describes the document it reads.** It
+  asserts the four counts with `toMatchObject` and pins the capability block
+  that now rides along.
+- **`publishNoClobber` publishes a target without replacing one.** The
+  duplicate check and the write are not one atomic step, and `renameSync`
+  would replace a target a concurrent writer stored in between; a hard link
+  fails with `EEXIST` instead, so the duplicate refusal holds under a race.
+- **`engage report` keeps only a known oracle reason.** The stored reason is a
+  plain string, and an unknown one is now reported as `step-errored` with the
+  stored text, instead of being cast into the typed report.
+- **`callEngageTool` accepts a call with no arguments** for a tool that takes
+  none, and the plan-preview description no longer claims the mandate's
+  signature was verified (a preview sends nothing; the run verifies it).
+- **The verify sandbox lets vitest write its temp config.** node_modules was a
+  symlink to the read-only `/deps` mount, and vitest 5 writes a bundled config
+  under `node_modules/.vite-temp` before running: 19 of 37 e2e cases failed with
+  EROFS. The sandbox owns a writable node_modules directory and links each
+  package into it; the packages stay read-only. The jest cases skip with a
+  named reason where TypeScript 7 is the mounted compiler, because ts-jest
+  needs the compiler API it no longer ships.
+- **Seven adapters from origin/main pass an environment allowlist.** They
+  called `runTool` with no `env`, which the integration line forbids; each uses
+  `scannerEnv()` and none of them reads a variable.
+- **trufflehog's skipped result keeps its licence metadata**, so a skipped
+  external binary still declares what it is.
+- **The completion table offers `policy`**, and the help text indents `sbom`
+  like every other command, so the completion and help checks agree.
+- **The Action's release pin names 0.4.0**, the declared version, with the
+  sha256 still marked for regeneration at release.
+- **`docs/rules.md` anchors every shipped rule id**, the DAST packs and the
+  extra pack included.
+- **The suite's default timeout is 120 s and its hook timeout 60 s.** The CLI
+  suites spawn a process per case and `docs/testing.md` already records that
+  they fail on a busy machine for reasons that are not the code.
+
+### Added
+- **`arniko engage report --store <dir> --id <id>` renders a stored engagement
+  with its receipt chain** (`src/engage/cli.ts`). Every claim in the report is
+  linked to a step receipt; a stored outcome whose evidence was not kept is
+  surfaced as inconclusive, with the stored outcome named, never as a finding.
+- **A target mandate store** (`src/engage/targets.ts`): one file per target,
+  parsed (and signature-verified when a resolver is supplied) before anything
+  is written, published by hard link so a concurrent duplicate is refused, and
+  read back with absent and damaged as different answers.
+- **MCP engagement tools** (`src/mcp/engageTools.ts`): the offline demo, the
+  plan preview and the suite doctor as pure definitions with injected
+  dependencies; a bad call comes back with a named reason.
+- **`src/capabilities/AGENTS.md`.** The module had a contract missing, and the
+  agent-system test reads every module directory. The ownership map and the
+  testing audit gain rows for it, `src/policy`, `src/supplychain` and
+  `src/triage`, and those three contracts gained the sections they lacked.
+
 
 ### Added
 - **The licence gate is a section of the policy engine (`A8`, `ARN-13` follow-up).** `arniko.policy/1` accepts an optional `licenses` section with the `arniko.license-policy/1` vocabulary: `allow`, `deny`, `review`, `boundaryExceptions`, `includeDev`, `failOnDev` and `failOnReview`. `src/policy/licenses.ts` reads either file shape through the same parser (`readLicensePolicySection`), decides through `evaluateLicensePolicy`, and names the outcome `pass`, `warn`, `fail` or `error` with the licence gate's 0/1/2 exit codes, so `warn` exits 0. `arniko licenses --policy` returns that engine decision and has no decision logic of its own; with no policy file it uses the same built-in policy as before. A policy written before the section existed still validates and gates findings exactly as it did, the standalone `arniko.license-policy/1` file still works, and `arniko policy check` warns when it is given a section it does not evaluate. `tests/policy/license-section.test.ts`: 17 tests for permissive pass, a denied reference-only licence, an allowlisted copyleft, an unknown licence under `failOnReview`, the dev-only warning, policy/CLI agreement and both schema shapes.
@@ -278,6 +356,41 @@ Nothing is merged across a file, a line or a disjoint weakness. The weakness is 
 - `bandit` selected the *highest* requested severity as its CLI threshold while the flag is a floor, so a default scan passed `--severity-level high` and bandit dropped every low and medium issue before the adapter saw the report. It selects the lowest requested level again.
 - A report the tool wrote but this process could not read threw out of the wrapper instead of failing the run, which in a multi-suite adapter discarded the findings the earlier suites had already produced. It is a failed outcome now, and `codeql` keeps one suite's findings when a later suite's report never arrives.
 - `opengrep` and `bearer` dropped the deadline their config carried when they moved onto the wrapper, so a caller asking for a short timeout waited for the five-minute default. Both pass it through.
+
+
+## [0.2.2] - 2026-12-04
+
+One release for the 2026-12-04 integration: chained-sink and Express handler
+factory parsing (PR #13), opengrep + trivy scanner image layer (PR #14), an
+agent installer with opt-in review hooks, OSV lockfile review, and frozen
+benchmark reports with a version doctor.
+
+### Added
+- `arniko install --agent <host>` for Claude Code, Codex, Cursor and OpenCode,
+  with plan, backup, idempotent install and uninstall.
+- Scanner image layer bundling opengrep and trivy from pinned versions.
+### Fixed
+- TypeScript parser now walks chained call receivers and records handler
+  factories; resolver/parser/record versions bumped so stale indexes reparse.
+
+All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
+
+## [0.2.1] — 2026-11-28
+
+Public suite release reconciling the `v0.3.0-pilot.1` security, reachability, IaC, SBOM/VEX, LSP, autofix, and CI-diff work onto the `Dirgha-AI/arniko` `0.2.x` public line (patch increment over `v0.2.0`).
+
+### Fixed
+- **Resolved `docs/benchmarks.md` Java recall contradiction (`SAL-220`).** Prose in the summary section previously quoted the superseded `19.2% / 2.4%` pre-pack baseline while the measured result table recorded `68.3% / 18.4%` for `shipped-default` (`arniko-java-web@1.0.0`). Both now align to the committed measurement artifact.
+- **`owasp-llm-top10` no longer reports `completed` with zero findings when the target endpoint is unreachable (`DIRG-13`).** When all HTTP probes fail to reach the configured endpoint, the adapter now returns `status: "failed"` with `service_unavailable` instead of silently returning an empty completed scan.
+- **Suite metadata & CI alignment.** Aligned `package.json`, `README.md`, and local Gitea/Forgejo CI workflow (`runs-on: ubuntu-latest`) with the unified Dirgha Suite (`Apache-2.0 OR MPL-2.0`).
+
+### Provenance Note
+- The committed OWASP benchmark JSON artifacts under `benchmark/results/` were recorded on 2026-11-24 under the pre-release pilot identifier `0.3.0` and are preserved byte-for-byte without re-stamping.
+
+## [0.3.0] — 2026-11-24
+
+### Added
+- **v0.3.0 pilot release.** The queue that was blocked on verification landed: the benchmark corpus and the OWASP suite scorer, request-level proof, the loop report, the first-party rule pack with provenance, and the crypto rules. Known limitations are in `RELEASE-NOTES-v0.3.0.md`, including that the web UI and the reachability-evidence branch are not in this tag.
 
 ## [0.2.0] - 2026-11-09 / 2026-11-23
 

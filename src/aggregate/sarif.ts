@@ -492,6 +492,7 @@ function ruleFor(finding: AggregateFinding): SarifRule {
     name: finding.title.replace(/[^a-zA-Z0-9]/g, '') || 'finding',
     shortDescription: { text: finding.title },
     defaultConfiguration: { level: finding.level },
+    helpUri: `https://github.com/Dirgha-AI/arniko/blob/main/docs/triage.md#${finding.ruleId.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`,
   };
 }
 

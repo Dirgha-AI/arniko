@@ -21,6 +21,7 @@ import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget, TruffleHogConfig } from '../types/index.js';
 import { probeTool, probeUnavailable } from './availability.js';
+import { scannerEnv } from './env.js';
 
 /**
  * Internal type representing a TruffleHog raw JSON finding.
@@ -112,7 +113,18 @@ export class TruffleHogScanner {
         ['--version'],
         'install from https://github.com/trufflesecurity/trufflehog'
       );
-      if (unavailable) return unavailable;
+      // A skipped external binary still declares what it is: the licence and
+      // the invocation are facts about the adapter, not about the run.
+      if (unavailable) {
+        return {
+          ...unavailable,
+          metadata: {
+            ...(unavailable.metadata ?? {}),
+            licence: 'AGPL-3.0-only',
+            invocation: 'external-binary',
+          },
+        };
+      }
 
       // Determine target path/URL from the scan target
       const scanTarget = this.determineScanTarget(target);
@@ -133,6 +145,7 @@ export class TruffleHogScanner {
           args: this.scanArguments(scanTarget),
           signals: SIGNALS['trufflehog'],
           timeoutMs: this.DEFAULT_TIMEOUT,
+          env: scannerEnv(),
         },
         (text) => this.readDocument(text)
       );
@@ -221,7 +234,7 @@ export class TruffleHogScanner {
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
   private scanArguments(target: string): string[] {
-    const args: string[] = ['--json'];
+    const args: string[] = ['--json', '--no-verification'];
 
     const verify = this.config.onlyVerified === true || this.config.verify === true;
     if (this.config.onlyVerified) {

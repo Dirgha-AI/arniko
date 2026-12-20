@@ -415,7 +415,13 @@ export async function handlePolicyCommand(argv: string[]): Promise<number> {
     case 'baseline':
       return runBaseline(rest);
     default:
-      console.error(`${RED}unknown subcommand: ${subcommand}${RESET}`);
+      // A leading dash is a mistyped flag, not a subcommand: name it the way
+      // every other command's parser does, so a script can match one wording.
+      console.error(
+        subcommand.startsWith('-')
+          ? `${RED}unknown option: ${subcommand}${RESET}`
+          : `${RED}unknown subcommand: ${subcommand}${RESET}`,
+      );
       checkHelp();
       return POLICY_EXIT.error;
   }

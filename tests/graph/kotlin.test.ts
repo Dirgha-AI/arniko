@@ -662,6 +662,53 @@ describe.skipIf(!HAS_SQLITE)('Kotlin in the graph', () => {
     expect(result.evidence).toBe('callgraph');
   });
 
+  it('reaches a sink inside a class constructor through `Worker(...)`', async () => {
+    writeRepo({
+      'src/demo/Controller.kt': `package demo
+
+import org.springframework.web.bind.annotation.*
+
+@RestController
+class Controller {
+    @GetMapping("/go")
+    fun go(@RequestParam cmd: String): String {
+        Worker(cmd).run()
+        return "ok"
+    }
+}
+
+class Worker(private val cmd: String) {
+    init {
+        Runtime.getRuntime().exec(cmd)
+    }
+
+    fun run() {}
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({
+      file: 'src/demo/Controller.kt',
+      line: lineOf('src/demo/Controller.kt', 'exec(cmd)'),
+      cwe: 'CWE-78',
+    });
+    // Kotlin writes a constructor call as `Worker(cmd)`, with no `new`. The
+    // route executes the constructor, so a sink in its `init` block is on the
+    // path; before the constructor was bound the line answered `not_analysed`.
+    // The evidence is the call path: `init` receives no parameter record of its
+    // own, so the tracer does not claim the value was followed into the field.
+    expect(result.state).toBe('reachable');
+    expect(result.evidence).toBe('callgraph');
+    expect(result.path.length).toBeGreaterThan(0);
+
+    // A chained `Worker(cmd).run()` must record and resolve both sites, not
+    // only the outer call: the constructor is the `new Worker` edge.
+    const fns = [...graph.fns.values()];
+    const callees = new Set(graph.callEdges.map((edge) => edge.callee));
+    expect(callees.has(fns.find((fn) => fn.qname === 'Worker.Worker')?.id ?? '')).toBe(true);
+    expect(callees.has(fns.find((fn) => fn.qname === 'Worker.run')?.id ?? '')).toBe(true);
+  });
+
   it('denies a method no entry point reaches', async () => {
     writeRepo({
       'src/OrderController.kt': SPRING_CONTROLLER,

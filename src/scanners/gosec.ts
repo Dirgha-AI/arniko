@@ -20,6 +20,7 @@
 import { probeOnce } from './availability.js';
 import { completedResult, failedResult, normaliseSeverity, skippedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 
@@ -83,6 +84,7 @@ export class GosecScanner {
           args: this.scanArguments(target.identifier),
           signals: SIGNALS['gosec'],
           timeoutMs: this.config.timeoutMs,
+          env: scannerEnv(),
           ...(this.config.maxOutputBytes === undefined ? {} : { maxOutputBytes: this.config.maxOutputBytes }),
         },
         (text) => this.readDocument(text)

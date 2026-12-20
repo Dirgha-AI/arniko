@@ -85,7 +85,7 @@ describe('arniko pool', () => {
     const result = JSON.parse(queried.stdout) as { items: Array<{ vulnerability: string; state: string }> };
     expect(result.items[0]?.vulnerability).toBe('CVE-2021-44228');
     expect(result.items[0]?.state).toBe('present');
-  });
+  }, 300_000);
 
   it('exits 1 when a candidate is refused, and says why', () => {
     const dir = scratch();

@@ -31,3 +31,16 @@ findings are one. Pure and offline; no scanner runs here.
 reference calculator), severity precedence, fingerprint stability and
 permutation invariance, merge/correlate behaviour, pinned metrics and the
 false-merge estimate with a planted fault.
+
+## Owner
+
+Department 4 — Contract and reporting, which owns the severity, identity and
+duplicate vocabulary every report is written in.
+
+## Never
+
+- Never merge two findings that are not the same fingerprint; a correlation
+  groups, it does not merge.
+- Never store a secret's value in a fingerprint: it is hashed and discarded.
+- Never let a path-dependent id survive: identities are relative and
+  POSIX-normalised.

@@ -904,9 +904,7 @@ export class ScalaExtractor {
         ? this.chainText(fn)
         : null;
     if (base === null) return null;
-    const parts = base.split('.');
-    const prop = isNew ? null : parts.length > 1 ? (parts[parts.length - 1] ?? null) : null;
-    const root = isNew ? base : parts.length > 1 ? parts.slice(0, -1).join('.') : base;
+    let calleeText = base;
     let argNodes = this.argumentNodes(node);
     if (!isNew && fn?.type === 'field_expression') {
       const receiver = fn.childForFieldName('value');
@@ -916,26 +914,38 @@ export class ScalaExtractor {
         // Scala as in Kotlin.
         this.recordCall(receiver);
         if (argNodes.length === 0) argNodes = this.argumentNodes(receiver);
+        if (receiver.type === 'instance_expression') {
+          // `new Worker(cmd).run()` chains a method on a value the repository
+          // constructs. Naming the call `new Worker.run` leaves the resolver a
+          // receiver it cannot find; the type the creation names is the same
+          // evidence, in the shape the method lookup already reads.
+          const type = this.constructedType(receiver);
+          const method = base.split('.').pop() ?? null;
+          if (type && method) calleeText = `${type}.${method}`;
+        }
       }
     }
+    const parts = calleeText.split('.');
+    const prop = isNew ? null : parts.length > 1 ? (parts[parts.length - 1] ?? null) : null;
+    const root = isNew ? calleeText : parts.length > 1 ? parts.slice(0, -1).join('.') : calleeText;
     const args: RefSet[] = [];
     for (const arg of argNodes) args.push(this.collectRefs(arg));
-    const id = `${this.rel}:${line(node)}:${base}:${this.out.calls.length}`;
+    const id = `${this.rel}:${line(node)}:${calleeText}:${this.out.calls.length}`;
     const rec: CallRec = {
       id,
       caller: this.currentFunc(),
-      calleeText: base,
+      calleeText,
       root,
       prop,
       file: this.rel,
       line: line(node),
       args,
-      source: isSourceCall('scala', base) || undefined,
+      source: isSourceCall('scala', calleeText) || undefined,
     };
     this.out.calls.push(rec);
     this.callAt.set(node.id, rec);
 
-    const sink = this.matcher(base, root, prop);
+    const sink = this.matcher(calleeText, root, prop);
     if (!sink || !this.sinkApplies(sink, argNodes)) return rec;
     const merged: RefSet = { refs: [], calls: [], built: false };
     for (const arg of args) {
@@ -950,7 +960,7 @@ export class ScalaExtractor {
       line: rec.line,
       kind: sink.kind,
       cwe: sink.cwe,
-      text: base,
+      text: calleeText,
       args: merged,
       dynamic: argNodes.some((arg) => !LITERALS.has(arg.type)),
     });

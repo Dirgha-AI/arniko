@@ -2,6 +2,7 @@ import { failedResult } from './contract.js';
 import { probeTool, probeUnavailable } from './availability.js';
 import type { BinaryProbe } from './versions.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { join } from 'path';
@@ -50,6 +51,12 @@ export class PromptfooScanner {
           args: ['redteam', '--target', target.identifier, '--output', 'json'],
           signals: SIGNALS['promptfoo'],
           timeoutMs: this.timeoutMs,
+          env: scannerEnv([
+            'OPENAI_API_KEY',
+            'ANTHROPIC_API_KEY',
+            'GOOGLE_API_KEY',
+            'PROMPTFOO_API_KEY',
+          ]),
         },
         (text) => this.readDocument(text)
       );

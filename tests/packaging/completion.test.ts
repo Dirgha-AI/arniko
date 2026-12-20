@@ -34,12 +34,16 @@ afterAll(() => {
 /**
  * Short, because one row starts a server: `dashboard --port` parses its flag and
  * then listens, so the spawn never returns. A refusal happens in the parser,
- * before dispatch, so five seconds is enough to see one. The timeout is not a
- * pass — the flag check reads the refusal message and nothing else, and the
+ * before dispatch, so a short timeout is enough to see one. The timeout is not
+ * a pass - the flag check reads the refusal message and nothing else, and the
  * separate case below proves every command would print one.
+ *
+ * The default is generous because the spawn itself is the slow part on a busy
+ * host: a process that has not reached its parser in five seconds looks exactly
+ * like one that accepted the flag.
  */
-function run(args: string[]): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
-  const result = spawnSync('node', [cli, ...args], { cwd: workdir, encoding: 'utf8', timeout: 5_000 });
+function run(args: string[], timeoutMs = 30_000): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
+  const result = spawnSync('node', [cli, ...args], { cwd: workdir, encoding: 'utf8', timeout: timeoutMs });
   return {
     status: result.status,
     stdout: result.stdout ?? '',
@@ -140,12 +144,14 @@ describe('completion scripts', () => {
     const refusedFlags: string[] = [];
     for (const command of COMMANDS) {
       for (const flag of command.flags) {
-        const { stderr } = run([command.name, flag]);
+        // `dashboard --port` starts a server, so it is given the short
+        // timeout the others no longer need.
+        const { stderr } = run([command.name, flag], command.name === 'dashboard' ? 5_000 : 30_000);
         if (refused(stderr)) refusedFlags.push(`${command.name} ${flag}`);
       }
     }
     expect(refusedFlags).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it('would notice a flag the parser refuses, so the check above is not vacuous', () => {
     const silent: string[] = [];
@@ -155,7 +161,7 @@ describe('completion scripts', () => {
       if (!refused(stderr)) silent.push(command.name);
     }
     expect(silent).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it('names every path flag in the bash script it completes with', () => {
     const bash = run(['completion', 'bash']).stdout;

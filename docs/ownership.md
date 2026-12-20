@@ -37,7 +37,22 @@ and that department answers for its invariants wherever they are used.
 | `src/extensions/` | 1 — Scanners and adapters |
 | `src/judge/` | 2 — Code graph and analysis |
 | `src/verify/` | 3 — Verification and proof |
+| `src/suite/` | 5 — Platform and API |
+| `src/scope/` | 3 — Verification and proof |
+| `src/oracle/` | 3 — Verification and proof |
+| `src/session/` | 3 — Verification and proof |
+| `src/engage/` | 3 — Verification and proof |
+| `src/dast/` | 1 — Scanners and adapters |
+| `rules/dast/` | 1 — Scanners and adapters |
+| `src/recon/` | 3 — Verification and proof |
+| `src/review/` | 3 — Verification and proof |
+| `src/install/` | 7 — Release and distribution |
+| `src/version/` | 7 — Release and distribution |
 | `src/contract/` | 4 — Contract and reporting |
+| `src/capabilities/` | 4 — Contract and reporting |
+| `src/triage/` | 4 — Contract and reporting |
+| `src/policy/` | 1 — Scanners and adapters |
+| `src/supplychain/` | 7 — Release and distribution |
 | `src/pool/` | 4 — Contract and reporting |
 | `src/exporters/` | 4 — Contract and reporting |
 | `src/compliance/` | 4 — Contract and reporting |
@@ -73,6 +88,7 @@ and that department answers for its invariants wherever they are used.
 | `scripts/`, `Dockerfile*`, `.github/`, packaging | 7 — Release and distribution |
 | `src/audit/` | 8 — Enterprise readiness |
 | `src/security/` | 8 — Enterprise readiness |
+| `src/safety/` | 8 — Enterprise readiness |
 | `src/middleware/` | 8 — Enterprise readiness |
 | `src/monitors/` | 8 — Enterprise readiness |
 | `docs/`, `AGENTS.md`, `GLOSSARY.md` | The department whose subject the document describes |

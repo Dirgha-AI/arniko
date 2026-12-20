@@ -383,6 +383,49 @@ describe.skipIf(!HAS_SQLITE)('Scala in the graph', () => {
     expect(result.evidence).toBe('callgraph');
   });
 
+  it('reaches a sink inside a class constructor through `new X(...)`', async () => {
+    writeRepo({
+      'src/demo/Controller.scala': `package demo
+
+import org.springframework.web.bind.annotation._
+
+@RestController
+class Controller {
+  @GetMapping("/go")
+  def go(@RequestParam cmd: String): String = {
+    new Worker(cmd).run()
+    "ok"
+  }
+}
+
+class Worker(cmd: String) {
+  Runtime.getRuntime.exec(cmd)
+
+  def run(): Unit = ()
+}
+`,
+    });
+    await index();
+    const result = tracer.trace({
+      file: 'src/demo/Controller.scala',
+      line: lineOf('src/demo/Controller.scala', 'exec(cmd)'),
+      cwe: 'CWE-78',
+    });
+    // Scala statements in a class body are the primary constructor's body, and
+    // `new Worker(cmd)` executes them. Before the constructor was bound, this
+    // sink answered `not_analysed`; now it has a call path from the route.
+    expect(result.state).toBe('reachable');
+    expect(result.evidence).toBe('callgraph');
+    expect(result.path.length).toBeGreaterThan(0);
+
+    // The chained form must produce both edges: the creation to `Worker.Worker`
+    // and the outer call to `Worker.run`.
+    const fns = [...graph.fns.values()];
+    const callees = new Set(graph.callEdges.map((edge) => edge.callee));
+    expect(callees.has(fns.find((fn) => fn.qname === 'Worker.Worker')?.id ?? '')).toBe(true);
+    expect(callees.has(fns.find((fn) => fn.qname === 'Worker.run')?.id ?? '')).toBe(true);
+  });
+
   it('denies a method no entry point reaches', async () => {
     writeRepo({
       'src/OrderController.scala': SPRING_CONTROLLER,

@@ -21,6 +21,7 @@
 import { spawn } from 'child_process';
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import * as path from 'path';
@@ -153,6 +154,7 @@ export class BearerScanner {
           args: this.scanArguments(scanPath),
           signals: SIGNALS['bearer'],
           timeoutMs: this.config.timeoutMs,
+          env: scannerEnv(),
         },
         (text) => this.parseReport(text)
       );

@@ -43,8 +43,9 @@
  * solve here, not an exemption to grant.
  */
 
-import type { ChildProcess } from 'node:child_process';
+import { spawnSync, type ChildProcess } from 'node:child_process';
 import type { FailureKind } from '../contract/types.js';
+import { assertInputSize, assertJsonDepth, InputLimitError } from '../safety/input-limits.js';
 import { spawnTool } from './toolProcess.js';
 
 /** Where a report that "found something" is separated from one that did not. */
@@ -98,7 +99,7 @@ interface RunShape {
   exitCode: number | null;
   signal: NodeJS.Signals | null;
   timedOut: boolean;
-  /** The child was stopped because it wrote more than the invocation allows. */
+  /** The process was stopped because its output crossed the cap. */
   outputLimit: boolean;
   durationMs: number;
   /** The process never started; the message says why. */
@@ -129,6 +130,9 @@ export type ToolRun<T> =
 
 const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const KILL_GRACE_MS = 2_000;
+
+/** A scanner report is data, not an unbounded stream. */
+export const MAX_TOOL_OUTPUT_BYTES = 8 * 1024 * 1024;
 
 /** The last non-blank line of stderr, which is the one an operator would quote. */
 export function lastStderrLine(stderr: string): string | undefined {
@@ -273,6 +277,21 @@ export async function runTool<T>(
     );
   }
 
+  try {
+    assertInputSize(text, `${tool} report`);
+    // Full JSON documents get a depth check here. JSON-lines reports fail this
+    // parse and are left to the adapter, which parses line by line.
+    if (text.trimStart().startsWith('{') || text.trimStart().startsWith('[')) {
+      try {
+        assertJsonDepth(JSON.parse(text) as unknown, `${tool} report`);
+      } catch (error) {
+        if (error instanceof InputLimitError) throw error;
+      }
+    }
+  } catch (error) {
+    return failed(error instanceof Error ? error.message : String(error), 'internal');
+  }
+
   let report: T;
   let empty: boolean;
   try {
@@ -303,6 +322,39 @@ function stderrSuffix(stderr: string): string {
   return line ? `; stderr: ${line}` : '';
 }
 
+/**
+ * Terminate the scanner and everything it started.
+ *
+ * A scanner can spawn a child that outlives the parent (a compiler, a package
+ * manager, a mining process). `child.kill()` signals only the direct child. On
+ * POSIX the scanner is placed in its own process group, so the negative PID
+ * reaches the group. On Windows, taskkill /T walks the tree.
+ */
+export function killProcessTree(
+  child: ChildProcess,
+  signal: NodeJS.Signals = 'SIGTERM',
+): void {
+  const pid = child.pid;
+  if (!pid) return;
+
+  if (process.platform === 'win32') {
+    const args = ['/PID', String(pid), '/T'];
+    if (signal === 'SIGKILL') args.push('/F');
+    spawnSync('taskkill', args, { stdio: 'ignore', windowsHide: true });
+    return;
+  }
+
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    try {
+      child.kill(signal);
+    } catch {
+      // already gone
+    }
+  }
+}
+
 /** Spawns the tool with no shell, collects both streams, and enforces the clock. */
 async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd' | 'env' | 'timeoutMs' | 'maxOutputBytes'>): Promise<RunShape> {
   const startedAt = Date.now();
@@ -319,6 +371,10 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
     let graceTimer: NodeJS.Timeout | undefined;
     let timer: NodeJS.Timeout | undefined;
 
+    // Assigned after spawnTool; appendOutput is only called once the child
+    // exists.
+    let child: ChildProcess;
+
     const settle = (
       exitCode: number | null,
       signal: NodeJS.Signals | null,
@@ -333,7 +389,6 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
 
     // Some failures are thrown by native code before a child exists — Windows
     // refuses a batch file that way — so the spawn itself has to be guarded.
-    let child: ChildProcess;
     try {
       child = spawnTool(invocation.bin, invocation.args, {
         shell: false,
@@ -341,6 +396,9 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
         cwd: invocation.cwd,
         env: invocation.env,
         stdio: ['ignore', 'pipe', 'pipe'],
+        // A POSIX process group lets the timeout kill grandchildren too. On
+        // Windows, taskkill /T does the same job.
+        detached: process.platform !== 'win32',
       });
     } catch (error) {
       settle(null, null, error instanceof Error ? error.message : String(error));
@@ -349,9 +407,9 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
 
     timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGTERM');
+      killProcessTree(child, 'SIGTERM');
       graceTimer = setTimeout(() => {
-        child.kill('SIGKILL');
+        killProcessTree(child, 'SIGKILL');
         // A grandchild holding the pipe can keep `close` from ever firing, so
         // the deadline is the answer rather than the event: the run is over
         // whether or not the tool's children agree.
@@ -370,8 +428,8 @@ async function runProcess(invocation: Pick<ToolInvocation, 'bin' | 'args' | 'cwd
       if (maxOutputBytes !== undefined && outputBytes > maxOutputBytes) {
         if (!outputLimit) {
           outputLimit = true;
-          child.kill('SIGTERM');
-          const kill = setTimeout(() => child.kill('SIGKILL'), KILL_GRACE_MS);
+          killProcessTree(child, 'SIGTERM');
+          const kill = setTimeout(() => killProcessTree(child, 'SIGKILL'), KILL_GRACE_MS);
           kill.unref?.();
         }
         return;

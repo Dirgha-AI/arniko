@@ -54,6 +54,7 @@ const FAMILIES_BY_SCANNER: Record<string, FileFamily[]> = {
   detekt: ['code'],
   spotbugs: ['code'],
   checkov: ['config', 'manifest'],
+  kics: ['config', 'manifest'],
   'arniko-iac': ['config', 'manifest'],
   socket: ['config', 'manifest'],
   'owasp-dependency-check': ['config', 'manifest'],

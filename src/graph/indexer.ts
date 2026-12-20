@@ -187,8 +187,10 @@ const RESOLVER_VERSION = 18;
  * without a path, a factory called as a method, and `app.route(path)` chains;
  * marks the arrow an arrow returns, `() => (req, res) => …`; and keeps a
  * destructured parameter in its position, so later parameters keep theirs.
+ * 16 walks the declarations a file-scoped C# namespace holds, which
+ * tree-sitter-c-sharp 0.25 nests inside it instead of beside it.
  */
-const PARSER_VERSION = 15;
+const PARSER_VERSION = 16;
 
 /**
  * Bump when a persisted record's *shape* changes.

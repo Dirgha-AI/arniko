@@ -8,9 +8,9 @@
  * place.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse as parseYaml } from 'yaml';
+import { parseYamlLimited, readFileLimited } from '../safety/input-limits.js';
 import { z } from 'zod';
 import { IAC_FRAMEWORKS } from './types.js';
 import { compileRegex, OPERATORS, type CheckDefinition, type Condition, type Definition } from './policy.js';
@@ -91,12 +91,12 @@ export function loadChecks(directory: string): CheckPack {
   const ids = new Set<string>();
 
   for (const file of files) {
-    const text = readFileSync(join(directory, file), 'utf8');
+    const text = readFileLimited(join(directory, file), file);
     let parsed: unknown;
     try {
-      parsed = parseYaml(text);
+      parsed = parseYamlLimited(text, file);
     } catch (error) {
-      throw new Error(`${file} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`${file} could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
     }
     const result = PackSchema.safeParse(parsed);
     if (!result.success) {

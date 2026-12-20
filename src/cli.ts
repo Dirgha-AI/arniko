@@ -327,15 +327,19 @@ interface ScanState {
   policy?: Array<{ ruleId: string; action: 'suppress' | 'escalate'; matched: number }>;
 }
 
-// ANSI color codes
+// ANSI color codes — only on a real terminal. Piped/redirected output
+// (files, CI logs, agent harnesses) must be plain text: escape bytes in
+// captured help break parsers and waste tokens (audit F11). NO_COLOR is
+// honoured per https://no-color.org.
+const useColor = !process.env.NO_COLOR && Boolean(process.stdout.isTTY || process.stderr.isTTY);
 const COLORS = {
-  critical: '\x1b[31m', // Red
-  high: '\x1b[33m',     // Yellow
-  medium: '\x1b[34m',   // Blue
-  low: '\x1b[90m',      // Gray
-  reset: '\x1b[0m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m'
+  critical: useColor ? '\x1b[31m' : '',
+  high: useColor ? '\x1b[33m' : '',
+  medium: useColor ? '\x1b[34m' : '',
+  low: useColor ? '\x1b[90m' : '',
+  reset: useColor ? '\x1b[0m' : '',
+  bold: useColor ? '\x1b[1m' : '',
+  dim: useColor ? '\x1b[2m' : ''
 };
 
 // Parse CLI arguments manually
@@ -778,12 +782,14 @@ ${COLORS.bold}USAGE:${COLORS.reset}
 ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
   cost      Preview a scan's CPU time and model tokens before it runs
-sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
   licenses  Check dependency licences: SPDX normalization, findings and a policy gate
   shield    Security shield operations (input validation/metrics)
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies
   context   Measure how exposed each deployed service is, from manifests
   ci        Check a pull request: scan head and base, diff the findings, gate
+  review    Review a change before a push: brief, verifier session and receipt
+  install   Install skills, rules, permissions and an MCP entry into an agent harness
   pre-commit  Gate the staged index against HEAD; the hook a commit runs
   completion  Print the bash, zsh or fish completion script
   deps      Offline package-vulnerability matching: 'deps update', then 'deps scan'
@@ -794,6 +800,7 @@ sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree
   dashboard Start web dashboard
   graph     Code graph: build it, then trace or classify findings against it
   benchmark Score the benchmark corpus: recall, precision, false negatives
+  version-doctor  Report version drift across package.json, git, docs and the build
   feeds     Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads
   pool      Publish, verify and query the public threat-intelligence pool
   bundle    Build, verify and install an air-gapped enterprise bundle
@@ -1064,8 +1071,14 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko graph trace --finding src/db.ts:42 --cwe CWE-89
   arniko graph classify --findings results.json --out annotated.json
   arniko benchmark --output benchmark/results.json --report docs/benchmark-report.md
+  arniko suite                                         # the security suite: what is installed, and how to install the rest
+  arniko suite doctor                                  # probe every module (exit 1 when a required one is missing)
+  arniko gate -- --policy policy.json                   # run the Lokahi policy gate (refuses when not installed)
+  arniko decide -- --call call.json                     # run the decision model (arniko-ddm)
   arniko rules test                                    # test the packs in this repo
   arniko rules test rules/python-web.yml --format json  # one pack, for a pipeline
+  arniko engage demo                                   # run the offline engagement demo
+  arniko attack --class path-traversal --dry-run       # list probes; sends no requests
 `);
 }
 
@@ -2303,7 +2316,10 @@ async function handleDashboard(args: ParsedArgs): Promise<number> {
 
   console.log(`${COLORS.bold}Starting Arniko API + dashboard...${COLORS.reset}`);
   console.log(`Port: ${args.port}`);
-  console.log(`URL: http://localhost:${args.port}`);
+  // The browser UI lives at /ui; the API root answers 404 by design. Print
+  // the URL a person should open, not the API root (audit F7).
+  console.log(`Dashboard: http://localhost:${args.port}/ui`);
+  console.log(`API: http://localhost:${args.port}/api/arniko`);
 
   try {
     // Startup resolves a credential and applies the audit chain before it
@@ -2609,7 +2625,7 @@ async function runCiInRepository(
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'review', 'install', 'version-doctor', 'suite', 'engage', 'attack']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -2885,6 +2901,14 @@ const SELF_PARSING = new Set([
   'operator',
   'check',
   'rules',
+  'review',
+  'install',
+  'version-doctor',
+  'suite',
+  'gate',
+  'decide',
+  'engage',
+  'attack',
   'licenses',
   'aggregate',
   'policy',
@@ -3029,6 +3053,11 @@ async function main(): Promise<void> {
           process.argv.slice(3),
         );
         break;
+      case 'version-doctor':
+        exitCode = await (await import('./version/cli.js')).handleVersionDoctorCommand(
+          process.argv.slice(3),
+        );
+        break;
       case 'feeds':
         exitCode = await (await import('./cliFeeds.js')).handleFeedsCommand(process.argv.slice(3));
         break;
@@ -3044,6 +3073,12 @@ async function main(): Promise<void> {
       case 'ci':
         exitCode = await handleCi(args);
         break;
+      case 'review':
+        exitCode = await (await import('./review/cli.js')).handleReviewCommand(process.argv.slice(3));
+        break;
+      case 'install':
+        exitCode = await (await import('./install/cli.js')).handleInstallCommand(process.argv.slice(3));
+        break;
       case 'pre-commit':
         exitCode = await handlePreCommit(args);
         break;
@@ -3052,6 +3087,21 @@ async function main(): Promise<void> {
         break;
       case 'check':
         exitCode = await (await import('./extensions/cli.js')).handleCheckCommand(process.argv.slice(3));
+        break;
+      case 'suite':
+        exitCode = await (await import('./suite/cli.js')).handleSuite(args, process.argv.slice(3));
+        break;
+      case 'engage':
+        exitCode = await (await import('./engage/cli.js')).handleEngageCommand(process.argv.slice(3));
+        break;
+      case 'attack':
+        exitCode = await (await import('./engage/cli.js')).handleAttackCommand(process.argv.slice(3));
+        break;
+      case 'gate':
+        exitCode = await (await import('./suite/cli.js')).handleGate(process.argv.slice(3));
+        break;
+      case 'decide':
+        exitCode = await (await import('./suite/cli.js')).handleDecide(process.argv.slice(3));
         break;
       default:
         console.error(`Unknown command: ${args.command}`);

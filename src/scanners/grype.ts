@@ -1,5 +1,6 @@
 import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
+import { scannerEnv } from './env.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { normaliseSeverity, reportedPath } from './contract.js';
@@ -163,6 +164,12 @@ export class GrypeScanner {
           bin: this.binary,
           args: this.scanArguments(this.config.target ?? scanTarget.identifier),
           signals: SIGNALS['grype'],
+          env: scannerEnv([
+            'GRYPE_DB_CACHE_DIR',
+            'GRYPE_DB_AUTO_UPDATE',
+            'GRYPE_DB_VALIDATE_AGE',
+            'GRYPE_CHECK_FOR_APP_UPDATE',
+          ]),
         },
         (text) => this.readDocument(text)
       );

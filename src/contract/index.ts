@@ -23,6 +23,8 @@ export {
 export {
   assertContractDocument,
   contractIssues,
+  contractIssuesV3,
+  readContractDocument,
   semanticIssues,
   ContractValidationError,
 } from './validate.js';

@@ -206,7 +206,22 @@ definition, and the table says so rather than flattering it.
 | `src/iac/` | `tests/iac/pack`, `tests/iac/scan`, `tests/e2e/iac` | The pack's own validity, the 28 operators and the three-valued tree, the HCL reader's newline rule, four parsers, the accounting for an unreadable file and an unresolved value, and the adapter's completed/skipped/failed outcomes | — | **Covers its invariants** — no floor |
 | `src/extensions/` | 9 files under `tests/extensions` | Every load refusal (unknown document version, unreadable SDK range, misspelt key, uncompilable pattern, duplicate id, invalid pack), the three ways a check can answer, a harness driven against checks that do not fire, and the finding as the contract records it | 81.6 local | **Covers its invariants** — no floor |
 | `src/verify/` | 7 files under `tests/verify` | One test per CWE template, framework detection and its refusals, symbol discovery, the `proven`-requires-execution chokepoint, a real container end to end, `arniko verify` exit codes | 91.7 | **Covers its invariants** — no floor |
+| `src/scope/` | `tests/scope/mandate-scope.test.ts` | Mandate parse/verify, fail-closed scope predicate: suffix boundary, CIDR, window, quorum, rate, double-encoded path refusal | not measured here | **Covers its invariants** - no floor |
+| `src/oracle/` | `tests/oracle/canary.test.ts`, `tests/oracle/evidence.test.ts`, `tests/oracle/differential.test.ts`, `tests/oracle/timing.test.ts` | Canary oracle, evidence digest and credential redaction, differential and timing verdicts with inconclusive arms | not measured here | **Covers its invariants** - no floor |
+| `src/session/` | `tests/session/session.test.ts` | Session matrix shape and validation, tenant isolation across roles, role checks, credential injection and redaction, attributable multi-actor replay with no raw secret in transcripts, BOLA digest signal | not measured here | **Covers its invariants** — no floor |
+| `src/engage/` | `tests/engage/lifecycle.test.ts`, `tests/engage/store.test.ts` | Atomic store, resume from checkpoint, partial naming, budgets, exit-code mapping | not measured here | **Covers its invariants** - no floor |
+| `src/dast/` | `tests/dast/packs.test.ts` | Pack schema, refusing a pack with no oracle or unknown oracle, requiring vulnerable/twin/absence fixtures | not measured here | **Covers its invariants** - no floor |
+| `src/recon/` | `tests/recon/recon.test.ts`, `tests/recon/predict.test.ts` | HTTP surface map (links, forms, budget, depth), OpenAPI/GraphQL discovery, graph-predicted routes, honest unreachable reporting | not measured here | **Covers its invariants** - no floor |
+| `src/suite/` | `tests/suite/suite.test.ts` | Module map shape, one name per thing, fail-closed gate runner, probe outcomes, doctor rows and json | not measured here | **Covers its invariants** - no floor |
+| `src/review/` | 5 files under `tests/review` | Snapshot immutability, exact quote verification, strict reviewer parsing, state caps, verifier sessions, receipt chain, CLI exit codes and stdout discipline | not measured here | **Covers its invariants** — no floor |
+| `src/install/` | 4 files under `tests/install` | Config/schema parity, scanner trust, plan/backup/idempotence, conflict retention, uninstall ownership, hook generation and opt-in, override, CLI refusals | not measured here | **Covers its invariants** — no floor |
+| `src/version/` | `tests/version/doctor.test.ts` | Package/git/docs/artifact claims, missing claims, tag and dirty-state reporting, read-only behavior, `--check` exit status | not measured here | **Covers its invariants** — no floor |
+| `src/safety/` | `tests/safety/input-limits.test.ts` | Explicit input caps, fail-closed rejection, no payload echo, byte/character distinction | not measured here | **Covers its invariants** — no floor |
 | `src/contract/` | 7 files under `tests/contract` | Schema ↔ TypeScript agreement, canonical determinism, judge-swap invariance, projector refusals, the policy record, SARIF, stdout discipline | 93.0 | **Tested** — floored at 90 |
+| `src/capabilities/` | `tests/honesty/capability-invariant`, `probe-version` | The fail-closed derivation matrix, the verdict that is never clean without positive evidence, and the scanner-version probe rows | not measured here | **Covers its invariants** — no floor |
+| `src/triage/` | 5 files under `tests/triage` | CVSS against known vectors, severity precedence, fingerprint stability and permutation invariance, merge/correlate behaviour, pinned metrics and the false-merge estimate with a planted fault | not measured here | **Covers its invariants** — no floor |
+| `src/policy/` | 8 files under `tests/policy` | Ignore globs and expiry, snapshot freshness both ways, baseline key vs id, prioritisation, the gate matrix and exit codes, the licence section | not measured here | **Covers its invariants** — no floor |
+| `src/supplychain/` | 6 files under `tests/supplychain` | Release signature and each tamper case, SBOM determinism, an unpinned action, version drift, release metadata and the scorecard gate | not measured here | **Covers its invariants** — no floor |
 | `src/pool/` | `tests/pool/schema`, `publish`, `query`, `cost`, `cli` | The five invariants and the arithmetic a schema cannot do, publishing and every refusal, every way a bundle can be altered, the projection that never leaks silence, the HTTP face, the measured against the assumed cost, the CLI end to end | 66.4 overall — 0 in `cli.ts`, which runs as a child process (see `src/` above) | **Covers its invariants** — no floor |
 | `src/bundle/` | `tests/bundle/archive`, `bundle`, `resources`, `egress-blocked`, `telemetry`, `cli` | The deterministic archive and its unsafe entry types; build roundtrip and every tamper case; install, overwrite and a changed or missing resource; a full scan with sockets, DNS and HTTP patched to throw; the static no-telemetry check; the commands end to end | not measured here | **Covers its invariants** — no floor |
 | `src/judge/` | `tests/judge/resolver`, `tests/judge/binder`, plus the contract suites | Each of the four resolution rules, capping, a binder's proposal staying data, provenance recorded | 97.1 | **Tested** — floored at 92 |
@@ -292,3 +307,14 @@ A test for the database startup column check, since it is the last line of defen
 between a migration and a deployment that silently cannot persist a scan. Then
 either wiring or deletion of the unwired eleven — a test for code nobody calls is a
 test of nobody's product, and the department rule is wire or delete.
+
+## Focused runs in a worktree
+
+Scope a focused run by directory (`node node_modules/vitest/vitest.mjs run tests/oracle`),
+not by a single file path. Directory filters were observed to narrow correctly in every
+lane worktree. A single-file argument formed from an untracked path was observed to
+fall back to the full project (271 files), which is why the command in this section is
+the directory form.
+
+The full suite is the gate; a directory run is a convenience.
+

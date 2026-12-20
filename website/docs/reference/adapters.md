@@ -6,13 +6,14 @@ sidebar_position: 3
 # Adapters
 
 Arniko does not implement the detection engines. It runs them, reads their
-output, and takes responsibility for reporting what happened. Thirty-one adapters
-are registered today.
+output, and takes responsibility for reporting what happened. The adapters
+below are registered today.
 
-Each registration states three facts about the tool: how Arniko reaches it, what
-licence it carries, and whether a hosted deployment may run it. All three live in
-`src/scanners/index.ts`, because the licence gate and the output-signal table
-both read them from there.
+Each registration states four facts about the tool: how Arniko reaches it, what
+licence it carries, whether a hosted deployment may run it, and what network
+profile it declares. All four live in `src/scanners/index.ts`, because the
+licence gate, the network gate and the output-signal table all read them from
+there.
 
 ## How an adapter reaches its tool
 
@@ -39,9 +40,10 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 | `betterleaks` | cli | `betterleaks` | MIT | Yes |
 | `checkov` | cli | `checkov` | Apache-2.0 | Yes |
 | `codeql` | cli | `codeql` | LicenseRef-GitHub-CodeQL-Terms | **No**, opt-in |
-| `custom` | in-process | a checks bundle | Apache-2.0 OR MPL-2.0 | Yes |
+| `custom` | in-process | An operator bundle in `.arniko/` | Apache-2.0 OR MPL-2.0 | Yes |
 | `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `deepteam` | cli | `deepteam` | Apache-2.0 | Yes |
+| `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
 | `falco` | http | Falco events API, `http://localhost:8765` | Apache-2.0 | Yes |
 | `garak` | cli | `garak` | Apache-2.0 | Yes |
 | `grype` | cli | `grype` | Apache-2.0 | Yes |
@@ -65,6 +67,60 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 
 Hosted is the answer for `ARNIKO_DEPLOYMENT=hosted`. It says whether a
 deployment that runs Arniko **for** a customer may run that scanner.
+
+## Environment a scanner receives
+
+A CLI scanner does **not** inherit the Arniko process environment. `src/scanners/env.ts`
+passes only `PATH`/`HOME`/temporary-directory/locale/TLS trust values, plus the
+tool-specific variables an adapter names explicitly. A database URL, API key or
+cloud credential is not visible unless the table below says it is.
+
+| Scanner | Extra variables passed |
+|---|---|
+| `opengrep` | `OPENGREP_RULES`, `SEMGREP_RULES`, `SEMGREP_APP_TOKEN`, `SEMGREP_SETTINGS_FILE` |
+| `checkov` | `PYTHONUNBUFFERED=1`, `CHECKOV_CONFIG_FILE`, `CHECKOV_EXTERNAL_CHECKS_DIR` |
+| `trivy` | `TRIVY_CACHE_DIR`, `TRIVY_SKIP_DB_UPDATE`, `TRIVY_DB_REPOSITORY`, `TRIVY_USERNAME`, `TRIVY_PASSWORD`, `TRIVY_INSECURE`, `TRIVY_TEMP_DIR`, `TRIVY_JAVA_DB_REPOSITORY`, `TRIVY_TIMEOUT`, `TRIVY_QUIET` |
+| `grype` | `GRYPE_DB_CACHE_DIR`, `GRYPE_DB_AUTO_UPDATE`, `GRYPE_DB_VALIDATE_AGE`, `GRYPE_CHECK_FOR_APP_UPDATE` |
+| `snyk` | `SNYK_TOKEN` |
+| `codeql` | `CODEQL_HOME`, `CODEQL_JAVA_HOME`, `CODEQL_PYTHON` |
+| `owasp-dependency-check` | `NVD_API_KEY` |
+| `garak` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `TOGETHER_API_KEY` |
+| `promptfoo` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `PROMPTFOO_API_KEY` |
+| `deepteam` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `DEEPTEAM_API_KEY` |
+| `bandit`, `bearer`, `betterleaks`, `trufflehog` | No extra variables |
+
+If a deployment needs another variable for a scanner, add it to that adapter's
+`scannerEnv([...])` call and to this table. Do not spread `process.env` to make a
+tool work: that also hands it the database URL, API keys and every unrelated
+token. Proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, in either case)
+are removed even when an adapter names one.
+
+## What a scanner may reach
+
+Every registry entry declares a network profile, and `ARNIKO_NETWORK_MODE`
+sets the ceiling for a run. The check happens before an adapter starts, so a
+refused scanner is reported as skipped with the mode named.
+
+| Profile | Meaning | Examples |
+|---|---|---|
+| `none` | Opens no socket. Works on an isolated host | `opengrep` with the bundled rules, `bandit`, `codeql`, `checkov`, `trufflehog`, `arniko-secrets`, `dependencies` |
+| `local-service` | Talks only to a service on this host, or reads a local cache | `falco`, `llm-guard`, `nemoGuardrails`, `vigil`, `owasp-llm-top10` |
+| `external` | Needs the internet: advisory database, registry or model API | `trivy`, `grype`, `snyk`, `socket`, `owasp-dependency-check`, `garak`, `promptfoo`, `deepteam` |
+
+| `ARNIKO_NETWORK_MODE` | Runs |
+|---|---|
+| `online` (default) | Every profile |
+| `local` | `none` and `local-service` |
+| `offline` | `none` only |
+
+An unknown value is a start-up error, not a silent `online`. A registry rule
+pack that is fetched at scan time is also excluded under `local`/`offline`, so
+the plan does not promise coverage the run cannot have.
+
+The mode is a policy boundary, not a sandbox: a CLI tool is still a child
+process on the host's network stack. Use a network namespace or container when
+egress must be blocked at the socket, and read the skipped-scanner report to
+see what the mode withheld.
 
 ## Licences that carry a position
 

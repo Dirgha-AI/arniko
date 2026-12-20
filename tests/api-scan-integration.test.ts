@@ -86,6 +86,23 @@ describe('POST /api/arniko/scans and GET it back', () => {
     expect(body.error[0]?.path).toEqual(['targetType']);
   });
 
+  it('refuses an api/llm target before starting a scan', async () => {
+    const response = await app.request('/api/arniko/scans', {
+      method: 'POST',
+      headers: bearer,
+      body: JSON.stringify({
+        targetType: 'llm',
+        targetId: 'http://169.254.169.254/latest/meta-data/',
+        tools: ['opengrep'],
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: string; message: string };
+    expect(body.error).toBe('Bad Request');
+    expect(body.message).toMatch(/loopback, private, link-local or metadata|https/);
+  });
+
   it('answers 401 without a credential', async () => {
     const response = await app.request('/api/arniko/scans', {
       method: 'POST',

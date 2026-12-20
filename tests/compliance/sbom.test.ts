@@ -149,7 +149,12 @@ describe('SBOMGenerator — CycloneDX 1.6', () => {
     const refs = new Set(document.components.map((component) => component['bom-ref']));
     const rootRef = document.metadata.component['bom-ref'];
     expect(document.dependencies[0]?.ref).toBe(rootRef);
-    expect(document.dependencies[0]?.dependsOn).toContain('pkg:npm/hono@4.13.17');
+    // The hono ref is read from the inventory rather than written here: the
+    // version moves with the lockfile, and a pinned one turns a dependency
+    // bump into a false failure.
+    const honoRef = document.components.find((component) => component.name === 'hono')?.['bom-ref'];
+    expect(honoRef).toBeDefined();
+    expect(document.dependencies[0]?.dependsOn).toContain(honoRef);
     for (const node of document.dependencies) {
       expect(node.ref === rootRef || refs.has(node.ref)).toBe(true);
       for (const dependency of node.dependsOn) {

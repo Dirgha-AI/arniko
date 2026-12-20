@@ -12,11 +12,16 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { normaliseScan } from '../../src/contract/normalise.js';
 import { canonicalJsonPretty } from '../../src/contract/canonical.js';
 import { JudgementProtocol } from '../../src/judge/protocol.js';
 import { FINDINGS, baseInput } from '../contract/fixtures.js';
+
+// Every case here spawns the CLI through tsx and waits for it; on a loaded
+// host one run passes 30 seconds, and the default timeout then reports a load
+// problem as a product failure. A hang still fails: nothing here runs forever.
+vi.setConfig({ testTimeout: 120_000 });
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 

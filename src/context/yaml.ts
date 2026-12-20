@@ -22,6 +22,7 @@
  */
 
 import { isAlias, isMap, isScalar, isSeq, LineCounter, type Document, parseAllDocuments } from 'yaml';
+import { assertInputSize, MAX_YAML_ALIASES } from '../safety/input-limits.js';
 
 export interface Located {
   value: unknown;
@@ -48,6 +49,7 @@ export class YamlSource {
     readonly text: string
   ) {
     try {
+      assertInputSize(text, manifest);
       this.documents = parseAllDocuments(text, { lineCounter: this.counter, prettyErrors: false });
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error);
@@ -218,10 +220,10 @@ function* mappingPairs(mapping: unknown): Generator<[string, unknown]> {
 
 /** A node as plain data. A node that cannot be converted keeps its raw form. */
 function plain(node: unknown): unknown {
-  const convert = (node as { toJSON?: () => unknown } | null)?.toJSON;
+  const convert = (node as { toJSON?: (options?: { maxAliasCount?: number }) => unknown } | null)?.toJSON;
   if (typeof convert === 'function') {
     try {
-      return convert.call(node);
+      return convert.call(node, { maxAliasCount: MAX_YAML_ALIASES });
     } catch {
       return undefined;
     }

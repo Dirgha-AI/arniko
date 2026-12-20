@@ -36,6 +36,13 @@ file here. The rest read in-memory fixtures or a temporary release directory.
 
 ## Owner
 
-| Area | Department |
-|---|---|
-| release signing, pins, drift, scorecard | 7 — Release and distribution |
+Department 7 — Release and distribution owns the release signing, the pins,
+the drift check and the scorecard.
+
+## Never
+
+- Never let a check that could not establish its fact pass.
+- Never fetch anything: the answer is read from the tree.
+- Never write a release signature without the key, or read the wall clock into
+  the SBOM.
+- Never present the local scorecard as the OpenSSF Scorecard.

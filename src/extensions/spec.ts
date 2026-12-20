@@ -8,7 +8,7 @@
  * expression that does not compile fails at load rather than matching nothing.
  */
 
-import { parse as parseYaml } from 'yaml';
+import { parseJsonLimited, parseYamlLimited } from '../safety/input-limits.js';
 import { z } from 'zod';
 import { CHECK_DOCUMENT_VERSION, CHECK_DOCUMENT_VERSIONS } from './compat.js';
 import type { CheckIssue, DeclarativeCheck, PluginDefinition } from './types.js';
@@ -144,7 +144,9 @@ function zodIssues(source: string, error: z.ZodError): CheckIssue[] {
 export function parseCheckDocument(text: string, source: string): ParseOutcome {
   let raw: unknown;
   try {
-    raw = /\.json$/i.test(source) ? JSON.parse(text) : parseYaml(text);
+    raw = /\.json$/i.test(source)
+      ? parseJsonLimited(text, source)
+      : parseYamlLimited(text, source);
   } catch (error) {
     return {
       check: null,
