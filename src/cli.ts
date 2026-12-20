@@ -2871,10 +2871,8 @@ const SELF_PARSING = new Set([
   'operator',
   'check',
   'rules',
-<<<<<<< HEAD
   'aggregate',
   'policy',
->>>>>>> origin/main
 ]);
 
 async function main(): Promise<void> {
