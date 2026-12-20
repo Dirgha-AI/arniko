@@ -314,7 +314,10 @@ async function runTiming(
   let baselineResult: Awaited<ReturnType<typeof options.timing.sample>> | undefined;
   if (probe.comparison) {
     const baselineRequest = collectionRequestFor(probe.id, probe.comparison, options.mandate, options);
-    baselineResult = await options.timing.sample(baselineRequest, 1, collectorOptionsFor(options));
+    // As many baseline samples as candidate ones: the oracle compares the
+    // candidate median against the baseline median, and a one-shot baseline
+    // lets a single slow response decide a 4x comparison.
+    baselineResult = await options.timing.sample(baselineRequest, 3, collectorOptionsFor(options));
   }
 
   const candidateTranscript = candidateResult.samples

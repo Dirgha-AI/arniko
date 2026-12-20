@@ -143,7 +143,10 @@ function stubTiming(
       async sample(request, count) {
         const index = calls.length;
         calls.push({ request, count });
-        const values = valuesFor(request, count, index);
+        // The sampler is asked for a number of samples, so the stub answers
+        // exactly that many: a stub returning more would hide how many the
+        // runner asked for, which is what these tests are about.
+        const values = valuesFor(request, count, index).slice(0, count);
         const samples = values.map((elapsedMs, sampleIndex) => ({
           elapsedMs,
           outcome: outcomeFor(
@@ -351,7 +354,7 @@ describe('runProbe: timing', () => {
   it('proves a delay that clears threshold and baseline, with verifiable evidence', async () => {
     const scope = allowScope();
     const { sampler, calls } = stubTiming((request) =>
-      request.url.includes('q=baseline') ? [50] : [600, 650, 700],
+      request.url.includes('q=baseline') ? [50, 50, 50] : [600, 650, 700],
     );
     const probe: AttackProbe = {
       id: 'timing-1',
@@ -370,12 +373,38 @@ describe('runProbe: timing', () => {
 
     assertVerifiableEvidence(run);
     expect(run.evidence?.oracle).toBe('timing');
-    expect(run.evidence?.transcripts).toHaveLength(4);
+    expect(run.evidence?.transcripts).toHaveLength(6);
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({ count: 3 });
     expect(calls[0]?.request.url).toBe('https://api.example.com/search?q=1');
-    expect(calls[1]).toMatchObject({ count: 1 });
+    expect(calls[1]).toMatchObject({ count: 3 });
     expect(calls[1]?.request.url).toBe('https://api.example.com/search?q=baseline');
+  });
+
+  it('judges the baseline median, so one slow baseline sample cannot flip a proof', async () => {
+    const scope = allowScope();
+    // The first baseline response is slow; the other two are not. A one-shot
+    // baseline would read 1000ms and require a 4000ms candidate.
+    const { sampler } = stubTiming((request) =>
+      request.url.includes('q=baseline') ? [1000, 10, 10] : [600, 650, 700],
+    );
+    const probe: AttackProbe = {
+      id: 'timing-noisy-baseline',
+      class: 'sql-injection',
+      oracle: 'timing',
+      request: { method: 'GET', path: '/search?q=1' },
+      comparison: { method: 'GET', path: '/search?q=baseline' },
+      timingThresholdMs: 500,
+    };
+
+    const run = await runProbe(probe, {
+      mandate: MANDATE,
+      inScope: scope.inScope,
+      timing: sampler,
+    });
+
+    expect(run.result.outcome).toBe('proved');
+    assertVerifiableEvidence(run);
   });
 
   it('returns baseline-missing when no comparison request is declared', async () => {
