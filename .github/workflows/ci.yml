@@ -162,6 +162,34 @@ jobs:
           echo "pages: $pages, sitemap urls: $urls"
           test "$pages" -eq "$urls"
 
+  # The supply chain of this repository, checked with the same code the release
+  # scripts run: every workflow action on a commit SHA, every dependency pinned,
+  # one version across the sources a user reads, and the local ten-check
+  # scorecard at or above its gate.
+  supply-chain:
+    name: supply chain — pins, version drift, local scorecard
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Self supply-chain tests
+        run: pnpm exec vitest run tests/supplychain
+
+      - name: Pins, version drift and the local scorecard
+        run: pnpm supplychain:check
+
   rust:
     name: rust — test
     runs-on: ubuntu-24.04
