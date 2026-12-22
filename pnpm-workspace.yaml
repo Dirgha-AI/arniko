@@ -18,6 +18,9 @@ allowBuilds:
   tree-sitter-javascript: false
   tree-sitter-php: false
   tree-sitter-python: false
+  # @parcel/watcher ships a prebuilt binary for every supported platform;
+  # its install script has nothing to compile.
+  '@parcel/watcher': false
   tree-sitter-go: false
   tree-sitter-rust: false
   tree-sitter-ruby: false
