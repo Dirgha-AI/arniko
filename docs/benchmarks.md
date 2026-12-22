@@ -122,7 +122,7 @@ in the published copy, fails the run.
   them, under the file-level convention, from the 24 November 2026 runs. Withdrawn
   on 22 December 2026; see the status section above. They are not listed here,
   because a list of numbers is a thing that gets copied.
-- **The old five-reference default pack's Python figure (36.9% / 23.8%).** No run
+- **The old five-reference default pack's Python figure.** No run
   in this tree reproduces it and the pack is superseded; the number was removed
   from `CHANGELOG.md` rather than annotated.
 - **Opt-in numbers as Arniko's.** A row from `semgrep-rules` or
@@ -130,8 +130,8 @@ in the published copy, fails the run.
   plus Commons Clause, which an operator must accept before running. It is never
   quoted as the product's recall, including the citable Python row above, which
   measures the pinned upstream pack with none of our rules in the run.
-- **A registry pack's published figure, and a 20-case private set (15.0% recall
-  against a Semgrep baseline of 25.0%).** Both were quoted in
+- **A registry pack's published figure, and a 20-case private set measured against
+  an external comparator.** Both were quoted in
   `plans/THREAT-POOL-FUNDING.md`; neither had a corpus, a command or a date in
   this tree, and the second was not kept either. Removed rather than annotated.
 - **A registry pack's figure as reproducible to the digit.** The registry pack is
