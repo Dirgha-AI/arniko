@@ -101,7 +101,7 @@ Two numbers decide what a scan is worth, and both depend on which rules ran. Tha
 
 [`docs/benchmarks.md`](docs/benchmarks.md) is the index. It carries the figures this repository publishes, each with the run that produced it, and it states plainly which figures are pending a re-run. The file-level table that stood here until 22 December 2026 was withdrawn on that date; nothing in it may be quoted.
 
-What a default install finds on the OWASP suites is unmeasured until that re-run lands. The per-class table in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) says which Java classes a first-party pack is weakest on, and it is being re-derived with the same re-run.
+What a default install finds on the OWASP suites is unmeasured until that re-run lands. The classes and their reasons in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) say which Java classes a first-party pack is weakest on, and they are being re-derived with the same re-run.
 
 What these numbers are for: cutting triage noise, not replacing review. The crypto pack catches a subset of cases and supplements manual review. No container-verification coverage exists on the synthetic corpora, and those cases return `inconclusive` rather than a guess.
 
