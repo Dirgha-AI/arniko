@@ -197,6 +197,13 @@ states become statements an auditor can read:
 | `unreachable` | `not_affected` | justification `vulnerable_code_not_in_execute_path` |
 | `not_applicable` | `not_affected` | the excluding rule is named in the statement |
 
+`--vex-format cyclonedx` writes the same six states as a CycloneDX 1.6 VEX
+document instead (default `openvex`): `exploitable`, `reachable` and `present`
+are `analysis.state: exploitable`, `unknown` is `in_triage`,
+`unreachable`/`not_applicable` are `not_affected` with the justification, and
+the detail carries the impact statement. The mapping table is in the header of
+`src/vex/cyclonedx.ts`.
+
 The emitted document is validated against `schema/external/openvex-0.2.0.schema.json`.
 A run with no findings writes nothing and says so: a VEX document that asserts
 nothing is worse than no document. The product the statements name is

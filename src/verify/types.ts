@@ -12,18 +12,17 @@
  */
 
 /** The CWEs v1 has a template for. Anything else is refused, not guessed. */
-export type SupportedCwe = 'CWE-89' | 'CWE-78' | 'CWE-22' | 'CWE-95';
+export type SupportedCwe = 'CWE-89' | 'CWE-78' | 'CWE-22' | 'CWE-95' | 'CWE-79' | 'CWE-918';
 
-export const SUPPORTED_CWES: readonly SupportedCwe[] = ['CWE-89', 'CWE-78', 'CWE-22', 'CWE-95'];
+export const SUPPORTED_CWES: readonly SupportedCwe[] = ['CWE-89', 'CWE-78', 'CWE-22', 'CWE-95', 'CWE-79', 'CWE-918'];
 
 /**
- * The CWEs a proof record can carry. The request driver decides three the
- * templates do not: CWE-79, because a reflected marker is visible in a response;
- * CWE-502, because a pickle that runs a command leaves a file behind; and CWE-90,
- * which it refuses with a reason because an LDAP injection's effect lives in a
- * directory server the sandbox cannot reach.
+ * The CWEs a proof record can carry. The request driver decides two the
+ * templates cannot: CWE-502, because a pickle that runs a command leaves a file
+ * behind; and CWE-90, which it refuses with a reason because an LDAP
+ * injection's effect lives in a directory server the sandbox cannot reach.
  */
-export type ProofCwe = SupportedCwe | 'CWE-79' | 'CWE-90' | 'CWE-502';
+export type ProofCwe = SupportedCwe | 'CWE-90' | 'CWE-502';
 
 export type Verdict = 'proven' | 'not-reproducible' | 'inconclusive';
 

@@ -260,14 +260,15 @@ export function parseReviewerSpec(spec: string): ReviewerSpec {
 /**
  * Build a reviewer from a spec. A provider spec without a transport is a usage
  * error, not a silent fall back to none: a run that asked for a model and got a
- * deterministic receipt would report the wrong thing.
+ * deterministic receipt would report the wrong thing. The CLI builds the
+ * transport from ARNIKO_REVIEW_BASE_URL; a library caller passes its own.
  */
 export function createReviewer(spec: string, options: { transport?: ProviderTransport } = {}): Reviewer {
   const parsed = parseReviewerSpec(spec);
   if (parsed.kind === 'none') return noneReviewer();
   if (!options.transport) {
     throw new ReviewUsageError(
-      `--reviewer ${spec} needs a provider transport, and this build ships none; use --reviewer none`,
+      `--reviewer ${spec} needs a provider transport; the CLI builds one from ARNIKO_REVIEW_BASE_URL, or use --reviewer none`,
     );
   }
   return providerReviewer({ model: parsed.model, transport: options.transport });

@@ -57,6 +57,18 @@ export interface OpenVexDocument {
 
 export const OPENVEX_CONTEXT = 'https://openvex.dev/ns/v0.2.0';
 
+/**
+ * The shapes `--emit-vex` can write: the OpenVEX document above, and the
+ * CycloneDX one in `cyclonedx.ts`. The CLI and its completion both read this
+ * list, so a format added here is offered and parsed together.
+ */
+export const VEX_FORMATS = ['openvex', 'cyclonedx'] as const;
+export type VexFormat = (typeof VEX_FORMATS)[number];
+
+export function isVexFormat(value: string | undefined): value is VexFormat {
+  return value !== undefined && (VEX_FORMATS as readonly string[]).includes(value);
+}
+
 export interface EmitVexOptions {
   /** The product the statements are about: a PURL, or an IRI naming the artifact. */
   product: { purl?: string; id?: string };
@@ -78,8 +90,12 @@ export class EmptyVexError extends Error {
   }
 }
 
-/** The identifier an auditor searches for: a CVE or GHSA when the finding has one. */
-function vulnerabilityName(finding: ContractFinding): string {
+/**
+ * The identifier an auditor searches for: a CVE or GHSA when the finding has
+ * one. Shared with the CycloneDX writer so the two documents name the same
+ * vulnerability the same way.
+ */
+export function vulnerabilityName(finding: ContractFinding): string {
   for (const text of [finding.rule ?? '', finding.title, finding.message]) {
     const match = /\b(CVE-\d{4}-\d{4,}|GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4})\b/i.exec(text);
     if (match) return (match[1] as string).toUpperCase();

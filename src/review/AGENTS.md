@@ -11,6 +11,8 @@ Run deterministic pre-push review: snapshot the target, scan it, build a bounded
 - `exploitable` requires the existing executed-proof state transition.
 - Quotes must match the immutable snapshot exactly.
 - Reviewer answers must validate against the strict schema.
+- The provider transport is injected; the reviewer itself opens no socket and reads no API key.
+- A transport error names a status and a bounded reason, never the API key or the full response body.
 - Receipts verify without network access.
 - The CLI writes machine output to stdout and diagnostics to stderr.
 
@@ -18,6 +20,7 @@ Run deterministic pre-push review: snapshot the target, scan it, build a bounded
 
 - `tests/review/evidence.test.ts`
 - `tests/review/reviewer.test.ts`
+- `tests/review/transport.test.ts`
 - `tests/review/outcome.test.ts`
 - `tests/review/run.test.ts`
 - `tests/review/cli.test.ts`

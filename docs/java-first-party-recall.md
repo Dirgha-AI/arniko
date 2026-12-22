@@ -43,8 +43,17 @@ before this change.
 |---|---|---|---|---|---|---|---|
 | before this change | 1415 | 272 | 19.2% | 1325 | 32 | 2.4% | 16.8 |
 | after this change | 1415 | 868 | 61.3% | 1325 | 113 | 8.5% | 52.8 |
+| with the W8 rules (`arniko-core-java` 2.1.0, 2026-12-20) | 1415 | 885 | 62.5% | 1325 | 126 | 9.5% | 53.0 |
 
 Score is TPR minus FPR, which is how the OWASP Benchmark scores a scanner.
+
+The W8 row is three more rules re-measured on the same pinned corpus with the
+same command (opengrep 2.0.0, `scripts/java-recall.mjs`): +17 TP and +13 FP, so
+recall rose 1.2 points and precision fell 1.0. The false positives come from the
+write-side path-traversal rule reporting canonicalise-and-compare guards, which
+its `arniko.limitation` states. The class table below is the 2.0.0 pack's - the
+W8 run kept only its summary lines, and a per-class table for it would be
+invented.
 
 By class, after the change:
 

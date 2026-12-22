@@ -57,6 +57,7 @@ complete -c arniko -n '__fish_seen_subcommand_from scan' -l baseline-reason
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l vex -r -F
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l vex-product
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l emit-vex -r -F
+complete -c arniko -n '__fish_seen_subcommand_from scan' -l vex-format -x -a 'openvex cyclonedx'
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l fail-on-new
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l no-inline
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l target -r -F

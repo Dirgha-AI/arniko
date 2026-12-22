@@ -51,7 +51,7 @@ describe('the packs a default install runs', () => {
   it('are named with the id and version each pack declares', () => {
     const packs = usage.packs.map((pack) => `${pack.id} ${pack.version}`);
 
-    expect(packs).toContain('arniko-core-python 1.2.0');
+    expect(packs).toContain('arniko-core-python 1.3.0');
     expect(packs).toContain('arniko-python-web 1.1.0');
     expect(usage.packs.every((pack) => pack.version !== null)).toBe(true);
   });
@@ -92,7 +92,7 @@ describe('the packs a default install runs', () => {
     // test is that the reader sees all of them through a directory of
     // directories, so a new pack joining the list is the expected change.
     const reported = usage.packs.map((pack) => `${pack.id} ${pack.version}`);
-    for (const expected of ['arniko-core-java 2.0.0', 'arniko-core-python 1.2.0', 'arniko-python-web 1.1.0']) {
+    for (const expected of ['arniko-core-java 2.1.0', 'arniko-core-python 1.3.0', 'arniko-python-web 1.1.0']) {
       expect(reported).toContain(expected);
     }
     expect(reported).toHaveLength(new Set(usage.packs.map((pack) => pack.id)).size);

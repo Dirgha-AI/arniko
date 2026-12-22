@@ -22,10 +22,21 @@ export {
   serializeVexDocument,
   EmptyVexError,
   OPENVEX_CONTEXT,
+  VEX_FORMATS,
+  isVexFormat,
   type EmitVexOptions,
   type OpenVexDocument,
   type OpenVexStatement,
+  type VexFormat,
 } from './emit.js';
+export {
+  vexToCycloneDx,
+  serializeCycloneDxVex,
+  CYCLONEDX_VEX_SPEC_VERSION,
+  type CycloneDxAnalysis,
+  type CycloneDxVexDocument,
+  type CycloneDxVulnerability,
+} from './cyclonedx.js';
 
 /** Report whether the native engine can be loaded, and if not, exactly what is missing. */
 export function probeVexEngine(): VexEngineStatus {

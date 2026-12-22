@@ -80,6 +80,29 @@ async function indexTree(fixture: string): Promise<void> {
   tracer = new Tracer(graph);
 }
 
+/** Write a fixture tree into the test's temporary root. */
+function writeTree(files: Record<string, string>): void {
+  for (const [rel, content] of Object.entries(files)) {
+    const abs = path.join(root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+  }
+}
+
+/** Index the tree in `root` as it stands and load it. */
+async function indexRoot(): Promise<void> {
+  const dbPath = path.join(root, '.arniko', 'graph.db');
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  await buildIndex({ root, dbPath, full: true });
+  const store = new GraphStore(dbPath);
+  try {
+    graph = store.loadGraph(root);
+  } finally {
+    store.close();
+  }
+  tracer = new Tracer(graph);
+}
+
 /** Every sink in the fixture with the state the tracer gives it. */
 function states(): Array<{ state: string; kind: string; file: string; line: number; text: string }> {
   return graph.sinks.map((sink) => ({
@@ -315,6 +338,51 @@ describe('the C++ extractor', () => {
     // `int app::Parser::parse(...)` is the ordinary out-of-namespace spelling.
     // Its declared name is `parse`, not the whole qualified path.
     expect(parsed.functions.filter((fn) => fn.kind !== 'module').map((fn) => fn.name)).toEqual(['parse']);
+  });
+
+  it('records a namespace-block definition and a qualified one under one name', async () => {
+    const inside = await parseCppFile('src/n.cpp', `namespace N {
+void f() {}
+}
+`);
+    const outside = await parseCppFile('src/m.cpp', `void N::f() {}
+`);
+    // The two spellings are the same function to the linker, so they have to be
+    // the same name to the resolver: a call written `N::f()` must find a
+    // definition written either way.
+    const names = (parsed: typeof inside): string[] =>
+      parsed.functions.filter((fn) => fn.kind !== 'module').map((fn) => fn.qname);
+    expect(names(inside)).toEqual(['N::f']);
+    expect(names(outside)).toEqual(['N::f']);
+  });
+
+  it('records a function template once', async () => {
+    const parsed = await parseCppFile(
+      'src/t.cpp',
+      `template <typename T>
+void run(T x) {
+  (void)x;
+}
+`,
+    );
+    // The template declaration wraps the definition; walking both would give
+    // the function two records and the call two candidates.
+    expect(parsed.functions.filter((fn) => fn.kind !== 'module').map((fn) => fn.qname)).toEqual(['run']);
+  });
+
+  it('makes a constructor and a destructor defined outside the class members of it', async () => {
+    const parsed = await parseCppFile(
+      'src/reader.cpp',
+      `Reader::Reader(const char *in) { (void)in; }
+Reader::~Reader() {}
+`,
+    );
+    const ctor = parsed.functions.find((fn) => fn.name === 'Reader');
+    const dtor = parsed.functions.find((fn) => fn.name === '~Reader');
+    // A member written out of class is still a member: the class is the scope
+    // before the name, and the resolver's method lookup reads that, not `kind`.
+    expect([ctor?.className, ctor?.kind]).toEqual(['Reader', 'method']);
+    expect([dtor?.className, dtor?.kind]).toEqual(['Reader', 'method']);
   });
 
   it('reads a header with the C++ grammar, because the C grammar cannot reject one', async () => {
@@ -1161,5 +1229,249 @@ int b;
     const ops = fs.readFileSync(path.join(SERVICE, 'src', 'ops.c'), 'utf8');
     const system = states().find((entry) => entry.file === 'src/ops.c' && entry.line === lineIn(ops, 'system(line)'));
     expect(system?.state).toBe('exploitable');
+  });
+});
+
+describe.skipIf(!HAS_SQLITE)('C++ depth: the edges a name has to keep', () => {
+  it('binds a qualified call to a function defined inside its namespace block', async () => {
+    writeTree({
+      'src/n.hpp': `namespace N {
+void f(const char *in);
+}
+`,
+      'src/n.cpp': `#include "n.hpp"
+#include <cstring>
+namespace N {
+void f(const char *in) {
+  char b[4];
+  strcpy(b, in);
+}
+}
+`,
+      'src/main.cpp': `#include "n.hpp"
+int main(int argc, char **argv) {
+  N::f(argv[1]);
+  return 0;
+}
+`,
+    });
+    await indexRoot();
+    const source = fs.readFileSync(path.join(root, 'src', 'n.cpp'), 'utf8');
+    const trace = tracer.trace({ file: 'src/n.cpp', line: lineIn(source, 'strcpy(b, in)'), cwe: 'CWE-787' });
+    // `N::f` is a call to the function the namespace block defines, and the
+    // argument crosses the namespace boundary like any other call.
+    expect(trace.state).toBe('exploitable');
+    expect(trace.path.map((hop) => hop.function)).toContain('N::f');
+  });
+
+  it('reaches a sink inside a constructor from a default construction', async () => {
+    writeTree({
+      'src/reader.hpp': `class Reader {
+ public:
+  Reader();
+};
+`,
+      'src/reader.cpp': `#include "reader.hpp"
+#include <cstring>
+Reader::Reader() {
+  char b[4];
+  strcpy(b, "d");
+}
+`,
+      'src/main.cpp': `#include "reader.hpp"
+int main(int argc, char **argv) {
+  Reader r;
+  return argc;
+}
+`,
+    });
+    await indexRoot();
+    const source = fs.readFileSync(path.join(root, 'src', 'reader.cpp'), 'utf8');
+    const trace = tracer.trace({ file: 'src/reader.cpp', line: lineIn(source, 'strcpy(b, "d")'), cwe: 'CWE-787' });
+    // `Reader r;` runs the constructor. A declaration is not a call in the
+    // grammar, so without a call record the constructor has no caller and its
+    // sink answers unreachable however plainly the program builds the object.
+    expect(trace.state).toBe('reachable');
+    expect(trace.path.map((hop) => hop.function)).toContain('Reader::Reader');
+  });
+
+  it('reaches a constructor through new, with the argument it was given', async () => {
+    writeTree({
+      'src/reader.hpp': `class Reader {
+ public:
+  Reader(const char *in);
+};
+`,
+      'src/reader.cpp': `#include "reader.hpp"
+#include <cstring>
+Reader::Reader(const char *in) {
+  char b[4];
+  strcpy(b, in);
+}
+`,
+      'src/main.cpp': `#include "reader.hpp"
+int main(int argc, char **argv) {
+  Reader *r = new Reader(argv[1]);
+  (void)r;
+  return argc;
+}
+`,
+    });
+    await indexRoot();
+    const source = fs.readFileSync(path.join(root, 'src', 'reader.cpp'), 'utf8');
+    const trace = tracer.trace({ file: 'src/reader.cpp', line: lineIn(source, 'strcpy(b, in)'), cwe: 'CWE-787' });
+    // A `new` expression is a construction too, and its arguments are the
+    // constructor's arguments: dropping them loses the value path as well as
+    // the edge.
+    expect(trace.state).toBe('exploitable');
+  });
+
+  it('binds this->read to the method of the class the body belongs to', async () => {
+    writeTree({
+      'src/a.cpp': `#include <cstring>
+namespace a {
+class P {
+ public:
+  int read(const char *in) { return 0; }
+  int run(const char *in) { return this->read(in); }
+};
+}
+`,
+      'src/b.cpp': `#include <cstring>
+namespace b {
+class P {
+ public:
+  int read(const char *in) {
+    char b[4];
+    strcpy(b, in);
+    return 0;
+  }
+};
+}
+`,
+      'src/main.cpp': `namespace a {
+class P {
+ public:
+  int run(const char *in);
+};
+}
+int main(int argc, char **argv) {
+  a::P p;
+  return p.run(argv[1]);
+}
+`,
+    });
+    await indexRoot();
+    const bound = graph.callEdges.map((edge) => graph.fns.get(edge.callee)?.qname);
+    // `this` is `a::P`, and `b::P` has a `read` too. A lookup that keeps only
+    // the simple class name has two answers and picks neither, which leaves the
+    // right one unplaced.
+    expect(bound).toContain('a::P.read');
+    expect(bound).not.toContain('b::P.read');
+    expect(states().find((entry) => entry.file === 'src/b.cpp')?.state).toBe('unreachable');
+  });
+
+  it('follows this-> to a method the base class declares in another file', async () => {
+    writeTree({
+      'src/a.hpp': `class Base {
+ public:
+  int read(const char *in);
+};
+class Derived : public Base {
+ public:
+  int run(const char *in);
+};
+`,
+      'src/a.cpp': `#include "a.hpp"
+#include <cstring>
+int Base::read(const char *in) {
+  char b[4];
+  strcpy(b, in);
+  return 0;
+}
+int Derived::run(const char *in) {
+  return this->read(in);
+}
+`,
+      'src/main.cpp': `#include "a.hpp"
+int main(int argc, char **argv) {
+  Derived d;
+  return d.run(argv[1]);
+}
+`,
+    });
+    await indexRoot();
+    const source = fs.readFileSync(path.join(root, 'src', 'a.cpp'), 'utf8');
+    const trace = tracer.trace({ file: 'src/a.cpp', line: lineIn(source, 'strcpy(b, in)'), cwe: 'CWE-787' });
+    // `read` is not `Derived`'s own method; the base chain is in the header, and
+    // the body's file declares neither class.
+    expect(trace.state).toBe('exploitable');
+    expect(trace.path.map((hop) => hop.function)).toContain('Base::read');
+  });
+
+  it('binds an instantiated member function template', async () => {
+    writeTree({
+      'src/t.hpp': `class R {
+ public:
+  template <typename T>
+  void run(T x);
+};
+`,
+      'src/t.cpp': `#include "t.hpp"
+#include <cstring>
+template <typename T>
+void R::run(T x) {
+  char b[4];
+  strcpy(b, x);
+}
+`,
+      'src/main.cpp': `#include "t.hpp"
+int main(int argc, char **argv) {
+  R r;
+  r.run<int>(argc);
+  return 0;
+}
+`,
+    });
+    await indexRoot();
+    const source = fs.readFileSync(path.join(root, 'src', 't.cpp'), 'utf8');
+    const trace = tracer.trace({ file: 'src/t.cpp', line: lineIn(source, 'strcpy(b, x)'), cwe: 'CWE-787' });
+    // The call is spelled `run<int>`; the definition is `run`. The template
+    // arguments are not part of the name the repository defines.
+    expect(trace.state).toBe('exploitable');
+    expect(trace.path.map((hop) => hop.function)).toContain('R::run');
+  });
+
+  it('binds a call to a class template method defined in another file', async () => {
+    writeTree({
+      'src/t.hpp': `template <typename T>
+class Reader {
+ public:
+  int read(const T *in);
+};
+`,
+      'src/t.cpp': `#include "t.hpp"
+#include <cstring>
+template <typename T>
+int Reader<T>::read(const T *in) {
+  char b[4];
+  strcpy(b, in);
+  return 0;
+}
+`,
+      'src/main.cpp': `#include "t.hpp"
+int main(int argc, char **argv) {
+  Reader<char> r;
+  return r.read(argv[1]);
+}
+`,
+    });
+    await indexRoot();
+    const source = fs.readFileSync(path.join(root, 'src', 't.cpp'), 'utf8');
+    const trace = tracer.trace({ file: 'src/t.cpp', line: lineIn(source, 'strcpy(b, in)'), cwe: 'CWE-787' });
+    // The header declares `Reader<T>::read` and the source defines it. The
+    // class segment carries the template argument only in one of the two
+    // spellings, so the name has to be read with it removed.
+    expect(trace.state).toBe('exploitable');
   });
 });

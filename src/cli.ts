@@ -35,7 +35,8 @@ import { normaliseScan } from './contract/normalise.js';
 import { parseBaseline, serializeBaseline, writeBaseline } from './contract/baseline.js';
 import { applySuppressions } from './contract/suppress.js';
 import { readVexDocument } from './vex/consume.js';
-import { EmptyVexError, serializeVexDocument, vexFromContract } from './vex/emit.js';
+import { EmptyVexError, isVexFormat, serializeVexDocument, VEX_FORMATS, vexFromContract } from './vex/emit.js';
+import { serializeCycloneDxVex, vexToCycloneDx } from './vex/cyclonedx.js';
 import { evaluateScanGate, GateUsageError, parseFailOnSpec } from './gates.js';
 import {
   FORMATS,
@@ -204,8 +205,15 @@ interface ParsedArgs {
   vex: string[];
   /** `--vex-product`: the PURL a VEX statement must name to apply. */
   vexProduct: string | null;
-  /** `--emit-vex`: where to write an OpenVEX document for this run. */
+  /** `--emit-vex`: where to write a VEX document for this run. */
   emitVex: string | null;
+  /** Whether `--emit-vex` was typed at all, so a path-less one is not reported as absent. */
+  emitVexGiven: boolean;
+  /**
+   * `--vex-format`: the shape `--emit-vex` writes. Null means the OpenVEX
+   * default, so a run that never typed the flag is the run it always was.
+   */
+  vexFormat: 'openvex' | 'cyclonedx' | null;
   /** `--fail-on-new`: any finding no exclusion covers fails the run. */
   failOnNew: boolean;
   /** `--no-inline`: ignore `arniko:ignore` comments. */
@@ -386,6 +394,8 @@ function parseArgs(): ParsedArgs {
     vex: [],
     vexProduct: null,
     emitVex: null,
+    emitVexGiven: false,
+    vexFormat: null,
     failOnNew: false,
     noInline: false,
     errors: [],
@@ -536,11 +546,24 @@ function parseArgs(): ParsedArgs {
         }
         break;
       case '--emit-vex':
+        result.emitVexGiven = true;
         if (nextArg && !nextArg.startsWith('-')) {
           result.emitVex = nextArg;
           i++;
         } else {
           result.errors.push('--emit-vex needs a file path');
+        }
+        break;
+      case '--vex-format':
+        // A closed list, refused rather than defaulted: a pipeline that asked
+        // for CycloneDX and silently got OpenVEX reads a document it cannot parse.
+        if (isVexFormat(nextArg)) {
+          result.vexFormat = nextArg;
+          i++;
+        } else {
+          result.errors.push(
+            `--vex-format ${nextArg ?? ''} is not a VEX format Arniko writes; use ${VEX_FORMATS.join(' or ')}`,
+          );
         }
         break;
       case '--fail-on-new':
@@ -742,6 +765,9 @@ function parseArgs(): ParsedArgs {
   if (result.failOnNew && !result.baseline) {
     result.errors.push('--fail-on-new needs --baseline: a finding is new relative to something');
   }
+  if (result.vexFormat && !result.emitVexGiven) {
+    result.errors.push('--vex-format needs --emit-vex: it names the format of the document written there');
+  }
   if (result.command === 'scan' && result.failOn.length > 0) {
     try {
       parseFailOnSpec(result.failOn.join(','));
@@ -842,7 +868,8 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --vex <file>           Read a VEX document (OpenVEX, CycloneDX, or an Arniko
                          attestation) and exclude the findings it refutes. Repeatable
   --vex-product <purl>   The PURL a VEX statement must name to apply to this target
-  --emit-vex <file>      Write an OpenVEX document for this run, from the six states
+  --emit-vex <file>      Write a VEX document for this run, from the six states
+  --vex-format <type>    VEX format for --emit-vex: openvex (default) or cyclonedx
   --no-inline            Ignore 'arniko:ignore -- reason' comments in the source
   --fail-on <spec>       Fail on a finding at or above a severity that no exclusion
                          covers: critical, high, medium, low, info or none
@@ -1630,13 +1657,23 @@ async function handleScan(args: ParsedArgs): Promise<number> {
 
   if (args.emitVex) {
     try {
-      const vexDocument = vexFromContract(reported, { product });
-      writeFileSync(resolve(args.emitVex), serializeVexDocument(vexDocument));
-      log(
-        `${COLORS.dim}VEX written to ${args.emitVex}: ${vexDocument.statements.length} ${
-          vexDocument.statements.length === 1 ? 'statement' : 'statements'
-        } covering ${reported.findings.length} findings.${COLORS.reset}`,
-      );
+      if (args.vexFormat === 'cyclonedx') {
+        const vexDocument = vexToCycloneDx(reported, { product });
+        writeFileSync(resolve(args.emitVex), serializeCycloneDxVex(vexDocument));
+        log(
+          `${COLORS.dim}CycloneDX VEX written to ${args.emitVex}: ${vexDocument.vulnerabilities.length} ${
+            vexDocument.vulnerabilities.length === 1 ? 'vulnerability' : 'vulnerabilities'
+          } covering ${reported.findings.length} findings.${COLORS.reset}`,
+        );
+      } else {
+        const vexDocument = vexFromContract(reported, { product });
+        writeFileSync(resolve(args.emitVex), serializeVexDocument(vexDocument));
+        log(
+          `${COLORS.dim}VEX written to ${args.emitVex}: ${vexDocument.statements.length} ${
+            vexDocument.statements.length === 1 ? 'statement' : 'statements'
+          } covering ${reported.findings.length} findings.${COLORS.reset}`,
+        );
+      }
     } catch (error) {
       if (!(error instanceof EmptyVexError)) throw error;
       log(`${COLORS.dim}VEX not written: ${(error as Error).message}${COLORS.reset}`);

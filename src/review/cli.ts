@@ -21,13 +21,14 @@ import { isGitRepository } from '../ci/git.js';
 import { openScanGraph } from '../graph/scan.js';
 import { scanTree } from '../ci/scan.js';
 import type { GraphMode } from '../graph/scan.js';
-import { ReviewUsageError, createReviewer } from './reviewer.js';
+import { ReviewUsageError, createReviewer, parseReviewerSpec, type Reviewer } from './reviewer.js';
 import {
   receiptJson,
   receiptSarif,
   renderReceiptMarkdown,
 } from './receipt.js';
 import { runReview, type ReviewGraph, type ReviewScan } from './run.js';
+import { chatCompletionsTransport } from './transport.js';
 
 /** The scanners a review runs with no --tools. Kept small: a review is not a full suite. */
 const DEFAULT_REVIEW_TOOLS = ['opengrep', 'arniko-secrets', 'trivy', 'arniko-iac'];
@@ -134,8 +135,10 @@ USAGE
   --head <ref>        The change (default: HEAD)
   --all               Review every file in the head tree; no base is needed
   --target <dir>      The repository (default: the working directory)
-  --reviewer <spec>   none (default) or provider:<model>. A provider needs a
-                      transport this build does not ship, so phase 1 is none
+  --reviewer <spec>   none (default) or provider:<model>. A provider reads
+                      ARNIKO_REVIEW_BASE_URL (required) and
+                      ARNIKO_REVIEW_API_KEY (optional), and speaks the
+                      OpenAI-compatible chat-completions API
   --tools <list>      Comma-separated scanners (default: ${DEFAULT_REVIEW_TOOLS.join(',')})
   --graph, --no-graph Analyse reachability with the code graph (default: on)
   --offline           Never open a socket: answer the OSV pass from cache, and
@@ -177,6 +180,30 @@ function numberFlag(value: string | null, name: string): number | undefined {
   return parsed;
 }
 
+/**
+ * The reviewer a spec names, with the provider transport wired from the
+ * environment.
+ *
+ * A provider spec without a base URL is a usage error, never a fall back to
+ * `none`: a run that asked for a model and got a deterministic receipt would
+ * report the wrong thing. The key is optional because a local endpoint may not
+ * want one; it is read here and travels only in the transport's header.
+ */
+function reviewerFor(spec: string): Reviewer {
+  const parsedSpec = parseReviewerSpec(spec);
+  if (parsedSpec.kind === 'none') return createReviewer(spec);
+  const baseUrl = process.env.ARNIKO_REVIEW_BASE_URL?.trim() ?? '';
+  if (baseUrl === '') {
+    throw new ReviewUsageError(
+      `--reviewer ${spec} needs ARNIKO_REVIEW_BASE_URL, the OpenAI-compatible API root (e.g. https://api.openai.com/v1)`,
+    );
+  }
+  const apiKey = process.env.ARNIKO_REVIEW_API_KEY?.trim();
+  return createReviewer(spec, {
+    transport: chatCompletionsTransport({ baseUrl, ...(apiKey ? { apiKey } : {}) }),
+  });
+}
+
 /** The real command. Exported so `src/cli.ts` needs one dispatch line. */
 export async function handleReviewCommand(argv: string[]): Promise<number> {
   const parsed = parse(argv);
@@ -210,9 +237,7 @@ export async function handleReviewCommand(argv: string[]): Promise<number> {
     }
 
     const reviewerSpec = text(parsed.flags, 'reviewer') ?? 'none';
-    // A provider spec without a transport is a usage error inside createReviewer,
-    // and it is deliberately not caught here: the message explains the phase.
-    const reviewer = createReviewer(reviewerSpec);
+    const reviewer = reviewerFor(reviewerSpec);
 
     const graphMode: GraphMode =
       parsed.flags['no-graph'] === true ? 'off' : parsed.flags.graph === true ? 'on' : 'auto';

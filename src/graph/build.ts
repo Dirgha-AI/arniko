@@ -1822,15 +1822,43 @@ export class Resolver {
    * Both name the class in the last segment before the method.
    */
   private ownerClassOf(fn: FuncRec): string | null {
-    if (fn.className) return fn.className;
     const segments = fn.qname.split('::');
     const tail = segments.pop() ?? fn.qname;
     const dotted = tail.split('.');
     // `Class.method` is a body written inside its class; `ns::Class::method` is
     // one written outside it. Both name the class, and the namespace with it,
     // because the qualified name is what decides between two classes.
-    if (dotted.length > 1) return [...segments, dotted[0] ?? ''].filter(Boolean).join('::');
-    return segments.length > 0 ? segments.join('::') : null;
+    const owner = dotted.length > 1 ? [...segments, dotted[0] ?? ''] : segments;
+    const fromQname = owner.filter(Boolean).join('::');
+    if (fromQname) return fromQname;
+    return fn.className ?? null;
+  }
+
+  /**
+   * A C++ name with its template arguments removed: `Reader<T>::read` is
+   * `Reader::read`, and `run<int>` is `run`.
+   *
+   * A template is defined once with parameters and instantiated with
+   * arguments, and the graph binds by name. Keeping the arguments makes the
+   * definition and every instantiation different names, so the call binds to
+   * nothing.
+   */
+  private cppName(name: string): string {
+    let out = '';
+    let depth = 0;
+    for (const ch of name) {
+      if (ch === '<') {
+        depth += 1;
+        continue;
+      }
+      if (ch === '>') {
+        depth = Math.max(0, depth - 1);
+        continue;
+      }
+      if (depth === 0) out += ch;
+    }
+    // An unbalanced `<` is an operator name, `operator<`, not a template.
+    return depth === 0 ? out : name;
   }
 
   /**
@@ -1915,26 +1943,36 @@ export class Resolver {
    * nothing calls as proven while dismissing the one that is called.
    */
   private cppMethodOn(file: string, className: string, method: string): FuncRec | null {
-    const qualified = className.replace(/::/g, '.');
+    const owner = this.cppName(className);
+    const qualified = owner.replace(/::/g, '.');
     const simple = qualified.split('.').pop() ?? qualified;
-    const full = (fn: FuncRec): string => fn.qname.replace(/::/g, '.');
-    const all = (this.nameIndex.get(method) ?? []).filter(
-      (fn) => fn.kind !== 'module' && isCFamilyPath(fn.file) && fn.name === method,
+    const name = this.cppName(method);
+    const full = (fn: FuncRec): string => this.cppName(fn.qname).replace(/::/g, '.');
+    const all = (this.nameIndex.get(name) ?? []).filter(
+      (fn) => fn.kind !== 'module' && isCFamilyPath(fn.file) && this.cppName(fn.name) === name,
     );
+    const on = (ownerName: string): FuncRec[] =>
+      all.filter((fn) => full(fn) === `${ownerName}.${name}` || full(fn).endsWith(`.${ownerName}.${name}`));
     if (qualified.includes('.')) {
-      const exact = all.filter((fn) => full(fn) === `${qualified}.${method}`);
+      const exact = on(qualified);
+      // A qualified owner that matches nothing gets no simple-name fallback:
+      // `zz::P` is a claim about which `P`, and any other `P` is the
+      // first-match guess this lookup exists to refuse.
       return exact.length === 1 ? (exact[0] ?? null) : null;
     }
-    const byName = all.filter((fn) => full(fn) === `${simple}.${method}` || full(fn).endsWith(`.${simple}.${method}`));
+    const byName = on(simple);
     if (byName.length === 1) return byName[0] ?? null;
+    if (byName.length > 1) return null;
     // `Derived` declares no `run` and its base does, so the chain is searched
     // across every method of that name rather than only the ones that already
-    // matched the receiver's class.
-    for (const base of this.classChain(file, simple)) {
-      const inherited = all.filter(
-        (fn) => full(fn) === `${base}.${method}` || full(fn).endsWith(`.${base}.${method}`),
-      );
+    // matched the receiver's class. The chain is followed through the
+    // repository's declarations, not this file's: a `.cpp` that includes its
+    // header declares neither class.
+    const home = this.classesByFile.get(file)?.has(simple) ? file : (this.classFile(file, simple) ?? file);
+    for (const entry of this.classChainAcross(home, simple)) {
+      const inherited = on(entry.name);
       if (inherited.length === 1) return inherited[0] ?? null;
+      if (inherited.length > 1) return null;
     }
     return null;
   }
@@ -1946,6 +1984,10 @@ export class Resolver {
     if (exact.length === 1) return exact[0] ?? null;
     const viaClass = this.cppMethodOn(file, qualifier, name);
     if (viaClass) return viaClass;
+    // `app::Box(...)` is a constructor: the qualifier is the namespace and the
+    // name is the class in it. A constructor is a method whose own name is its
+    // class's, so the method lookup that refuses two claimants answers this.
+    if (qualifier.length > 0) return this.cppMethodOn(file, `${qualifier}::${name}`, name);
     return null;
   }
 

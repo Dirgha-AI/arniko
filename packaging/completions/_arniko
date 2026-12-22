@@ -63,10 +63,11 @@ _arniko() {
     --graph-state) compadd -- exploitable reachable present unreachable not_applicable unknown; return ;;
     --ecosystem) compadd -- npm pypi maven cargo go; return ;;
     --framework) compadd -- terraform kubernetes dockerfile cloudformation; return ;;
+    --vex-format) compadd -- openvex cyclonedx; return ;;
   esac
 
   case ${words[2]} in
-    scan) flags=(--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline --help -h --version -v);;
+    scan) flags=(--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --vex-format --fail-on-new --no-inline --help -h --version -v);;
     cost) flags=(--target --diff --tools --all --token-price --format --output --help -h --version -v);;
     sbom) flags=(--target --output --format --help -h --version -v);;
     licenses) flags=(--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all --help -h --version -v);;

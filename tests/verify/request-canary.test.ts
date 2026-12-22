@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { CANARIES, judge, type Observation } from '../../src/verify/request/canary.js';
+import { CANARIES, canaryRefusal, judge, type Observation } from '../../src/verify/request/canary.js';
 
 function observation(overrides: Partial<Observation>): Observation {
   return { id: 'a', channel: 'form', name: 'n', payload: 'p', status: 200, body: '', created: [], ...overrides };
@@ -146,6 +146,12 @@ describe('what is never a verdict', () => {
   it('never proves CWE-90, because it has no canary', () => {
     const verdict = judge(CANARIES['CWE-90'], [observation({ body: 'anything at all' })], 'abc123');
     expect(verdict.verdict).toBe('inconclusive');
+  });
+
+  it('never proves CWE-918 at request level, because it has no canary there', () => {
+    const verdict = judge(CANARIES['CWE-918'], [observation({ body: 'anything at all' })], 'abc123');
+    expect(verdict.verdict).toBe('inconclusive');
+    expect(canaryRefusal('CWE-918')).toContain('function-level template');
   });
 });
 
