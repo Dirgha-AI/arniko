@@ -202,8 +202,8 @@ scanner row.
 Scanner counts answer "how many tools ran", not "which security capabilities
 were proven". `coverage.capabilities` groups the requested scanners into a
 finite capability vocabulary (`sast`, `secrets`, `sca`, `iac`, `container`,
-`llm`, `supply_chain`, `sbom`, `license`, `malware`). Each one takes a status
-from a finite set: `ran_clean`, `findings`, `partial`, `binary_missing`,
+`llm`, `supply_chain`, `sbom`, `license`, `malware`). Each one then carries a
+status from a finite set: `ran_clean`, `findings`, `partial`, `binary_missing`,
 `binary_corrupt`, `version_unsupported`, `error`, `skipped_by_config`,
 `offline_db_stale`, `unsupported`, `not_applicable`.
 
