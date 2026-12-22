@@ -5,12 +5,13 @@ The corpus in `benchmark/corpus/` measures what we chose to measure; a suite
 measures what somebody else decided to plant, with somebody else's labels.
 
 [`benchmarks.md`](benchmarks.md) is the index of every published figure — corpus,
-configuration, command, date, engine version — and the generated reports are the
-numbers: [`benchmark-owasp-python.md`](benchmark-owasp-python.md)
-and [`benchmark-owasp-java.md`](benchmark-owasp-java.md). Each is rendered from the
-per-configuration result documents under `benchmark/results/<suite>/`, which are
-committed. They name the configuration that produced every row, and
-`tests/benchmark/provenance.test.ts` fails if a page disagrees with them.
+configuration, command, date, engine version. The two OWASP suites publish none:
+their file-level figures were withdrawn on 22 December 2026, and
+[`benchmark-owasp-python.md`](benchmark-owasp-python.md) and
+[`benchmark-owasp-java.md`](benchmark-owasp-java.md) are now record pages that
+name the configuration behind the withdrawn rows and why they went.
+`tests/benchmark/provenance.test.ts` fails if a withdrawn figure reappears in the
+published copy it guards.
 
 ## The rule the whole design serves
 
