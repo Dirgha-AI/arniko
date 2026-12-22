@@ -61,6 +61,23 @@ export function routeLabel(routePath: string | undefined): string {
   return routePath.startsWith('/') ? routePath : 'unmatched';
 }
 
+/**
+ * The matched route for a request, from whichever field the installed Hono
+ * exposes: 4.x had `routePath` on the request and typed it, 5.x keeps the
+ * matched routes and no longer types `routePath`. Reading both keeps the log
+ * line naming the route instead of silently reporting `unmatched` after a bump.
+ */
+function matchedRoutePath(req: unknown): string | undefined {
+  const candidate = req as {
+    routePath?: unknown;
+    matchedRoutes?: Array<{ path?: string }>;
+    routeIndex?: number;
+  };
+  if (typeof candidate.routePath === 'string') return candidate.routePath;
+  const matched = candidate.matchedRoutes?.[candidate.routeIndex ?? 0];
+  return typeof matched?.path === 'string' ? matched.path : undefined;
+}
+
 export function httpObservability(log: Logger): MiddlewareHandler<ApiEnv> {
   return async (c, next) => {
     const requestId = requestIdFrom(c.req.header(REQUEST_ID_HEADER));
@@ -93,9 +110,9 @@ export function httpObservability(log: Logger): MiddlewareHandler<ApiEnv> {
 
       try {
         await next();
-        finish(c.res.status, routeLabel(c.req.routePath));
+        finish(c.res.status, routeLabel(matchedRoutePath(c.req)));
       } catch (error) {
-        finish(500, routeLabel(c.req.routePath));
+        finish(500, routeLabel(matchedRoutePath(c.req)));
         throw error;
       }
     });
