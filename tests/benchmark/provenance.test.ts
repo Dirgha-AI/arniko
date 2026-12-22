@@ -327,6 +327,15 @@ describe('the documents that carried the table quote none of it', () => {
     'HANDOFF.md',
     'docs/competitive-analysis.md',
     'docs/java-first-party-recall.md',
+    // The rest of the pages a reader or a funder reaches without an account.
+    // This list is hand-written: a page added under docs/ is only guarded once
+    // it is named here, which is why the index and its companions are listed.
+    'docs/benchmarks.md',
+    'docs/benchmark-suites.md',
+    'docs/benchmark-report.md',
+    'LAUNCH.md',
+    'GLOSSARY.md',
+    'AUDIT-2026-11-26.md',
   ];
 
   for (const file of files) {
