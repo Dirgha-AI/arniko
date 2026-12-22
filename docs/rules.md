@@ -398,7 +398,7 @@ scorer. A rate does, which is why the rates are gone and the reasons stayed.
 - **Java moved from somebody else's number to ours.** The shipped Java pack covers
   weak crypto and hashing fully on that corpus, and is weakest on path traversal
   and SQL injection. The classes still weak are named with their limitations in
-  each rule's metadata and tabulated in
+  each rule's metadata and described in
   [java-first-party-recall](java-first-party-recall.md). A digest chosen from a
   properties file is not in the scanned source. A framework helper that sanitises
   before the sink defeats an intrafile engine.
