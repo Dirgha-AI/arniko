@@ -48,15 +48,14 @@ One branch was queued for this release and is not in it.
 
 ## Known limitations
 
-- **Recall is published for every rule configuration, and Java's is low.**
-  OWASP Benchmark, file level, the first-party pack a default install runs: Python
-  0.1 at 59.3% TPR and 15.8% FPR, Java 1.2 at 68.3% TPR and 18.4% FPR. With the
-  pinned `semgrep-rules` pack opted in, the same suites read 42.9% / 30.2% and
-  93.9% / 23.5%. With `p/security-audit` opted in they read 32.3% / 23.4% and
-  93.4% / 17.7%, and that pack is not pinned, so the registry resolves it at scan
-  time and its row moves when the registry does. No claim of detection parity is
-  made anywhere in this release. `docs/benchmarks.md` names the corpus, the
-  configuration and the command behind every figure.
+- **Recall on the OWASP suites is withdrawn pending a re-run.** This release
+  published the OWASP Benchmark figures for the first-party pack and for the
+  opt-in packs beside it. On 22 December 2026 those figures were withdrawn, and
+  this note no longer carries them: a catch rate is a claim about a tree that was
+  measured, and this note describes a tree that has moved since. `docs/benchmarks.md`
+  is the index of what is published — each figure with its corpus, configuration,
+  command, date and engine version — and it names the figures still waiting on a
+  committed run. No claim of detection parity is made anywhere in this release.
 - **The corpus figure is our own labels, not an external score.**
   `arniko benchmark` catches 97.6% of the vulnerable cases in this repository's
   52-case corpus at 44.0% precision, and its one miss is published. No case was

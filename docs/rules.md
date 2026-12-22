@@ -371,97 +371,76 @@ ADR-0015 records the decision and the measurement behind it.
 
 ## What the packs cover, measured
 
-Against the OWASP Benchmark corpora on 24 November 2026, with `opengrep 2.0.0`.
-File-level means the run flagged at least one finding in the file. CWE-matched
-means the detection carried the CWE the suite labels the case with. OWASP's score
-is `TPR − FPR`.
+**The measured table is withdrawn.** On 22 December 2026 the maintainer withdrew
+the table that stood here. It held the shipped pack's Python and Java figures
+under both conventions, plus the opt-in figures beside them, measured against the
+OWASP Benchmark corpora on 24 November 2026 with `opengrep 2.0.0`. None of those
+figures may be quoted, so none of them is printed here.
 
-Both rows are the shipped pack: the two rule sources `arniko scan`
-applies when no rule source is named.
+A default install's detection is unmeasured until the re-run lands and gets a row
+in [benchmarks.md](benchmarks.md).
 
-| corpus | cases | file-level TPR / FPR | CWE-matched TPR / FPR | score |
-| --- | --- | --- | --- | --- |
-| OWASP Python 0.1 | 1,230 | 59.3% / 15.8% | 56.6% / 12.2% | 44.4 |
-| OWASP Java 1.2 | 2,740 | 68.3% / 18.4% | 61.3% / 8.5% | 52.8 |
+Two figures the index publishes can be named in this section: one upstream-pack
+figure and one crypto-pack figure, both at the CWE-matched convention and both
+opt-in. [benchmarks.md](benchmarks.md) carries their corpus, pack digest, command,
+date and engine version.
 
-Those two are **the product's** numbers. The same suites under the packs you have
-to opt into are on each suite's page: [owasp-python](benchmark-owasp-python.md),
-[owasp-java](benchmark-owasp-java.md). Each page has one row per rule
-configuration, with the digest of what ran and the command that produces it.
+The rest of this section is what the pack decisions bought, in kind rather than in
+rate. A rule that cannot see a value is a design fact and does not move with a
+scorer. A rate does, which is why the rates are gone and the reasons stayed.
 
-The pinned `semgrep-rules@a5ad171` reaches 42.9% / 30.2% on
-Python file-level and 15.7% / 9.4% CWE-matched. On Java it reaches 93.9% / 23.5% and
-84.6% / 23.2%. With our own packs added beside it, Python is 67.3% / 35.0% and 61.1% /
-18.5%, and Java 93.9% / 23.5% and 93.8% / 23.2%. `p/security-audit` reaches 32.3% /
-23.4% on Python and 93.4% / 17.7% on Java.
-
-A shipped row is the one to read when
-comparing Arniko to something. An opt-in row is a number about somebody else's
-rules, and it measures rules you may only run after accepting their licence.
-
-Read that honestly:
-
-- **The Python pack is 3.6 times the detection it had.** The CWE-matched figure
-  was 15.7% under the pinned registry directories alone. It is 56.6% under the
-  shipped pack, at 12.2% false positives. Five of the corpus's fourteen classes
-  had no rule that could produce their CWE at all before the web pack existed.
-- **Java moved from a loss to a near-contender.** The shipped pack reaches 61.3%
-  CWE-matched, against `p/security-audit` at 83.7% and the pinned registry pack at
-  84.6%. It gets there at 8.5% false positives, against their 17-23%. The classes
-  still weak are named with their limitations in each rule's metadata and
-  tabulated in [java-first-party-recall](java-first-party-recall.md). A digest
-  chosen from a properties file is not in the scanned source. A framework helper
-  that sanitises before the sink defeats an intrafile engine.
+- **Python moved from a hole to a pack.** Before the web pack existed, five of the
+  corpus's fourteen classes had no rule that could produce their CWE at all. The
+  shipped Python pack now covers hashing, secure cookie, XXE and weak randomness
+  most completely, and path traversal rather less. SQL injection is its weakest
+  class, for a reason worth stating. The corpus's SQL cases bind the value as a
+  driver parameter, so a taint rule reports nothing and is right to.
+- **Java moved from somebody else's number to ours.** The shipped Java pack covers
+  weak crypto and hashing fully on that corpus, and is weakest on path traversal
+  and SQL injection. The classes still weak are named with their limitations in
+  each rule's metadata and tabulated in
+  [java-first-party-recall](java-first-party-recall.md). A digest chosen from a
+  properties file is not in the scanned source. A framework helper that sanitises
+  before the sink defeats an intrafile engine.
   No OWASP-corpus figure exists for Go, Ruby, PHP, C, C++, Swift, C# or Kotlin:
   those two suites are Java and Python. A rule for another language is written
-  from that language's API surface and tested against its own fixtures, which is
-  a weaker claim than a score and is stated as such.
-- **The crypto pack buys Java recall for nothing.** Java CWE-matched goes 84.6% to
-  93.8% with `benchmark/rules/crypto-java.yml` added, at the same 23.2% false
-  positives. The only class it changes is the one it is for. It is opt-in and lives
-  under `benchmark/`, so a default install does not have it.
+  from that language's API surface and tested against its own fixtures. That is a
+  weaker claim than a score, and it is stated as such.
+- **The crypto pack is a triage aid, and it is opt-in.** It covers the crypto class
+  in `benchmark/rules/crypto-java.yml` and changes nothing outside it. Its figure
+  is a row in [benchmarks.md](benchmarks.md), quoted at the CWE-matched convention
+  with the pack it ran; nothing gates on it, and a default install does not have
+  it.
 - **One rule id means one rule, across every shipped pack.** `arniko.path-traversal.python`
   was declared in both of our Python packs. Two `--config` arguments kept both
-  rules and one directory kept one, so the same tree scored 38 findings apart
-  depending on how the run was loaded. It now exists once, in
+  rules and one directory kept one, so the same tree scored differently depending
+  on how the run was loaded. It now exists once, in
   `rules/first-party/python.yml`, and `tests/scanners/rule-ids-unique.test.ts`
   refuses a duplicate. Every scan prints the packs it loaded with their versions.
   `arniko scan --format json` records them in `ruleSets`, so a figure can be
   cited against the rule set that produced it.
-- **The registry pack buys 4.5 points of detection for 6.3 points of false
-  positives** on Python: 61.1/18.5 against 56.6/12.2. It is not the default
-  because it is not shippable, but an operator who accepts its terms gets that
-  trade.
-- **The CWE tag comparison is worth 15.7 points of detection on Python.** The same
-  descriptor reads 61.1% at `cweTagMode: any` and 45.4% at `first`. A rule
-  that declares a neighbouring CWE first counts under `any` and does not
-  under `first`. `tests/benchmark/cwe-tags.test.ts` pins the reader that makes the
-  packs a suite pins as files readable at all.
-- **Interprocedural taint pays for itself on Java and barely on Python.** It is on
-  by default and `arniko scan --fast` turns it off. On Java it is 3.7 points of
-  detection and 15.4 points fewer false positives, 93.8/23.2 against 90.1/38.6.
-  On Python it is 1.4 points of detection for 1.4 points more false positives,
-  61.1/18.5 against 59.7/17.1. A taint engine that stops at the first call
-  boundary misses the value and misjudges the ones it sees. Java's request
-  handling is all call boundaries.
-- **Per class, shipped pack, CWE-matched.** Python: hashing 71 of 71, secure cookie
-  24 of 24, XXE 8 of 8, deserialisation 13 of 18, weak randomness 56 of 99, XPath
-  injection 23 of 51. Path traversal is 22 of 65, and SQL injection is 0 of 5.
-  Those five SQL cases bind the value as a driver parameter, so a taint rule
-  reports nothing and is right to. Java: weak crypto 130 of 130, path traversal 37
-  of 133, hashing 28 of 129, SQL injection 54 of 272, command injection 23 of 126.
+- **The CWE tag comparison changes what counts as a detection.** The same run reads
+  differently at `cweTagMode: any` and at `first`. A rule that declares a
+  neighbouring CWE first counts under `any` and does not under `first`. The shipped
+  reading is `any`, and `tests/benchmark/cwe-tags.test.ts` pins the reader that
+  makes the packs a suite pins as files readable at all.
+- **Interprocedural taint is on by default, and `arniko scan --fast` turns it
+  off.** Java's request handling is all call boundaries, so the engine earns its
+  place there; on Python it buys almost nothing and costs false positives. A taint
+  engine that stops at the first call boundary misses the value and misjudges the
+  ones it sees. That is why the switch is documented rather than hidden in a
+  default.
 - **Where the false positives are.** Both packs report dead-branch cases the
   benchmark proves cannot take the tainted path. They also report guarded cases
   where a value is validated in an `if` and then passed on. A path-insensitive
   taint rule follows the branch anyway. That is where most of the opt-in pack's
-  23.2% Java false-positive rate comes from, at a third of the rate for the
-  shipped pack.
+  Java false positives come from, at a fraction of the rate for the shipped pack.
 
-Every number above is produced by a command on the suite's page over a pinned
-corpus. The tables are rendered from the committed result documents in
-`benchmark/results/`, never typed by hand. [`benchmarks.md`](benchmarks.md) is the
-index: corpus, configuration, command, date and engine version for every figure
-this repository publishes.
+Every figure this repository publishes comes from a command on its suite's page,
+over a pinned corpus. It renders from a committed result document in
+`benchmark/results/`, and [`benchmarks.md`](benchmarks.md) indexes it with its
+corpus, configuration, command, date and engine version. A figure that was
+withdrawn has no page, no row and no index, on purpose.
 
 If you need the registry's breadth and hold the rights to run it, opt in as
 above. If you are air-gapped, or you sell a product built on this one, the pack
@@ -473,9 +452,10 @@ is what you get, and the first table is what it buys.
 version per class per language — 78 pairs over ten directories.
 `tests/scanners/first-party-rules.test.ts` runs the real engine over them and
 fails if an unsafe file is missed or a safe one reports. Those cases are the
-pack's contract. The OWASP numbers above are the measurement for Java and
-Python, and `docs/language-packs-recall.md` is the measurement for the other
-six languages.
+pack's contract. The OWASP measurement for Java and Python is withdrawn pending a
+re-run. The classes each pack covers are stated above, the Java limitations are
+tabulated in `docs/java-first-party-recall.md`, and `docs/language-packs-recall.md`
+holds the fixture coverage for the other six languages.
 
 ## Rule help anchors
 

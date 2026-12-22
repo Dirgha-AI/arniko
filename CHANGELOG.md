@@ -2,6 +2,21 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Changed
+- **The OWASP benchmark figures are withdrawn, pending a re-run.** Every figure
+  `docs/benchmarks.md`, the two suite pages, the README, `docs/rules.md`, the
+  release notes and the analyses published from the 24 November 2026 runs was
+  withdrawn by the maintainer on 22 December 2026. Those pages now state the
+  withdrawal and carry only the CWE-matched figures the index publishes beside a
+  committed run; the runs themselves stay committed under `benchmark/results/` as
+  the record they are, and `docs/benchmarks.md` says which configurations are
+  withheld and what a re-run command is. `tests/benchmark/provenance.test.ts` fails
+  if a withdrawn figure reappears in published copy, if a committed run's
+  file-level pair is quoted again, or if a configuration disappears from the index
+  without a word. Entries below keep the figures they claimed on their date.
+
 ## [0.2.2] — 2026-12-23
 
 Version alignment. No behaviour change: the same code, one version number.

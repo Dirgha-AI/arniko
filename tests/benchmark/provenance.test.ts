@@ -1,15 +1,18 @@
 /**
- * Every published number names the configuration that produced it.
+ * Every published number names the configuration that produced it, and a number
+ * the maintainer withdrew is published nowhere.
  *
- * The defect this file exists to stop: `docs/benchmark-owasp-java.md` published
- * 90.1% TPR, that number came from a `semgrep-rules` pack plus a pack committed
- * in `benchmark/rules/`, and the shipped default pack measures 18.9% on the same
- * suite. Nothing said which was which. The same inversion existed on Python.
+ * The first defect this file stopped: `docs/benchmark-owasp-java.md` published a
+ * TPR figure that came from a `semgrep-rules` pack plus a pack committed in
+ * `benchmark/rules/`, with nothing saying which was which. The second, on
+ * 22 December 2026: those figures were withdrawn, and the pages, the README, the
+ * rule-pack document, the release notes and the analyses had to stop quoting
+ * them while the runs stayed committed as a record.
  *
  * So these are not shape assertions. Each one fails if a page quotes a number
- * its result document does not contain, if a result document was produced by a
- * different pack than the descriptor says, or if the configuration a default
- * install runs stops being the first row.
+ * its result document does not contain, if a withdrawn figure reappears in
+ * published copy, or if the configuration a default install runs stops being the
+ * first row of its descriptor.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -18,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { treeDigest } from '../../src/benchmark/fixtures.js';
-import { renderReport, renderSuiteReport } from '../../src/benchmark/report.js';
+import { renderReport } from '../../src/benchmark/report.js';
 import type { BenchmarkResult } from '../../src/benchmark/types.js';
 import { idsIn, loadSuite, suiteDirectory, type RuleConfiguration, type SuiteDescriptor } from '../../src/benchmark/suite.js';
 import type { SuiteResult } from '../../src/benchmark/suiteRun.js';
@@ -53,6 +56,42 @@ function percent(value: number | null): string {
 }
 
 const SUITE_IDS = idsIn(SUITES);
+
+/**
+ * The figures withdrawn on 22 December 2026.
+ *
+ * They are listed here as strings rather than derived from the documents,
+ * because the point of the list is that it outlives the documents: the runs stay
+ * committed as a record, the numbers are not published, and a page that quotes
+ * one of them is a defect even though a result document still holds it. The
+ * file-level pairs of every committed document are withheld with them, and the
+ * assertions below derive those from the documents so a new run cannot quietly
+ * reintroduce the convention.
+ */
+const WITHDRAWN = [
+  '59.3', '15.8', '42.9', '30.2', '68.3', '18.4', '19.2', '93.9', '93.8',
+  '23.2', '32.3', '23.4', '93.4', '17.7',
+];
+
+/** The configuration whose CWE-matched figure the index publishes per suite. */
+const CITABLE: Record<string, string> = {
+  'owasp-python': 'semgrep-rules',
+  'owasp-java': 'semgrep-rules-with-benchmark-crypto-fast',
+};
+
+/** Every `arniko benchmark` command in a page, with its line continuations joined. */
+function commandsIn(text: string): string[] {
+  return text
+    .split('```')
+    .flatMap((block) => block.replace(/\\\n\s*/g, ' ').split('\n'))
+    .map((line) => line.trim())
+    .filter((line) => line.includes('arniko benchmark'));
+}
+
+/** True when `text` states `figure` as a percentage, and not as part of a longer number. */
+function quotes(text: string, figure: string): boolean {
+  return new RegExp(`(^|[^\\d.])${figure.replace('.', '\\.')}%`).test(text);
+}
 
 describe('a suite descriptor publishes the shipped default first', () => {
   for (const id of SUITE_IDS) {
@@ -132,20 +171,17 @@ describe('the committed results are the runs the descriptor names', () => {
   }
 });
 
-describe('the published page says what the results say', () => {
+/**
+ * The result documents have to describe the runs they claim to be.
+ *
+ * These three checks lived inside the page-render block and outlived its removal:
+ * a document that records an absolute path from a build machine, or a rule source
+ * its descriptor does not name, or a digest that does not recompute from the pack
+ * in this tree, is not a record of the run the index cites.
+ */
+describe('a result document describes the run it claims to be', () => {
   for (const id of SUITE_IDS) {
     const descriptor = descriptorOf(id);
-    const page = readFileSync(join(REPO, 'docs', `benchmark-${id}.md`), 'utf8');
-    const lines = page.split('\n');
-
-    it(`${id} is exactly what the committed documents render to`, () => {
-      // Every number on the page, not a sample of them: the renderer is pure, so
-      // a page that differs from this in any cell was edited by hand or written
-      // by a run whose documents are not the ones committed.
-      expect(page.trimEnd()).toBe(
-        renderSuiteReport(descriptor.configurations.map((configuration) => resultOf(id, configuration.id))).trimEnd(),
-      );
-    });
 
     it(`${id} records rule sources a reader can find, not paths on this machine`, () => {
       for (const configuration of descriptor.configurations) {
@@ -191,138 +227,122 @@ describe('the published page says what the results say', () => {
         }
       }
     });
+  }
+});
 
-    it(`${id} stamps the engine version of the tree it was generated in`, () => {
-      const allowed = [PACKAGE.version, '0.3.0'].map((v) => v.replace(/\./g, '\\.')).join('|');
-      expect(page).toMatch(new RegExp(`engine (${allowed})\\b`));
-    });
+/**
+ * The suite page is a record page now, not a rendered table.
+ *
+ * On 22 December 2026 the maintainer withdrew the file-level figures these pages
+ * rendered, so each page states the withdrawal and carries only the CWE-matched
+ * figure the index publishes. These assertions hold the page to the documents that
+ * remain — corpus pin, digest, engine version, date, one configuration named per
+ * document — and to the withdrawal: no figure from the withdrawn set, and no
+ * file-level pair from any committed run, which is the convention that was
+ * withdrawn.
+ */
+describe('the suite page states what is citable and what is withdrawn', () => {
+  for (const id of SUITE_IDS) {
+    const descriptor = descriptorOf(id);
+    const page = readFileSync(join(REPO, 'docs', `benchmark-${id}.md`), 'utf8');
 
-    it(`${id} prints every row with the numbers its result document holds`, () => {
-      for (const [index, configuration] of descriptor.configurations.entries()) {
-        const result = resultOf(id, configuration.id);
-        const row = lines.find((line) => line.startsWith(`| ${index + 1} | \`${configuration.id}\``));
-        expect(row, `row ${index + 1} for ${configuration.id}`).toBeDefined();
-        const cells = row!.split('|').map((cell) => cell.trim());
-        // | row | configuration | what ran | who gets it | TPR | FPR | score | TPR file | FPR file |
-        expect(cells[5]).toBe(percent(result.standard.tpr));
-        expect(cells[6]).toBe(percent(result.standard.fpr));
-        expect(cells[7]).toBe(percent(result.standard.score));
-        expect(cells[8]).toBe(percent(result.standardByFile.tpr));
-        expect(cells[9]).toBe(percent(result.standardByFile.fpr));
-        // The digest of what ran is on the page, so a version of a pack can be
-        // found from the number it produced.
-        expect(page).toContain(
-          result.configuration.rules.digest === 'unpinned:registry' ? 'not pinned' : result.configuration.rules.digest,
-        );
+    it(`${id} names the corpus pin, its digest and every configuration its documents hold`, () => {
+      const first = resultOf(id, descriptor.configurations[0]!.id);
+      expect(page).toContain(first.suite.digest);
+      expect(page).toContain(first.suite.source);
+      for (const configuration of descriptor.configurations) {
+        expect(page, `${configuration.id} on the page`).toContain(configuration.id);
       }
     });
 
-    it(`${id} puts the shipped configuration first and names it as what every install runs`, () => {
-      const firstRow = lines.find((line) => line.startsWith('| 1 |'));
-      expect(firstRow).toBeDefined();
-      expect(firstRow).toContain(descriptor.configurations[0]!.id);
-      expect(firstRow).toContain('every install');
-      // A row that is not the shipped one may never be presented as the product.
-      for (const [index, configuration] of descriptor.configurations.entries()) {
-        if (configuration.shipped) continue;
-        const row = lines.find((line) => line.startsWith(`| ${index + 1} | \`${configuration.id}\``));
-        expect(row).toContain('opt-in');
-      }
-    });
-
-    it(`${id} gives every row a command to reproduce it, and the command carries --verify`, () => {
+    it(`${id} names the dates and the engine version its documents record`, () => {
       for (const configuration of descriptor.configurations) {
         const result = resultOf(id, configuration.id);
-        if (!result.proof) continue;
-        const command = lines.find((line) => line.includes(`--configuration ${configuration.id}`));
-        expect(command, `a command for ${configuration.id}`).toBeDefined();
-        expect(lines.some((line) => line.includes(`--configuration ${configuration.id}`) && line.includes('--verify'))).toBe(true);
+        expect(page).toContain(`benchmark/results/${id}`);
+        expect(result.engine.version).toBe('0.3.0');
+        expect(result.generatedAt.startsWith('2026-11-24T')).toBe(true);
       }
+      expect(page).toContain('2026-11-24T');
+      expect(page).toContain('0.3.0');
+    });
+
+    it(`${id} quotes the figure the index publishes, at the convention it was measured`, () => {
+      const result = resultOf(id, CITABLE[id]!);
+      expect(page).toContain(`${percent(result.standard.tpr)} TPR at ${percent(result.standard.fpr)} FPR`);
+      for (const figure of WITHDRAWN) expect(quotes(page, figure), `the page states ${figure}%`).toBe(false);
+    });
+
+    it(`${id} publishes no file-level pair from any committed run`, () => {
+      for (const configuration of descriptor.configurations) {
+        const result = resultOf(id, configuration.id);
+        const pair = `${percent(result.standardByFile.tpr)} / ${percent(result.standardByFile.fpr)}`;
+        expect(page, `${configuration.id}'s file-level pair`).not.toContain(pair);
+      }
+    });
+
+    it(`${id} gives the command that brings the table back`, () => {
+      const command = commandsIn(page).find((line) => line.includes(`--suite ${id}`));
+      expect(command, `a re-run command for ${id}`).toBeDefined();
+      expect(command).toContain('--all-configurations');
+      expect(command).toContain('--verify');
+      expect(command).toContain(`--report docs/benchmark-${id}.md`);
     });
   }
 });
 
-describe("the README and rules.md quote rows that exist", () => {
+describe('the README points at the index instead of tabulating figures', () => {
   const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
   const rules = readFileSync(join(REPO, 'docs/rules.md'), 'utf8');
 
-  /** `| OWASP Python 0.1 | <tpr>% / <fpr>% | <tpr>% / <fpr>% | <tpr>% / <fpr>% |` */
-  function quotedPairs(text: string, suite: string, expected: number): Array<[string, string]> {
-    const row = text.split('\n').find((line) => line.startsWith(`| ${suite} |`));
-    expect(row, `a quoted row for ${suite}`).toBeDefined();
-    const pairs = [...row!.matchAll(/(\d+\.\d)%\s*\/\s*(\d+\.\d)%/g)].map((match) => [match[1]!, match[2]!] as [string, string]);
-    expect(pairs, `${expected} TPR/FPR pair(s) in the ${suite} row`).toHaveLength(expected);
-    return pairs;
-  }
+  it('sends a reader to the index for every benchmark figure', () => {
+    expect(readme).toContain('docs/benchmarks.md');
+    expect(rules).toContain('benchmarks.md');
+  });
 
-  const quoted = (result: SuiteResult): [string, string] => [percent(result.standardByFile.tpr).slice(0, -1), percent(result.standardByFile.fpr).slice(0, -1)];
-
-  for (const id of SUITE_IDS) {
-    const descriptor = descriptorOf(id);
-    // The documents call the suite "OWASP Python 0.1"; the descriptor carries
-    // the full title. Both name the same pinned corpus, and the digest is what
-    // decides that.
-    const title = `${descriptor.title.replace(' Benchmark', '')} ${descriptor.version}`;
-    const shipped = resultOf(id, descriptor.configurations[0]!.id);
-    const pinned = descriptor.configurations.find((configuration) => configuration.id === 'semgrep-rules');
-    const registry = descriptor.configurations.find((configuration) => configuration.id === 'p-security-audit');
-
-    it(`the README quotes the shipped number beside the opt-in ones for ${id}`, () => {
-      const pairs = quotedPairs(readme, title, pinned && registry ? 3 : 2);
-      // Order matters: the shipped number is first, because it is the one that
-      // is Arniko's; the opt-in ones sit beside it, named as opt-in.
-      expect(pairs[0]).toEqual(quoted(shipped));
-      if (pinned) expect(pairs[1]).toEqual(quoted(resultOf(id, pinned.id)));
-      if (registry) expect(pairs[2] ?? pairs[1]).toEqual(quoted(resultOf(id, registry.id)));
-    });
-
-    it(`rules.md quotes the shipped number for ${id}, and no other row as the pack's own`, () => {
-      // Two columns, both the shipped row: file-level first, then the
-      // CWE-matched convention the suite scores itself with.
-      const pairs = quotedPairs(rules, title, 2);
-      expect(pairs[0]).toEqual(quoted(shipped));
-      expect(pairs[1]).toEqual([percent(shipped.standard.tpr).slice(0, -1), percent(shipped.standard.fpr).slice(0, -1)]);
-    });
-  }
-});
-
-describe('the release notes quote runs that still exist', () => {
-  // The notes are the first document a release reader opens, and they were the
-  // only published page outside this net. They quoted Java's 19.2% / 2.4% for
-  // three commits after the first-party Java pack moved the same suite to
-  // 68.3% / 18.4%, so the notes described a tree nobody could install.
-  const notes = readFileSync(join(REPO, 'RELEASE-NOTES-v0.3.0.md'), 'utf8');
-
-  const published = new Set<string>();
-  for (const id of SUITE_IDS) {
-    for (const configuration of descriptorOf(id).configurations) {
-      const result = resultOf(id, configuration.id);
-      published.add(`${percent(result.standardByFile.tpr).slice(0, -1)} / ${percent(result.standardByFile.fpr).slice(0, -1)}`);
-    }
-  }
-
-  const pairs = (): string[] =>
-    [
-      ...notes.matchAll(/(\d+\.\d)%\s+TPR\s+and\s+(\d+\.\d)%\s+FPR/g),
-      ...notes.matchAll(/(\d+\.\d)%\s*\/\s*(\d+\.\d)%/g),
-    ].map((match) => `${match[1]} / ${match[2]}`);
-
-  it('quotes only TPR/FPR pairs a committed result document contains', () => {
-    const quoted = pairs();
-    expect(quoted.length).toBeGreaterThan(0);
-    for (const pair of quoted) {
-      expect(published.has(pair), `${pair} comes from no result document`).toBe(true);
+  it('quotes no figure from the withdrawn set', () => {
+    for (const figure of WITHDRAWN) {
+      expect(quotes(readme, figure), `README states ${figure}%`).toBe(false);
+      expect(quotes(rules, figure), `rules.md states ${figure}%`).toBe(false);
     }
   });
 
-  it('quotes the shipped configuration for every suite, because that is the pack a default install runs', () => {
+  it('quotes no file-level pair, which is the convention that was withdrawn', () => {
     for (const id of SUITE_IDS) {
-      const shipped = resultOf(id, descriptorOf(id).configurations[0]!.id);
-      const pair = `${percent(shipped.standardByFile.tpr).slice(0, -1)} / ${percent(shipped.standardByFile.fpr).slice(0, -1)}`;
-      expect(pairs(), `the shipped pair for ${id}`).toContain(pair);
+      for (const configuration of descriptorOf(id).configurations) {
+        const result = resultOf(id, configuration.id);
+        const pair = `${percent(result.standardByFile.tpr)} / ${percent(result.standardByFile.fpr)}`;
+        expect(readme, `${id}/${configuration.id} in the README`).not.toContain(pair);
+        expect(rules, `${id}/${configuration.id} in rules.md`).not.toContain(pair);
+      }
     }
   });
 });
+
+describe('the documents that carried the table quote none of it', () => {
+  // The release notes, the handoff and the two analyses each published a row of
+  // the withdrawn table. They are the pages a reader reaches from a README or a
+  // funder's link, so the withdrawal has to hold there too, not only on the index.
+  const files = [
+    'RELEASE-NOTES-v0.3.0.md',
+    'HANDOFF.md',
+    'docs/competitive-analysis.md',
+    'docs/java-first-party-recall.md',
+  ];
+
+  for (const file of files) {
+    it(`${file} carries no figure from the withdrawn set`, () => {
+      const text = readFileSync(join(REPO, file), 'utf8');
+      for (const figure of WITHDRAWN) {
+        expect(quotes(text, figure), `${file} states ${figure}%`).toBe(false);
+      }
+    });
+  }
+
+  it('the release notes still say where a published figure lives', () => {
+    expect(readFileSync(join(REPO, 'RELEASE-NOTES-v0.3.0.md'), 'utf8')).toContain('docs/benchmarks.md');
+  });
+});
+
 
 describe('every result document has a page that is rendered from it', () => {
   it('names a suite for every directory of result documents', () => {
@@ -396,28 +416,48 @@ describe('the index of published figures is held to the documents', () => {
   const at = (document: { generatedAt?: string; generated_at?: string }): string =>
     (document.generatedAt ?? document.generated_at ?? '').replace(/\.\d+Z$/, 'Z');
 
-  for (const id of SUITE_IDS) {
-    for (const configuration of descriptorOf(id).configurations) {
-      it(`${id}/${configuration.id} is indexed with its figure, date and engine`, () => {
+  it('publishes no figure from the withdrawn set', () => {
+    for (const figure of WITHDRAWN) expect(quotes(ledger, figure), `the index states ${figure}%`).toBe(false);
+    for (const id of SUITE_IDS) {
+      for (const configuration of descriptorOf(id).configurations) {
         const result = resultOf(id, configuration.id);
-        const row = rows.find((line) => line.includes(`--configuration ${configuration.id}`) && line.includes(`--suite ${id}`));
-        expect(row, `an index row for ${configuration.id}`).toBeDefined();
-        const cells = row!.split('|').map((cell) => cell.trim());
-        const figure = cells[2] ?? '';
-        // A cell may add the CWE-matched figure beside the file-level one, but
-        // the file-level pair it leads with is the one the document holds.
-        expect(figure.startsWith(`${percent(result.standardByFile.tpr)} / ${percent(result.standardByFile.fpr)}`)).toBe(true);
-        const cwe = /(\d+\.\d)% CWE-matched/.exec(figure);
-        if (cwe) expect(`${cwe[1]}%`).toBe(percent(result.standard.tpr));
-        expect(cells[5]).toBe(at(result));
-        expect([PACKAGE.version, '0.3.0']).toContain(cells[6]);
-        // The command in the cell has to be the one that produces the document.
-        expect(cells[4]).toContain(`--output benchmark/results/${id}/${configuration.id}.json`);
-      });
+        const pair = `${percent(result.standardByFile.tpr)} / ${percent(result.standardByFile.fpr)}`;
+        expect(ledger, `${id}/${configuration.id} file-level pair`).not.toContain(pair);
+      }
     }
-  }
+  });
 
-  it('every place that quotes the corpus figure quotes the document\'s, and says whose labels they are', () => {
+  it('gives every row it does publish the document, date and engine that produced it', () => {
+    const citable = rows.filter((line) => line.includes('arniko benchmark --suite'));
+    expect(citable.length).toBeGreaterThan(0);
+    for (const row of citable) {
+      // | figure | corpus | rule configuration | command | date | engine | record |
+      const cells = row.split('|').map((cell) => cell.trim());
+      const path = /--output (benchmark\/results\/[^\s`]+)/.exec(row)?.[1];
+      expect(path, `an output path in the row: ${cells[1]}`).toBeDefined();
+      const document = JSON.parse(readFileSync(join(REPO, path!), 'utf8')) as SuiteResult;
+      // A published figure is the CWE-matched one, beside the words that name
+      // the convention it was measured under.
+      expect(cells[1]).toContain(`${percent(document.standard.tpr)} TPR / ${percent(document.standard.fpr)} FPR`);
+      expect(cells[1]).toContain('CWE-matched');
+      expect(cells[4]).toContain(`--configuration ${document.configuration.id}`);
+      expect(cells[5]).toBe(at(document));
+      expect(cells[6]).toBe(document.engine.version);
+    }
+  });
+
+  it('accounts for every configuration a descriptor publishes, whether it is cited or withheld', () => {
+    // A configuration that simply disappears from the index is the failure this
+    // catches: the run is still committed, so a reader can still find it, and the
+    // index has to say what happened to its number.
+    for (const id of SUITE_IDS) {
+      for (const configuration of descriptorOf(id).configurations) {
+        expect(ledger, `${id}/${configuration.id} in the index`).toContain(configuration.id);
+      }
+    }
+  });
+
+  it("every place that quotes the corpus figure quotes the document's, and says whose labels they are", () => {
     const document = JSON.parse(readFileSync(join(REPO, 'benchmark/results/corpus.json'), 'utf8')) as {
       product: { recall: number; precision: number; missed: number };
     };
@@ -429,7 +469,7 @@ describe('the index of published figures is held to the documents', () => {
       expect(text, file).toContain(precision);
       // A suite we labelled ourselves measures our opinion as much as our
       // detection, and the sentence has to be in the same place as the number.
-      expect(text, file).toMatch(/labels\b[^.]{0,48}(ours|this project)/i);
+      expect(text, file).toMatch(/labels\b[^.\n]{0,80}(ours|this project)/i);
     }
   });
 
@@ -445,6 +485,6 @@ describe('the index of published figures is held to the documents', () => {
     expect(cells[1]).toBe(`${percent(document.product.recall)} recall, ${percent(document.product.precision)} precision`);
     expect(cells[2]).toContain('our labels');
     expect(cells[5]).toBe(at(document));
-    expect([PACKAGE.version, '0.3.0']).toContain(cells[6]);
+    expect(cells[6]).toBe(document.engine.version);
   });
 });
