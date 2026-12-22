@@ -112,7 +112,7 @@ describe('a baseline suppresses known secrets only', () => {
     writeFileSync(join(root, 'new.env'), `GITHUB_TOKEN=${SECRET_B}\n`);
     const result = await new SecretsScanner({ baselinePath }).run({ type: 'codebase', identifier: root });
     expect(result.findings).toHaveLength(1);
-    expect(result.findings[0]?.location.file).toBe('new.env');
+    expect(result.findings[0]?.location?.file).toBe('new.env');
     expect(result.metadata?.['baseline']).toMatchObject({ suppressed: 1, new: 1, stale: [] });
   });
 
