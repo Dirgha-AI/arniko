@@ -186,7 +186,7 @@
                   "ruleId": "arniko.secret.aws-access-key-id",
                   "file": "config.env",
                   "line": 1,
-                  "fingerprint": "sha256:eeed0730d068e274e6ab96f7f2f2f4c22f7a1c7ff8730dced7c5746aab295b59"
+                  "fingerprint": "sha256:19b06125e3c76cc5739ed105e613a4ab1517b3050dc4ba848e308cfa6707c923"
                 }
               ]
             },
@@ -216,7 +216,7 @@
                   "ruleId": "arniko.secret.github-token",
                   "file": "config.env",
                   "line": 1,
-                  "fingerprint": "sha256:4a0da32a4d4c54029a0f75aa6537727b7b49c44bb8a56692119840a731645254"
+                  "fingerprint": "sha256:56b706994d1164eff4a229cad9a9d254757b9273c21fd0a8272bbe1b29e544d9"
                 }
               ]
             },
@@ -246,7 +246,7 @@
                   "ruleId": "arniko.secret.private-key-block",
                   "file": "keys/signing.pem",
                   "line": 1,
-                  "fingerprint": "sha256:2875145396f44e25b387c3cfc928b6dec9bede59abbc7c9589a1942ea3fcc9f4"
+                  "fingerprint": "sha256:3951ad85feb68d12f2b5d68e470629ebdd927f045397a0c18a9f7db21a58d91e"
                 }
               ]
             },
@@ -292,7 +292,7 @@
                   "ruleId": "arniko.secret.stripe-webhook-secret",
                   "file": "config.env",
                   "line": 1,
-                  "fingerprint": "sha256:ba62194b35ff2c8a3f0b417c740f59f5bdd9ec1bfdaf6b31293892ace05891d5"
+                  "fingerprint": "sha256:f7be37fdb4ead97ce5123d9840dcf5ad48b24d6e217fa680b07b1e1ee663ce3f"
                 }
               ]
             },
