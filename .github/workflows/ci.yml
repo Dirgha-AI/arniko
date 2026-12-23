@@ -59,18 +59,23 @@ jobs:
 
       # The cost model's calibration test times opengrep and betterleaks against
       # the range `arniko cost` predicted for two real trees. It can only do that
-      # where the binaries exist, so one leg installs pinned versions. A
-      # release-asset failure leaves the test skipped and warns, rather than
-      # failing a build over a network problem; a timing outside the predicted
-      # range does fail, which is the point of running it every merge.
+      # where the binaries exist. A release-asset failure leaves the test skipped
+      # and warns, rather than failing a build over a network problem; a timing
+      # outside the predicted range does fail, which is the point of running it
+      # every merge.
       #
       # This step installs the binaries two suites need: the cost calibration,
       # and the rule-pack fixtures, which run every shipped rule against its
       # vulnerable, safe and negative file. A skip is not neutral here — a run
       # where opengrep is missing is a green run in which no Java rule was
       # executed — so the download fails the job instead of warning.
+      #
+      # Every leg installs them, not one: with opengrep absent the offline
+      # benchmark records SAST as `not_run`, and `tests/scanners/offline-benchmark`
+      # then compares that document against the committed report and fails. A
+      # leg that skips this step therefore fails that suite for a reason that
+      # has nothing to do with the change under test.
       - name: Install calibration scanners
-        if: matrix.node == 22
         run: |
           # Both are pinned release binaries with no interpreter of their own.
           dest="$RUNNER_TEMP/scan-bin"
@@ -114,6 +119,17 @@ jobs:
         if: matrix.node == 22
         run: pnpm test:coverage
 
+      # The packed artifact, installed where nothing from the checkout is on the
+      # path: the version comes from the tarball and a scan runs from a foreign
+      # working directory, so a file the package forgot to ship shows up here.
+      #
+      # The scan names the in-process scanners, because this step is about the
+      # package and not about what the runner has installed. A hosted runner has
+      # no trufflehog and no trivy, so the default tool set is honestly
+      # inconclusive there — coverage is partial, and the CLI exits 2 with the
+      # missing scanners named. That is the right answer from the product and a
+      # wrong thing to assert in a smoke test. These five need no binary, so the
+      # step still fails when the packaged CLI cannot scan at all.
       - name: Pack and install the tarball outside the checkout
         if: matrix.node == 22
         run: |
@@ -124,7 +140,26 @@ jobs:
           echo "--- version from a foreign cwd:"
           npx arniko --version
           echo "--- scan runs:"
-          npx arniko scan --target "$GITHUB_WORKSPACE/src" --format json >/dev/null
+          status=0
+          npx arniko scan --target "$GITHUB_WORKSPACE/src" \
+            --tools indirect-injection,agentic-security,arniko-secrets,rebuff,tool-attestation \
+            --format json > /tmp/packed-scan.json || status=$?
+          # 0 is a completed scan, 1 is a gate that tripped on what it found.
+          # 2 is inconclusive — a requested scanner that did not complete — and
+          # none of these five can be missing on a runner with node on it.
+          if [ "$status" -gt 1 ]; then
+            echo "::error::the packed CLI's scan exited $status, which is not a completed scan"
+            exit 1
+          fi
+          node -e '
+          const doc = require("/tmp/packed-scan.json");
+          if (!Array.isArray(doc.findings)) throw new Error("the scan wrote no findings array");
+          const { completed, requested } = doc.coverage;
+          if (completed !== requested) {
+            throw new Error(`only ${completed} of ${requested} scanners completed, so the document is not evidence`);
+          }
+          console.log(`packed scan: ${completed} of ${requested} scanners completed, ${doc.findings.length} findings`);
+          '
 
   # The site is built from this repository, so a page that links a dead URL or a
   # paragraph that drifts out of the documentation register fails here rather than
@@ -222,6 +257,24 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      # The same two binaries the node legs install, for the same reason: this
+      # job runs the whole TypeScript suite, and the offline benchmark compares
+      # a run without opengrep against the committed report and fails.
+      - name: Install calibration scanners
+        run: |
+          # Both are pinned release binaries with no interpreter of their own.
+          dest="$RUNNER_TEMP/scan-bin"
+          mkdir -p "$dest"
+          curl -fsSL --retry 2 --max-time 180 -o "$dest/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86" \
+            && chmod +x "$dest/opengrep" \
+            || { echo "::error::opengrep 2.0.0 did not install, so the rule-pack fixtures cannot run"; exit 1; }
+          curl -fsSL --retry 2 --max-time 180 -o "$RUNNER_TEMP/betterleaks.tgz" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz" \
+            && tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$dest" betterleaks \
+            || { echo "::error::betterleaks 1.10.1 did not install"; exit 1; }
+          echo "$dest" >> "$GITHUB_PATH"
 
       # The same command a developer runs: `pnpm build` compiles the workspace and the addon.
       - name: Build (TypeScript + native addon)

@@ -105,12 +105,22 @@ const BUDGET_MULTIPLE = {
  * ~160 ms, the compile cannot fit inside it, and the stage pays it openly —
  * 176-180 ms measured, ~6 units, against the 3-unit multiple the fast box
  * calibrated. The multiple stays as the fast-box tripwire; the floor says the
- * stage may always pay one compile wherever it runs. A box where the compile
- * hides still trips at 250 ms, and a second compile or a poll loop added to the
- * stage clears it everywhere: both cost more than the headroom the floor leaves
- * on the slowest runner we support.
+ * stage may always pay one compile wherever it runs.
+ *
+ * That floor was 250 ms and it was inside the compile's own spread, not above
+ * it: the same stage measured 255-267 ms on the GitHub runner on 2026-12-23
+ * while the commit under test touched no scan code at all, twice. A floor a
+ * slow compile can cross is the false red this file exists to remove, so the
+ * floor is 400 ms — 1.5x the worst figure measured, and one compile plus the
+ * stage's assembly with room for the scheduler on top of that. The tradeoff is
+ * named rather than hidden: at 400 ms this stage no longer catches a single
+ * extra compile on a quiet box (35 ms of stage plus 62-181 ms of compile stays
+ * under it), and it does catch a poll loop, a second compile beside a real one,
+ * or anything else that adds ~150 ms of work to the stage. The additive
+ * process-cost class stays with the startup and total budgets, which the same
+ * measurements did not touch.
  */
-const BUDGET_FLOOR = { version: 200, startup: 200, aggregation: 250, total: 450 };
+const BUDGET_FLOOR = { version: 200, startup: 200, aggregation: 400, total: 450 };
 
 /**
  * Past this, the box cannot be measured on and the run is skipped rather than
