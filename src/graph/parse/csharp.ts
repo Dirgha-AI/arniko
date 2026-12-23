@@ -463,7 +463,18 @@ export class CSharpExtractor {
     const name = node.childForFieldName('name');
     if (name) this.out.pkg = stripGenerics(text(name));
     const body = node.childForFieldName('body');
-    if (body) for (const child of body.namedChildren) this.walk(child);
+    if (body) {
+      for (const child of body.namedChildren) this.walk(child);
+      return;
+    }
+    // `namespace App.Http;` has no `body` field: tree-sitter-c-sharp 0.25 puts
+    // the declarations that follow the semicolon beside the name instead of in
+    // a declaration list. Without this the whole file after the namespace line
+    // is dropped, which reads as a repository with no classes in it.
+    for (const child of node.namedChildren) {
+      if (name && child.id === name.id) continue;
+      this.walk(child);
+    }
   }
 
   /**

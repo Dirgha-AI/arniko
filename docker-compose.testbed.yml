@@ -71,7 +71,9 @@ services:
     # Two workers, not the default: the suite's scanners are heavy, and on a
     # four-core machine the full parallel run starves bearer until its own
     # timeout ends the test with a failure that reads as a broken scanner.
-    entrypoint: ["pnpm", "exec", "vitest", "run", "tests/e2e", "--maxWorkers=2", "--minWorkers=1"]
+    # `--minWorkers` is not a vitest CLI flag in this version, and passing it
+    # stops the run before a single test with `CACError: Unknown option`.
+    entrypoint: ["pnpm", "exec", "vitest", "run", "tests/e2e", "--maxWorkers=2"]
     working_dir: /app
     environment:
       ARNIKO_E2E_API_URL: http://arniko:3010

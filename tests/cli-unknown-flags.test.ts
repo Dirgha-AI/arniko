@@ -66,7 +66,12 @@ function cleanRepository(): string {
  * it asserts is one this test provides rather than one the host happens to.
  */
 function fakeCleanScanner(): string {
-  const directory = fakeOpenGrep({ results: [], errors: [], paths: { scanned: ['src/clean/sum.ts'] } });
+  const directory = fakeOpenGrep({
+    version: '2.0.0',
+    results: [],
+    errors: [],
+    paths: { scanned: ['src/clean/sum.ts'] },
+  });
   dirs.push(directory);
   return directory;
 }

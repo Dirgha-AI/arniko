@@ -118,7 +118,10 @@ export function toFinding(entry: PairedMatch, validation?: ValidationOutcome, pa
   const committed = describeCommit(entry);
   const credential = entry.component?.secret ?? entry.match.secret;
   const credentialHash = secretHash(credential);
-  const fingerprint = fingerprintFromSecretHash(rule.id, match.file, credentialHash);
+  // The fingerprint is the credential's, not the line's, and it carries the
+  // digest algorithm the rest of the repository writes before a digest, so a
+  // reader can tell it from an opaque id.
+  const fingerprint = `sha256:${fingerprintFromSecretHash(rule.id, match.file, credentialHash)}`;
 
   const finding: ScanFinding = {
     // A rule, a place and a blob are one finding. The blob is in the id because

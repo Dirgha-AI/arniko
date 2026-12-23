@@ -75,7 +75,10 @@ describe('agent findings', () => {
     // scan has none, and says so rather than omitting the field.
     expect(report.target).toEqual({ kind: 'path', value: 'tests/fixtures/scan', digest: null });
     expect(report.tools).toHaveLength(4);
-    expect(report.coverage).toEqual({
+    // The counts are asserted exactly; the capability block beside them is the
+    // part that says which capability the run could not speak for.
+    const { capabilities, inScope, unverified, complete, ...counts } = report.coverage;
+    expect(counts).toEqual({
       requested: 4,
       completed: 2,
       skipped: 1,
@@ -85,6 +88,12 @@ describe('agent findings', () => {
       notLocated: 0,
       analysis: null,
     });
+    expect(inScope).toContain('sast');
+    expect(unverified).toContain('sast');
+    expect(complete).toBe(false);
+    expect(capabilities).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'sast', status: 'error' })]),
+    );
   });
 
   it('never carries a secret value in an excerpt', async () => {

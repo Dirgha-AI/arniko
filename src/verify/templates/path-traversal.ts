@@ -19,12 +19,11 @@ import {
   controlTag,
   escapeJs,
   finishCheck,
-  JEST_CONFIG,
   JS_CHECK_HELPER,
   proofTag,
   pyCall,
   PY_ASYNCIO_IMPORT,
-  toCommonJs,
+  jestCheckFiles,
   VITEST_CONFIG,
   type TemplateResult,
 } from './shared.js';
@@ -141,8 +140,7 @@ ${cases}});
             { path: 'arniko-proof.test.ts', contents: `import { describe, expect, it } from 'vitest';\n${body}` },
           ]
         : [
-            { path: 'jest.config.cjs', contents: JEST_CONFIG({}) },
-            { path: 'arniko-proof.test.js', contents: toCommonJs(body) },
+            ...jestCheckFiles(body),
           ];
     return finishCheck(
       {

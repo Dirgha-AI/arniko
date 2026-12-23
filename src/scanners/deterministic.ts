@@ -67,6 +67,11 @@ export function sortFindings(findings: readonly ScanFinding[]): ScanFinding[] {
 
 /** Attaches the fingerprint to a finding's metadata, preserving existing keys. */
 export function withFingerprint(finding: ScanFinding, parts: Omit<FingerprintParts, 'tool' | 'ruleId' | 'file' | 'line' | 'column'> = {}): ScanFinding {
+  // A scanner that already decided its own identity keeps it. The secrets
+  // scanner names a credential by what it is, not by where it sat, so its
+  // fingerprint survives a moved line and is the one its baseline stores; a
+  // location-based digest would make every move look like a new secret.
+  if (typeof finding.metadata?.['fingerprint'] === 'string') return finding;
   return {
     ...finding,
     metadata: {

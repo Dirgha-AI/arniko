@@ -18,7 +18,7 @@
 import { randomUUID } from 'crypto';
 import { existsSync } from 'fs';
 import { isAbsolute, join, relative, resolve, sep } from 'path';
-import { detectFramework, frameworkBinary, hasPackage } from './manifest.js';
+import { detectFramework, frameworkBinary } from './manifest.js';
 import { probe } from './probe.js';
 import { readJUnitReport, readJsonReport, type ReportReading } from './reports.js';
 import {
@@ -66,12 +66,20 @@ export function normaliseCwe(value: string | undefined): SupportedCwe | null {
  * produce it belong where they cannot be version-dependent.
  */
 function commandFor(framework: GeneratedCheck['framework']): string {
-  const link = 'ln -sfn /deps/node_modules /work/app/node_modules; ln -sfn /deps/node_modules /work/check/node_modules;';
+  // The app resolves its dependencies through a symlink to the read-only mount.
+  // The check cannot: Vite writes the bundled config to
+  // `<config dir>/node_modules/.vite-temp`, and a symlinked `node_modules`
+  // points into the mount, so that write fails and vitest never loads the
+  // config. A directory of symlinks gives the same packages a writable parent.
+  const link =
+    'ln -sfn /deps/node_modules /work/app/node_modules; mkdir -p /work/check/node_modules && cp -as /deps/node_modules/. /work/check/node_modules/;';
   if (framework === 'vitest') {
     return `${link} node /deps/node_modules/vitest/vitest.mjs run --config /work/check/vitest.config.mjs --reporter=json --outputFile=/work/check/report.json`;
   }
   if (framework === 'jest') {
-    return `${link} node /deps/node_modules/jest/bin/jest.js --config /work/check/jest.config.cjs --json --outputFile=/work/check/report.json --ci`;
+    // The check is an ES module, and jest runs one only with the VM modules
+    // flag. Without it the check is not even collected.
+    return `${link} NODE_OPTIONS=--experimental-vm-modules node /deps/node_modules/jest/bin/jest.js --config /work/check/jest.config.cjs --json --outputFile=/work/check/report.json --ci`;
   }
   return 'python3 -m pytest /work/check/arniko_proof_test.py -p no:cacheprovider -q --junit-xml=/work/check/report.xml';
 }
@@ -236,13 +244,6 @@ export function createVerifier(options: { timeoutMs?: number; memoryMb?: number 
       if (framework.name !== 'pytest' && !frameworkBinary(frameworkRoot, framework.name)) {
         return inconclusive(
           `${framework.name} is not installed under ${join(frameworkRoot, 'node_modules')}; the generated check cannot run`,
-          { target: targetSummary(target), check: checkSummary(check) },
-        );
-      }
-
-      if (framework.name === 'jest' && framework.language === 'typescript' && !hasPackage(frameworkRoot, 'ts-jest')) {
-        return inconclusive(
-          `a TypeScript target under jest needs ts-jest to parse the generated check, and ts-jest is not installed under ${join(frameworkRoot, 'node_modules')}`,
           { target: targetSummary(target), check: checkSummary(check) },
         );
       }

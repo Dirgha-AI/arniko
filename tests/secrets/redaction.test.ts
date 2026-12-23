@@ -33,7 +33,9 @@ describe('credential redaction across every output', () => {
     expect(finding?.evidence).toBe('gh************eU');
     expect(finding?.evidence).not.toContain(SECRET);
     expect(finding?.metadata?.['secretHash']).toMatch(/^[0-9a-f]{64}$/);
-    expect(finding?.metadata?.['fingerprint']).toMatch(/^[0-9a-f]{64}$/);
+    // The fingerprint names the digest, the hash does not: `secretHash` is a
+    // value, `fingerprint` is an identity a reader compares.
+    expect(finding?.metadata?.['fingerprint']).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(JSON.stringify(result)).not.toContain(SECRET);
   });
 

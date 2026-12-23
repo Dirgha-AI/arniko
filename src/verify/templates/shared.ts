@@ -86,19 +86,64 @@ export default defineConfig({
 export const JEST_CONFIG = (moduleNameMapper: Record<string, string>): string => `module.exports = {
   rootDir: '/work/check',
   roots: ['/work/check'],
-  testMatch: ['**/arniko-proof.test.js'],
+  testMatch: ['**/arniko-proof.test.mjs'],
   testEnvironment: 'node',
   cacheDirectory: '/tmp/jest-cache',
-  moduleFileExtensions: ['js', 'ts', 'json'],
-  transform: {
-    '^.+\\.[tj]s$': [
-      'ts-jest',
-      { isolatedModules: true, tsconfig: { allowJs: true, module: 'commonjs', target: 'es2022', esModuleInterop: true } },
-    ],
-  },
+  extensionsToTreatAsEsm: ['.ts'],
+  moduleFileExtensions: ['mjs', 'js', 'ts', 'json'],
+  transform: { '^.+\\\\.ts$': '/work/check/arniko-strip-types.cjs' },
   moduleNameMapper: ${JSON.stringify(moduleNameMapper, null, 2)},
 };
 `;
+
+/**
+ * The transformer the jest check runs a TypeScript target through: types out,
+ * nothing else.
+ *
+ * ts-jest cannot drive TypeScript 7 — that release has no JavaScript compiler
+ * API, which is the only thing ts-jest knows how to call — so a check
+ * transformed by it fails before a single assertion runs. Node can strip the
+ * types itself, and the sandbox's Node is new enough to do it, so the check
+ * asks Node and leaves module loading alone: the target stays an ES module,
+ * which is what the file was written as.
+ *
+ * jest runs a `__dirname` out of the module wrapper it no longer provides, and
+ * the fixtures that read a file from disk use it, so the wrapper's two names are
+ * restored from `import.meta.url`.
+ */
+export const JEST_STRIP_TYPES = `const { stripTypeScriptTypes } = require('node:module');
+
+const CJS_NAMES = [
+  "import { fileURLToPath as __arnikoFile } from 'node:url';",
+  "import { dirname as __arnikoDir } from 'node:path';",
+  'const __filename = __arnikoFile(import.meta.url);',
+  'const __dirname = __arnikoDir(__filename);',
+  '',
+].join('\\n');
+
+module.exports = {
+  process(source, filename) {
+    const code = stripTypeScriptTypes(source, { mode: 'transform', sourceUrl: filename });
+    return { code: CJS_NAMES + code };
+  },
+};
+`;
+
+/**
+ * The files the jest variant of a check is made of: a config, the transformer it
+ * names, and the check itself as an ES module. `describe` and `it` are not
+ * globals under jest's ESM runtime, so the check imports them.
+ */
+export function jestCheckFiles(body: string, moduleNameMapper: Record<string, string> = {}): Array<{
+  path: string;
+  contents: string;
+}> {
+  return [
+    { path: 'jest.config.cjs', contents: JEST_CONFIG(moduleNameMapper) },
+    { path: 'arniko-strip-types.cjs', contents: JEST_STRIP_TYPES },
+    { path: 'arniko-proof.test.mjs', contents: `import { describe, it } from '@jest/globals';\n${body}` },
+  ];
+}
 
 /**
  * The assertion helper the generated JavaScript uses.
@@ -112,19 +157,6 @@ export const JS_CHECK_HELPER = `const check = (condition, tag, detail) => {
   if (!condition) throw new Error(detail ? \`\${tag}: \${detail}\` : tag);
 };
 `;
-
-/**
- * Rewrite the import lines a generated check uses into `require`, for the jest
- * variant. Only the four forms the templates emit are handled — a bare module
- * import, a namespace import and a named import — so this stays a mechanical
- * transformation rather than a second source of truth.
- */
-export function toCommonJs(source: string): string {
-  return source
-    .replace(/^import \* as (\w+) from '([^']+)';$/gm, "const $1 = require('$2');")
-    .replace(/^import \{ ([^}]+) \} from '([^']+)';$/gm, "const { $1 } = require('$2');")
-    .replace(/^import (\w+) from '([^']+)';$/gm, "const $1 = require('$2');");
-}
 
 /** Attach the shared fields every generated check carries. */
 export function finishCheck(

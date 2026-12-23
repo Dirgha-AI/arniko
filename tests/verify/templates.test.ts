@@ -66,16 +66,16 @@ describe('the four CWEs each generate a check', () => {
     expect('unsupported' in result).toBe(false);
     if ('unsupported' in result) return;
     expect(result.framework).toBe('jest');
-    expect(result.files.some((f) => f.path === 'jest.config.cjs')).toBe(true);
-    // Jest's runtime is CommonJS: a check that keeps its `import` lines cannot
-    // parse, whatever the config says.
-    const jestCheck = result.files.find((f) => f.path === 'arniko-proof.test.js')?.contents ?? '';
-    expect(jestCheck).not.toMatch(/^import /m);
-    expect(jestCheck).toContain('require(');
-    // Jest cannot parse TypeScript without a transformer, so the generated
-    // check is plain JavaScript that jest runs as it stands.
-    expect(result.files.some((f) => f.path === 'arniko-proof.test.js')).toBe(true);
-    expect(result.files.some((f) => f.path === 'jest.config.cjs')).toBe(true);
+    // The check is an ES module: ts-jest cannot drive TypeScript 7, so the type
+    // stripping is Node's and jest's registry has to be the ESM one.
+    const jestCheck = result.files.find((f) => f.path === 'arniko-proof.test.mjs')?.contents ?? '';
+    expect(jestCheck).toMatch(/^import \{ describe, it \} from '@jest\/globals';/);
+    expect(jestCheck).toContain('import * as target');
+    // Something has to strip the target's types, and the config has to name it.
+    expect(result.files.some((f) => f.path === 'arniko-strip-types.cjs')).toBe(true);
+    const config = result.files.find((f) => f.path === 'jest.config.cjs')?.contents ?? '';
+    expect(config).toContain("'/work/check/arniko-strip-types.cjs'");
+    expect(config).toContain('extensionsToTreatAsEsm');
   });
 
   it('emits a pytest module for a Python target', () => {
