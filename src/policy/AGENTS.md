@@ -58,3 +58,10 @@ both policy shapes.
 
 Department 1 — Scanners and adapters, which owns the finding model the gate
 reads.
+
+## Never
+
+- Never exit 0 when a gate could not be evaluated; an unreadable policy, baseline
+  or snapshot is exit 2.
+- Never drop an excluded finding from the report; it is counted and kept.
+- Never treat an expired ignore rule as still applying.

@@ -62,7 +62,7 @@ _arniko() {
     energy) opts="" ;;
     banking) opts="" ;;
     rules) opts="--format --engine --timeout --json" ;;
-    policy) opts="--findings --policy --baseline --ignore --feeds-cache --json --now --out --reason" ;;
+    policy) opts="" ;;
     completion) opts="--shell" ;;
   esac
 

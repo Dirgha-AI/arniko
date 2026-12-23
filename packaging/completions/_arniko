@@ -89,7 +89,7 @@ _arniko() {
     energy) flags=( --help -h --version -v);;
     banking) flags=( --help -h --version -v);;
     rules) flags=(--format --engine --timeout --json --help -h --version -v);;
-    policy) flags=(--findings --policy --baseline --ignore --feeds-cache --json --now --out --reason --help -h --version -v);;
+    policy) flags=( --help -h --version -v);;
     completion) flags=(--shell --help -h --version -v);;
   esac
 

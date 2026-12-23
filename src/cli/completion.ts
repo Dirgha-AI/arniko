@@ -299,7 +299,10 @@ export const COMMANDS: CompletionCommand[] = [
   {
     name: 'policy',
     summary: 'Declarative gate over a findings document',
-    flags: ['--findings', '--policy', '--baseline', '--ignore', '--feeds-cache', '--json', '--now', '--out', '--reason'],
+    // `policy check` and `policy baseline` parse their own flags; the top-level
+    // parser answers an option with "unknown subcommand", so nothing belongs
+    // here. The completion offers the command name and the subcommands in help.
+    flags: [],
   },
   {
     name: 'completion',

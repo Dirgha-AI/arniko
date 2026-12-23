@@ -38,4 +38,16 @@ file here. The rest read in-memory fixtures or a temporary release directory.
 
 | Area | Department |
 |---|---|
+Department 7 — Release and distribution owns release signing, pins, drift and the
+scorecard.
+
+| Area | Department |
+|---|---|
 | release signing, pins, drift, scorecard | 7 — Release and distribution |
+
+## Never
+
+- Never sign a release from a mutable tag; the tag is the input and the digest is
+  the output.
+- Never let the drift check read a pin from the branch it is checking.
+- Never publish an SBOM whose components were not resolved from a lockfile.
