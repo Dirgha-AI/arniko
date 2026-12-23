@@ -101,7 +101,7 @@ Unauthenticated. It reports the engine this process actually loaded, which
 adapters can run on this host, database health, and queue depth.
 
 `engine` reads `typescript+lokahi-wasm`, or
-`typescript+rust-dtrack-rs@0.2.0+lokahi-wasm` when the native addon is present.
+`typescript+rust-dtrack-rs@0.2.2+lokahi-wasm` when the native addon is present.
 `engine_detail` carries the reason when it is missing.
 
 `queue` reports `scans_active`, `scanners_queued` and `scanners_running`. A busy

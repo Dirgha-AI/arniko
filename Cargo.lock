@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "arniko-vex-node"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "dtrack-rs",
  "napi",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "dtrack-rs"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "blake3",
  "ed25519-dalek",

@@ -212,7 +212,7 @@ exit 0
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
     expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.2\.1\.tgz/);
     // The hash belongs to the unpublished v0.3.0 pilot build and must be
-    // regenerated from the real 0.2.1 asset before the tag is published. Written
+    // regenerated from the real 0.2.2 asset before the tag is published. Written
     // out here so an edit to the template that leaves the pin behind fails.
     expect(workflow).toContain('ARNIKO_SHA256: 0246573374e9e2ce91bed7628c497eaae4b0e05391f25ad556ab7bce12efa9c8');
     expect(workflow).toMatch(/sha256sum -c -/);
@@ -223,7 +223,7 @@ exit 0
     const workflow = generateGitHubAction();
     const pipeline = generateGitLabCI();
 
-    // v0.2.1 is not published, so a hardcoded download URL would be a link to
+    // v0.2.2 is not published, so a hardcoded download URL would be a link to
     // nothing. The step names the variable it needs and refuses to run without
     // it, rather than fetching whatever answers at a guessed address.
     expect(workflow).toContain('ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}');
