@@ -3,15 +3,75 @@
   "bindings": [],
   "coverage": {
     "analysis": null,
+    "capabilities": [
+      {
+        "id": "container",
+        "reason": null,
+        "required": false,
+        "scanners": [
+          "trivy"
+        ],
+        "status": "findings"
+      },
+      {
+        "id": "sast",
+        "reason": "bandit: bandit exited with status 2",
+        "required": true,
+        "scanners": [
+          "bandit",
+          "opengrep"
+        ],
+        "status": "error"
+      },
+      {
+        "id": "sca",
+        "reason": null,
+        "required": true,
+        "scanners": [
+          "trivy"
+        ],
+        "status": "findings"
+      },
+      {
+        "id": "secrets",
+        "reason": null,
+        "required": true,
+        "scanners": [
+          "betterleaks"
+        ],
+        "status": "findings"
+      },
+      {
+        "id": "semgrep",
+        "reason": "semgrep: not found on PATH",
+        "required": false,
+        "scanners": [
+          "semgrep"
+        ],
+        "status": "unsupported"
+      }
+    ],
+    "complete": false,
     "completed": 3,
     "failed": 1,
     "failedScanners": [
       "bandit"
     ],
+    "inScope": [
+      "container",
+      "sast",
+      "sca",
+      "secrets",
+      "semgrep"
+    ],
     "notLocated": 0,
     "requested": 5,
     "skipped": 1,
     "skippedScanners": [
+      "semgrep"
+    ],
+    "unverified": [
+      "sast",
       "semgrep"
     ]
   },

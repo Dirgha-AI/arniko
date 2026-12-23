@@ -186,6 +186,10 @@ describe('a finding that moved', () => {
     // absolute paths. The contract ids then differ; the weakness does not.
     const base = await documentFrom([SINK], { scanId: 'scan-a', root: '/build/run-1' });
     const head = await documentFrom([{ ...SINK, state: 'unreachable' }], { scanId: 'scan-b', root: '/build/run-2' });
+    // The contract id is checkout-stable now, so the ids have to be forced apart
+    // for this to exercise what it is named for: pairing by content when nothing
+    // else matches.
+    head.findings[0]!.id = 'fnd_relocated_head_0001';
     const built = buildLoopReport({ base, head });
 
     expect(base.findings[0]?.id).not.toBe(head.findings[0]?.id);
