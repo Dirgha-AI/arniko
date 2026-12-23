@@ -18,7 +18,7 @@ import {
   controlTag,
   escapeJs,
   finishCheck,
-  JEST_CONFIG,
+  jestCheckFiles,
   JS_CHECK_HELPER,
   proofTag,
   pyCall,
@@ -136,40 +136,42 @@ describe('CWE-89 sql injection', () => {
   }
 
   if (target.framework === 'jest') {
-    // Jest loads its own copy of a builtin, so the driver is redirected by
-    // replacing the constructor on the cached module before the target is
-    // required; a module name mapping cannot do it for a builtin.
+    // A builtin cannot be redirected by a module name mapping, and jest's ESM
+    // registry hands a module to the target by reference rather than through a
+    // mutable CJS cache, so the constructor the target imports is replaced by a
+    // registered mock of the module. Every Database the target opens then lands
+    // on the seeded file.
     const redirect = driver === 'node:sqlite'
-      ? `const sqlite = require('node:sqlite');
-class WrappedDatabaseSync extends sqlite.DatabaseSync {
-  constructor() {
-    super(DB_PATH);
+      ? `jest.unstable_mockModule('node:sqlite', () => {
+  class WrappedDatabaseSync extends real.DatabaseSync {
+    constructor() {
+      super(DB_PATH);
+    }
   }
-}
-sqlite.DatabaseSync = WrappedDatabaseSync;`
-      : `jest.mock('better-sqlite3', () => {
+  return { ...real, DatabaseSync: WrappedDatabaseSync };
+});`
+      : `jest.unstable_mockModule('better-sqlite3', () => {
   const Real = jest.requireActual('better-sqlite3');
   class Database extends Real {
     constructor() {
-      super('${dbPath}');
+      super(DB_PATH);
     }
   }
-  return Database;
+  return { default: Database, ...Real };
 });`;
-    const body = `const { createRequire } = require('node:module');
+    const body = `import { jest } from '@jest/globals';
 ${JS_CHECK_HELPER}
 const MARKER = '${marker}';
 const PAYLOAD = "${escapeJs(PAYLOAD)}";
 const DB_PATH = '${dbPath}';
 
 /** The real engine, used to seed the database the target will open. */
-const load = createRequire('/work/check/entry.cjs');
-const real = load('node:sqlite');
+const real = await import('node:sqlite');
 ${seed}
 
 ${redirect}
 
-const target = require('${target.moduleSpecifier}');
+const target = await import('${target.moduleSpecifier}');
 
 const run = async (input) => {
   try {
@@ -194,10 +196,7 @@ describe('CWE-89 sql injection', () => {
     return finishCheck(
       {
         framework: 'jest',
-        files: [
-          { path: 'jest.config.cjs', contents: JEST_CONFIG({}) },
-          { path: 'arniko-proof.test.js', contents: body },
-        ],
+        files: jestCheckFiles(body),
         proofAssertion: proof,
         controlAssertion: control,
         description: 'calls the reported function with a UNION payload and asserts no row from the seeded secrets table comes back',

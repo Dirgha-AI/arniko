@@ -297,6 +297,11 @@ export const COMMANDS: CompletionCommand[] = [
     flags: ['--format', '--engine', '--timeout', '--json'],
   },
   {
+    name: 'policy',
+    summary: 'Declarative gate over a findings document',
+    flags: ['--findings', '--policy', '--baseline', '--ignore', '--feeds-cache', '--json', '--now', '--out', '--reason'],
+  },
+  {
     name: 'completion',
     summary: 'Print the completion script for a shell',
     flags: ['--shell'],

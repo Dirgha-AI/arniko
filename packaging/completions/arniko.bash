@@ -7,8 +7,8 @@ _arniko() {
   command="${COMP_WORDS[1]}"
 
   case "$prev" in
---target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--sbom|--store) compopt -o default 2>/dev/null; return 0 ;;
-        --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
+        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--sbom|--store) compopt -o default 2>/dev/null; return 0 ;;
+        --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
         --format)
           case "$command" in
           sbom) COMPREPLY=( $(compgen -W "cyclonedx-json spdx-json" -- "$cur") ); return 0 ;;
@@ -25,7 +25,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules completion --help -h --version -v" -- "$cur") )
+    COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules policy completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -62,6 +62,7 @@ COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance iac context 
     energy) opts="" ;;
     banking) opts="" ;;
     rules) opts="--format --engine --timeout --json" ;;
+    policy) opts="--findings --policy --baseline --ignore --feeds-cache --json --now --out --reason" ;;
     completion) opts="--shell" ;;
   esac
 

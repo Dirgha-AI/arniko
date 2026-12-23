@@ -1178,6 +1178,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_tf_lb_http_redirect"></a>
 <a id="arniko_tf_lb_listener_https"></a>
 <a id="arniko_tf_lb_listener_tls12"></a>
+<a id="arniko_tf_log_group_kms"></a>
 <a id="arniko_tf_log_group_retention"></a>
 <a id="arniko_tf_memorydb_cmk"></a>
 <a id="arniko_tf_mq_audit_logging"></a>
@@ -1199,6 +1200,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_tf_opensearch_vpc"></a>
 <a id="arniko_tf_qldb_deletion_protection"></a>
 <a id="arniko_tf_rds_auto_minor_upgrade"></a>
+<a id="arniko_tf_rds_backup_retention"></a>
 <a id="arniko_tf_rds_cluster_cmk"></a>
 <a id="arniko_tf_rds_cluster_deletion_protection"></a>
 <a id="arniko_tf_rds_cluster_iam_auth"></a>

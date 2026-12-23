@@ -44,7 +44,7 @@ function runCli(args: string[], env: NodeJS.ProcessEnv = {}): CliRun {
 
 /** A stand-in opengrep that reports one high-severity AWS key, so a run has a finding. */
 const bin = fakeOpenGrep({
-  version: '1.186.0',
+  version: '2.0.0',
   results: [
     {
       check_id: 'generic.secrets.security.detected-aws-access-key-id-value',

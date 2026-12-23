@@ -145,11 +145,16 @@ describe('SBOMGenerator — CycloneDX 1.6', () => {
     }
   });
 
-  it('records the dependency graph, with only refs that exist or the root', () => {
+  it('records the dependency graph, with only refs that exist or the root', async () => {
     const refs = new Set(document.components.map((component) => component['bom-ref']));
     const rootRef = document.metadata.component['bom-ref'];
+    // The version is whatever the lockfile resolved, not a number written here:
+    // a pin in this file drifts the moment the manifest range moves.
+    const hono = JSON.parse(await readFile(join(repoRoot, 'node_modules', 'hono', 'package.json'), 'utf8')) as {
+      version: string;
+    };
     expect(document.dependencies[0]?.ref).toBe(rootRef);
-    expect(document.dependencies[0]?.dependsOn).toContain('pkg:npm/hono@4.13.17');
+    expect(document.dependencies[0]?.dependsOn).toContain(`pkg:npm/hono@${hono.version}`);
     for (const node of document.dependencies) {
       expect(node.ref === rootRef || refs.has(node.ref)).toBe(true);
       for (const dependency of node.dependsOn) {
