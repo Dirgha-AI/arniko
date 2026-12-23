@@ -2,6 +2,15 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [0.2.2] — 2026-12-23
+
+Version alignment. No behaviour change: the same code, one version number.
+
+### Changed
+- **Every version statement reads `0.2.2`.** `package.json` (`0.2.1`), the Cargo workspace and `Cargo.lock` (`0.2.0`), `action.yml`'s default `version` (`0.2.1`), the VS Code extension and site manifests (`0.2.1`), the operator manifest's image tag, the Homebrew formula, and the install, distribution, Docker and CI docs (`0.2.1`) disagreed with each other. They now name one release.
+- **`src/app.ts` and `src/api/routes.ts` report `0.2.2`** in `/health`, the engine detail and the API's version field, so a running service and its manifest cannot disagree either.
+- The `0.2.x` line continues; this release is not a 0.3.0 and not a 1.x.
+
 ## [0.2.1] — 2026-11-28
 
 Public suite release reconciling the `v0.3.0-pilot.1` security, reachability, IaC, SBOM/VEX, LSP, autofix, and CI-diff work onto the `Dirgha-AI/arniko` `0.2.x` public line (patch increment over `v0.2.0`).
