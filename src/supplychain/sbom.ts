@@ -66,7 +66,7 @@ export function validateSbomStructure(value: unknown): SbomValidation {
     return { ok: false, errors: ['the document is not a JSON object'] };
   }
   if (document.bomFormat !== 'CycloneDX') errors.push('bomFormat must be "CycloneDX"');
-  if (document.specVersion !== '1.5') errors.push('specVersion must be "1.5"');
+  if (document.specVersion !== '1.6') errors.push('specVersion must be "1.6"');
   if (document.version !== 1) errors.push('version must be 1');
   if (typeof document.serialNumber !== 'string' || !/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(document.serialNumber)) {
     errors.push('serialNumber must be a version-5 urn:uuid');

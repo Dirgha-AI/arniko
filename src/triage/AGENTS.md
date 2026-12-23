@@ -31,3 +31,14 @@ findings are one. Pure and offline; no scanner runs here.
 reference calculator), severity precedence, fingerprint stability and
 permutation invariance, merge/correlate behaviour, pinned metrics and the
 false-merge estimate with a planted fault.
+
+## Owner
+
+Department 4 — Contract and reporting. Severity and identity are words the
+contract prints, so the department that owns the contract owns them.
+
+## Never
+
+- Never order by a field the document does not carry.
+- Never fold two findings into one without keeping the survivor's own id.
+- Never map an unknown severity to the lowest one; it is reported as unknown.

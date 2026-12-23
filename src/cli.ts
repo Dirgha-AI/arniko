@@ -778,7 +778,7 @@ ${COLORS.bold}USAGE:${COLORS.reset}
 ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
   cost      Preview a scan's CPU time and model tokens before it runs
-sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
+  sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
   licenses  Check dependency licences: SPDX normalization, findings and a policy gate
   shield    Security shield operations (input validation/metrics)
   iac       Check Terraform, Terraform state, Kubernetes, Dockerfiles, CloudFormation, ARM templates, Azure and GCP exports, and IAM policies

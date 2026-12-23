@@ -350,7 +350,10 @@ describe('the fixture advisory database', () => {
     const schema = JSON.parse(
       await readFile(fileURLToPath(new URL('../../schema/external/sarif-2.1.0.schema.json', import.meta.url)), 'utf8'),
     );
-    const validate = new Ajv04({ strict: false, allErrors: true }).compile(schema);
+    const Ajv04Ctor = Ajv04 as unknown as new (options?: Record<string, unknown>) => {
+      compile: (input: unknown) => ((data: unknown) => boolean) & { errors?: unknown[] };
+    };
+    const validate = new Ajv04Ctor({ strict: false, allErrors: true }).compile(schema);
     expect(validate(sarif), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
 
     const byFinding = fixesFromSarif(sarif);

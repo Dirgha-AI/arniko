@@ -483,6 +483,9 @@ Every SARIF rule carries a `helpUri`. CWE rules link to cwe.mitre.org.
 Other rules link to this page using the anchor below.
 The anchor is the rule id lowercased, with non-alphanumeric runs turned into underscores.
 
+<a id="arniko_secret_slack_signing_secret"></a>
+<a id="arniko_secret_stripe_webhook_secret"></a>
+<a id="arniko_ssrf_request_url_javascript"></a>
 <a id="rule"></a>
 <a id="arniko_arm_acr_admin_user"></a>
 <a id="arniko_arm_acr_public_network"></a>
@@ -648,6 +651,8 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_insecure_randomness_python"></a>
 <a id="arniko_insecure_tls_go"></a>
 <a id="arniko_insecure_tls_kotlin"></a>
+<a id="arniko_insecure_tls_python"></a>
+<a id="arniko_insecure_tls_javascript"></a>
 <a id="arniko_jwt_hardcoded_secret_java"></a>
 <a id="arniko_jwt_none_algorithm_java"></a>
 <a id="arniko_jwt_unverified_parse_java"></a>
@@ -857,7 +862,9 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_gcp_oauth_client_secret"></a>
 <a id="arniko_secret_gcp_oauth_refresh_token"></a>
 <a id="arniko_secret_gcp_service_account_key"></a>
+<a id="arniko_secret_github_app_client_secret"></a>
 <a id="arniko_secret_github_fine_grained_token"></a>
+<a id="arniko_secret_github_app_client_secret"></a>
 <a id="arniko_secret_github_token"></a>
 <a id="arniko_secret_gitlab_deploy_token"></a>
 <a id="arniko_secret_gitlab_oauth_token"></a>
@@ -1178,6 +1185,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_tf_lb_http_redirect"></a>
 <a id="arniko_tf_lb_listener_https"></a>
 <a id="arniko_tf_lb_listener_tls12"></a>
+<a id="arniko_tf_log_group_kms"></a>
 <a id="arniko_tf_log_group_retention"></a>
 <a id="arniko_tf_memorydb_cmk"></a>
 <a id="arniko_tf_mq_audit_logging"></a>
@@ -1199,6 +1207,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_tf_opensearch_vpc"></a>
 <a id="arniko_tf_qldb_deletion_protection"></a>
 <a id="arniko_tf_rds_auto_minor_upgrade"></a>
+<a id="arniko_tf_rds_backup_retention"></a>
 <a id="arniko_tf_rds_cluster_cmk"></a>
 <a id="arniko_tf_rds_cluster_deletion_protection"></a>
 <a id="arniko_tf_rds_cluster_iam_auth"></a>

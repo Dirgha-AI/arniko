@@ -54,6 +54,9 @@ const FAMILIES_BY_SCANNER: Record<string, FileFamily[]> = {
   detekt: ['code'],
   spotbugs: ['code'],
   checkov: ['config', 'manifest'],
+  // KICS reads infrastructure files, not source: a check matches a Terraform,
+  // Kubernetes or Dockerfile resource.
+  kics: ['config'],
   'arniko-iac': ['config', 'manifest'],
   socket: ['config', 'manifest'],
   'owasp-dependency-check': ['config', 'manifest'],

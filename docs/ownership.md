@@ -28,6 +28,8 @@ and that department answers for its invariants wherever they are used.
 | Module | Owner |
 |---|---|
 | `src/scanners/` | 1 — Scanners and adapters |
+| `src/policy/` | 1 — Scanners and adapters |
+| `src/supplychain/` | 7 — Release and distribution |
 | `src/secrets/` | 1 — Scanners and adapters |
 | `src/detectors/` | 1 — Scanners and adapters |
 | `src/orchestrator.ts` | 1 — Scanners and adapters |
@@ -38,6 +40,8 @@ and that department answers for its invariants wherever they are used.
 | `src/judge/` | 2 — Code graph and analysis |
 | `src/verify/` | 3 — Verification and proof |
 | `src/contract/` | 4 — Contract and reporting |
+| `src/triage/` | 4 — Contract and reporting |
+| `src/capabilities/` | 4 — Contract and reporting (1 owns the scanner mapping) |
 | `src/pool/` | 4 — Contract and reporting |
 | `src/exporters/` | 4 — Contract and reporting |
 | `src/compliance/` | 4 — Contract and reporting |

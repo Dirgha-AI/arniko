@@ -25,13 +25,14 @@ complete -c arniko -n '__fish_use_subcommand' -a 'aggregate' -d 'Imported runs: 
 complete -c arniko -n '__fish_use_subcommand' -a 'energy' -d 'Annotate a scan with energy domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'banking' -d 'Annotate a scan with banking domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'rules' -d 'Run every rule in a pack against its fixtures'
+complete -c arniko -n '__fish_use_subcommand' -a 'policy' -d 'Declarative gate over a findings document'
 complete -c arniko -n '__fish_use_subcommand' -a 'completion' -d 'Print the completion script for a shell'
 complete -c arniko -l help
 complete -c arniko -s h
 complete -c arniko -l version
 complete -c arniko -s v
 complete -c arniko -l help
-complete -c arniko -n '__fish_seen_subcommand_from scan' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
+complete -c arniko -n '__fish_seen_subcommand_from scan' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l image -r -F
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
@@ -57,7 +58,7 @@ complete -c arniko -n '__fish_seen_subcommand_from scan' -l fail-on-new
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l no-inline
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l diff
-complete -c arniko -n '__fish_seen_subcommand_from cost' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
+complete -c arniko -n '__fish_seen_subcommand_from cost' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l all
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l token-price -x
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
@@ -99,13 +100,13 @@ complete -c arniko -n '__fish_seen_subcommand_from ci' -l policy -r -F
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l sarif -r -F
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l summary -r -F
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l output -r -F
-complete -c arniko -n '__fish_seen_subcommand_from ci' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
+complete -c arniko -n '__fish_seen_subcommand_from ci' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l all
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l graph -r -F
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l no-graph
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l fail-on -x -a 'exploitable:critical reachable:critical present:critical unreachable:critical not_applicable:critical unknown:critical critical high medium low info none'
-complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov falco grype nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
+complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l all
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l graph -r -F
 complete -c arniko -n '__fish_seen_subcommand_from pre-commit' -l no-graph
@@ -147,7 +148,7 @@ complete -c arniko -n '__fish_seen_subcommand_from bundle' -l rules -r -F
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l database
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l feeds
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l secrets-pack
-complete -c arniko -n '__fish_seen_subcommand_from bundle' -l sbom
+complete -c arniko -n '__fish_seen_subcommand_from bundle' -l sbom -r -F
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l asset
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l created-at
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l trust

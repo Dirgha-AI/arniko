@@ -84,12 +84,21 @@ describe('SARIF from the contract', () => {
     const run = sarifFromContract(document).runs[0];
 
     expect(run?.properties?.['contract']).toBe('arniko.findings/2');
-    expect(run?.properties?.['coverage']).toEqual({
+    // The capability block is part of the contract: the counts are asserted
+    // exactly, and the block beside them is asserted for what it exists to say —
+    // which capability the run could not speak for.
+    const coverage = run?.properties?.['coverage'] as Record<string, unknown>;
+    const { capabilities, complete, ...counts } = coverage;
+    expect(counts).toEqual({
       requested: 4,
       completed: 2,
       skipped: ['trivy'],
       failed: ['bandit'],
     });
+    expect(complete).toBe(false);
+    expect(capabilities).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'sast', status: 'error' })]),
+    );
     const judges = (run?.properties?.['judges'] ?? []) as Array<{ id: string }>;
     expect(judges[0]?.id).toBe('J0');
   });

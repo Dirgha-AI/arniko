@@ -61,7 +61,7 @@ function runCli(args: string[], env: NodeJS.ProcessEnv = {}): CliRun {
 function fakeOpenGrepReportingAwsKey(): string {
   const directory = mkdtempSync(join(tmpdir(), 'arniko-cli-bin-'));
   const report = {
-    version: '1.186.0',
+    version: '2.0.0',
     results: [
       {
         check_id: 'generic.secrets.security.detected-aws-access-key-id-value',
@@ -100,7 +100,7 @@ function fakeOpenGrepClean(): string {
     executable,
     `#!/bin/sh
 if [ "$1" = "--version" ]; then echo "2.0.0"; exit 0; fi
-printf '%s' '{"version":"1.186.0","results":[],"errors":[],"paths":{"scanned":["src/config.ts"]}}'
+printf '%s' '{"version":"2.0.0","results":[],"errors":[],"paths":{"scanned":["src/config.ts"]}}'
 exit 0
 `
   );

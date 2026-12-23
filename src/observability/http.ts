@@ -61,6 +61,30 @@ export function routeLabel(routePath: string | undefined): string {
   return routePath.startsWith('/') ? routePath : 'unmatched';
 }
 
+/**
+ * The matched route for a request, as far as the installed Hono exposes it.
+ *
+ * Hono 4 had `routePath` on the request and typed it; Hono 5 removed the field
+ * and keeps the match result private. Read `routePath` when it is there, and
+ * otherwise fall back to the request path with id-shaped segments collapsed, so
+ * the log line still names a route, the metrics keep a bounded label set and a
+ * credential pasted into a path does not reach the log.
+ */
+function matchedRoutePath(req: unknown): string | undefined {
+  const candidate = req as { routePath?: unknown; path?: unknown };
+  if (typeof candidate.routePath === 'string' && candidate.routePath.length > 0) {
+    return candidate.routePath;
+  }
+  if (typeof candidate.path !== 'string') return undefined;
+  return candidate.path
+    .split('/')
+    .map((segment) => (ID_SEGMENT.test(segment) ? ':id' : segment))
+    .join('/');
+}
+
+/** A path segment that is an id or a token rather than a route word. */
+const ID_SEGMENT = /^(?:[0-9a-fA-F]{8,}|[A-Za-z0-9_-]{16,})$/;
+
 export function httpObservability(log: Logger): MiddlewareHandler<ApiEnv> {
   return async (c, next) => {
     const requestId = requestIdFrom(c.req.header(REQUEST_ID_HEADER));
@@ -93,9 +117,9 @@ export function httpObservability(log: Logger): MiddlewareHandler<ApiEnv> {
 
       try {
         await next();
-        finish(c.res.status, routeLabel(c.req.routePath));
+        finish(c.res.status, routeLabel(matchedRoutePath(c.req)));
       } catch (error) {
-        finish(500, routeLabel(c.req.routePath));
+        finish(500, routeLabel(matchedRoutePath(c.req)));
         throw error;
       }
     });

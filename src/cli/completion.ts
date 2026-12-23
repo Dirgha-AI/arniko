@@ -297,6 +297,14 @@ export const COMMANDS: CompletionCommand[] = [
     flags: ['--format', '--engine', '--timeout', '--json'],
   },
   {
+    name: 'policy',
+    summary: 'Declarative gate over a findings document',
+    // `policy check` and `policy baseline` parse their own flags; the top-level
+    // parser answers an option with "unknown subcommand", so nothing belongs
+    // here. The completion offers the command name and the subcommands in help.
+    flags: [],
+  },
+  {
     name: 'completion',
     summary: 'Print the completion script for a shell',
     flags: ['--shell'],
