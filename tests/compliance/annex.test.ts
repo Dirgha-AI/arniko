@@ -298,16 +298,14 @@ describe('building the annex', () => {
   it('keeps finding titles on one line in Markdown bullets', async () => {
     const document = await normaliseScan(
       baseInput({
-        findings: [{ ...(FINDINGS[0] as ContractFindingInput), title: 'SQL injection
-second line' }],
+        findings: [{ ...(FINDINGS[0] as ContractFindingInput), title: 'SQL injection\nsecond line' }],
       }),
       new JudgementProtocol(),
     );
     const annex = buildConformanceAnnex(document, { generatedAt: PINNED });
     const markdown = renderAnnexMarkdown(annex);
     expect(markdown).toContain('SQL injection second line');
-    expect(markdown).not.toContain('SQL injection
-second line');
+    expect(markdown).not.toContain('SQL injection\nsecond line');
   });
 
   it('marks process obligations not_evidenced with the reason, never met', async () => {

@@ -2169,7 +2169,7 @@ async function handleCompliance(args: ParsedArgs): Promise<number> {
     console.error(
       `${COLORS.critical}Error: ${args.findings} could not be read as JSON: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
     );
-    return 2;
+    return 1;
   }
 
   // A document that is not a contract document is an error, not an empty scan.
@@ -2179,7 +2179,7 @@ async function handleCompliance(args: ParsedArgs): Promise<number> {
     if (error instanceof ContractValidationError) {
       console.error(`${COLORS.critical}Error: ${args.findings} is not an arniko.findings/2 document.${COLORS.reset}`);
       for (const issue of error.issues) console.error(`  ${issue}`);
-      return 2;
+      return 1;
     }
     throw error;
   }
@@ -2269,7 +2269,7 @@ async function handleAnnex(args: ParsedArgs): Promise<number> {
     console.error(
       `${COLORS.critical}Error: ${args.findings} could not be read as JSON: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
     );
-    return 1;
+    return 2;
   }
   try {
     assertContractDocument(document);
@@ -2277,7 +2277,7 @@ async function handleAnnex(args: ParsedArgs): Promise<number> {
     if (error instanceof ContractValidationError) {
       console.error(`${COLORS.critical}Error: ${args.findings} is not an arniko.findings/2 document.${COLORS.reset}`);
       for (const issue of error.issues) console.error(`  ${issue}`);
-      return 1;
+      return 2;
     }
     throw error;
   }
