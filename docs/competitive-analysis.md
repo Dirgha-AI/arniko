@@ -46,9 +46,9 @@ Arniko drives Opengrep plus first-party packs, so its ceiling is Opengrep's.
 
 **Verdict: too close to call.** The structural finding stands: the configuration
 that scores best on both suites is an upstream pack that cannot ship, so a
-default install is the weaker of the two. The committed Java re-run now carries
-both lines in [docs/benchmarks.md](benchmarks.md); the Python default install is
-still unmeasured.
+default install is the weaker of the two. The committed Java and Python
+default-install re-runs now carry those lines in
+[docs/benchmarks.md](benchmarks.md).
 
 ## Category 2 — Reachability and proof: ahead on honesty, behind on proof rate
 

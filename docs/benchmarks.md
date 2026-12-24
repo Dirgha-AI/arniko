@@ -11,6 +11,16 @@ here, and a row names five things without which the number is not a measurement:
 
 A figure that cannot name all five is not published here.
 
+## Status, 24 December 2026: OWASP Python 0.1 default-install re-run committed
+
+The default-install configuration of the OWASP Python 0.1 suite was re-run on
+engine 0.2.2 at 2026-12-24T23:38:18Z, and
+`benchmark/results/owasp-python/shipped-default.json` was replaced with the
+fresh run. The default-install line now has a committed run with all five
+fields, and `docs/benchmark-owasp-python.md` is a record page carrying the
+CWE-matched figures. The other five Python configurations are the 24 November
+2026 record runs; their figures stay withdrawn until a fresh run is committed.
+
 ## Status, 24 December 2026: OWASP Java 1.2 re-run committed
 
 The OWASP Java 1.2 suite was re-run on engine 0.2.2 on 24
@@ -45,7 +55,8 @@ published record without a word. Each still has its committed result document
 under `benchmark/results/<suite>/<configuration>.json`, and each has a command
 that re-runs it:
 
-- OWASP Python 0.1: `shipped-default`, `semgrep-rules`,
+- OWASP Python 0.1: `shipped-default` (re-run on 24 December 2026, engine
+  0.2.2), `semgrep-rules`,
   `descriptor-with-first-party-python`,
   `descriptor-with-first-party-python-fast`,
   `descriptor-with-first-party-python-first-tag`, `p-security-audit`;
@@ -57,24 +68,27 @@ that re-runs it:
 The file-level figures of the 24 November 2026 runs are withheld, including the
 ones whose CWE-matched figure the citable set publishes. A run and a convention
 together make a figure; retaining the old run does not republish the number. The
-fresh Java page prints only the CWE-matched convention, and the index rows below
-quote only the CWE-matched figures.
+fresh Java page and the fresh Python default-install run print only the
+CWE-matched convention, and the index rows below quote only the CWE-matched
+figures.
 
 ## The citable set
 
 | figure | corpus | rule configuration | command | date | engine | record |
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.7% TPR / 9.4% FPR, CWE-matched | OWASP Python 0.1, 1,230 labelled cases, `gitsha:f1291485808b`, `sha256:6ae082aa…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-python --configuration semgrep-rules --verify --output benchmark/results/owasp-python/semgrep-rules.json` | 2026-11-24T12:38:51Z | 0.3.0 | [owasp-python/semgrep-rules.json](../benchmark/results/owasp-python/semgrep-rules.json) |
+| 56.6% TPR / 12.2% FPR, CWE-matched | OWASP Python 0.1, 1,230 labelled cases, `gitsha:f1291485808b`, `sha256:6ae082aa…` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, bundled under Apache-2.0 OR MPL-2.0, no network — **what a default install gets** | `arniko benchmark --suite owasp-python --configuration shipped-default --verify --output benchmark/results/owasp-python/shipped-default.json` | 2026-12-24T23:38:18Z | 0.2.2 | [owasp-python/shipped-default.json](../benchmark/results/owasp-python/shipped-default.json) |
 | 61.3% TPR / 8.5% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, bundled under Apache-2.0 OR MPL-2.0, no network — **what a default install gets** | `arniko benchmark --suite owasp-java --configuration shipped-default --verify --output benchmark/results/owasp-java/shipped-default.json` | 2026-12-24T20:42:39Z | 0.2.2 | [owasp-java/shipped-default.json](../benchmark/results/owasp-java/shipped-default.json) |
 | 84.6% TPR / 23.2% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-java --configuration semgrep-rules --verify --output benchmark/results/owasp-java/semgrep-rules.json` | 2026-12-24T20:43:33Z | 0.2.2 | [owasp-java/semgrep-rules.json](../benchmark/results/owasp-java/semgrep-rules.json) |
 | 90.1% TPR / 38.6% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules` plus `arniko-crypto-java@1.0.0` (`sha256:3f2ae33…`), interprocedural taint off — opt-in, a triage aid and not a gate | `arniko benchmark --suite owasp-java --configuration semgrep-rules-with-benchmark-crypto-fast --verify --output benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json` | 2026-12-24T20:45:04Z | 0.2.2 | [owasp-java/semgrep-rules-with-benchmark-crypto-fast.json](../benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json) |
 
-All four figures are the CWE-matched convention: a case counts as detected only
+All five figures are the CWE-matched convention: a case counts as detected only
 when a finding in it carries the CWE the suite labels. The first is about the
 pinned upstream pack on Python, not about this package's rules. The second is
-the default-install line on Java: the three packs the package ships, which is
-what `arniko scan` applies when no rule source is named. The third is the pinned
-upstream pack alone on Java, opt-in and never bundled. The fourth carries the
+the default-install line on Python: the three packs the package ships, which is
+what `arniko scan` applies when no rule source is named. The third is the
+default-install line on Java: the same three packs. The fourth is the pinned
+upstream pack alone on Java, opt-in and never bundled. The fifth carries the
 crypto pack that lives under `benchmark/`, so it prices a triage aid an operator
 opts into; nothing gates on it.
 
