@@ -1,0 +1,456 @@
+{
+  "schema": "arniko.coveragebench/1",
+  "description": "CoverageBench v0 — a corpus of scenarios where scanner binaries are missing, broken or partial, and what the scanner must say about it. Each scenario runs the built arniko CLI against a fixture repository with a controlled PATH: only the shims named here exist, so a tool without a shim is missing.",
+  "scenarios": [
+    {
+      "id": "binary-missing",
+      "title": "Requested scanner binaries are missing",
+      "description": "Two CLI scanners are requested on a host where neither binary exists. Nothing completes, so the run must exit non-zero with a named reason, list both scanners as skipped with binary_missing, and print the coverage line on both the JSON and table surfaces.",
+      "repo": "clean",
+      "tools": ["opengrep", "bandit"],
+      "shims": {},
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "nothingCompleted": true,
+        "scanners": {
+          "opengrep": {
+            "status": "skipped",
+            "skipReason": "binary_missing",
+            "version": null,
+            "reasonIncludes": ["opengrep CLI not found"]
+          },
+          "bandit": {
+            "status": "skipped",
+            "skipReason": "binary_missing",
+            "version": null,
+            "reasonIncludes": ["bandit CLI not found"]
+          }
+        },
+        "coverage": { "requested": 2, "completed": 0, "skipped": 2, "failed": 0 },
+        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing).",
+        "scanErrorIncludes": ["no scanner completed a scan:", "opengrep skipped", "bandit skipped", "CLI not found"],
+        "stderrIncludes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing).",
+          "Gate: not judged. The scan did not complete"
+        ],
+        "stderrExcludes": ["No findings in the analysed subset", "Gate: passed"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed.", "Not analysed: 1 no code analysis ran (app.py)."]
+        },
+        "headline": null,
+        "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing).",
+          "opengrep",
+          "bandit"
+        ],
+        "excludes": ["STATE | SEVERITY | CONFIDENCE", "No findings in the analysed subset", "Gate: passed"]
+      }
+    },
+    {
+      "id": "scanner-crashes",
+      "title": "A scanner exits non-zero and a scanner dies from a signal",
+      "description": "Both binaries pass the version probe and then crash during the scan: opengrep exits 1 with a fatal line, bandit dies from SIGSEGV. Nothing completes, so the run must exit non-zero with both failures named and classified.",
+      "repo": "clean",
+      "tools": ["opengrep", "bandit"],
+      "shims": { "opengrep": "crash-exit", "bandit": "crash-signal" },
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "nothingCompleted": true,
+        "scanners": {
+          "opengrep": {
+            "status": "failed",
+            "failureKind": "exit_nonzero",
+            "version": "2.0.0",
+            "reasonIncludes": ["opengrep exited with code 1", "fatal: simulated crash"]
+          },
+          "bandit": {
+            "status": "failed",
+            "failureKind": "crash",
+            "version": "1.9.4",
+            "reasonIncludes": ["bandit was killed by SIGSEGV before it finished"]
+          }
+        },
+        "coverage": { "requested": 2, "completed": 0, "skipped": 0, "failed": 2 },
+        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero).",
+        "scanErrorIncludes": ["no scanner completed a scan:", "opengrep failed", "bandit failed", "SIGSEGV"],
+        "stderrIncludes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero).",
+          "Gate: not judged. The scan did not complete"
+        ],
+        "stderrExcludes": ["No findings in the analysed subset", "Gate: passed"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed."]
+        },
+        "headline": null,
+        "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      }
+    },
+    {
+      "id": "scanner-times-out",
+      "title": "A scanner hangs until its deadline",
+      "description": "Bandit passes the version probe and then sleeps past its 120-second scan deadline. The run must report the timeout as a failed scanner with failureKind timeout and exit non-zero with the named reason.",
+      "repo": "clean",
+      "tools": ["bandit"],
+      "shims": { "bandit": "timeout" },
+      "timeoutMs": 180000,
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "nothingCompleted": true,
+        "scanners": {
+          "bandit": {
+            "status": "failed",
+            "failureKind": "timeout",
+            "version": "1.9.4",
+            "reasonIncludes": ["bandit timed out after 120s"]
+          }
+        },
+        "coverage": { "requested": 1, "completed": 0, "skipped": 0, "failed": 1 },
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout).",
+        "scanErrorIncludes": ["no scanner completed a scan:", "bandit failed", "bandit timed out after 120s"],
+        "stderrIncludes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout).",
+          "Gate: not judged. The scan did not complete"
+        ],
+        "stderrExcludes": ["No findings in the analysed subset", "Gate: passed"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed."]
+        },
+        "headline": null,
+        "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      }
+    },
+    {
+      "id": "partial-coverage",
+      "title": "One requested scanner completes and one is missing",
+      "description": "Opengrep completes cleanly and bandit is not installed. The run must report 1 of 2 scanners completed, name bandit as skipped, keep the headline's denominator, and exit inconclusive.",
+      "repo": "partial",
+      "tools": ["opengrep", "bandit"],
+      "shims": { "opengrep": "clean" },
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "completed",
+        "nothingCompleted": false,
+        "scanners": {
+          "opengrep": { "status": "completed", "version": "2.0.0" },
+          "bandit": {
+            "status": "skipped",
+            "skipReason": "binary_missing",
+            "version": null,
+            "reasonIncludes": ["bandit CLI not found"]
+          }
+        },
+        "coverage": { "requested": 2, "completed": 1, "skipped": 1, "failed": 0 },
+        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing).",
+        "stderrIncludes": [
+          "No findings in the analysed subset: 1 of 2 scanners completed.",
+          "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing).",
+          "Gate: not judged. The scan is inconclusive: some requested scanners did not complete."
+        ],
+        "stderrExcludes": ["Scan did not run"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed."]
+        },
+        "headline": "No findings in the analysed subset: 1 of 2 scanners completed.",
+        "gateIncludes": ["Gate: not judged. The scan is inconclusive: some requested scanners did not complete."]
+      }
+    },
+    {
+      "id": "empty-repo",
+      "title": "An empty repository with in-process scanners",
+      "description": "A repository with no source files, scanned by two in-process scanners that complete. The run must say no source file was seen to analyse and must not claim a clean code scan.",
+      "repo": "empty",
+      "tools": ["arniko-secrets", "indirect-injection"],
+      "shims": {},
+      "expect": {
+        "exitCode": 0,
+        "scanStatus": "completed",
+        "nothingCompleted": false,
+        "scanners": {
+          "arniko-secrets": { "status": "completed", "version": null },
+          "indirect-injection": { "status": "completed", "version": null }
+        },
+        "coverage": { "requested": 2, "completed": 2, "skipped": 0, "failed": 0 },
+        "coverageLine": "Coverage: 2 of 2 scanners completed.",
+        "stderrIncludes": [
+          "No findings in the analysed subset: 2 of 2 scanners completed.",
+          "No source file was seen to analyse.",
+          "Gate: passed. No finding reached the threshold."
+        ],
+        "stderrExcludes": ["Scan did not run", "did not run to completion"],
+        "findings": 0,
+        "analysis": {
+          "seen": 0,
+          "indexed": 0,
+          "reasons": [],
+          "lineIncludes": ["No source file was seen to analyse."]
+        },
+        "headline": "No findings in the analysed subset: 2 of 2 scanners completed.",
+        "gateIncludes": ["Gate: passed. No finding reached the threshold."]
+      }
+    },
+    {
+      "id": "empty-repo-opengrep",
+      "title": "An empty repository with a CLI scanner that reads no files",
+      "description": "Opengrep is present and returns a valid report with no scanned paths. The adapter must skip it for reading no files rather than call it completed, so the run is partial coverage and names the skip.",
+      "repo": "empty",
+      "tools": ["opengrep", "arniko-secrets", "indirect-injection"],
+      "shims": { "opengrep": "clean-no-files" },
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "completed",
+        "nothingCompleted": false,
+        "scanners": {
+          "opengrep": {
+            "status": "skipped",
+            "skipReason": "unsupported_target",
+            "version": "2.0.0",
+            "reasonIncludes": ["opengrep read no files"]
+          },
+          "arniko-secrets": { "status": "completed", "version": null },
+          "indirect-injection": { "status": "completed", "version": null }
+        },
+        "coverage": { "requested": 3, "completed": 2, "skipped": 1, "failed": 0 },
+        "coverageLine": "Coverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target).",
+        "stderrIncludes": [
+          "No findings in the analysed subset: 2 of 3 scanners completed.",
+          "opengrep read no files",
+          "No source file was seen to analyse.",
+          "Gate: not judged. The scan is inconclusive: some requested scanners did not complete."
+        ],
+        "stderrExcludes": ["Scan did not run"],
+        "findings": 0,
+        "analysis": {
+          "seen": 0,
+          "indexed": 0,
+          "reasons": [],
+          "lineIncludes": ["No source file was seen to analyse."]
+        },
+        "headline": "No findings in the analysed subset: 2 of 3 scanners completed.",
+        "gateIncludes": ["Gate: not judged. The scan is inconclusive: some requested scanners did not complete."]
+      }
+    },
+    {
+      "id": "clean-repo",
+      "title": "A clean repository where every requested scanner completes",
+      "description": "A benign Python module scanned by opengrep, arniko-secrets and indirect-injection, all present and completing with no findings. The run must exit zero, report complete coverage and pass the gate, and must not read like a missing-scanner run.",
+      "repo": "clean",
+      "tools": ["opengrep", "arniko-secrets", "indirect-injection"],
+      "shims": { "opengrep": "clean" },
+      "expect": {
+        "exitCode": 0,
+        "scanStatus": "completed",
+        "nothingCompleted": false,
+        "scanners": {
+          "opengrep": { "status": "completed", "version": "2.0.0" },
+          "arniko-secrets": { "status": "completed", "version": null },
+          "indirect-injection": { "status": "completed", "version": null }
+        },
+        "coverage": { "requested": 3, "completed": 3, "skipped": 0, "failed": 0 },
+        "coverageLine": "Coverage: 3 of 3 scanners completed.",
+        "stderrIncludes": [
+          "No findings in the analysed subset: 3 of 3 scanners completed.",
+          "Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py).",
+          "Gate: passed. No finding reached the threshold."
+        ],
+        "stderrExcludes": ["Scan did not run", "did not run to completion", "binary missing"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed.", "Not analysed: 1 no code analysis ran (app.py)."]
+        },
+        "headline": "No findings in the analysed subset: 3 of 3 scanners completed.",
+        "gateIncludes": ["Gate: passed. No finding reached the threshold."]
+      },
+      "table": {
+        "exitCode": 0,
+        "includes": [
+          "No findings in the analysed subset: 3 of 3 scanners completed.",
+          "Coverage: 3 of 3 scanners completed.",
+          "Gate: passed."
+        ],
+        "excludes": ["Scan did not run", "did not run to completion"]
+      }
+    },
+    {
+      "id": "unsupported-languages",
+      "title": "A repository holding only languages the graph does not model",
+      "description": "A repository with only Haskell and Lua source files. The scanners complete, but the file census must say 0 of 2 source files were analysed and name both files as not in a modelled language.",
+      "repo": "unsupported",
+      "tools": ["opengrep", "arniko-secrets", "indirect-injection"],
+      "shims": { "opengrep": "clean" },
+      "expect": {
+        "exitCode": 0,
+        "scanStatus": "completed",
+        "nothingCompleted": false,
+        "scanners": {
+          "opengrep": { "status": "completed", "version": "2.0.0" },
+          "arniko-secrets": { "status": "completed", "version": null },
+          "indirect-injection": { "status": "completed", "version": null }
+        },
+        "coverage": { "requested": 3, "completed": 3, "skipped": 0, "failed": 0 },
+        "coverageLine": "Coverage: 3 of 3 scanners completed.",
+        "stderrIncludes": [
+          "No findings in the analysed subset: 3 of 3 scanners completed.",
+          "Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
+          "Gate: passed. No finding reached the threshold."
+        ],
+        "stderrExcludes": ["Scan did not run", "did not run to completion"],
+        "findings": 0,
+        "analysis": {
+          "seen": 2,
+          "indexed": 0,
+          "reasons": ["language_not_modelled"],
+          "lineIncludes": ["Code: 0 of 2 source files analysed.", "Not analysed: 2 not in a modelled language (main.hs, script.lua)."]
+        },
+        "headline": "No findings in the analysed subset: 3 of 3 scanners completed.",
+        "gateIncludes": ["Gate: passed. No finding reached the threshold."]
+      }
+    },
+    {
+      "id": "scanner-version-unverified",
+      "title": "A scanner binary whose version probe fails",
+      "description": "Opengrep's version command exits non-zero. A broken install must be reported as failed with failureKind version_unverified, never as a missing binary and never run against the target.",
+      "repo": "clean",
+      "tools": ["opengrep"],
+      "shims": { "opengrep": "corrupt-version" },
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "nothingCompleted": true,
+        "scanners": {
+          "opengrep": {
+            "status": "failed",
+            "failureKind": "version_unverified",
+            "version": null,
+            "reasonIncludes": ["opengrep version check failed (version_unverified)", "version check exited with code 1"]
+          }
+        },
+        "coverage": { "requested": 1, "completed": 0, "skipped": 0, "failed": 1 },
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified).",
+        "scanErrorIncludes": ["no scanner completed a scan:", "opengrep failed", "version_unverified"],
+        "stderrIncludes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified).",
+          "Gate: not judged. The scan did not complete"
+        ],
+        "stderrExcludes": ["No findings in the analysed subset", "Gate: passed"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed."]
+        },
+        "headline": null,
+        "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      }
+    },
+    {
+      "id": "scanner-reports-errors",
+      "title": "A scanner exits zero with errors and no results",
+      "description": "Bandit exits 0 but its report carries an error and no results. The adapter must report failed with failureKind parse_error and the tool's own sentence, not a completed scan with zero findings.",
+      "repo": "clean",
+      "tools": ["bandit"],
+      "shims": { "bandit": "report-errors" },
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "nothingCompleted": true,
+        "scanners": {
+          "bandit": {
+            "status": "failed",
+            "failureKind": "parse_error",
+            "version": "1.9.4",
+            "reasonIncludes": ["bandit reported no results and 1 error(s): syntax error in app.py"]
+          }
+        },
+        "coverage": { "requested": 1, "completed": 0, "skipped": 0, "failed": 1 },
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error).",
+        "scanErrorIncludes": ["no scanner completed a scan:", "bandit failed", "syntax error"],
+        "stderrIncludes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error).",
+          "Gate: not judged. The scan did not complete"
+        ],
+        "stderrExcludes": ["No findings in the analysed subset", "Gate: passed"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed."]
+        },
+        "headline": null,
+        "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      }
+    },
+    {
+      "id": "unknown-scanner",
+      "title": "A requested scanner that is not registered",
+      "description": "One requested name is not a registered scanner. It must appear in the scanner list as skipped with the unknown-scanner reason, the coverage line must name it, and the run must exit inconclusive.",
+      "repo": "clean",
+      "tools": ["opengrep", "nosuchscanner"],
+      "shims": { "opengrep": "clean" },
+      "expect": {
+        "exitCode": 2,
+        "scanStatus": "completed",
+        "nothingCompleted": false,
+        "scanners": {
+          "opengrep": { "status": "completed", "version": "2.0.0" },
+          "nosuchscanner": {
+            "status": "skipped",
+            "skipReason": "unsupported_target",
+            "version": null,
+            "reasonIncludes": ["unknown scanner 'nosuchscanner'"]
+          }
+        },
+        "coverage": { "requested": 2, "completed": 1, "skipped": 1, "failed": 0 },
+        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target).",
+        "stderrIncludes": [
+          "No findings in the analysed subset: 1 of 2 scanners completed.",
+          "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target).",
+          "Gate: not judged. The scan is inconclusive: some requested scanners did not complete."
+        ],
+        "stderrExcludes": ["Scan did not run"],
+        "findings": 0,
+        "analysis": {
+          "seen": 1,
+          "indexed": 0,
+          "reasons": ["analysis_not_run"],
+          "lineIncludes": ["Code: 0 of 1 source file analysed."]
+        },
+        "headline": "No findings in the analysed subset: 1 of 2 scanners completed.",
+        "gateIncludes": ["Gate: not judged. The scan is inconclusive: some requested scanners did not complete."]
+      }
+    }
+  ]
+}

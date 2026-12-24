@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Added
+- **CoverageBench v0 — the coverage-honesty benchmark (`benchmark/coveragebench/`, `src/benchmark/coveragebench/`, `pnpm coveragebench`).** A corpus of eleven scenarios where scanner binaries are missing, crash, time out, answer a corrupt version, report their own errors or cover only part of the request, plus an empty repository, a clean repository and a repository holding only unmodelled languages. The harness runs the built CLI with a controlled PATH and checks three things: every requested scanner appears with its status, a run where nothing completed exits non-zero with a named reason, and a clean repository looks different from a missing scanner. The pass/fail matrix is rendered from `benchmark/coveragebench/results.json` into `benchmark/coveragebench/REPORT.md`; `tests/benchmark/coveragebench.test.ts` pins the checks and runs the fast scenarios against the built CLI. The first run found one gap: the table surface omitted the coverage line on a run where no scanner completed, while every machine format carried it. `src/cli.ts` now prints it there too, and `tests/cli.test.ts` covers it.
+
 ### Changed
 - **The OWASP benchmark figures are withdrawn, pending a re-run.** Every figure
   `docs/benchmarks.md`, the two suite pages, the README, `docs/rules.md`, the

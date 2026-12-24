@@ -166,6 +166,20 @@ describe('arniko scan, as a user runs it', () => {
     expect(run.stdout).not.toMatch(/SEVERITY/);
   });
 
+  it('prints the coverage line on the table surface when no scanner completed', () => {
+    // The table surface prints no findings table for a run that checked
+    // nothing, so the coverage sentence is the only summary of what did not
+    // run. It used to be printed on the machine formats only.
+    const run = runCli(['--target', fixture, '--tools', 'betterleaks,opengrep'], { PATH: '' });
+
+    expect(run.status).toBe(2);
+    expect(run.stdout).toContain(
+      'Coverage: 0 of 2 scanners completed; 2 did not run to completion: betterleaks (skipped, binary missing), opengrep (skipped, binary missing).'
+    );
+    expect(run.stdout).toMatch(/Scan did not run: no scanner completed a scan:/);
+    expect(run.stdout).not.toMatch(/STATE\s+\|\s+SEVERITY/);
+  });
+
   it('keeps the findings of a scan that failed after its scanners ran', () => {
     // A rules file that does not parse fails the scan after the findings exist.
     // They were collected by a scanner that ran, so they are reported, and the
