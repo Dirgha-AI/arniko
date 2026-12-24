@@ -472,13 +472,21 @@ describe('the index of published figures is held to the documents', () => {
     };
     const recall = percent(document.product.recall);
     const precision = percent(document.product.precision);
-    for (const file of ['README.md', 'website/docs/index.md', 'website/docs/project/limits.md']) {
+    for (const file of ['website/docs/index.md', 'website/docs/project/limits.md']) {
       const text = readFileSync(join(REPO, file), 'utf8');
       expect(text, file).toContain(recall);
       expect(text, file).toContain(precision);
       // A suite we labelled ourselves measures our opinion as much as our
       // detection, and the sentence has to be in the same place as the number.
       expect(text, file).toMatch(/labels\b[^.\n]{0,80}(ours|this project)/i);
+    }
+    // The README points at the index and quotes no corpus figure. If one is
+    // added back, it has to match the document and say whose labels they are.
+    const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
+    if (readme.includes(recall) || readme.includes(precision)) {
+      expect(readme, 'README.md').toContain(recall);
+      expect(readme, 'README.md').toContain(precision);
+      expect(readme, 'README.md').toMatch(/labels\b[^.\n]{0,80}(ours|this project)/i);
     }
   });
 
