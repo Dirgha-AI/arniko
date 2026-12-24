@@ -28,8 +28,9 @@ generates a CycloneDX SBOM from `--target` (default `.`). A target with no
 manifest or lockfile makes the SBOM clauses `not_applicable`.
 
 `--image-digest` takes `sha256:<64 hex>` or `sha512:<128 hex>`. Without it, the
-digest is read from an image scan's target. A directory scan with no digest
-makes the container artefact `not_applicable`.
+digest is read from an image scan's target. An image scan whose target records
+no digest makes the container artefact `not_evidenced`, with the reference kept.
+A directory scan with no digest makes the container artefact `not_applicable`.
 
 `--frameworks` selects `iec62443`, `machinery` and `cra` (default: all three).
 `--format` selects `md` or `json` for `--output` or stdout (default: `md`).
@@ -39,7 +40,7 @@ makes the container artefact `not_applicable`.
 | --- | --- |
 | `0` | The scan completed with full coverage and the annex was written. |
 | `1` | The annex was written, but coverage is incomplete or the scan did not complete. |
-| `2` | Usage error: a missing or bad flag, an unknown framework, a format the command does not write. |
+| `2` | Usage error: a missing or bad flag, an unknown framework, a format the command does not write, or an input file that cannot be read or is not the expected document. |
 
 ## The four clause statuses
 
@@ -85,8 +86,9 @@ Part II vulnerability handling requirements.
 
 A finding clause is `met` only when every capability named for it completed and
 no open finding maps to it. An artefact clause is `met` only when the artefact is
-present and complete. A process clause is always `not_evidenced`, with the reason
-written down.
+present and complete and every scanner capability named for it completed; a
+capability with no scanners (`sbom`) is the artefact itself. A process clause is
+always `not_evidenced`, with the reason written down.
 
 ## What the annex is not
 
@@ -101,6 +103,7 @@ process record.
 ## CI
 
 `.github/workflows/annex.yml` runs on every push to `main` and on manual
-dispatch. It builds the CLI, scans the repository, writes the SBOM, builds the
-container image and resolves its digest, then writes `annex.md` and `annex.json`.
-Both files, the scan document and the SBOM are uploaded as workflow artifacts.
+dispatch. It builds the CLI, scans `src` with the five source scanners, writes
+the SBOM, builds the container image and resolves its image id, then writes
+`annex.md` and `annex.json`. Both files, the scan document and the SBOM are
+uploaded as workflow artifacts.

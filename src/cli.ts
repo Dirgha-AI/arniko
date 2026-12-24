@@ -2169,7 +2169,7 @@ async function handleCompliance(args: ParsedArgs): Promise<number> {
     console.error(
       `${COLORS.critical}Error: ${args.findings} could not be read as JSON: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
     );
-    return 1;
+    return 2;
   }
 
   // A document that is not a contract document is an error, not an empty scan.
@@ -2179,7 +2179,7 @@ async function handleCompliance(args: ParsedArgs): Promise<number> {
     if (error instanceof ContractValidationError) {
       console.error(`${COLORS.critical}Error: ${args.findings} is not an arniko.findings/2 document.${COLORS.reset}`);
       for (const issue of error.issues) console.error(`  ${issue}`);
-      return 1;
+      return 2;
     }
     throw error;
   }
@@ -2301,7 +2301,7 @@ async function handleAnnex(args: ParsedArgs): Promise<number> {
       console.error(
         `${COLORS.critical}Error: ${args.sbom} could not be read as an SBOM: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
       );
-      return 1;
+      return 2;
     }
   } else {
     const target = resolve(args.target);
@@ -2319,12 +2319,12 @@ async function handleAnnex(args: ParsedArgs): Promise<number> {
     }
     const inventory = await buildInventory({ root: target, timestamp, toolVersion: packageVersion() });
     if (inventory.sources.length === 0) {
-      sbomReason = `no manifest or lockfile in ${target}, so no SBOM was generated`;
+      sbomReason = `no manifest or lockfile in ${args.target}, so no SBOM was generated`;
       sbomApplicable = false;
     } else {
       const generated = renderCycloneDx(inventory, { timestamp, toolVersion: packageVersion() });
       sbom = {
-        source: target,
+        source: args.target,
         format: 'cyclonedx' as const,
         specVersion: CYCLONEDX_SPEC_VERSION,
         document: generated,
@@ -2348,6 +2348,14 @@ async function handleAnnex(args: ParsedArgs): Promise<number> {
       digest: scan.target.digest,
       source: 'scan-target' as const,
       reason: null,
+    };
+  } else if (scan.target.kind === 'image' && scan.target.value) {
+    const reference = args.imageRef ?? scan.target.value;
+    container = {
+      reference,
+      digest: null,
+      source: null,
+      reason: `image ${reference} was scanned but the scan document records no resolved digest; pass --image-digest <sha256:...>`,
     };
   } else if (args.imageRef) {
     container = {

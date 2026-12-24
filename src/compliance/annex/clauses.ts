@@ -326,7 +326,7 @@ const MACHINERY_CLAUSES: readonly AnnexClauseDefinition[] = [
       'Identify the software installed necessary for safe operation and provide that information at all times',
     source: MACHINERY_SOURCE,
     kind: 'artefact',
-    capabilities: ['sbom', 'sca'],
+    capabilities: ['sbom'],
     mappingKeys: [],
     artefact: 'sbom',
     rationale: 'The SBOM is the machine-readable identification of the installed software.',

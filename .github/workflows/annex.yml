@@ -76,13 +76,15 @@ jobs:
       - name: Write the SBOM
         run: node dist/cli.js sbom --target . --format cyclonedx-json --output bom.cdx.json
 
-      - name: Resolve the container digest
+      # The image is built locally and never pushed, so the digest available is
+      # the image id (the config digest), not a registry manifest digest.
+      - name: Resolve the container image id
         id: image
         run: |
           docker build -t arniko-annex:ci .
           digest=$(docker image inspect --format '{{.Id}}' arniko-annex:ci)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          echo "image arniko-annex:ci resolved to $digest"
+          echo "image arniko-annex:ci resolved to image id $digest"
 
       - name: Write the conformance annex
         run: |

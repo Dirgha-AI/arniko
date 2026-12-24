@@ -27,11 +27,12 @@ The annex carries four clause statuses: `met`, `not_met`, `not_applicable` and
 it completed and no open finding (state `present`, `reachable` or `exploitable`)
 maps to it. Both formats carry the disclaimer and the meaning of each status.
 
-An artefact clause is `met` only when the artefact is present and complete. A
-process clause is always `not_evidenced`, with the reason written down. A clause
-with no subject in the run is `not_applicable`. The IEC mapping keys are derived
-from `CONTROL_MAPPINGS`, and the Machinery and CRA tables use the same key
-vocabulary, checked against it by a test.
+An artefact clause is `met` only when the artefact is present and complete and
+every scanner capability it names completed. A process clause is always
+`not_evidenced`, with the reason written down. A clause with no subject in the
+run is `not_applicable`. The IEC mapping keys are derived from `CONTROL_MAPPINGS`,
+and the Machinery and CRA tables use the same key vocabulary, checked against it
+by a test.
 
 ## Consequences
 

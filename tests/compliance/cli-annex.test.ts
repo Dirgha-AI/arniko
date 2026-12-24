@@ -242,6 +242,45 @@ describe('arniko annex', () => {
     );
   });
 
+  it('keeps the image reference and marks the container not_evidenced when an image scan has no digest', async () => {
+    const noDigest = await normaliseScan(
+      baseInput({
+        findings: [],
+        target: 'alpine:3.19',
+        targetKind: 'image',
+        scanners: [{ tool: 'trivy', status: 'completed', durationMs: 100, findings: 0 }],
+      }),
+      new JudgementProtocol(),
+    );
+    const path = join(work, 'scan-image-no-digest.json');
+    await writeFile(path, `${canonicalJsonPretty(noDigest)}
+`);
+    const run = runAnnex(['--findings', path, '--sbom', sbomPath, '--format', 'json']);
+    expect(run.status).toBe(0);
+    const annex = JSON.parse(run.stdout) as {
+      container: { reference: string | null; digest: string | null };
+      artefacts: { container: { status: string; reason: string } };
+    };
+    expect(annex.container.reference).toBe('alpine:3.19');
+    expect(annex.container.digest).toBeNull();
+    expect(annex.artefacts.container.status).toBe('not_evidenced');
+    expect(annex.artefacts.container.reason).toContain('no resolved digest');
+  });
+
+  it('records the SBOM source as the target the caller gave, not the resolved absolute path', () => {
+    const run = runAnnex([
+      '--findings',
+      completeScan,
+      '--target',
+      'tests/fixtures/sbom/npm-package-lock',
+      '--format',
+      'json',
+    ]);
+    expect(run.status).toBe(0);
+    const annex = JSON.parse(run.stdout) as { sbom: { source: string | null } };
+    expect(annex.sbom.source).toBe('tests/fixtures/sbom/npm-package-lock');
+  });
+
   it('writes JSON to stdout with --format json and Markdown by default', async () => {
     const json = runAnnex(['--findings', completeScan, '--sbom', sbomPath, '--format', 'json']);
     expect(json.status).toBe(0);
@@ -291,7 +330,7 @@ describe('arniko annex', () => {
     const notADocument = join(work, 'not-a-scan.json');
     await writeFile(notADocument, JSON.stringify({ findings: [] }));
     const run = runAnnex(['--findings', notADocument, '--sbom', sbomPath]);
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
     expect(run.stderr).toContain('is not an arniko.findings/2 document');
     expect(run.stdout).toBe('');
   });
@@ -300,7 +339,7 @@ describe('arniko annex', () => {
     const broken = join(work, 'broken-sbom.json');
     await writeFile(broken, '{"hello":"world"}');
     const run = runAnnex(['--findings', completeScan, '--sbom', broken]);
-    expect(run.status).toBe(1);
+    expect(run.status).toBe(2);
     expect(run.stderr).toContain('could not be read as an SBOM');
     expect(run.stdout).toBe('');
   });

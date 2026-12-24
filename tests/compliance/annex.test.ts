@@ -265,6 +265,51 @@ describe('building the annex', () => {
     expect(inventory.reason).toContain('SBOM artefact is not complete');
   });
 
+  it('does not mark an artefact clause met when a scanner capability it names was not requested', async () => {
+    const document = await normaliseScan(
+      baseInput({
+        findings: [],
+        scanners: [{ tool: 'opengrep', status: 'completed', durationMs: 100, findings: 0 }],
+      }),
+      new JudgementProtocol(),
+    );
+    const annex = buildConformanceAnnex(document, { generatedAt: PINNED, sbom: sbomInput() });
+    expect(annex.coverage.complete).toBe(true);
+    expect(annex.artefacts.sbom.status).toBe('met');
+    // The SBOM is the evidence for the inventory clause; it names no scanner capability.
+    expect(clause(annex, 'machinery', 'MR Annex III 1.1.9(4)').status).toBe('met');
+    // The vulnerability identification and test clauses name sca (and more), which was not requested.
+    const identify = clause(annex, 'cra', 'CRA Annex I Part II(1)');
+    expect(identify.status).toBe('not_evidenced');
+    expect(identify.reason).toContain('sca not in scope');
+    const tests = clause(annex, 'cra', 'CRA Annex I Part II(3)');
+    expect(tests.status).toBe('not_evidenced');
+    expect(tests.reason).toContain('sca not in scope');
+    expect(tests.reason).toContain('secrets not in scope');
+  });
+
+  it('does not mark an artefact clause met when a named capability was skipped', async () => {
+    const annex = buildConformanceAnnex(await fixtureDocument(), { generatedAt: PINNED, sbom: sbomInput() });
+    const identify = clause(annex, 'cra', 'CRA Annex I Part II(1)');
+    expect(identify.status).toBe('not_evidenced');
+    expect(identify.reason).toContain('sca binary_missing');
+  });
+
+  it('keeps finding titles on one line in Markdown bullets', async () => {
+    const document = await normaliseScan(
+      baseInput({
+        findings: [{ ...(FINDINGS[0] as ContractFindingInput), title: 'SQL injection
+second line' }],
+      }),
+      new JudgementProtocol(),
+    );
+    const annex = buildConformanceAnnex(document, { generatedAt: PINNED });
+    const markdown = renderAnnexMarkdown(annex);
+    expect(markdown).toContain('SQL injection second line');
+    expect(markdown).not.toContain('SQL injection
+second line');
+  });
+
   it('marks process obligations not_evidenced with the reason, never met', async () => {
     const annex = buildConformanceAnnex(await cleanDocument(), {
       generatedAt: PINNED,

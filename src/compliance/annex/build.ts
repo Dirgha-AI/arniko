@@ -24,6 +24,7 @@
  * output calls a product compliant, certified or free of vulnerabilities.
  */
 
+import { capabilityDefinition } from '../../capabilities/registry.js';
 import { deriveCapabilities } from '../../capabilities/status.js';
 import { assertContractDocument } from '../../contract/validate.js';
 import type {
@@ -255,6 +256,11 @@ function escapeCell(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 }
 
+/** Text from a scanner or SBOM, kept on one line in a Markdown bullet. */
+function oneLine(text: string): string {
+  return text.replace(/\r?\n/g, ' ');
+}
+
 /** A scanner's reason as a sentence: capitalised first letter, closing full stop. */
 function sentence(text: string | null | undefined): string {
   const trimmed = (text ?? '').trim();
@@ -330,25 +336,29 @@ function capabilityEvidenceFor(
   clause: AnnexClauseDefinition,
   byId: ReadonlyMap<string, CapabilityCoverage>,
 ): AnnexCapabilityEvidence[] {
-  return clause.capabilities.map((id) => {
-    const row = byId.get(id);
-    if (!row) {
+  return clause.capabilities
+    // A capability with no scanners (sbom) is the artefact itself: the artefact
+    // status is its evidence, not a scanner row.
+    .filter((id) => (capabilityDefinition(id)?.scanners.length ?? 0) > 0)
+    .map((id) => {
+      const row = byId.get(id);
+      if (!row) {
+        return {
+          id,
+          inScope: false,
+          status: 'not_in_scope',
+          reason: `no scanner for capability '${id}' was requested in this run`,
+          scanners: [],
+        };
+      }
       return {
         id,
-        inScope: false,
-        status: 'not_in_scope',
-        reason: `no scanner for capability '${id}' was requested in this run`,
-        scanners: [],
+        inScope: true,
+        status: row.status,
+        reason: row.reason,
+        scanners: [...row.scanners],
       };
-    }
-    return {
-      id,
-      inScope: true,
-      status: row.status,
-      reason: row.reason,
-      scanners: [...row.scanners],
-    };
-  });
+    });
 }
 
 function capabilityVerified(entry: AnnexCapabilityEvidence): boolean {
@@ -660,6 +670,16 @@ export function buildConformanceAnnex(
       }
 
       if (clause.kind === 'artefact') {
+        // An artefact clause names the scanner capabilities whose evidence it
+        // needs alongside the artefact. A capability with no scanners (sbom) is
+        // the artefact itself, so only the scanner-backed ones are checked.
+        const scannerCapabilities = capabilities.filter(
+          (entry) => (capabilityDefinition(entry.id)?.scanners.length ?? 0) > 0,
+        );
+        const unverifiedCapabilities = scannerCapabilities.filter((entry) => !capabilityVerified(entry));
+        const capabilityEvidence = (entries: AnnexCapabilityEvidence[]) =>
+          entries.map((entry) => `capability ${describeCapability(entry)}`);
+
         if (clause.artefact === 'sbom') {
           if (artefacts.sbom.status === 'not_applicable') {
             return {
@@ -691,11 +711,25 @@ export function buildConformanceAnnex(
               capabilities,
             };
           }
+          if (unverifiedCapabilities.length > 0) {
+            return {
+              clause,
+              status: 'not_evidenced',
+              reason: `Evidence incomplete: ${unverifiedCapabilities.map(describeCapability).join('; ')}.`,
+              evidence: [...artefacts.sbom.evidence, ...capabilityEvidence(unverifiedCapabilities)],
+              findings: mapped,
+              capabilities,
+            };
+          }
+          const capabilityNote =
+            scannerCapabilities.length > 0
+              ? ` The scan completed with ${scannerCapabilities.map((entry) => entry.id).join(', ')} verified, so the vulnerability identification part of this clause is evidenced by the findings.`
+              : '';
           return {
             clause,
             status: 'met',
-            reason: `${artefacts.sbom.reason} The scan completed, so the vulnerability identification part of this clause is evidenced by the findings.`,
-            evidence: [...artefacts.sbom.evidence],
+            reason: `${artefacts.sbom.reason}${capabilityNote}`,
+            evidence: [...artefacts.sbom.evidence, ...capabilityEvidence(scannerCapabilities)],
             findings: mapped,
             capabilities,
           };
@@ -733,12 +767,26 @@ export function buildConformanceAnnex(
             capabilities,
           };
         }
+        if (unverifiedCapabilities.length > 0) {
+          return {
+            clause,
+            status: 'not_evidenced',
+            reason: `Evidence incomplete: ${unverifiedCapabilities.map(describeCapability).join('; ')}.`,
+            evidence: [
+              `scan ${document.scan.id}: ${document.coverage.completed}/${document.coverage.requested} scanners completed`,
+              ...capabilityEvidence(unverifiedCapabilities),
+            ],
+            findings: mapped,
+            capabilities,
+          };
+        }
         return {
           clause,
           status: 'met',
           reason: `The scan completed with ${document.coverage.completed} of ${document.coverage.requested} requested scanners completed.`,
           evidence: [
             `scan ${document.scan.id}: ${document.coverage.completed}/${document.coverage.requested} scanners completed, ${count(document.findings.length, 'finding')}`,
+            ...capabilityEvidence(scannerCapabilities),
           ],
           findings: mapped,
           capabilities,
@@ -918,7 +966,7 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
   lines.push('');
 
   lines.push('## Limits of this document', '');
-  for (const limit of annex.limits) lines.push(`- ${limit}`);
+  for (const limit of annex.limits) lines.push(`- ${oneLine(limit)}`);
   lines.push('');
 
   lines.push('## Coverage: which scanners ran', '');
@@ -1030,12 +1078,12 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
       lines.push('');
       for (const entry of annex.sbom.unresolved) {
         lines.push(
-          `- ${entry.ecosystem} ${entry.name}${entry.version ? `@${entry.version}` : ''} (${entry.reason}): ${entry.detail}`,
+          `- ${oneLine(entry.ecosystem)} ${oneLine(entry.name)}${entry.version ? `@${oneLine(entry.version)}` : ''} (${entry.reason}): ${oneLine(entry.detail)}`,
         );
       }
       lines.push('');
     }
-    for (const warning of annex.sbom.warnings) lines.push(`- note: ${warning}`);
+    for (const warning of annex.sbom.warnings) lines.push(`- note: ${oneLine(warning)}`);
     if (annex.sbom.warnings.length > 0) lines.push('');
     if (annex.sbom.components.length > 0) {
       lines.push(
@@ -1049,7 +1097,7 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
   lines.push(`- Reference: ${annex.container.reference ? `\`${escapeCell(annex.container.reference)}\`` : 'not recorded'}`);
   lines.push(`- Resolved digest: ${annex.container.digest ? `\`${annex.container.digest}\`` : 'not resolved'}`);
   lines.push(`- Source: ${annex.container.source ?? 'none'}`);
-  if (annex.container.reason) lines.push(`- Reason: ${annex.container.reason}`);
+  if (annex.container.reason) lines.push(`- Reason: ${oneLine(annex.container.reason)}`);
   lines.push('');
 
   for (const section of annex.frameworks) {
@@ -1072,11 +1120,11 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
       lines.push('### Findings mapped to clauses', '');
       for (const entry of withFindings) {
         lines.push(
-          `- **\`${entry.clause.id}\` — ${entry.clause.title} — ${entry.status}.** ${entry.reason}`,
+          `- **\`${entry.clause.id}\` — ${entry.clause.title} — ${entry.status}.** ${oneLine(entry.reason)}`,
         );
         for (const finding of entry.findings) {
           lines.push(
-            `  - \`${finding.id}\` — ${finding.severity} — ${finding.state} — ${finding.scanner} — rule \`${finding.rule ?? 'none'}\` — \`${finding.location ?? 'no location'}\` — ${finding.title}`,
+            `  - \`${finding.id}\` — ${finding.severity} — ${finding.state} — ${finding.scanner} — rule \`${finding.rule ?? 'none'}\` — \`${finding.location ?? 'no location'}\` — ${oneLine(finding.title)}`,
           );
         }
       }
