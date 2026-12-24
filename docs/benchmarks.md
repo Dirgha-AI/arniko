@@ -11,6 +11,20 @@ here, and a row names five things without which the number is not a measurement:
 
 A figure that cannot name all five is not published here.
 
+## Status, 24 December 2026: OWASP Java 1.2 re-run committed
+
+The OWASP Java 1.2 suite was re-run on engine 0.2.2 (opengrep 2.2.0) on 24
+December 2026, between 20:42:39Z and 20:45:51Z, and all five configuration
+documents under `benchmark/results/owasp-java/` were replaced with the fresh
+runs. The default-install line and the pinned `semgrep-rules` line now have
+committed runs with all five fields, and `docs/benchmark-owasp-java.md` is
+rendered from the fresh documents.
+
+The table withdrawn on 22 December 2026 stays withdrawn: the figures it carried
+from the 24 November 2026 runs are not republished from those old runs. A fresh
+run that reproduces a value is a new measurement with its own provenance, and
+the rows below name the run that produced each figure.
+
 ## Status, 22 December 2026: the file-level table is withdrawn
 
 Every figure this page published for the shipped pack, and every opt-in figure
@@ -23,11 +37,6 @@ The runs and their result documents stay committed under `benchmark/results/`. A
 record lets the next run be compared with the last one. A record is not a claim,
 though, and nothing in a result document is published until it has a row in the
 citable set below.
-
-That set replaces the withdrawn table. Two of its figures have a committed run in
-this tree and carry all five fields. Two more are figures the maintainer cites,
-and they are listed as pending rather than given a provenance this repository
-cannot show.
 
 ### The configurations the withdrawn table covered
 
@@ -42,40 +51,47 @@ that re-runs it:
   `descriptor-with-first-party-python-first-tag`, `p-security-audit`;
 - OWASP Java 1.2: `shipped-default`, `semgrep-rules`,
   `semgrep-rules-with-benchmark-crypto`,
-  `semgrep-rules-with-benchmark-crypto-fast`, `p-security-audit`.
+  `semgrep-rules-with-benchmark-crypto-fast`, `p-security-audit` — all five
+  re-run on 24 December 2026 (engine 0.2.2).
 
-The file-level figure of every one of them is withheld, including the two whose
-CWE-matched figure the citable set publishes. A run and a convention together make
-a figure; retaining the run does not republish the number.
+The file-level figures of the 24 November 2026 runs are withheld, including the
+ones whose CWE-matched figure the citable set publishes. A run and a convention
+together make a figure; retaining the old run does not republish the number. The
+fresh Java page prints both conventions because the rendered report does; the
+index rows below quote only the CWE-matched figures.
 
 ## The citable set
 
 | figure | corpus | rule configuration | command | date | engine | record |
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.7% TPR / 9.4% FPR, CWE-matched | OWASP Python 0.1, 1,230 labelled cases, `gitsha:f1291485808b`, `sha256:6ae082aa…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-python --configuration semgrep-rules --verify --output benchmark/results/owasp-python/semgrep-rules.json` | 2026-11-24T12:38:51Z | 0.3.0 | [owasp-python/semgrep-rules.json](../benchmark/results/owasp-python/semgrep-rules.json) |
-| 90.1% TPR / 38.6% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules` plus `arniko-crypto-java@1.0.0` (`sha256:3f2ae33…`), interprocedural taint off — opt-in, a triage aid and not a gate | `arniko benchmark --suite owasp-java --configuration semgrep-rules-with-benchmark-crypto-fast --verify --output benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json` | 2026-11-24T12:46:06Z | 0.3.0 | [owasp-java/semgrep-rules-with-benchmark-crypto-fast.json](../benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json) |
+| 61.3% TPR / 8.5% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, bundled under Apache-2.0 OR MPL-2.0, no network — **what a default install gets** | `arniko benchmark --suite owasp-java --configuration shipped-default --verify --output benchmark/results/owasp-java/shipped-default.json` | 2026-12-24T20:42:39Z | 0.2.2 | [owasp-java/shipped-default.json](../benchmark/results/owasp-java/shipped-default.json) |
+| 84.6% TPR / 23.2% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-java --configuration semgrep-rules --verify --output benchmark/results/owasp-java/semgrep-rules.json` | 2026-12-24T20:43:33Z | 0.2.2 | [owasp-java/semgrep-rules.json](../benchmark/results/owasp-java/semgrep-rules.json) |
+| 90.1% TPR / 38.6% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules` plus `arniko-crypto-java@1.0.0` (`sha256:3f2ae33…`), interprocedural taint off — opt-in, a triage aid and not a gate | `arniko benchmark --suite owasp-java --configuration semgrep-rules-with-benchmark-crypto-fast --verify --output benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json` | 2026-12-24T20:45:04Z | 0.2.2 | [owasp-java/semgrep-rules-with-benchmark-crypto-fast.json](../benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json) |
 
-Both figures are the CWE-matched convention: a case counts as detected only when
-a finding in it carries the CWE the suite labels. The first is about the pinned
-upstream pack, not about this package's rules. The second carries the crypto pack
-that lives under `benchmark/`, so it prices a triage aid an operator opts into;
-nothing gates on it.
+All four figures are the CWE-matched convention: a case counts as detected only
+when a finding in it carries the CWE the suite labels. The first is about the
+pinned upstream pack on Python, not about this package's rules. The second is
+the default-install line on Java: the three packs the package ships, which is
+what `arniko scan` applies when no rule source is named. The third is the pinned
+upstream pack alone on Java, opt-in and never bundled. The fourth carries the
+crypto pack that lives under `benchmark/`, so it prices a triage aid an operator
+opts into; nothing gates on it.
 
 ### Pending a committed run
 
-These two are cited by the maintainer and have no result document in this tree.
-They are named here so the record is complete, not so they can be quoted: neither
-has the five fields, so neither is published.
+One figure is cited by the maintainer and has no result document in this tree.
+It is named here so the record is complete, not so it can be quoted: it has no
+five fields, so it is not published.
 
-- **OWASP Java 80.9% TPR at 38.6% FPR**, CWE-matched, for the pinned
-  `semgrep-rules` pack over 2,740 cases — the figure recorded from the
-  `arniko-v5#54` run. No committed run here produces it, and the Java runs that
-  would sit beside it do not agree with each other. So it waits for a re-run
-  rather than borrowing a provenance.
 - **An external comparator at full TPR and 40.1% FPR.** A number about another
   engine's rules, used internally to place Arniko against one rival's rule set.
   The engine is not named in this repository, which is external copy, and the
   figures are not published here until a run is committed.
+
+The maintainer's earlier **OWASP Java 80.9% TPR at 38.6% FPR** for the pinned
+`semgrep-rules` pack is superseded by the committed re-run above. The re-run
+does not reproduce the earlier figure, so that figure is not published.
 
 ## The corpora
 
@@ -98,6 +114,16 @@ a number from it appears, it appears with that sentence or a link to it.
 
 The corpus page carries a per-scanner breakdown, the per-state accuracy of the
 claims, and the false negatives; all of it comes from the same document.
+
+## Real-repository precision study
+
+A separate measurement asks what the default install reports on real code. It
+covers 32 public repositories and 1,630,799 non-blank source lines. The default
+install produced 166 findings; 136 non-informational alerts were labelled by
+three independent models. Four alerts with no majority went to an adjudication
+pass. It is not a TPR/FPR figure and is not a row of the citable table. The page
+is [benchmark-real-repos.md](benchmark-real-repos.md) and the records are under
+`benchmark/real-repos/`.
 
 ## Where these figures may appear
 

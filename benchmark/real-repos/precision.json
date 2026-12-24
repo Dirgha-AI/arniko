@@ -1,0 +1,947 @@
+{
+  "generatedAt": "2026-12-24T21:56:53.604Z",
+  "items": 136,
+  "reviewers": {
+    "kimi": {
+      "counts": {
+        "tp": 22,
+        "fp": 105,
+        "abstain": 9,
+        "total": 136,
+        "precision": {
+          "p": 0.1732283464566929,
+          "lo": 0.11727119960103362,
+          "hi": 0.2483732929925283,
+          "n": 127,
+          "k": 22
+        }
+      },
+      "byScanner": {
+        "arniko-secrets": {
+          "tp": 0,
+          "fp": 61,
+          "abstain": 0,
+          "total": 61,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.05924386789811283,
+            "n": 61,
+            "k": 0
+          }
+        },
+        "opengrep": {
+          "tp": 10,
+          "fp": 44,
+          "abstain": 9,
+          "total": 63,
+          "precision": {
+            "p": 0.18518518518518517,
+            "lo": 0.10382685542089135,
+            "hi": 0.30835947782152484,
+            "n": 54,
+            "k": 10
+          }
+        },
+        "arniko-iac": {
+          "tp": 12,
+          "fp": 0,
+          "abstain": 0,
+          "total": 12,
+          "precision": {
+            "p": 1,
+            "lo": 0.7575059933447592,
+            "hi": 1,
+            "n": 12,
+            "k": 12
+          }
+        }
+      },
+      "byState": {
+        "unknown": {
+          "tp": 21,
+          "fp": 81,
+          "abstain": 5,
+          "total": 107,
+          "precision": {
+            "p": 0.20588235294117646,
+            "lo": 0.13878889510825387,
+            "hi": 0.2943254943896656,
+            "n": 102,
+            "k": 21
+          }
+        },
+        "present": {
+          "tp": 1,
+          "fp": 19,
+          "abstain": 2,
+          "total": 22,
+          "precision": {
+            "p": 0.05,
+            "lo": 0.008881448800795402,
+            "hi": 0.23613119344674205,
+            "n": 20,
+            "k": 1
+          }
+        },
+        "reachable": {
+          "tp": 0,
+          "fp": 5,
+          "abstain": 0,
+          "total": 5,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.43448246478317476,
+            "n": 5,
+            "k": 0
+          }
+        },
+        "unreachable": {
+          "tp": 0,
+          "fp": 0,
+          "abstain": 2,
+          "total": 2,
+          "precision": {
+            "p": null,
+            "lo": null,
+            "hi": null,
+            "n": 0,
+            "k": 0
+          }
+        }
+      }
+    },
+    "glm": {
+      "counts": {
+        "tp": 15,
+        "fp": 120,
+        "abstain": 1,
+        "total": 136,
+        "precision": {
+          "p": 0.1111111111111111,
+          "lo": 0.06850037601571249,
+          "hi": 0.17524136444236246,
+          "n": 135,
+          "k": 15
+        }
+      },
+      "byScanner": {
+        "arniko-secrets": {
+          "tp": 0,
+          "fp": 61,
+          "abstain": 0,
+          "total": 61,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.05924386789811283,
+            "n": 61,
+            "k": 0
+          }
+        },
+        "opengrep": {
+          "tp": 11,
+          "fp": 51,
+          "abstain": 1,
+          "total": 63,
+          "precision": {
+            "p": 0.1774193548387097,
+            "lo": 0.10206437766005086,
+            "hi": 0.2904156688569637,
+            "n": 62,
+            "k": 11
+          }
+        },
+        "arniko-iac": {
+          "tp": 4,
+          "fp": 8,
+          "abstain": 0,
+          "total": 12,
+          "precision": {
+            "p": 0.3333333333333333,
+            "lo": 0.13812009109121315,
+            "hi": 0.6093779111272004,
+            "n": 12,
+            "k": 4
+          }
+        }
+      },
+      "byState": {
+        "unknown": {
+          "tp": 13,
+          "fp": 93,
+          "abstain": 1,
+          "total": 107,
+          "precision": {
+            "p": 0.12264150943396226,
+            "lo": 0.0730912142430351,
+            "hi": 0.1985863393973213,
+            "n": 106,
+            "k": 13
+          }
+        },
+        "present": {
+          "tp": 2,
+          "fp": 20,
+          "abstain": 0,
+          "total": 22,
+          "precision": {
+            "p": 0.09090909090909091,
+            "lo": 0.025295428990995267,
+            "hi": 0.27814946841605814,
+            "n": 22,
+            "k": 2
+          }
+        },
+        "reachable": {
+          "tp": 0,
+          "fp": 5,
+          "abstain": 0,
+          "total": 5,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.43448246478317476,
+            "n": 5,
+            "k": 0
+          }
+        },
+        "unreachable": {
+          "tp": 0,
+          "fp": 2,
+          "abstain": 0,
+          "total": 2,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.6576197724933469,
+            "n": 2,
+            "k": 0
+          }
+        }
+      }
+    },
+    "deepseek": {
+      "counts": {
+        "tp": 20,
+        "fp": 116,
+        "abstain": 0,
+        "total": 136,
+        "precision": {
+          "p": 0.14705882352941177,
+          "lo": 0.09725925047472692,
+          "hi": 0.21624905521956658,
+          "n": 136,
+          "k": 20
+        }
+      },
+      "byScanner": {
+        "arniko-secrets": {
+          "tp": 0,
+          "fp": 61,
+          "abstain": 0,
+          "total": 61,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.05924386789811283,
+            "n": 61,
+            "k": 0
+          }
+        },
+        "opengrep": {
+          "tp": 16,
+          "fp": 47,
+          "abstain": 0,
+          "total": 63,
+          "precision": {
+            "p": 0.25396825396825395,
+            "lo": 0.1628041127332116,
+            "hi": 0.3734118743660646,
+            "n": 63,
+            "k": 16
+          }
+        },
+        "arniko-iac": {
+          "tp": 4,
+          "fp": 8,
+          "abstain": 0,
+          "total": 12,
+          "precision": {
+            "p": 0.3333333333333333,
+            "lo": 0.13812009109121315,
+            "hi": 0.6093779111272004,
+            "n": 12,
+            "k": 4
+          }
+        }
+      },
+      "byState": {
+        "unknown": {
+          "tp": 16,
+          "fp": 91,
+          "abstain": 0,
+          "total": 107,
+          "precision": {
+            "p": 0.14953271028037382,
+            "lo": 0.09418831208812307,
+            "hi": 0.22916956502782226,
+            "n": 107,
+            "k": 16
+          }
+        },
+        "present": {
+          "tp": 2,
+          "fp": 20,
+          "abstain": 0,
+          "total": 22,
+          "precision": {
+            "p": 0.09090909090909091,
+            "lo": 0.025295428990995267,
+            "hi": 0.27814946841605814,
+            "n": 22,
+            "k": 2
+          }
+        },
+        "reachable": {
+          "tp": 0,
+          "fp": 5,
+          "abstain": 0,
+          "total": 5,
+          "precision": {
+            "p": 0,
+            "lo": 0,
+            "hi": 0.43448246478317476,
+            "n": 5,
+            "k": 0
+          }
+        },
+        "unreachable": {
+          "tp": 2,
+          "fp": 0,
+          "abstain": 0,
+          "total": 2,
+          "precision": {
+            "p": 1,
+            "lo": 0.34238022750665303,
+            "hi": 1,
+            "n": 2,
+            "k": 2
+          }
+        }
+      }
+    }
+  },
+  "pairwise": {
+    "kimi-glm": {
+      "threeClass": {
+        "n": 136,
+        "po": 0.8602941176470589,
+        "pe": 0.699556660899654,
+        "kappa": 0.535000899766061
+      },
+      "binary": {
+        "n": 127,
+        "po": 0.9133858267716536,
+        "pe": 0.7495814991629982,
+        "kappa": 0.6541223075018572
+      }
+    },
+    "kimi-deepseek": {
+      "threeClass": {
+        "n": 136,
+        "po": 0.8602941176470589,
+        "pe": 0.6823096885813149,
+        "kappa": 0.5602450646698436
+      },
+      "binary": {
+        "n": 127,
+        "po": 0.9212598425196851,
+        "pe": 0.7444354888709778,
+        "kappa": 0.6918971373119845
+      }
+    },
+    "glm-deepseek": {
+      "threeClass": {
+        "n": 136,
+        "po": 0.9558823529411765,
+        "pe": 0.7688148788927336,
+        "kappa": 0.8091674462114127
+      },
+      "binary": {
+        "n": 135,
+        "po": 0.9629629629629629,
+        "pe": 0.7736625514403292,
+        "kappa": 0.8363636363636361
+      }
+    }
+  },
+  "consensus": {
+    "counts": {
+      "tp": 16,
+      "fp": 115,
+      "abstain": 1,
+      "total": 132,
+      "precision": {
+        "p": 0.12213740458015267,
+        "lo": 0.07659559267919185,
+        "hi": 0.18920885006533839,
+        "n": 131,
+        "k": 16
+      }
+    },
+    "unanimous": 116,
+    "majority": 16,
+    "unresolved": 4,
+    "byScanner": {
+      "arniko-secrets": {
+        "tp": 0,
+        "fp": 61,
+        "abstain": 0,
+        "total": 61,
+        "precision": {
+          "p": 0,
+          "lo": 0,
+          "hi": 0.05924386789811283,
+          "n": 61,
+          "k": 0
+        }
+      },
+      "opengrep": {
+        "tp": 12,
+        "fp": 46,
+        "abstain": 1,
+        "total": 59,
+        "precision": {
+          "p": 0.20689655172413793,
+          "lo": 0.12251483969490558,
+          "hi": 0.3276921792148341,
+          "n": 58,
+          "k": 12
+        }
+      },
+      "arniko-iac": {
+        "tp": 4,
+        "fp": 8,
+        "abstain": 0,
+        "total": 12,
+        "precision": {
+          "p": 0.3333333333333333,
+          "lo": 0.13812009109121315,
+          "hi": 0.6093779111272004,
+          "n": 12,
+          "k": 4
+        }
+      }
+    },
+    "byState": {
+      "unknown": {
+        "tp": 14,
+        "fp": 90,
+        "abstain": 1,
+        "total": 105,
+        "precision": {
+          "p": 0.1346153846153846,
+          "lo": 0.08191117076579206,
+          "hi": 0.21335058819869201,
+          "n": 104,
+          "k": 14
+        }
+      },
+      "present": {
+        "tp": 2,
+        "fp": 20,
+        "abstain": 0,
+        "total": 22,
+        "precision": {
+          "p": 0.09090909090909091,
+          "lo": 0.025295428990995267,
+          "hi": 0.27814946841605814,
+          "n": 22,
+          "k": 2
+        }
+      },
+      "reachable": {
+        "tp": 0,
+        "fp": 5,
+        "abstain": 0,
+        "total": 5,
+        "precision": {
+          "p": 0,
+          "lo": 0,
+          "hi": 0.43448246478317476,
+          "n": 5,
+          "k": 0
+        }
+      }
+    },
+    "tpByState": {
+      "unknown": 14,
+      "present": 2
+    },
+    "fpByState": {
+      "unknown": 90,
+      "present": 20,
+      "reachable": 5
+    }
+  },
+  "disagreements": [
+    {
+      "alert_id": "ec4dad97a92216ed",
+      "repo": "black",
+      "file": "src/black/cache.py",
+      "line": 75,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.python",
+      "state": "present",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "45812287cb323028",
+      "repo": "black",
+      "file": "src/blib2to3/pgen2/driver.py",
+      "line": 257,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.python",
+      "state": "present",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "6fc801537d77253f",
+      "repo": "black",
+      "file": "src/blib2to3/pgen2/grammar.py",
+      "line": 124,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.python",
+      "state": "unknown",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": null
+    },
+    {
+      "alert_id": "5b65175f8c74bd52",
+      "repo": "black",
+      "file": "src/blib2to3/pgen2/grammar.py",
+      "line": 129,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.python",
+      "state": "unknown",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": null
+    },
+    {
+      "alert_id": "5254615dddd1525d",
+      "repo": "commons-lang",
+      "file": "src/main/java/org/apache/commons/lang3/RandomStringUtils.java",
+      "line": 1062,
+      "scanner": "opengrep",
+      "rule_id": "arniko.weak-random.java",
+      "state": "unknown",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "abstain",
+        "deepseek": "false_positive"
+      },
+      "majority": "abstain"
+    },
+    {
+      "alert_id": "bb33281afd160a0e",
+      "repo": "composer",
+      "file": "src/Composer/Util/TlsHelper.php",
+      "line": 144,
+      "scanner": "opengrep",
+      "rule_id": "arniko.weak-crypto.php",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": "true_positive"
+    },
+    {
+      "alert_id": "9a7a638cf5303594",
+      "repo": "guzzle",
+      "file": "Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_BASE_IMAGE_TAGGED",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "be87c8188039aec8",
+      "repo": "guzzle",
+      "file": "Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_HEALTHCHECK",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "81cd317a13b1f2e7",
+      "repo": "guzzle",
+      "file": "Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_LAST_USER_NOT_ROOT",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "2e433473521687b2",
+      "repo": "guzzle",
+      "file": "Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_USER_DECLARED",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "6beae52244198c19",
+      "repo": "httpx",
+      "file": "httpx/_auth.py",
+      "line": 309,
+      "scanner": "opengrep",
+      "rule_id": "arniko.weak-crypto.python",
+      "state": "present",
+      "labels": {
+        "kimi": "false_positive",
+        "glm": "true_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": "true_positive"
+    },
+    {
+      "alert_id": "a12c2874a1499c73",
+      "repo": "jinja",
+      "file": "src/jinja2/bccache.py",
+      "line": 71,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.python",
+      "state": "unreachable",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": null
+    },
+    {
+      "alert_id": "8a272db2214bcc92",
+      "repo": "jinja",
+      "file": "src/jinja2/bccache.py",
+      "line": 77,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.python",
+      "state": "unreachable",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": null
+    },
+    {
+      "alert_id": "6716ae797316ed11",
+      "repo": "requests",
+      "file": "src/requests/auth.py",
+      "line": 237,
+      "scanner": "opengrep",
+      "rule_id": "arniko.weak-crypto.python",
+      "state": "unknown",
+      "labels": {
+        "kimi": "false_positive",
+        "glm": "true_positive",
+        "deepseek": "true_positive"
+      },
+      "majority": "true_positive"
+    },
+    {
+      "alert_id": "ca36cb0a90b5c505",
+      "repo": "sinatra",
+      "file": "sinatra-contrib/lib/sinatra/config_file.rb",
+      "line": 126,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.ruby",
+      "state": "unknown",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "20481d35213e6a7c",
+      "repo": "sinatra",
+      "file": "sinatra-contrib/lib/sinatra/config_file.rb",
+      "line": 126,
+      "scanner": "opengrep",
+      "rule_id": "arniko.deserialization.ruby",
+      "state": "unknown",
+      "labels": {
+        "kimi": "abstain",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "3bc047b39ac7d568",
+      "repo": "symfony-console",
+      "file": "Tests/shell-completion/Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_HEALTHCHECK",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "d8b1a600f6627502",
+      "repo": "symfony-console",
+      "file": "Tests/shell-completion/Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_LAST_USER_NOT_ROOT",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "934e16b97f77cb1a",
+      "repo": "symfony-console",
+      "file": "Tests/shell-completion/Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_NO_APT",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    },
+    {
+      "alert_id": "b219b333310299da",
+      "repo": "symfony-console",
+      "file": "Tests/shell-completion/Dockerfile",
+      "line": 1,
+      "scanner": "arniko-iac",
+      "rule_id": "ARNIKO_DOCKER_USER_DECLARED",
+      "state": "unknown",
+      "labels": {
+        "kimi": "true_positive",
+        "glm": "false_positive",
+        "deepseek": "false_positive"
+      },
+      "majority": "false_positive"
+    }
+  ],
+  "adjudication": {
+    "reviewer": "kimi-k3.1-pro-adjudicator",
+    "records": 4,
+    "counts": {
+      "tp": 4,
+      "fp": 0,
+      "abstain": 0,
+      "total": 4,
+      "precision": {
+        "p": 1,
+        "lo": 0.5101091635454027,
+        "hi": 1,
+        "n": 4,
+        "k": 4
+      }
+    },
+    "items": [
+      {
+        "alert_id": "6fc801537d77253f",
+        "label": "true_positive"
+      },
+      {
+        "alert_id": "5b65175f8c74bd52",
+        "label": "true_positive"
+      },
+      {
+        "alert_id": "a12c2874a1499c73",
+        "label": "true_positive"
+      },
+      {
+        "alert_id": "8a272db2214bcc92",
+        "label": "true_positive"
+      }
+    ]
+  },
+  "adjudicated": {
+    "counts": {
+      "tp": 20,
+      "fp": 115,
+      "abstain": 1,
+      "total": 136,
+      "precision": {
+        "p": 0.14814814814814814,
+        "lo": 0.09799599310880738,
+        "hi": 0.2177703434961176,
+        "n": 135,
+        "k": 20
+      }
+    },
+    "unresolved": 0,
+    "byScanner": {
+      "arniko-secrets": {
+        "tp": 0,
+        "fp": 61,
+        "abstain": 0,
+        "total": 61,
+        "precision": {
+          "p": 0,
+          "lo": 0,
+          "hi": 0.05924386789811283,
+          "n": 61,
+          "k": 0
+        }
+      },
+      "opengrep": {
+        "tp": 16,
+        "fp": 46,
+        "abstain": 1,
+        "total": 63,
+        "precision": {
+          "p": 0.25806451612903225,
+          "lo": 0.1655487614162807,
+          "hi": 0.37881127347148014,
+          "n": 62,
+          "k": 16
+        }
+      },
+      "arniko-iac": {
+        "tp": 4,
+        "fp": 8,
+        "abstain": 0,
+        "total": 12,
+        "precision": {
+          "p": 0.3333333333333333,
+          "lo": 0.13812009109121315,
+          "hi": 0.6093779111272004,
+          "n": 12,
+          "k": 4
+        }
+      }
+    },
+    "byState": {
+      "unknown": {
+        "tp": 16,
+        "fp": 90,
+        "abstain": 1,
+        "total": 107,
+        "precision": {
+          "p": 0.1509433962264151,
+          "lo": 0.09509858578170281,
+          "hi": 0.2312031513356268,
+          "n": 106,
+          "k": 16
+        }
+      },
+      "present": {
+        "tp": 2,
+        "fp": 20,
+        "abstain": 0,
+        "total": 22,
+        "precision": {
+          "p": 0.09090909090909091,
+          "lo": 0.025295428990995267,
+          "hi": 0.27814946841605814,
+          "n": 22,
+          "k": 2
+        }
+      },
+      "reachable": {
+        "tp": 0,
+        "fp": 5,
+        "abstain": 0,
+        "total": 5,
+        "precision": {
+          "p": 0,
+          "lo": 0,
+          "hi": 0.43448246478317476,
+          "n": 5,
+          "k": 0
+        }
+      },
+      "unreachable": {
+        "tp": 2,
+        "fp": 0,
+        "abstain": 0,
+        "total": 2,
+        "precision": {
+          "p": 1,
+          "lo": 0.34238022750665303,
+          "hi": 1,
+          "n": 2,
+          "k": 2
+        }
+      }
+    },
+    "tpByState": {
+      "unknown": 16,
+      "present": 2,
+      "unreachable": 2
+    },
+    "fpByState": {
+      "unknown": 90,
+      "present": 20,
+      "reachable": 5
+    }
+  }
+}

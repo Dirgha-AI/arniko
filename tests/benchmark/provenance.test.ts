@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { treeDigest } from '../../src/benchmark/fixtures.js';
-import { renderReport } from '../../src/benchmark/report.js';
+import { renderReport, renderSuiteReport } from '../../src/benchmark/report.js';
 import type { BenchmarkResult } from '../../src/benchmark/types.js';
 import { idsIn, loadSuite, suiteDirectory, type RuleConfiguration, type SuiteDescriptor } from '../../src/benchmark/suite.js';
 import type { SuiteResult } from '../../src/benchmark/suiteRun.js';
@@ -73,16 +73,48 @@ const WITHDRAWN = [
   '23.2', '32.3', '23.4', '93.4', '17.7',
 ];
 
-/** The configuration whose CWE-matched figure the index publishes per suite. */
-const CITABLE: Record<string, string> = {
-  'owasp-python': 'semgrep-rules',
-  'owasp-java': 'semgrep-rules-with-benchmark-crypto-fast',
-};
+/**
+ * A run committed after the withdrawal is a fresh measurement with its own
+ * provenance. A figure it reproduces is no longer only a withdrawn number: it
+ * is a number a committed run produced, and the index and the suite page may
+ * quote it beside that run. The figures no fresh run reproduces stay withheld.
+ */
+const WITHDRAWN_AT = '2026-12-22T00:00:00Z';
 
-/** Every `arniko benchmark` command in a page, with its line continuations joined. */
+function isFresh(result: SuiteResult): boolean {
+  return result.generatedAt > WITHDRAWN_AT;
+}
+
+function figuresOf(result: SuiteResult): string[] {
+  const out: string[] = [];
+  for (const metrics of [result.standard, result.standardByFile]) {
+    for (const value of [metrics.tpr, metrics.fpr, metrics.precision, metrics.score]) {
+      if (value !== null && value !== undefined) out.push(percent(value).replace('%', ''));
+    }
+  }
+  for (const category of result.perCategory ?? []) {
+    for (const value of [category.tpr, category.fpr, category.score]) {
+      if (value !== null && value !== undefined) out.push(percent(value).replace('%', ''));
+    }
+  }
+  return out;
+}
+
+const FRESH_FIGURES = new Set<string>();
+for (const id of SUITE_IDS) {
+  for (const configuration of descriptorOf(id).configurations) {
+    const result = resultOf(id, configuration.id);
+    if (isFresh(result)) for (const figure of figuresOf(result)) FRESH_FIGURES.add(figure);
+  }
+}
+
+const STILL_WITHDRAWN = WITHDRAWN.filter((figure) => !FRESH_FIGURES.has(figure));
+
+/** Every `arniko benchmark` command in a fenced code block, with its line continuations joined. */
 function commandsIn(text: string): string[] {
   return text
     .split('```')
+    .filter((_, index) => index % 2 === 1)
     .flatMap((block) => block.replace(/\\\n\s*/g, ' ').split('\n'))
     .map((line) => line.trim())
     .filter((line) => line.includes('arniko benchmark'));
@@ -256,20 +288,45 @@ describe('the suite page states what is citable and what is withdrawn', () => {
     });
 
     it(`${id} names the dates and the engine version its documents record`, () => {
-      for (const configuration of descriptor.configurations) {
-        const result = resultOf(id, configuration.id);
+      const results = descriptor.configurations.map((configuration) => resultOf(id, configuration.id));
+      const allowedVersions = new Set([PACKAGE.version, '0.3.0']);
+      for (const result of results) {
         expect(page).toContain(`benchmark/results/${id}`);
-        expect(result.engine.version).toBe('0.3.0');
-        expect(result.generatedAt.startsWith('2026-11-24T')).toBe(true);
+        expect(allowedVersions.has(result.engine.version)).toBe(true);
       }
-      expect(page).toContain('2026-11-24T');
-      expect(page).toContain('0.3.0');
+      const times = results.map((result) => result.generatedAt).sort();
+      expect(page).toContain(times[0]!.slice(0, 13));
+      expect(page).toContain(times[times.length - 1]!.slice(0, 13));
+      expect(page).toContain(results[0]!.engine.version);
+    });
+
+    it(`${id} is rendered from its committed documents when it carries the rendered table`, () => {
+      if (!page.includes('## Which configuration produced which number')) return;
+      const results = descriptor.configurations.map((configuration) => resultOf(id, configuration.id));
+      expect(page.trimEnd()).toBe(renderSuiteReport(results).trimEnd());
     });
 
     it(`${id} quotes the figure the index publishes, at the convention it was measured`, () => {
-      const result = resultOf(id, CITABLE[id]!);
-      expect(page).toContain(`${percent(result.standard.tpr)} TPR at ${percent(result.standard.fpr)} FPR`);
-      for (const figure of WITHDRAWN) expect(quotes(page, figure), `the page states ${figure}%`).toBe(false);
+      const ledger = readFileSync(join(REPO, 'docs/benchmarks.md'), 'utf8');
+      const suiteRows = ledger.split('\n').filter((line) => line.startsWith('|') && line.includes(`--suite ${id}`));
+      expect(suiteRows.length, `citable rows for ${id}`).toBeGreaterThan(0);
+      for (const row of suiteRows) {
+        const configurationId = /--configuration ([^\s`]+)/.exec(row)?.[1];
+        expect(configurationId, `a configuration in the row: ${row.slice(0, 80)}`).toBeDefined();
+        const result = resultOf(id, configurationId!);
+        const tpr = percent(result.standard.tpr);
+        const fpr = percent(result.standard.fpr);
+        const renderedRow = page
+          .split('\n')
+          .find((line) => line.startsWith('|') && line.includes(`\`${configurationId}\``) && line.includes('|'));
+        if (renderedRow) {
+          expect(renderedRow, `${configurationId} row on the page`).toContain(tpr);
+          expect(renderedRow, `${configurationId} row on the page`).toContain(fpr);
+        } else {
+          expect(page).toContain(`${tpr} TPR at ${fpr} FPR`);
+        }
+      }
+      for (const figure of STILL_WITHDRAWN) expect(quotes(page, figure), `the page states ${figure}%`).toBe(false);
     });
 
     it(`${id} publishes no file-level pair from any committed run`, () => {
@@ -330,7 +387,8 @@ describe('the documents that carried the table quote none of it', () => {
     // The rest of the pages a reader or a funder reaches without an account.
     // This list is hand-written: a page added under docs/ is only guarded once
     // it is named here, which is why the index and its companions are listed.
-    'docs/benchmarks.md',
+    // The index itself is held by the describe block below: a withdrawn figure
+    // may appear there only in a citable row backed by a fresh committed run.
     'docs/benchmark-suites.md',
     'docs/benchmark-report.md',
     'LAUNCH.md',
@@ -425,8 +483,18 @@ describe('the index of published figures is held to the documents', () => {
   const at = (document: { generatedAt?: string; generated_at?: string }): string =>
     (document.generatedAt ?? document.generated_at ?? '').replace(/\.\d+Z$/, 'Z');
 
-  it('publishes no figure from the withdrawn set', () => {
-    for (const figure of WITHDRAWN) expect(quotes(ledger, figure), `the index states ${figure}%`).toBe(false);
+  it('publishes no figure from the withdrawn set, except one a fresh committed run reproduces', () => {
+    for (const figure of STILL_WITHDRAWN) expect(quotes(ledger, figure), `the index states ${figure}%`).toBe(false);
+    for (const figure of WITHDRAWN) {
+      if (!quotes(ledger, figure)) continue;
+      const backed = rows
+        .filter((line) => line.includes('arniko benchmark --suite') && quotes(line, figure))
+        .map((line) => /--output (benchmark\/results\/[^\s`]+)/.exec(line)?.[1])
+        .filter((path): path is string => Boolean(path))
+        .map((path) => JSON.parse(readFileSync(join(REPO, path), 'utf8')) as SuiteResult)
+        .some((document) => isFresh(document));
+      expect(backed, `the index states ${figure}% without a fresh committed run behind it`).toBe(true);
+    }
     for (const id of SUITE_IDS) {
       for (const configuration of descriptorOf(id).configurations) {
         const result = resultOf(id, configuration.id);
