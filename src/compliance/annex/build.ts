@@ -255,9 +255,43 @@ function escapeCell(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 }
 
-function locationOf(finding: ContractDocument['findings'][number]): string | null {
+/** A scanner's reason as a sentence: capitalised first letter, closing full stop. */
+function sentence(text: string | null | undefined): string {
+  const trimmed = (text ?? '').trim();
+  if (trimmed === '') return '';
+  const capitalised = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  return /[.!?]$/.test(capitalised) ? capitalised : `${capitalised}.`;
+}
+
+/**
+ * The absolute path a path target names, when it is one.
+ *
+ * A relative target is where the caller stood, not a root to strip: the
+ * scanner already reports paths relative to it. An absolute target is the
+ * root, and a finding's file is shown relative to it so the annex reads the
+ * same from any checkout.
+ */
+function scanRootOf(target: ScanRecord['target']): string | null {
+  if (target.kind !== 'path' || !target.value) return null;
+  const value = target.value.replace(/\\/g, '/').replace(/\/+$/, '');
+  const absolute = value.startsWith('/') || /^[A-Za-z]:\//.test(value);
+  return absolute ? value : null;
+}
+
+function relativiseFile(file: string, root: string | null): string {
+  if (!root) return file;
+  const posix = file.replace(/\\/g, '/');
+  const drive = /^[A-Za-z]:\//.test(root);
+  const matches = drive
+    ? posix.toLowerCase().startsWith(`${root.toLowerCase()}/`)
+    : posix.startsWith(`${root}/`);
+  if (matches) return posix.slice(root.length + 1);
+  return file;
+}
+
+function locationOf(finding: ContractDocument['findings'][number], root: string | null): string | null {
   if (!finding.location) return null;
-  return `${finding.location.file}:${finding.location.line ?? '?'}`;
+  return `${relativiseFile(finding.location.file, root)}:${finding.location.line ?? '?'}`;
 }
 
 function keysTried(finding: ContractDocument['findings'][number]): string[] {
@@ -269,6 +303,7 @@ function keysTried(finding: ContractDocument['findings'][number]): string[] {
 function annexFinding(
   finding: ContractDocument['findings'][number],
   matchedOn: string | null,
+  root: string | null,
 ): AnnexFinding {
   return {
     id: finding.id,
@@ -279,7 +314,7 @@ function annexFinding(
     state: finding.state,
     cwe: finding.cwe,
     category: finding.category,
-    location: locationOf(finding),
+    location: locationOf(finding, root),
     matchedOn,
   };
 }
@@ -476,12 +511,12 @@ function limitsFor(
   for (const scanner of document.scanners) {
     if (scanner.status === 'failed') {
       limits.push(
-        `Scanner '${scanner.id}' failed (${scanner.failureKind ?? 'reason not recorded'}). ${scanner.reason ?? ''} Findings it would have produced are absent, so a clause that depends on it is not evidenced.`.trim(),
+        `Scanner '${scanner.id}' failed (${scanner.failureKind ?? 'reason not recorded'}). ${sentence(scanner.reason)} Findings it would have produced are absent, so a clause that depends on it is not evidenced.`.replace(/\s+/g, ' ').trim(),
       );
     }
     if (scanner.status === 'skipped') {
       limits.push(
-        `Scanner '${scanner.id}' did not run (${scanner.skipReason ?? 'reason not recorded'}). ${scanner.reason ?? ''} Its classes are unrepresented in this annex.`.trim(),
+        `Scanner '${scanner.id}' did not run (${scanner.skipReason ?? 'reason not recorded'}). ${sentence(scanner.reason)} Its classes are unrepresented in this annex.`.replace(/\s+/g, ' ').trim(),
       );
     }
   }
@@ -495,8 +530,9 @@ function limitsFor(
   }
 
   if (findings.unmapped.length > 0) {
+    const one = findings.unmapped.length === 1;
     limits.push(
-      `${count(findings.unmapped.length, 'finding')} ${findings.unmapped.length === 1 ? 'has' : 'have'} no entry in the mapping table and are listed as unmapped; they are not counted under any clause.`,
+      `${count(findings.unmapped.length, 'finding')} ${one ? 'has' : 'have'} no entry in the mapping table and ${one ? 'is' : 'are'} listed as unmapped; ${one ? 'it is' : 'they are'} not counted under any clause.`,
     );
   }
 
@@ -551,6 +587,7 @@ export function buildConformanceAnnex(
   };
 
   const capabilityById = new Map(capabilityRows(document).map((row) => [row.id, row]));
+  const root = scanRootOf(document.scan.target);
 
   const mappedFindings: AnnexFinding[] = [];
   const unmappedFindings: AnnexUnmappedFinding[] = [];
@@ -564,7 +601,7 @@ export function buildConformanceAnnex(
       tool: finding.scanner,
     });
     mappingByFindingId.set(finding.id, mapping);
-    const ref = annexFinding(finding, mapping?.key ?? null);
+    const ref = annexFinding(finding, mapping?.key ?? null, root);
     if (mapping === null) {
       unmappedFindings.push({ ...ref, keysTried: keysTried(finding), reason: 'no_control_mapping' });
     } else {
@@ -854,6 +891,8 @@ function statusCell(entry: AnnexClauseEvidence): string {
  * Sections run gaps-first: the disclaimer, what the run did not cover, what the
  * table could not place, then the artefacts and the clause tables. A reader who
  * stops after the first screen has read the limits rather than the good news.
+ * The full SBOM component list is an appendix at the end, so a large bill of
+ * materials does not push the clause tables out of reach.
  */
 export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
   const lines: string[] = [];
@@ -999,13 +1038,9 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
     for (const warning of annex.sbom.warnings) lines.push(`- note: ${warning}`);
     if (annex.sbom.warnings.length > 0) lines.push('');
     if (annex.sbom.components.length > 0) {
-      lines.push('| Component | Version | PURL | Licence | Hashes |');
-      lines.push('| --- | --- | --- | --- | --- |');
-      for (const component of annex.sbom.components) {
-        lines.push(
-          `| ${escapeCell(component.name)} | ${escapeCell(component.version)} | ${escapeCell(component.purl)} | ${escapeCell(component.licences.length > 0 ? component.licences.join(', ') : '-')} | ${component.hashes} |`,
-        );
-      }
+      lines.push(
+        `The ${count(annex.sbom.components.length, 'component')} are listed in the appendix at the end of this document; the JSON annex carries the same list.`,
+      );
       lines.push('');
     }
   }
@@ -1068,6 +1103,23 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
     'A finding mapped to a clause is evidence to take to an auditor. It is not a certification, an audit opinion or a declaration of conformity.',
   );
   lines.push('');
+
+  if (annex.sbom.present && annex.sbom.components.length > 0) {
+    lines.push('## Appendix: SBOM components', '');
+    lines.push(
+      `${count(annex.sbom.components.length, 'component')} from ${annex.sbom.format === 'spdx' ? 'SPDX' : 'CycloneDX'} ${annex.sbom.specVersion ?? ''}`.trim() +
+        `, as recorded in the JSON annex.`,
+    );
+    lines.push('');
+    lines.push('| Component | Version | PURL | Licence | Hashes |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const component of annex.sbom.components) {
+      lines.push(
+        `| ${escapeCell(component.name)} | ${escapeCell(component.version)} | ${escapeCell(component.purl)} | ${escapeCell(component.licences.length > 0 ? component.licences.join(', ') : '-')} | ${component.hashes} |`,
+      );
+    }
+    lines.push('');
+  }
 
   return lines.join('\n');
 }

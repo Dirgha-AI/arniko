@@ -61,11 +61,14 @@ finding that the clause is unmet.
   kind, and the per-capability outcomes.
 - **Findings**: the counts by state and severity, the reachability split, and
   every finding with no mapping, with the keys the lookup tried.
-- **Supply-chain artefacts**: the SBOM summary and component list, and the
-  container reference and resolved digest.
+- **Supply-chain artefacts**: the SBOM summary, its sources and any unresolved
+  dependency, and the container reference and resolved digest. The full
+  component table is an appendix at the end of the Markdown, so the clause
+  tables are not buried under it; the JSON annex carries the same list.
 - **Clause tables**: one table per framework, with the clause, the requirement,
   the status and the evidence pointer. Findings mapped to a clause are listed
-  with their id, rule, location, severity and state.
+  with their id, rule, location, severity and state. A finding's location is
+  relative to the scan target when the target is an absolute path.
 - **Limits**: every coverage gap and missing artefact, before the clause tables.
 
 ## The clause tables

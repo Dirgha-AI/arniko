@@ -53,15 +53,18 @@ jobs:
             || { echo "::error::betterleaks 1.10.1 did not install"; exit 1; }
           echo "$dest" >> "$GITHUB_PATH"
 
-      # The scan requests only scanners that are installed or in-process, so a
-      # completed run is expected. `--fail-on none` turns the gate off: the
-      # annex is a document, not a gate, and `arniko ci` is the gate.
-      - name: Scan the repository
+      # The scan covers the product source and requests only scanners that are
+      # installed or in-process, so a completed run is expected. `arniko-iac` is
+      # left out: the repository holds no infrastructure resource it can check,
+      # and a skipped scanner would make the annex report incomplete coverage.
+      # `--fail-on none` turns the gate off: the annex is a document, not a
+      # gate, and `arniko ci` is the gate.
+      - name: Scan the product source
         run: |
           set +e
           node dist/cli.js scan \
-            --target . \
-            --tools opengrep,betterleaks,arniko-secrets,arniko-iac,indirect-injection,agentic-security \
+            --target src \
+            --tools opengrep,betterleaks,arniko-secrets,indirect-injection,agentic-security \
             --fail-on none \
             --format json \
             --output scan.json

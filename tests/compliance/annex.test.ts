@@ -33,7 +33,7 @@ import { canonicalJson } from '../../src/contract/canonical.js';
 import { normaliseScan } from '../../src/contract/normalise.js';
 import type { ContractDocument } from '../../src/contract/types.js';
 import { JudgementProtocol } from '../../src/judge/protocol.js';
-import { SCANNERS, baseInput, documentForState } from '../contract/fixtures.js';
+import { FINDINGS, SCANNERS, baseInput, documentForState } from '../contract/fixtures.js';
 
 const PINNED = '2026-12-25T00:00:00.000Z';
 const DIGEST = `sha256:${'a'.repeat(64)}`;
@@ -480,6 +480,70 @@ describe('building the annex', () => {
     expect(markdown).toContain('## What this document does not say');
     expect(markdown).toContain('Scanner \'trivy\' did not run');
     expect(markdown).toContain('Scanner \'bandit\' failed');
+  });
+
+  it('writes a scanner reason as a sentence and keeps the unmapped count grammatical', async () => {
+    const document = await normaliseScan(
+      baseInput({
+        scanners: [
+          { tool: 'opengrep', status: 'completed', durationMs: 100, findings: 0 },
+          {
+            tool: 'arniko-iac',
+            status: 'skipped',
+            durationMs: 0,
+            findings: 0,
+            reason: 'the infrastructure files under the target hold no resource a check can be run against',
+          },
+        ],
+        findings: [
+          {
+            tool: 'agentic-security',
+            severity: 'info',
+            title: 'Insufficient Agent Telemetry Data',
+            description: 'No telemetry was recorded.',
+            message: 'Insufficient Agent Telemetry Data',
+            file: 'src/agent.ts',
+            line: 1,
+          },
+        ],
+      }),
+      new JudgementProtocol(),
+    );
+    const annex = buildConformanceAnnex(document, { generatedAt: PINNED });
+    const skipped = annex.limits.find((limit) => limit.includes("Scanner 'arniko-iac' did not run"));
+    expect(skipped).toContain(
+      'The infrastructure files under the target hold no resource a check can be run against. Its classes are unrepresented in this annex.',
+    );
+    expect(annex.limits).toContain(
+      '1 finding has no entry in the mapping table and is listed as unmapped; it is not counted under any clause.',
+    );
+  });
+
+  it('shows finding locations relative to an absolute scan target', async () => {
+    const document = await normaliseScan(
+      baseInput({
+        target: '/repo/src',
+        findings: [{ ...FINDINGS[0], file: '/repo/src/db.ts', line: 12 }],
+      }),
+      new JudgementProtocol(),
+    );
+    const annex = buildConformanceAnnex(document, { generatedAt: PINNED });
+    const mapped = annex.frameworks.flatMap((section) => section.clauses).flatMap((entry) => entry.findings);
+    expect(mapped.length).toBeGreaterThan(0);
+    for (const finding of mapped) expect(finding.location).toBe('db.ts:12');
+    const markdown = renderAnnexMarkdown(annex);
+    expect(markdown).toContain('`db.ts:12`');
+    expect(markdown).not.toContain('/repo/src/db.ts');
+  });
+
+  it('puts the SBOM component table in an appendix after the clause tables', async () => {
+    const annex = buildConformanceAnnex(await fixtureDocument(), { generatedAt: PINNED, sbom: sbomInput() });
+    const markdown = renderAnnexMarkdown(annex);
+    const appendix = markdown.indexOf('## Appendix: SBOM components');
+    const firstClauseTable = markdown.indexOf('## IEC 62443-4-2');
+    expect(appendix).toBeGreaterThan(firstClauseTable);
+    expect(markdown.indexOf('pkg:npm/left-pad@1.3.0')).toBeGreaterThan(appendix);
+    expect(markdown).toContain('listed in the appendix at the end of this document');
   });
 
   it('never calls a product clean, compliant, certified or passed in the rendered document', async () => {
