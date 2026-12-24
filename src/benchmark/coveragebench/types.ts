@@ -9,14 +9,16 @@
 export const COVERAGEBENCH_SCHEMA = 'arniko.coveragebench/1';
 
 /** How a stand-in scanner binary behaves in one scenario. */
-export type ShimKind =
-  | 'clean'
-  | 'clean-no-files'
-  | 'crash-exit'
-  | 'crash-signal'
-  | 'timeout'
-  | 'corrupt-version'
-  | 'report-errors';
+export const SHIM_KINDS = [
+  'clean',
+  'clean-no-files',
+  'crash-exit',
+  'crash-signal',
+  'timeout',
+  'corrupt-version',
+  'report-errors',
+] as const;
+export type ShimKind = (typeof SHIM_KINDS)[number];
 
 export interface ScannerExpectation {
   status: 'completed' | 'skipped' | 'failed';
@@ -146,7 +148,7 @@ export interface ScenarioResult {
 export interface CrossCheckResult {
   id: string;
   title: string;
-  status: 'pass' | 'fail';
+  status: 'pass' | 'fail' | 'n/a';
   detail: string;
 }
 

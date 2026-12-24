@@ -9,7 +9,8 @@
  * timeout scenario is covered by `pnpm coveragebench`, not by the suite.
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +21,7 @@ import {
 } from '../../src/benchmark/coveragebench/checks.js';
 import { loadCorpus } from '../../src/benchmark/coveragebench/corpus.js';
 import { renderReport } from '../../src/benchmark/coveragebench/report.js';
-import { runScenario } from '../../src/benchmark/coveragebench/run.js';
+import { runScan, runScenario } from '../../src/benchmark/coveragebench/run.js';
 import { shimScript } from '../../src/benchmark/coveragebench/shims.js';
 import type {
   ContractDocumentLike,
@@ -229,7 +230,7 @@ describe('shims', () => {
 describe('the corpus', () => {
   it('loads every scenario and pins it with a digest', () => {
     expect(loaded.corpus.schema).toBe('arniko.coveragebench/1');
-    expect(loaded.corpus.scenarios.length).toBeGreaterThanOrEqual(7);
+    expect(loaded.corpus.scenarios.length).toBe(11);
     expect(loaded.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     for (const id of [
       'binary-missing',
@@ -237,10 +238,62 @@ describe('the corpus', () => {
       'scanner-times-out',
       'partial-coverage',
       'empty-repo',
+      'empty-repo-opengrep',
       'clean-repo',
       'unsupported-languages',
+      'scanner-version-unverified',
+      'scanner-reports-errors',
+      'unknown-scanner',
     ]) {
       expect(scenario(id)).toBeDefined();
+    }
+  });
+
+  function corpusWith(scenario: unknown): string {
+    const dir = mkdtempSync(join(tmpdir(), 'arniko-coveragebench-corpus-'));
+    mkdirSync(join(dir, 'repos', 'clean'), { recursive: true });
+    writeFileSync(join(dir, 'repos', 'clean', 'app.py'), 'print(1)\n');
+    writeFileSync(
+      join(dir, 'scenarios.json'),
+      JSON.stringify({ schema: 'arniko.coveragebench/1', description: 'test', scenarios: [scenario] })
+    );
+    return dir;
+  }
+
+  it('rejects a scenario whose nothingCompleted disagrees with its coverage counts', () => {
+    const dir = corpusWith({
+      id: 'bad',
+      title: 'Bad',
+      description: 'Bad',
+      repo: 'clean',
+      tools: ['opengrep'],
+      shims: {},
+      expect: {
+        exitCode: 0,
+        scanStatus: 'completed',
+        nothingCompleted: false,
+        scanners: { opengrep: { status: 'completed' } },
+        coverage: { requested: 1, completed: 0, skipped: 0, failed: 0 },
+        coverageLine: 'Coverage: 0 of 1 scanners completed.',
+        findings: 0,
+        analysis: { seen: 1, indexed: 0, reasons: [] },
+        headline: 'No findings in the analysed subset: 0 of 1 scanners completed.',
+        gateIncludes: ['Gate: passed.'],
+      },
+    });
+    try {
+      expect(() => loadCorpus(dir)).toThrow(/nothingCompleted is false but coverage.completed is 0/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a malformed scenario instead of throwing a TypeError', () => {
+    const dir = corpusWith({ id: 'broken', title: 'Broken' });
+    try {
+      expect(() => loadCorpus(dir)).toThrow(/broken: description is missing/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
@@ -306,6 +359,60 @@ describe('evaluateScenario', () => {
     expect(failedIds(checks)).toEqual(['human-surface']);
   });
 
+  it('fails scanners-listed when the status table shows the wrong status', () => {
+    const stderr = missingStderr().replace('opengrep | skipped', 'opengrep | completed');
+    const checks = evaluateScenario(
+      scenario('binary-missing'),
+      jsonCapture(2, stderr, missingDocument()),
+      missingTable()
+    );
+    expect(failedIds(checks)).toContain('scanners-listed');
+  });
+
+  it('fails coverage-line when the capabilities sentence is missing', () => {
+    const stderr = missingStderr().replace(' Capabilities not verified: sast (binary_missing).', '');
+    const checks = evaluateScenario(
+      scenario('binary-missing'),
+      jsonCapture(2, stderr, missingDocument()),
+      missingTable()
+    );
+    expect(failedIds(checks)).toContain('coverage-line');
+  });
+
+  it('fails scanner-status when a completed scanner carries a skip reason', () => {
+    const doc = cleanDocument();
+    const row = doc.scanners.find((entry) => entry.id === 'opengrep');
+    if (row) row.skipReason = 'binary_missing';
+    const checks = evaluateScenario(
+      scenario('clean-repo'),
+      jsonCapture(0, cleanStderr(), doc),
+      cleanTable()
+    );
+    expect(failedIds(checks)).toContain('scanner-status');
+  });
+
+  it('fails named-reason when a completed run carries a scan error', () => {
+    const doc = cleanDocument();
+    doc.scan.error = 'something failed after the scanners ran';
+    const checks = evaluateScenario(
+      scenario('clean-repo'),
+      jsonCapture(0, cleanStderr(), doc),
+      cleanTable()
+    );
+    expect(failedIds(checks)).toContain('named-reason');
+  });
+
+  it('fails no-false-clean when summary.total disagrees with the findings', () => {
+    const doc = cleanDocument();
+    doc.summary.total = 1;
+    const checks = evaluateScenario(
+      scenario('clean-repo'),
+      jsonCapture(0, cleanStderr(), doc),
+      cleanTable()
+    );
+    expect(failedIds(checks)).toContain('no-false-clean');
+  });
+
   it('passes a correct clean run', () => {
     const checks = evaluateScenario(
       scenario('clean-repo'),
@@ -313,6 +420,21 @@ describe('evaluateScenario', () => {
       cleanTable()
     );
     expect(failedIds(checks)).toEqual([]);
+  });
+});
+
+describe('runScan', () => {
+  it('fails closed when the CLI prints JSON that is not a contract document', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'arniko-coveragebench-shape-'));
+    try {
+      const cli = join(dir, 'fake-cli.js');
+      writeFileSync(cli, 'process.stdout.write("{}");\n');
+      const capture = runScan({ cli, repo: dir, tools: ['opengrep'], shims: {}, format: 'json' });
+      expect(capture.document).toBeNull();
+      expect(capture.parseError).toMatch(/no scan record/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -341,6 +463,13 @@ describe('evaluateCrossChecks', () => {
     ];
     const checks = evaluateCrossChecks(results);
     expect(checks.find((entry) => entry.id === 'clean-vs-missing')?.status).toBe('fail');
+  });
+
+  it('records a cross-check as n/a when a required scenario was not selected', () => {
+    const results = [resultOf('clean-repo', jsonCapture(0, cleanStderr(), cleanDocument()), cleanTable())];
+    const checks = evaluateCrossChecks(results);
+    expect(checks.map((entry) => entry.status)).toEqual(['n/a', 'n/a']);
+    expect(checks[0]?.detail).toMatch(/binary-missing not selected/);
   });
 });
 

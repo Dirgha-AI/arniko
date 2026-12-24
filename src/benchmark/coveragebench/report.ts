@@ -73,7 +73,8 @@ export function renderReport(result: CoverageBenchResult): string {
   lines.push('| Check | Result | Detail |');
   lines.push('|---|---|---|');
   for (const entry of result.crossChecks) {
-    lines.push(`| ${entry.id} | ${entry.status === 'pass' ? 'pass' : '**FAIL**'} | ${escapeCell(entry.detail)} |`);
+    const status = entry.status === 'pass' ? 'pass' : entry.status === 'fail' ? '**FAIL**' : '—';
+    lines.push(`| ${entry.id} | ${status} | ${escapeCell(entry.detail)} |`);
   }
   lines.push('');
   lines.push('## Scenarios');

@@ -37,7 +37,10 @@ pnpm coveragebench --cli /path/to/dist/cli.js # a different build
 - `shims` — the stand-in binaries placed on PATH. A tool without a shim is
   missing, because PATH holds only the shim directory.
 - `expect` — the exit code, scanner statuses, coverage counts, coverage line,
-  named reason, file census, headline and gate sentence.
+  named reason, file census, headline and gate sentence. Loading checks the
+  scenario against itself: the counts must match the statuses, a nothing-completed
+  run must expect exit 2 and no headline, and the file census must match the
+  fixture.
 - `table` — optional expectations for the human table surface.
 
 The shims answer the version probe the way the real tool does and then behave as
@@ -63,26 +66,32 @@ real built CLI. Only the third-party binaries are controlled.
 
 ## The checks
 
-Each scenario is scored on ten checks, and two cross-scenario checks compare the
-clean, empty and unsupported-language runs with the missing-scanner run:
+Each scenario is scored on up to ten checks — the human-table check is `n/a`
+where no table run is defined — and two cross-scenario checks compare the clean,
+empty and unsupported-language runs with the missing-scanner run. A cross-check
+whose scenarios were not selected with `--only` or `--skip` is recorded as `n/a`
+rather than silently dropped:
 
 - **Exit** — the exit code matches the contract (0 pass, 1 findings, 2
   inconclusive, 3 usage).
 - **Listed** — every requested scanner appears once in `scanners[]` with a
-  status, the coverage counts add up, and the status table lists each one.
+  status, the coverage counts add up, and the status table lists each one with
+  the expected status.
 - **Status** — each scanner's status, skip reason, failure kind, probed version
   and reason match the scenario.
-- **Coverage** — the coverage counts and the exact coverage sentence match.
+- **Coverage** — the coverage counts and the exact coverage line (scanner, file
+  census and capability sentences) match.
 - **Named reason** — a nothing-completed run exits non-zero, sets
   `scan.status: failed`, and names every scanner in `scan.error` and on stderr.
 - **No false clean** — a nothing-completed run prints no findings headline and no
-  pass sentence; a completed run does not say "Scan did not run".
+  pass sentence; a completed run does not say "Scan did not run". The text
+  report says findings were not reported instead of claiming none.
 - **File census** — `coverage.analysis` matches the fixture and the analysis
   line names the unanalysed files and the reason.
 - **Headline** — present with the right denominator, or absent when nothing ran.
 - **Gate** — the gate sentence matches the run's decision.
-- **Human table** — the table surface carries the same sentences and prints no
-  findings table when nothing ran.
+- **Human table** — the table surface carries the same sentences, lists each
+  scanner with its status, and prints no findings table when nothing ran.
 
 ## What v0 does not cover
 

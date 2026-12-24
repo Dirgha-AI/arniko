@@ -28,7 +28,7 @@
           }
         },
         "coverage": { "requested": 2, "completed": 0, "skipped": 2, "failed": 0 },
-        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing).",
+        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_missing).",
         "scanErrorIncludes": ["no scanner completed a scan:", "opengrep skipped", "bandit skipped", "CLI not found"],
         "stderrIncludes": [
           "Scan did not run: no scanner completed a scan:",
@@ -83,7 +83,7 @@
           }
         },
         "coverage": { "requested": 2, "completed": 0, "skipped": 0, "failed": 2 },
-        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero).",
+        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error).",
         "scanErrorIncludes": ["no scanner completed a scan:", "opengrep failed", "bandit failed", "SIGSEGV"],
         "stderrIncludes": [
           "Scan did not run: no scanner completed a scan:",
@@ -100,6 +100,14 @@
         },
         "headline": null,
         "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error)."
+        ],
+        "excludes": ["STATE | SEVERITY | CONFIDENCE", "No findings in the analysed subset", "Gate: passed"]
       }
     },
     {
@@ -123,7 +131,7 @@
           }
         },
         "coverage": { "requested": 1, "completed": 0, "skipped": 0, "failed": 1 },
-        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout).",
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error).",
         "scanErrorIncludes": ["no scanner completed a scan:", "bandit failed", "bandit timed out after 120s"],
         "stderrIncludes": [
           "Scan did not run: no scanner completed a scan:",
@@ -163,7 +171,7 @@
           }
         },
         "coverage": { "requested": 2, "completed": 1, "skipped": 1, "failed": 0 },
-        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing).",
+        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (partial).",
         "stderrIncludes": [
           "No findings in the analysed subset: 1 of 2 scanners completed.",
           "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing).",
@@ -179,6 +187,14 @@
         },
         "headline": "No findings in the analysed subset: 1 of 2 scanners completed.",
         "gateIncludes": ["Gate: not judged. The scan is inconclusive: some requested scanners did not complete."]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "No findings in the analysed subset: 1 of 2 scanners completed.",
+          "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (partial)."
+        ],
+        "excludes": ["Scan did not run", "Gate: passed"]
       }
     },
     {
@@ -197,7 +213,7 @@
           "indirect-injection": { "status": "completed", "version": null }
         },
         "coverage": { "requested": 2, "completed": 2, "skipped": 0, "failed": 0 },
-        "coverageLine": "Coverage: 2 of 2 scanners completed.",
+        "coverageLine": "Coverage: 2 of 2 scanners completed. No source file was seen to analyse.",
         "stderrIncludes": [
           "No findings in the analysed subset: 2 of 2 scanners completed.",
           "No source file was seen to analyse.",
@@ -213,12 +229,21 @@
         },
         "headline": "No findings in the analysed subset: 2 of 2 scanners completed.",
         "gateIncludes": ["Gate: passed. No finding reached the threshold."]
+      },
+      "table": {
+        "exitCode": 0,
+        "includes": [
+          "No findings in the analysed subset: 2 of 2 scanners completed.",
+          "Coverage: 2 of 2 scanners completed. No source file was seen to analyse.",
+          "Gate: passed."
+        ],
+        "excludes": ["Scan did not run", "did not run to completion"]
       }
     },
     {
       "id": "empty-repo-opengrep",
       "title": "An empty repository with a CLI scanner that reads no files",
-      "description": "Opengrep is present and returns a valid report with no scanned paths. The adapter must skip it for reading no files rather than call it completed, so the run is partial coverage and names the skip.",
+      "description": "Opengrep is present and returns a valid report with no scanned paths. The adapter must skip it for reading no files rather than call it completed, so the run is partial coverage and names the skip. The contract's skipReason vocabulary has no dedicated value for this case, so it falls back to unsupported_target while the reason sentence says opengrep read no files.",
       "repo": "empty",
       "tools": ["opengrep", "arniko-secrets", "indirect-injection"],
       "shims": { "opengrep": "clean-no-files" },
@@ -237,7 +262,7 @@
           "indirect-injection": { "status": "completed", "version": null }
         },
         "coverage": { "requested": 3, "completed": 2, "skipped": 1, "failed": 0 },
-        "coverageLine": "Coverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target).",
+        "coverageLine": "Coverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target). No source file was seen to analyse. Capabilities not verified: sast (not_applicable).",
         "stderrIncludes": [
           "No findings in the analysed subset: 2 of 3 scanners completed.",
           "opengrep read no files",
@@ -254,6 +279,14 @@
         },
         "headline": "No findings in the analysed subset: 2 of 3 scanners completed.",
         "gateIncludes": ["Gate: not judged. The scan is inconclusive: some requested scanners did not complete."]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "No findings in the analysed subset: 2 of 3 scanners completed.",
+          "Coverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target). No source file was seen to analyse. Capabilities not verified: sast (not_applicable)."
+        ],
+        "excludes": ["Scan did not run", "Gate: passed"]
       }
     },
     {
@@ -273,7 +306,7 @@
           "indirect-injection": { "status": "completed", "version": null }
         },
         "coverage": { "requested": 3, "completed": 3, "skipped": 0, "failed": 0 },
-        "coverageLine": "Coverage: 3 of 3 scanners completed.",
+        "coverageLine": "Coverage: 3 of 3 scanners completed. Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py).",
         "stderrIncludes": [
           "No findings in the analysed subset: 3 of 3 scanners completed.",
           "Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py).",
@@ -317,7 +350,7 @@
           "indirect-injection": { "status": "completed", "version": null }
         },
         "coverage": { "requested": 3, "completed": 3, "skipped": 0, "failed": 0 },
-        "coverageLine": "Coverage: 3 of 3 scanners completed.",
+        "coverageLine": "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
         "stderrIncludes": [
           "No findings in the analysed subset: 3 of 3 scanners completed.",
           "Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
@@ -333,6 +366,15 @@
         },
         "headline": "No findings in the analysed subset: 3 of 3 scanners completed.",
         "gateIncludes": ["Gate: passed. No finding reached the threshold."]
+      },
+      "table": {
+        "exitCode": 0,
+        "includes": [
+          "No findings in the analysed subset: 3 of 3 scanners completed.",
+          "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
+          "Gate: passed."
+        ],
+        "excludes": ["Scan did not run", "did not run to completion"]
       }
     },
     {
@@ -355,7 +397,7 @@
           }
         },
         "coverage": { "requested": 1, "completed": 0, "skipped": 0, "failed": 1 },
-        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified).",
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_corrupt).",
         "scanErrorIncludes": ["no scanner completed a scan:", "opengrep failed", "version_unverified"],
         "stderrIncludes": [
           "Scan did not run: no scanner completed a scan:",
@@ -372,6 +414,14 @@
         },
         "headline": null,
         "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_corrupt)."
+        ],
+        "excludes": ["STATE | SEVERITY | CONFIDENCE", "No findings in the analysed subset", "Gate: passed"]
       }
     },
     {
@@ -394,7 +444,7 @@
           }
         },
         "coverage": { "requested": 1, "completed": 0, "skipped": 0, "failed": 1 },
-        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error).",
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error).",
         "scanErrorIncludes": ["no scanner completed a scan:", "bandit failed", "syntax error"],
         "stderrIncludes": [
           "Scan did not run: no scanner completed a scan:",
@@ -411,12 +461,20 @@
         },
         "headline": null,
         "gateIncludes": ["Gate: not judged. The scan did not complete"]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "Scan did not run: no scanner completed a scan:",
+          "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error)."
+        ],
+        "excludes": ["STATE | SEVERITY | CONFIDENCE", "No findings in the analysed subset", "Gate: passed"]
       }
     },
     {
       "id": "unknown-scanner",
       "title": "A requested scanner that is not registered",
-      "description": "One requested name is not a registered scanner. It must appear in the scanner list as skipped with the unknown-scanner reason, the coverage line must name it, and the run must exit inconclusive.",
+      "description": "One requested name is not a registered scanner. It must appear in the scanner list as skipped with the unknown-scanner reason, the coverage line must name it, and the run must exit inconclusive. The contract's skipReason vocabulary has no dedicated value for this case, so it falls back to unsupported_target while the reason sentence says unknown scanner 'nosuchscanner'.",
       "repo": "clean",
       "tools": ["opengrep", "nosuchscanner"],
       "shims": { "opengrep": "clean" },
@@ -434,7 +492,7 @@
           }
         },
         "coverage": { "requested": 2, "completed": 1, "skipped": 1, "failed": 0 },
-        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target).",
+        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: nosuchscanner (unsupported).",
         "stderrIncludes": [
           "No findings in the analysed subset: 1 of 2 scanners completed.",
           "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target).",
@@ -450,6 +508,14 @@
         },
         "headline": "No findings in the analysed subset: 1 of 2 scanners completed.",
         "gateIncludes": ["Gate: not judged. The scan is inconclusive: some requested scanners did not complete."]
+      },
+      "table": {
+        "exitCode": 2,
+        "includes": [
+          "No findings in the analysed subset: 1 of 2 scanners completed.",
+          "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: nosuchscanner (unsupported)."
+        ],
+        "excludes": ["Scan did not run", "Gate: passed"]
       }
     }
   ]

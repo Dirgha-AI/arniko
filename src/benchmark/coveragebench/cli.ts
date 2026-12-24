@@ -137,12 +137,13 @@ async function main(argv: string[]): Promise<number> {
   }
   const crossChecks = evaluateCrossChecks(results);
   const scenarioChecks = results.flatMap((result) => result.checks.filter((entry) => entry.status !== 'n/a'));
+  const countedCross = crossChecks.filter((entry) => entry.status !== 'n/a');
   const passed =
     scenarioChecks.filter((entry) => entry.status === 'pass').length +
-    crossChecks.filter((entry) => entry.status === 'pass').length;
+    countedCross.filter((entry) => entry.status === 'pass').length;
   const failed =
     scenarioChecks.filter((entry) => entry.status === 'fail').length +
-    crossChecks.filter((entry) => entry.status === 'fail').length;
+    countedCross.filter((entry) => entry.status === 'fail').length;
   const verdict = failed === 0 ? 'pass' : 'fail';
   const result: CoverageBenchResult = {
     schema: COVERAGEBENCH_SCHEMA,
@@ -154,7 +155,7 @@ async function main(argv: string[]): Promise<number> {
     crossChecks,
     summary: {
       scenarios: results.length,
-      checks: scenarioChecks.length + crossChecks.length,
+      checks: scenarioChecks.length + countedCross.length,
       passed,
       failed,
       verdict,

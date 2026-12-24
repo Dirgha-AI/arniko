@@ -136,8 +136,16 @@ function scannersListed(
     problems.push(`failedScanners is [${doc.coverage.failedScanners.join(', ')}], rows say [${failed.join(', ')}]`);
   }
   for (const tool of scenario.tools) {
-    const rowPattern = new RegExp(`^${escapeRegExp(tool)}\\s*\\|`, 'm');
-    if (!rowPattern.test(json.stderr)) problems.push(`the scanner status table does not list ${tool}`);
+    const rowPattern = new RegExp(`^${escapeRegExp(tool)}\\s*\\|\\s*(completed|skipped|failed)\\b`, 'm');
+    const match = rowPattern.exec(json.stderr);
+    if (!match) {
+      problems.push(`the scanner status table does not list ${tool} with a status`);
+    } else {
+      const expected = scenario.expect.scanners[tool]?.status;
+      if (expected && match[1] !== expected) {
+        problems.push(`the scanner status table lists ${tool} as '${match[1]}', expected '${expected}'`);
+      }
+    }
   }
   return check(
     'scanners-listed',
@@ -160,14 +168,16 @@ function scannerStatus(scenario: Scenario, doc: NonNullable<RunCapture['document
     if (row.status !== expected.status) {
       problems.push(`${tool} status is '${row.status}', expected '${expected.status}'`);
     }
-    if ('skipReason' in expected && row.skipReason !== expected.skipReason) {
+    const expectedSkip = expected.status === 'skipped' ? (expected.skipReason ?? null) : null;
+    if (row.skipReason !== expectedSkip) {
       problems.push(
-        `${tool} skipReason is ${JSON.stringify(row.skipReason)}, expected ${JSON.stringify(expected.skipReason)}`
+        `${tool} skipReason is ${JSON.stringify(row.skipReason)}, expected ${JSON.stringify(expectedSkip)}`
       );
     }
-    if ('failureKind' in expected && row.failureKind !== expected.failureKind) {
+    const expectedFailure = expected.status === 'failed' ? (expected.failureKind ?? null) : null;
+    if (row.failureKind !== expectedFailure) {
       problems.push(
-        `${tool} failureKind is ${JSON.stringify(row.failureKind)}, expected ${JSON.stringify(expected.failureKind)}`
+        `${tool} failureKind is ${JSON.stringify(row.failureKind)}, expected ${JSON.stringify(expectedFailure)}`
       );
     }
     if ('version' in expected && row.version !== expected.version) {
@@ -196,8 +206,11 @@ function coverageLine(
 ): CheckResult {
   const expect = scenario.expect;
   const problems: string[] = [];
-  if (!json.stderr.includes(expect.coverageLine)) {
-    problems.push(`stderr does not contain "${expect.coverageLine}"`);
+  const actual = coverageLineOf(json);
+  if (actual !== expect.coverageLine) {
+    problems.push(
+      `stderr coverage line is ${JSON.stringify(actual)}, expected ${JSON.stringify(expect.coverageLine)}`
+    );
   }
   for (const key of ['requested', 'completed', 'skipped', 'failed'] as const) {
     if (doc.coverage[key] !== expect.coverage[key]) {
@@ -250,6 +263,9 @@ function namedReason(
   if (doc.scan.status !== expect.scanStatus) {
     problems.push(`scan.status is '${doc.scan.status}', expected '${expect.scanStatus}'`);
   }
+  if (doc.scan.error !== null) {
+    problems.push(`scan.error is ${JSON.stringify(doc.scan.error)}, expected null`);
+  }
   if (json.stderr.includes('Scan did not run')) {
     problems.push('stderr says "Scan did not run" for a run where a scanner completed');
   }
@@ -297,6 +313,9 @@ function noFalseClean(
   if (doc.findings.length !== expect.findings) {
     problems.push(`findings has ${doc.findings.length} entries, expected ${expect.findings}`);
   }
+  if (doc.summary.total !== expect.findings) {
+    problems.push(`summary.total is ${doc.summary.total}, expected ${expect.findings}`);
+  }
   if (expect.findings === 0 && expect.headline && !json.stderr.includes(expect.headline)) {
     problems.push(`stderr is missing the headline "${expect.headline}"`);
   }
@@ -331,6 +350,20 @@ function fileCensus(
     if (analysis.indexed + grouped !== analysis.seen) {
       problems.push(`indexed (${analysis.indexed}) + notAnalysed (${grouped}) != seen (${analysis.seen})`);
     }
+    const listed: string[] = [];
+    for (const group of analysis.notAnalysed) {
+      if (group.files.length === 0) problems.push(`notAnalysed group '${group.reason}' lists no files`);
+      if (group.count < group.files.length) {
+        problems.push(
+          `notAnalysed group '${group.reason}' counts ${group.count} but lists ${group.files.length} file(s)`
+        );
+      }
+      if (JSON.stringify(group.files) !== JSON.stringify(sorted(group.files))) {
+        problems.push(`notAnalysed group '${group.reason}' files are not sorted`);
+      }
+      listed.push(...group.files);
+    }
+    if (new Set(listed).size !== listed.length) problems.push('notAnalysed lists a file more than once');
   }
   const missing = includesAll(json.stderr, expect.lineIncludes);
   if (missing.length > 0) problems.push(`stderr is missing ${missing.map((entry) => `"${entry}"`).join(', ')}`);
@@ -387,6 +420,16 @@ function humanSurface(scenario: Scenario, table: RunCapture | undefined): CheckR
   if (missing.length > 0) problems.push(`table output is missing ${missing.map((entry) => `"${entry}"`).join(', ')}`);
   const present = excludesAll(output, scenario.table.excludes);
   if (present.length > 0) problems.push(`table output contains ${present.map((entry) => `"${entry}"`).join(', ')}`);
+  for (const tool of scenario.tools) {
+    const rowPattern = new RegExp(`^${escapeRegExp(tool)}\\s*\\|\\s*(completed|skipped|failed)\\b`, 'm');
+    const match = rowPattern.exec(table.stdout);
+    const expected = scenario.expect.scanners[tool]?.status;
+    if (!match) {
+      problems.push(`table stdout does not list ${tool} with a status`);
+    } else if (expected && match[1] !== expected) {
+      problems.push(`table stdout lists ${tool} as '${match[1]}', expected '${expected}'`);
+    }
+  }
   if (scenario.expect.nothingCompleted && table.stdout.includes('STATE | SEVERITY | CONFIDENCE')) {
     problems.push('table stdout prints a findings table for a run where nothing completed');
   }
@@ -431,10 +474,18 @@ export function buildScenarioResult(scenario: Scenario, json: RunCapture, table?
 export function evaluateCrossChecks(results: readonly ScenarioResult[]): CrossCheckResult[] {
   const byId = new Map(results.map((result) => [result.id, result]));
   const checks: CrossCheckResult[] = [];
+  const notSelected = (ids: readonly string[]): string[] => ids.filter((id) => !byId.has(id));
 
   const clean = byId.get('clean-repo');
   const missing = byId.get('binary-missing');
-  if (clean && missing) {
+  if (!clean || !missing) {
+    checks.push({
+      id: 'clean-vs-missing',
+      title: 'A clean repository looks different from a missing scanner',
+      status: 'n/a',
+      detail: `not run: ${notSelected(['clean-repo', 'binary-missing']).join(', ')} not selected`,
+    });
+  } else {
     const problems: string[] = [];
     const cleanDoc = clean.json.document;
     const missingDoc = missing.json.document;
@@ -482,7 +533,14 @@ export function evaluateCrossChecks(results: readonly ScenarioResult[]): CrossCh
 
   const empty = byId.get('empty-repo');
   const unsupported = byId.get('unsupported-languages');
-  if (empty && unsupported && missing) {
+  if (!empty || !unsupported || !missing) {
+    checks.push({
+      id: 'empty-and-unsupported-vs-missing',
+      title: 'An empty repository and an unsupported-language repository look different from a missing scanner',
+      status: 'n/a',
+      detail: `not run: ${notSelected(['empty-repo', 'unsupported-languages', 'binary-missing']).join(', ')} not selected`,
+    });
+  } else {
     const problems: string[] = [];
     if (empty.json.exitCode !== 0) problems.push(`empty exit is ${empty.json.exitCode}, expected 0`);
     if (!empty.json.stderr.includes('No source file was seen to analyse.')) {

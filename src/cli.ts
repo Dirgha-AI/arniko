@@ -1565,9 +1565,10 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   if (nothingRan && !machineReadable) {
     // The table surface prints no findings table for a run that checked
     // nothing, so the coverage line is the only summary of what did not run:
-    // it ends the output, as it does on every other surface.
+    // it ends the output, as it does on every other surface. The text report
+    // carries the same line inside its own body, so it is not repeated here.
     if (rules) log(`${rules}\n`);
-    log(`${coverageLine(document)}\n`);
+    if (args.format === 'table') log(`${coverageLine(document)}\n`);
   }
 
   // The exclusions come after the document and before anything reads it, so no
