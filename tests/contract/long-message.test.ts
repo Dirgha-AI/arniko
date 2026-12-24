@@ -131,7 +131,7 @@ describe('a scanner reason past the schema cap', () => {
     return {
       tool: result.tool,
       status: result.status as ScannerReport['status'],
-      durationMs: result.durationMs,
+      durationMs: result.durationMs ?? 0,
       findings: result.findings.length,
       ...(result.reason ? { reason: result.reason } : {}),
     };

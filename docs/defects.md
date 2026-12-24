@@ -1253,7 +1253,7 @@ that feeds a long error message through the adapter and validates the document.
 
 Fixed on 24 December 2026. `clampReason` (`src/scanners/contract.ts`) bounds a
 scanner reason to the schema's 2,048-character limit with a ` … [truncated]`
-marker; it is applied in `baseResult` (every `skippedResult` and `failedResult`),
+marker. It is applied in `baseResult` (every `skippedResult` and `failedResult`),
 in `describeErrors` (the `warnings` and per-source error strings), and at the
 contract boundary in `src/contract/normalise.ts` (scanner reasons and rule-source
 refusal reasons). `tests/contract/long-message.test.ts` feeds a 6,000-character
