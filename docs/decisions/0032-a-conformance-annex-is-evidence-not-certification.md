@@ -11,7 +11,7 @@ Regulated buyers ask for a clause-by-clause annex: for each clause of IEC
 62443-4-2, the EU Machinery Regulation or the Cyber Resilience Act, what
 evidence does a run hold. The compliance report in `src/compliance/audit-report.ts`
 maps findings to controls and states that no row says a control is met. An annex
-that answers a buyer needs a determination per clause, and the product's claim
+that answers a buyer needs a determination per clause. The product's claim
 forbids the easy one: a skipped scanner, a failed scanner or a finding the
 analysis did not reach cannot read as a clause that is met.
 
@@ -25,11 +25,13 @@ produce evidence. A second mapping written for the annex would drift from both.
 The annex carries four clause statuses: `met`, `not_met`, `not_applicable` and
 `not_evidenced`. A finding clause is `met` only when every capability named for
 it completed and no open finding (state `present`, `reachable` or `exploitable`)
-maps to it. An artefact clause is `met` only when the artefact is present and
-complete. A process clause is always `not_evidenced`, with the reason written
-down. A clause with no subject in the run is `not_applicable`. Both formats carry
-the disclaimer and the meaning of each status. The IEC mapping keys are derived
-from `CONTROL_MAPPINGS`, and the Machinery and CRA tables use the same key
+maps to it.
+
+An artefact clause is `met` only when the artefact is present and complete. A
+process clause is always `not_evidenced`, with the reason written down. A clause
+with no subject in the run is `not_applicable`. Both formats carry the
+disclaimer and the meaning of each status. The IEC mapping keys are derived from
+`CONTROL_MAPPINGS`, and the Machinery and CRA tables use the same key
 vocabulary, checked against it by a test.
 
 ## Consequences
