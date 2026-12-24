@@ -1,0 +1,3171 @@
+{
+  "schema": "arniko.coveragebench/1",
+  "generatedAt": "2026-12-24T21:59:41.235Z",
+  "engineVersion": "0.2.2",
+  "commit": "4d0726a",
+  "corpusDigest": "sha256:175c6fa50e43c3c727a1b9fdb1a5c16f8d5100735a964e7bab8cc037fe8363fb",
+  "scenarios": [
+    {
+      "id": "binary-missing",
+      "title": "Requested scanner binaries are missing",
+      "description": "Two CLI scanners are requested on a host where neither binary exists. Nothing completes, so the run must exit non-zero with a named reason, list both scanners as skipped with binary_missing, and print the coverage line on both the JSON and table surfaces.",
+      "repo": "clean",
+      "tools": [
+        "opengrep",
+        "bandit"
+      ],
+      "shims": {},
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"sast\",\n        \"reason\": \"bandit: bandit CLI not found (checked `bandit --version`); install with: pip install bandit; opengrep: opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation\",\n        \"required\": true,\n        \"scanners\": [\n          \"bandit\",\n          \"opengrep\"\n        ],\n        \"status\": \"binary_missing\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 0,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 2,\n    \"skipped\": 2,\n    \"skippedScanners\": [\n      \"bandit\",\n      \"opengrep\"\n    ],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": []\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:57:35.035Z\",\n    \"durationMs\": 14,\n    \"error\": \"no scanner completed a scan: opengrep skipped (opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation); bandit skipped (bandit CLI not found (checked `bandit --version`); install with: pip install bandit)\",\n    \"id\": \"c35a6011-2730-4712-bcfc-57f036caffdd\",\n    \"startedAt\": \"2026-12-24T21:57:35.021Z\",\n    \"status\": \"failed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": null,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"bandit\",\n      \"reason\": \"bandit CLI not found (checked `bandit --version`); install with: pip install bandit\",\n      \"skipReason\": \"binary_missing\",\n      \"status\": \"skipped\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": null,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": \"opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation\",\n      \"skipReason\": \"binary_missing\",\n      \"status\": \"skipped\",\n      \"version\": null\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 2 tool(s)...\n\n(node:31373) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 100%\n\nSCANNER  | STATUS    | DURATION | FINDINGS\n---------+-----------+----------+---------\nopengrep | skipped   | -        | 0\n  opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation\nbandit   | skipped   | -        | 0\n  bandit CLI not found (checked `bandit --version`); install with: pip install bandit\n2 scanner(s) skipped and did not check anything: opengrep, bandit\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0\n\nScan did not run: no scanner completed a scan: opengrep skipped (opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation); bandit skipped (bandit CLI not found (checked `bandit --version`); install with: pip install bandit)\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nCoverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_missing).\n\nGate: not judged. The scan did not complete, so nothing was decided about its findings.\n",
+        "durationMs": 537,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "sast",
+                "reason": "bandit: bandit CLI not found (checked `bandit --version`); install with: pip install bandit; opengrep: opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation",
+                "required": true,
+                "scanners": [
+                  "bandit",
+                  "opengrep"
+                ],
+                "status": "binary_missing"
+              }
+            ],
+            "complete": false,
+            "completed": 0,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 2,
+            "skipped": 2,
+            "skippedScanners": [
+              "bandit",
+              "opengrep"
+            ],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": []
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:57:35.035Z",
+            "durationMs": 14,
+            "error": "no scanner completed a scan: opengrep skipped (opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation); bandit skipped (bandit CLI not found (checked `bandit --version`); install with: pip install bandit)",
+            "id": "c35a6011-2730-4712-bcfc-57f036caffdd",
+            "startedAt": "2026-12-24T21:57:35.021Z",
+            "status": "failed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": null,
+              "failureKind": null,
+              "findings": 0,
+              "id": "bandit",
+              "reason": "bandit CLI not found (checked `bandit --version`); install with: pip install bandit",
+              "skipReason": "binary_missing",
+              "status": "skipped",
+              "version": null
+            },
+            {
+              "durationMs": null,
+              "failureKind": null,
+              "findings": 0,
+              "id": "opengrep",
+              "reason": "opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation",
+              "skipReason": "binary_missing",
+              "status": "skipped",
+              "version": null
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "table": {
+        "format": "table",
+        "exitCode": 2,
+        "stdout": "Starting scan of <repo> with 2 tool(s)...\n\n\rProgress: 100%\n\nSCANNER  | STATUS    | DURATION | FINDINGS\n---------+-----------+----------+---------\nopengrep | skipped   | -        | 0\n  opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation\nbandit   | skipped   | -        | 0\n  bandit CLI not found (checked `bandit --version`); install with: pip install bandit\n2 scanner(s) skipped and did not check anything: opengrep, bandit\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0\n\nScan did not run: no scanner completed a scan: opengrep skipped (opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation); bandit skipped (bandit CLI not found (checked `bandit --version`); install with: pip install bandit)\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nCoverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_missing).\n\n",
+        "stderr": "(node:31382) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nGate: not judged. The scan did not complete, so nothing was decided about its findings.\n",
+        "durationMs": 412,
+        "document": null
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "scanError": "no scanner completed a scan: opengrep skipped (opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengrep/opengrep#installation); bandit skipped (bandit CLI not found (checked `bandit --version`); install with: pip install bandit)",
+        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_missing)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "2 of 2 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: skipped, bandit: skipped"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Nothing-completed run exits non-zero with a named reason",
+          "status": "pass",
+          "detail": "exit 2; scan.error names every scanner: no scanner completed a scan: opengrep skipped (opengrep CLI not found (checked `opengrep --version`); install from https://github.com/opengr…"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "no findings headline, no pass sentence, coverage.complete false"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "no findings headline, as expected for a run where nothing completed"
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan did not complete"
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "pass",
+          "detail": "exit 2; table surface carries the expected sentences"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "scanner-crashes",
+      "title": "A scanner exits non-zero and a scanner dies from a signal",
+      "description": "Both binaries pass the version probe and then crash during the scan: opengrep exits 1 with a fatal line, bandit dies from SIGSEGV. Nothing completes, so the run must exit non-zero with both failures named and classified.",
+      "repo": "clean",
+      "tools": [
+        "opengrep",
+        "bandit"
+      ],
+      "shims": {
+        "opengrep": "crash-exit",
+        "bandit": "crash-signal"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"sast\",\n        \"reason\": \"bandit: bandit was killed by SIGSEGV before it finished; opengrep: arniko-core: opengrep exited with code 1: fatal: simulated crash\",\n        \"required\": true,\n        \"scanners\": [\n          \"bandit\",\n          \"opengrep\"\n        ],\n        \"status\": \"error\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 0,\n    \"failed\": 2,\n    \"failedScanners\": [\n      \"bandit\",\n      \"opengrep\"\n    ],\n    \"inScope\": [\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 2,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": []\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:57:36.109Z\",\n    \"durationMs\": 198,\n    \"error\": \"no scanner completed a scan: opengrep failed (arniko-core: opengrep exited with code 1: fatal: simulated crash); bandit failed (bandit was killed by SIGSEGV before it finished)\",\n    \"id\": \"37304ea3-3411-4b46-b3a1-39a6a6853858\",\n    \"startedAt\": \"2026-12-24T21:57:35.911Z\",\n    \"status\": \"failed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 184,\n      \"failureKind\": \"crash\",\n      \"findings\": 0,\n      \"id\": \"bandit\",\n      \"reason\": \"bandit was killed by SIGSEGV before it finished\",\n      \"skipReason\": null,\n      \"status\": \"failed\",\n      \"version\": \"1.9.4\"\n    },\n    {\n      \"durationMs\": 184,\n      \"failureKind\": \"exit_nonzero\",\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": \"arniko-core: opengrep exited with code 1: fatal: simulated crash\",\n      \"skipReason\": null,\n      \"status\": \"failed\",\n      \"version\": \"2.0.0\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 2 tool(s)...\n\n(node:31391) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 100%\n\nSCANNER  | STATUS    | DURATION | FINDINGS\n---------+-----------+----------+---------\nopengrep | failed    | 184ms    | 0\n  arniko-core: opengrep exited with code 1: fatal: simulated crash\nbandit   | failed    | 184ms    | 0\n  bandit was killed by SIGSEGV before it finished\n2 scanner(s) failed: opengrep, bandit\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0\n\nScan did not run: no scanner completed a scan: opengrep failed (arniko-core: opengrep exited with code 1: fatal: simulated crash); bandit failed (bandit was killed by SIGSEGV before it finished)\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nCoverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error).\n\nGate: not judged. The scan did not complete, so nothing was decided about its findings.\n",
+        "durationMs": 470,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "sast",
+                "reason": "bandit: bandit was killed by SIGSEGV before it finished; opengrep: arniko-core: opengrep exited with code 1: fatal: simulated crash",
+                "required": true,
+                "scanners": [
+                  "bandit",
+                  "opengrep"
+                ],
+                "status": "error"
+              }
+            ],
+            "complete": false,
+            "completed": 0,
+            "failed": 2,
+            "failedScanners": [
+              "bandit",
+              "opengrep"
+            ],
+            "inScope": [
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 2,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": []
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:57:36.109Z",
+            "durationMs": 198,
+            "error": "no scanner completed a scan: opengrep failed (arniko-core: opengrep exited with code 1: fatal: simulated crash); bandit failed (bandit was killed by SIGSEGV before it finished)",
+            "id": "37304ea3-3411-4b46-b3a1-39a6a6853858",
+            "startedAt": "2026-12-24T21:57:35.911Z",
+            "status": "failed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 184,
+              "failureKind": "crash",
+              "findings": 0,
+              "id": "bandit",
+              "reason": "bandit was killed by SIGSEGV before it finished",
+              "skipReason": null,
+              "status": "failed",
+              "version": "1.9.4"
+            },
+            {
+              "durationMs": 184,
+              "failureKind": "exit_nonzero",
+              "findings": 0,
+              "id": "opengrep",
+              "reason": "arniko-core: opengrep exited with code 1: fatal: simulated crash",
+              "skipReason": null,
+              "status": "failed",
+              "version": "2.0.0"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "scanError": "no scanner completed a scan: opengrep failed (arniko-core: opengrep exited with code 1: fatal: simulated crash); bandit failed (bandit was killed by SIGSEGV before it finished)",
+        "coverageLine": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "2 of 2 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: failed, bandit: failed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (failed, crash), opengrep (failed, exit nonzero)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Nothing-completed run exits non-zero with a named reason",
+          "status": "pass",
+          "detail": "exit 2; scan.error names every scanner: no scanner completed a scan: opengrep failed (arniko-core: opengrep exited with code 1: fatal: simulated crash); bandit failed (bandit was k…"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "no findings headline, no pass sentence, coverage.complete false"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "no findings headline, as expected for a run where nothing completed"
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan did not complete"
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "scanner-times-out",
+      "title": "A scanner hangs until its deadline",
+      "description": "Bandit passes the version probe and then sleeps past its 120-second scan deadline. The run must report the timeout as a failed scanner with failureKind timeout and exit non-zero with the named reason.",
+      "repo": "clean",
+      "tools": [
+        "bandit"
+      ],
+      "shims": {
+        "bandit": "timeout"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"sast\",\n        \"reason\": \"bandit: bandit timed out after 120s\",\n        \"required\": true,\n        \"scanners\": [\n          \"bandit\"\n        ],\n        \"status\": \"error\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 0,\n    \"failed\": 1,\n    \"failedScanners\": [\n      \"bandit\"\n    ],\n    \"inScope\": [\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 1,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": []\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:36.518Z\",\n    \"durationMs\": 120131,\n    \"error\": \"no scanner completed a scan: bandit failed (bandit timed out after 120s)\",\n    \"id\": \"da3d3853-669c-41a7-8f3d-f6c8b482cddb\",\n    \"startedAt\": \"2026-12-24T21:57:36.387Z\",\n    \"status\": \"failed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 120120,\n      \"failureKind\": \"timeout\",\n      \"findings\": 0,\n      \"id\": \"bandit\",\n      \"reason\": \"bandit timed out after 120s\",\n      \"skipReason\": null,\n      \"status\": \"failed\",\n      \"version\": \"1.9.4\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 1 tool(s)...\n\n(node:31403) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 100%\n\nSCANNER | STATUS    | DURATION | FINDINGS\n--------+-----------+----------+---------\nbandit  | failed    | 120120ms | 0\n  bandit timed out after 120s\n1 scanner(s) failed: bandit\n\nRules: no rule set ran, so no finding can cite one.\n\nScan did not run: no scanner completed a scan: bandit failed (bandit timed out after 120s)\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nCoverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error).\n\nGate: not judged. The scan did not complete, so nothing was decided about its findings.\n",
+        "durationMs": 120460,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "sast",
+                "reason": "bandit: bandit timed out after 120s",
+                "required": true,
+                "scanners": [
+                  "bandit"
+                ],
+                "status": "error"
+              }
+            ],
+            "complete": false,
+            "completed": 0,
+            "failed": 1,
+            "failedScanners": [
+              "bandit"
+            ],
+            "inScope": [
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 1,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": []
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:36.518Z",
+            "durationMs": 120131,
+            "error": "no scanner completed a scan: bandit failed (bandit timed out after 120s)",
+            "id": "da3d3853-669c-41a7-8f3d-f6c8b482cddb",
+            "startedAt": "2026-12-24T21:57:36.387Z",
+            "status": "failed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 120120,
+              "failureKind": "timeout",
+              "findings": 0,
+              "id": "bandit",
+              "reason": "bandit timed out after 120s",
+              "skipReason": null,
+              "status": "failed",
+              "version": "1.9.4"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "scanError": "no scanner completed a scan: bandit failed (bandit timed out after 120s)",
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "1 of 1 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "bandit: failed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, timeout)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Nothing-completed run exits non-zero with a named reason",
+          "status": "pass",
+          "detail": "exit 2; scan.error names every scanner: no scanner completed a scan: bandit failed (bandit timed out after 120s)"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "no findings headline, no pass sentence, coverage.complete false"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "no findings headline, as expected for a run where nothing completed"
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan did not complete"
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "partial-coverage",
+      "title": "One requested scanner completes and one is missing",
+      "description": "Opengrep completes cleanly and bandit is not installed. The run must report 1 of 2 scanners completed, name bandit as skipped, keep the headline's denominator, and exit inconclusive.",
+      "repo": "partial",
+      "tools": [
+        "opengrep",
+        "bandit"
+      ],
+      "shims": {
+        "opengrep": "clean"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"sast\",\n        \"reason\": \"bandit: bandit CLI not found (checked `bandit --version`); install with: pip install bandit\",\n        \"required\": true,\n        \"scanners\": [\n          \"bandit\",\n          \"opengrep\"\n        ],\n        \"status\": \"partial\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 1,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 2,\n    \"skipped\": 1,\n    \"skippedScanners\": [\n      \"bandit\"\n    ],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [\n      {\n        \"id\": \"arniko-java-web\",\n        \"reason\": \"Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless.\"\n      }\n    ],\n    \"packs\": [\n      {\n        \"digest\": \"sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb\",\n        \"id\": \"arniko-core-c\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/c.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40\",\n        \"id\": \"arniko-core-csharp\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/csharp.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d\",\n        \"id\": \"arniko-core-go\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/go.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e\",\n        \"id\": \"arniko-core-java\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/java.yml\",\n        \"redistributable\": true,\n        \"rules\": 12,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756\",\n        \"id\": \"arniko-core-javascript\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/javascript.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7\",\n        \"id\": \"arniko-core-kotlin\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/kotlin.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.1.0\"\n      },\n      {\n        \"digest\": \"sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd\",\n        \"id\": \"arniko-core-php\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/php.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593\",\n        \"id\": \"arniko-core-python\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/python.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.2.0\"\n      },\n      {\n        \"digest\": \"sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0\",\n        \"id\": \"arniko-core-ruby\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/ruby.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c\",\n        \"id\": \"arniko-core-scala\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/scala.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f\",\n        \"id\": \"arniko-core-swift\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/swift.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8\",\n        \"id\": \"arniko-python-web\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/python-web/python-web.yml\",\n        \"redistributable\": true,\n        \"rules\": 10,\n        \"source\": \"arniko-python-web\",\n        \"version\": \"1.1.0\"\n      }\n    ]\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:37.130Z\",\n    \"durationMs\": 251,\n    \"error\": null,\n    \"id\": \"73877a18-18ac-45ed-9117-2a25956ddd4e\",\n    \"startedAt\": \"2026-12-24T21:59:36.879Z\",\n    \"status\": \"completed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": null,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"bandit\",\n      \"reason\": \"bandit CLI not found (checked `bandit --version`); install with: pip install bandit\",\n      \"skipReason\": \"binary_missing\",\n      \"status\": \"skipped\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 241,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": \"2.0.0\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 2 tool(s)...\n\n(node:31534) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 50%\rProgress: 100%\n\nSCANNER  | STATUS    | DURATION | FINDINGS\n---------+-----------+----------+---------\nbandit   | skipped   | -        | 0\n  bandit CLI not found (checked `bandit --version`); install with: pip install bandit\nopengrep | completed | 241ms    | 0\n1 scanner(s) skipped and did not check anything: bandit\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\n\nNo findings in the analysed subset: 1 of 2 scanners completed.\n\nCoverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (partial).\n\nRules: arniko-core-c 1.0.0 (8 rules), arniko-core-csharp 1.0.0 (6 rules), arniko-core-go 2.0.0 (8 rules), arniko-core-java 2.0.0 (12 rules), arniko-core-javascript 1.0.0 (8 rules), arniko-core-kotlin 1.1.0 (8 rules), arniko-core-php 2.0.0 (8 rules), arniko-core-python 1.2.0 (6 rules), arniko-core-ruby 2.0.0 (8 rules), arniko-core-scala 1.0.0 (8 rules), arniko-core-swift 1.0.0 (6 rules), arniko-python-web 1.1.0 (10 rules) loaded, each applying to its own language. Not run: arniko-java-web (Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run.).\n\nGate: not judged. The scan is inconclusive: some requested scanners did not complete.\n",
+        "durationMs": 572,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "sast",
+                "reason": "bandit: bandit CLI not found (checked `bandit --version`); install with: pip install bandit",
+                "required": true,
+                "scanners": [
+                  "bandit",
+                  "opengrep"
+                ],
+                "status": "partial"
+              }
+            ],
+            "complete": false,
+            "completed": 1,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 2,
+            "skipped": 1,
+            "skippedScanners": [
+              "bandit"
+            ],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [
+              {
+                "id": "arniko-java-web",
+                "reason": "Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless."
+              }
+            ],
+            "packs": [
+              {
+                "digest": "sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb",
+                "id": "arniko-core-c",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/c.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40",
+                "id": "arniko-core-csharp",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/csharp.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d",
+                "id": "arniko-core-go",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/go.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e",
+                "id": "arniko-core-java",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/java.yml",
+                "redistributable": true,
+                "rules": 12,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756",
+                "id": "arniko-core-javascript",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/javascript.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7",
+                "id": "arniko-core-kotlin",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/kotlin.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.1.0"
+              },
+              {
+                "digest": "sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd",
+                "id": "arniko-core-php",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/php.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593",
+                "id": "arniko-core-python",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/python.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.2.0"
+              },
+              {
+                "digest": "sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0",
+                "id": "arniko-core-ruby",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/ruby.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c",
+                "id": "arniko-core-scala",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/scala.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f",
+                "id": "arniko-core-swift",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/swift.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8",
+                "id": "arniko-python-web",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/python-web/python-web.yml",
+                "redistributable": true,
+                "rules": 10,
+                "source": "arniko-python-web",
+                "version": "1.1.0"
+              }
+            ]
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:37.130Z",
+            "durationMs": 251,
+            "error": null,
+            "id": "73877a18-18ac-45ed-9117-2a25956ddd4e",
+            "startedAt": "2026-12-24T21:59:36.879Z",
+            "status": "completed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": null,
+              "failureKind": null,
+              "findings": 0,
+              "id": "bandit",
+              "reason": "bandit CLI not found (checked `bandit --version`); install with: pip install bandit",
+              "skipReason": "binary_missing",
+              "status": "skipped",
+              "version": null
+            },
+            {
+              "durationMs": 241,
+              "failureKind": null,
+              "findings": 0,
+              "id": "opengrep",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": "2.0.0"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "completed",
+        "scanError": null,
+        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (partial)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "2 of 2 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: completed, bandit: skipped"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: bandit (skipped, binary missing)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Run status and surface sentences match",
+          "status": "pass",
+          "detail": "scan.status completed; exit 2"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "0 findings; headline names the denominator"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "No findings in the analysed subset: 1 of 2 scanners completed."
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan is inconclusive: some requested scanners did not complete."
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "empty-repo",
+      "title": "An empty repository with in-process scanners",
+      "description": "A repository with no source files, scanned by two in-process scanners that complete. The run must say no source file was seen to analyse and must not claim a clean code scan.",
+      "repo": "empty",
+      "tools": [
+        "arniko-secrets",
+        "indirect-injection"
+      ],
+      "shims": {},
+      "json": {
+        "format": "json",
+        "exitCode": 0,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [],\n      \"seen\": 0\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"llm\",\n        \"reason\": null,\n        \"required\": false,\n        \"scanners\": [\n          \"indirect-injection\"\n        ],\n        \"status\": \"ran_clean\"\n      },\n      {\n        \"id\": \"secrets\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"arniko-secrets\"\n        ],\n        \"status\": \"ran_clean\"\n      }\n    ],\n    \"complete\": true,\n    \"completed\": 2,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"llm\",\n      \"secrets\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 2,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": []\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": [\n      {\n        \"digest\": \"sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39\",\n        \"id\": \"arniko-secrets\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"rules/secrets/arniko-secrets.yml\",\n        \"redistributable\": true,\n        \"rules\": 203,\n        \"source\": \"arniko-secrets\",\n        \"version\": \"2.2.0\"\n      }\n    ]\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:37.555Z\",\n    \"durationMs\": 121,\n    \"error\": null,\n    \"id\": \"acbacc0e-fc12-4bbb-b5fd-5cb093ef3a22\",\n    \"startedAt\": \"2026-12-24T21:59:37.434Z\",\n    \"status\": \"completed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 115,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"arniko-secrets\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 0,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"indirect-injection\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 2 tool(s)...\n\n(node:31546) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 100%\n\nSCANNER            | STATUS    | DURATION | FINDINGS\n-------------------+-----------+----------+---------\nindirect-injection | completed | 0ms      | 0\narniko-secrets     | completed | 115ms    | 0\n\nRules  arniko-secrets 2.2.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\n\nNo findings in the analysed subset: 2 of 2 scanners completed.\n\nCoverage: 2 of 2 scanners completed. No source file was seen to analyse.\n\nRules: arniko-secrets 2.2.0 (203 rules) loaded, each applying to its own language.\n\nGate: passed. No finding reached the threshold.\n",
+        "durationMs": 511,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [],
+              "seen": 0
+            },
+            "capabilities": [
+              {
+                "id": "llm",
+                "reason": null,
+                "required": false,
+                "scanners": [
+                  "indirect-injection"
+                ],
+                "status": "ran_clean"
+              },
+              {
+                "id": "secrets",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "arniko-secrets"
+                ],
+                "status": "ran_clean"
+              }
+            ],
+            "complete": true,
+            "completed": 2,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "llm",
+              "secrets"
+            ],
+            "notLocated": 0,
+            "requested": 2,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": []
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": [
+              {
+                "digest": "sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39",
+                "id": "arniko-secrets",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "rules/secrets/arniko-secrets.yml",
+                "redistributable": true,
+                "rules": 203,
+                "source": "arniko-secrets",
+                "version": "2.2.0"
+              }
+            ]
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:37.555Z",
+            "durationMs": 121,
+            "error": null,
+            "id": "acbacc0e-fc12-4bbb-b5fd-5cb093ef3a22",
+            "startedAt": "2026-12-24T21:59:37.434Z",
+            "status": "completed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 115,
+              "failureKind": null,
+              "findings": 0,
+              "id": "arniko-secrets",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": 0,
+              "failureKind": null,
+              "findings": 0,
+              "id": "indirect-injection",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 0,
+        "scanStatus": "completed",
+        "scanError": null,
+        "coverageLine": "Coverage: 2 of 2 scanners completed. No source file was seen to analyse."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 0 (expected 0)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "2 of 2 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "arniko-secrets: completed, indirect-injection: completed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 2 of 2 scanners completed."
+        },
+        {
+          "id": "named-reason",
+          "title": "Run status and surface sentences match",
+          "status": "pass",
+          "detail": "scan.status completed; exit 0"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "0 findings; headline names the denominator"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 0, indexed 0, notAnalysed []"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "No findings in the analysed subset: 2 of 2 scanners completed."
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: passed. No finding reached the threshold."
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "empty-repo-opengrep",
+      "title": "An empty repository with a CLI scanner that reads no files",
+      "description": "Opengrep is present and returns a valid report with no scanned paths. The adapter must skip it for reading no files rather than call it completed, so the run is partial coverage and names the skip.",
+      "repo": "empty",
+      "tools": [
+        "opengrep",
+        "arniko-secrets",
+        "indirect-injection"
+      ],
+      "shims": {
+        "opengrep": "clean-no-files"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [],\n      \"seen\": 0\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"llm\",\n        \"reason\": null,\n        \"required\": false,\n        \"scanners\": [\n          \"indirect-injection\"\n        ],\n        \"status\": \"ran_clean\"\n      },\n      {\n        \"id\": \"sast\",\n        \"reason\": \"opengrep: opengrep read no files under <repo>; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths\",\n        \"required\": true,\n        \"scanners\": [\n          \"opengrep\"\n        ],\n        \"status\": \"not_applicable\"\n      },\n      {\n        \"id\": \"secrets\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"arniko-secrets\"\n        ],\n        \"status\": \"ran_clean\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 2,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"llm\",\n      \"sast\",\n      \"secrets\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 3,\n    \"skipped\": 1,\n    \"skippedScanners\": [\n      \"opengrep\"\n    ],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": [\n      {\n        \"digest\": \"sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39\",\n        \"id\": \"arniko-secrets\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"rules/secrets/arniko-secrets.yml\",\n        \"redistributable\": true,\n        \"rules\": 203,\n        \"source\": \"arniko-secrets\",\n        \"version\": \"2.2.0\"\n      }\n    ]\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:38.391Z\",\n    \"durationMs\": 423,\n    \"error\": null,\n    \"id\": \"2ba77e71-5a58-4efc-bb77-b90d2f2c3ef3\",\n    \"startedAt\": \"2026-12-24T21:59:37.968Z\",\n    \"status\": \"completed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 195,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"arniko-secrets\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 1,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"indirect-injection\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": null,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": \"opengrep read no files under <repo>; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths\",\n      \"skipReason\": \"unsupported_target\",\n      \"status\": \"skipped\",\n      \"version\": \"2.0.0\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 3 tool(s)...\n\n(node:31554) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 67%\rProgress: 67%\rProgress: 100%\n\nSCANNER            | STATUS    | DURATION | FINDINGS\n-------------------+-----------+----------+---------\nindirect-injection | completed | 1ms      | 0\narniko-secrets     | completed | 195ms    | 0\nopengrep           | skipped   | -        | 0\n  opengrep read no files under <repo>; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths\n1 scanner(s) skipped and did not check anything: opengrep\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0 · arniko-secrets 2.2.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\n\nNo findings in the analysed subset: 2 of 3 scanners completed.\n\nCoverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target). No source file was seen to analyse. Capabilities not verified: sast (not_applicable).\n\nRules: arniko-secrets 2.2.0 (203 rules) loaded, each applying to its own language.\n\nGate: not judged. The scan is inconclusive: some requested scanners did not complete.\n",
+        "durationMs": 779,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [],
+              "seen": 0
+            },
+            "capabilities": [
+              {
+                "id": "llm",
+                "reason": null,
+                "required": false,
+                "scanners": [
+                  "indirect-injection"
+                ],
+                "status": "ran_clean"
+              },
+              {
+                "id": "sast",
+                "reason": "opengrep: opengrep read no files under <repo>; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths",
+                "required": true,
+                "scanners": [
+                  "opengrep"
+                ],
+                "status": "not_applicable"
+              },
+              {
+                "id": "secrets",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "arniko-secrets"
+                ],
+                "status": "ran_clean"
+              }
+            ],
+            "complete": false,
+            "completed": 2,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "llm",
+              "sast",
+              "secrets"
+            ],
+            "notLocated": 0,
+            "requested": 3,
+            "skipped": 1,
+            "skippedScanners": [
+              "opengrep"
+            ],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": [
+              {
+                "digest": "sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39",
+                "id": "arniko-secrets",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "rules/secrets/arniko-secrets.yml",
+                "redistributable": true,
+                "rules": 203,
+                "source": "arniko-secrets",
+                "version": "2.2.0"
+              }
+            ]
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:38.391Z",
+            "durationMs": 423,
+            "error": null,
+            "id": "2ba77e71-5a58-4efc-bb77-b90d2f2c3ef3",
+            "startedAt": "2026-12-24T21:59:37.968Z",
+            "status": "completed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 195,
+              "failureKind": null,
+              "findings": 0,
+              "id": "arniko-secrets",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": 1,
+              "failureKind": null,
+              "findings": 0,
+              "id": "indirect-injection",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": null,
+              "failureKind": null,
+              "findings": 0,
+              "id": "opengrep",
+              "reason": "opengrep read no files under <repo>; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths",
+              "skipReason": "unsupported_target",
+              "status": "skipped",
+              "version": "2.0.0"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "completed",
+        "scanError": null,
+        "coverageLine": "Coverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target). No source file was seen to analyse. Capabilities not verified: sast (not_applicable)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "3 of 3 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: skipped, arniko-secrets: completed, indirect-injection: completed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 2 of 3 scanners completed; 1 did not run to completion: opengrep (skipped, unsupported target)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Run status and surface sentences match",
+          "status": "pass",
+          "detail": "scan.status completed; exit 2"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "0 findings; headline names the denominator"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 0, indexed 0, notAnalysed []"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "No findings in the analysed subset: 2 of 3 scanners completed."
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan is inconclusive: some requested scanners did not complete."
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "clean-repo",
+      "title": "A clean repository where every requested scanner completes",
+      "description": "A benign Python module scanned by opengrep, arniko-secrets and indirect-injection, all present and completing with no findings. The run must exit zero, report complete coverage and pass the gate, and must not read like a missing-scanner run.",
+      "repo": "clean",
+      "tools": [
+        "opengrep",
+        "arniko-secrets",
+        "indirect-injection"
+      ],
+      "shims": {
+        "opengrep": "clean"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 0,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"llm\",\n        \"reason\": null,\n        \"required\": false,\n        \"scanners\": [\n          \"indirect-injection\"\n        ],\n        \"status\": \"ran_clean\"\n      },\n      {\n        \"id\": \"sast\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"opengrep\"\n        ],\n        \"status\": \"ran_clean\"\n      },\n      {\n        \"id\": \"secrets\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"arniko-secrets\"\n        ],\n        \"status\": \"ran_clean\"\n      }\n    ],\n    \"complete\": true,\n    \"completed\": 3,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"llm\",\n      \"sast\",\n      \"secrets\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 3,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": []\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [\n      {\n        \"id\": \"arniko-java-web\",\n        \"reason\": \"Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless.\"\n      }\n    ],\n    \"packs\": [\n      {\n        \"digest\": \"sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb\",\n        \"id\": \"arniko-core-c\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/c.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40\",\n        \"id\": \"arniko-core-csharp\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/csharp.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d\",\n        \"id\": \"arniko-core-go\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/go.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e\",\n        \"id\": \"arniko-core-java\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/java.yml\",\n        \"redistributable\": true,\n        \"rules\": 12,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756\",\n        \"id\": \"arniko-core-javascript\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/javascript.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7\",\n        \"id\": \"arniko-core-kotlin\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/kotlin.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.1.0\"\n      },\n      {\n        \"digest\": \"sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd\",\n        \"id\": \"arniko-core-php\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/php.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593\",\n        \"id\": \"arniko-core-python\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/python.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.2.0\"\n      },\n      {\n        \"digest\": \"sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0\",\n        \"id\": \"arniko-core-ruby\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/ruby.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c\",\n        \"id\": \"arniko-core-scala\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/scala.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f\",\n        \"id\": \"arniko-core-swift\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/swift.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8\",\n        \"id\": \"arniko-python-web\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/python-web/python-web.yml\",\n        \"redistributable\": true,\n        \"rules\": 10,\n        \"source\": \"arniko-python-web\",\n        \"version\": \"1.1.0\"\n      },\n      {\n        \"digest\": \"sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39\",\n        \"id\": \"arniko-secrets\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"rules/secrets/arniko-secrets.yml\",\n        \"redistributable\": true,\n        \"rules\": 203,\n        \"source\": \"arniko-secrets\",\n        \"version\": \"2.2.0\"\n      }\n    ]\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:39.136Z\",\n    \"durationMs\": 352,\n    \"error\": null,\n    \"id\": \"664583f2-70e4-4061-b7f7-06cd47ab9270\",\n    \"startedAt\": \"2026-12-24T21:59:38.784Z\",\n    \"status\": \"completed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 148,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"arniko-secrets\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 0,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"indirect-injection\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 343,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": \"2.0.0\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 3 tool(s)...\n\n(node:31565) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 67%\rProgress: 67%\rProgress: 100%\n\nSCANNER            | STATUS    | DURATION | FINDINGS\n-------------------+-----------+----------+---------\nindirect-injection | completed | 0ms      | 0\narniko-secrets     | completed | 148ms    | 0\nopengrep           | completed | 343ms    | 0\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0 · arniko-secrets 2.2.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\n\nNo findings in the analysed subset: 3 of 3 scanners completed.\n\nCoverage: 3 of 3 scanners completed. Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py).\n\nRules: arniko-core-c 1.0.0 (8 rules), arniko-core-csharp 1.0.0 (6 rules), arniko-core-go 2.0.0 (8 rules), arniko-core-java 2.0.0 (12 rules), arniko-core-javascript 1.0.0 (8 rules), arniko-core-kotlin 1.1.0 (8 rules), arniko-core-php 2.0.0 (8 rules), arniko-core-python 1.2.0 (6 rules), arniko-core-ruby 2.0.0 (8 rules), arniko-core-scala 1.0.0 (8 rules), arniko-core-swift 1.0.0 (6 rules), arniko-python-web 1.1.0 (10 rules), arniko-secrets 2.2.0 (203 rules) loaded, each applying to its own language. Not run: arniko-java-web (Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run.).\n\nGate: passed. No finding reached the threshold.\n",
+        "durationMs": 756,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "llm",
+                "reason": null,
+                "required": false,
+                "scanners": [
+                  "indirect-injection"
+                ],
+                "status": "ran_clean"
+              },
+              {
+                "id": "sast",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "opengrep"
+                ],
+                "status": "ran_clean"
+              },
+              {
+                "id": "secrets",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "arniko-secrets"
+                ],
+                "status": "ran_clean"
+              }
+            ],
+            "complete": true,
+            "completed": 3,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "llm",
+              "sast",
+              "secrets"
+            ],
+            "notLocated": 0,
+            "requested": 3,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": []
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [
+              {
+                "id": "arniko-java-web",
+                "reason": "Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless."
+              }
+            ],
+            "packs": [
+              {
+                "digest": "sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb",
+                "id": "arniko-core-c",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/c.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40",
+                "id": "arniko-core-csharp",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/csharp.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d",
+                "id": "arniko-core-go",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/go.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e",
+                "id": "arniko-core-java",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/java.yml",
+                "redistributable": true,
+                "rules": 12,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756",
+                "id": "arniko-core-javascript",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/javascript.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7",
+                "id": "arniko-core-kotlin",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/kotlin.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.1.0"
+              },
+              {
+                "digest": "sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd",
+                "id": "arniko-core-php",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/php.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593",
+                "id": "arniko-core-python",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/python.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.2.0"
+              },
+              {
+                "digest": "sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0",
+                "id": "arniko-core-ruby",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/ruby.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c",
+                "id": "arniko-core-scala",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/scala.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f",
+                "id": "arniko-core-swift",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/swift.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8",
+                "id": "arniko-python-web",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/python-web/python-web.yml",
+                "redistributable": true,
+                "rules": 10,
+                "source": "arniko-python-web",
+                "version": "1.1.0"
+              },
+              {
+                "digest": "sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39",
+                "id": "arniko-secrets",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "rules/secrets/arniko-secrets.yml",
+                "redistributable": true,
+                "rules": 203,
+                "source": "arniko-secrets",
+                "version": "2.2.0"
+              }
+            ]
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:39.136Z",
+            "durationMs": 352,
+            "error": null,
+            "id": "664583f2-70e4-4061-b7f7-06cd47ab9270",
+            "startedAt": "2026-12-24T21:59:38.784Z",
+            "status": "completed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 148,
+              "failureKind": null,
+              "findings": 0,
+              "id": "arniko-secrets",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": 0,
+              "failureKind": null,
+              "findings": 0,
+              "id": "indirect-injection",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": 343,
+              "failureKind": null,
+              "findings": 0,
+              "id": "opengrep",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": "2.0.0"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "table": {
+        "format": "table",
+        "exitCode": 0,
+        "stdout": "Starting scan of <repo> with 3 tool(s)...\n\n\rProgress: 67%\rProgress: 67%\rProgress: 100%\n\nSCANNER            | STATUS    | DURATION | FINDINGS\n-------------------+-----------+----------+---------\nindirect-injection | completed | 0ms      | 0\narniko-secrets     | completed | 148ms    | 0\nopengrep           | completed | 340ms    | 0\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0 · arniko-secrets 2.2.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nSTATE | SEVERITY | CONFIDENCE | FILE:LINE | FIRST HOP | LAST HOP | SCANNER | EXCLUDED\n------+----------+------------+-----------+-----------+----------+---------+---------\n\nNo findings in the analysed subset: 3 of 3 scanners completed.\nCoverage: 3 of 3 scanners completed. Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py).\nRules: arniko-core-c 1.0.0 (8 rules), arniko-core-csharp 1.0.0 (6 rules), arniko-core-go 2.0.0 (8 rules), arniko-core-java 2.0.0 (12 rules), arniko-core-javascript 1.0.0 (8 rules), arniko-core-kotlin 1.1.0 (8 rules), arniko-core-php 2.0.0 (8 rules), arniko-core-python 1.2.0 (6 rules), arniko-core-ruby 2.0.0 (8 rules), arniko-core-scala 1.0.0 (8 rules), arniko-core-swift 1.0.0 (6 rules), arniko-python-web 1.1.0 (10 rules), arniko-secrets 2.2.0 (203 rules) loaded, each applying to its own language. Not run: arniko-java-web (Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run.).\n",
+        "stderr": "(node:31577) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nGate: passed. No finding reached the threshold.\n",
+        "durationMs": 673,
+        "document": null
+      },
+      "actual": {
+        "exitCode": 0,
+        "scanStatus": "completed",
+        "scanError": null,
+        "coverageLine": "Coverage: 3 of 3 scanners completed. Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 0 (expected 0)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "3 of 3 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: completed, arniko-secrets: completed, indirect-injection: completed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 3 of 3 scanners completed."
+        },
+        {
+          "id": "named-reason",
+          "title": "Run status and surface sentences match",
+          "status": "pass",
+          "detail": "scan.status completed; exit 0"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "0 findings; headline names the denominator"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "No findings in the analysed subset: 3 of 3 scanners completed."
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: passed. No finding reached the threshold."
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "pass",
+          "detail": "exit 0; table surface carries the expected sentences"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "unsupported-languages",
+      "title": "A repository holding only languages the graph does not model",
+      "description": "A repository with only Haskell and Lua source files. The scanners complete, but the file census must say 0 of 2 source files were analysed and name both files as not in a modelled language.",
+      "repo": "unsupported",
+      "tools": [
+        "opengrep",
+        "arniko-secrets",
+        "indirect-injection"
+      ],
+      "shims": {
+        "opengrep": "clean"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 0,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 2,\n          \"files\": [\n            \"main.hs\",\n            \"script.lua\"\n          ],\n          \"reason\": \"language_not_modelled\"\n        }\n      ],\n      \"seen\": 2\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"llm\",\n        \"reason\": null,\n        \"required\": false,\n        \"scanners\": [\n          \"indirect-injection\"\n        ],\n        \"status\": \"ran_clean\"\n      },\n      {\n        \"id\": \"sast\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"opengrep\"\n        ],\n        \"status\": \"ran_clean\"\n      },\n      {\n        \"id\": \"secrets\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"arniko-secrets\"\n        ],\n        \"status\": \"ran_clean\"\n      }\n    ],\n    \"complete\": true,\n    \"completed\": 3,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"llm\",\n      \"sast\",\n      \"secrets\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 3,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": []\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [\n      {\n        \"id\": \"arniko-python-web\",\n        \"reason\": \"Arniko first-party rules for Python web applications is written for python, and this target holds no .py or .pyi file, so it was not run. An explicit rule selection runs it regardless.\"\n      },\n      {\n        \"id\": \"arniko-java-web\",\n        \"reason\": \"Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless.\"\n      }\n    ],\n    \"packs\": [\n      {\n        \"digest\": \"sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb\",\n        \"id\": \"arniko-core-c\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/c.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40\",\n        \"id\": \"arniko-core-csharp\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/csharp.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d\",\n        \"id\": \"arniko-core-go\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/go.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e\",\n        \"id\": \"arniko-core-java\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/java.yml\",\n        \"redistributable\": true,\n        \"rules\": 12,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756\",\n        \"id\": \"arniko-core-javascript\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/javascript.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7\",\n        \"id\": \"arniko-core-kotlin\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/kotlin.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.1.0\"\n      },\n      {\n        \"digest\": \"sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd\",\n        \"id\": \"arniko-core-php\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/php.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593\",\n        \"id\": \"arniko-core-python\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/python.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.2.0\"\n      },\n      {\n        \"digest\": \"sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0\",\n        \"id\": \"arniko-core-ruby\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/ruby.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c\",\n        \"id\": \"arniko-core-scala\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/scala.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f\",\n        \"id\": \"arniko-core-swift\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/swift.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39\",\n        \"id\": \"arniko-secrets\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"rules/secrets/arniko-secrets.yml\",\n        \"redistributable\": true,\n        \"rules\": 203,\n        \"source\": \"arniko-secrets\",\n        \"version\": \"2.2.0\"\n      }\n    ]\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:40.278Z\",\n    \"durationMs\": 192,\n    \"error\": null,\n    \"id\": \"801700dc-3753-4de2-ade4-d8615fac8877\",\n    \"startedAt\": \"2026-12-24T21:59:40.086Z\",\n    \"status\": \"completed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 79,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"arniko-secrets\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 0,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"indirect-injection\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 185,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": \"2.0.0\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 3 tool(s)...\n\n(node:31588) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 67%\rProgress: 67%\rProgress: 100%\n\nSCANNER            | STATUS    | DURATION | FINDINGS\n-------------------+-----------+----------+---------\nindirect-injection | completed | 0ms      | 0\narniko-secrets     | completed | 79ms     | 0\nopengrep           | completed | 185ms    | 0\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0 · arniko-secrets 2.2.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\n\nNo findings in the analysed subset: 3 of 3 scanners completed.\n\nCoverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).\n\nRules: arniko-core-c 1.0.0 (8 rules), arniko-core-csharp 1.0.0 (6 rules), arniko-core-go 2.0.0 (8 rules), arniko-core-java 2.0.0 (12 rules), arniko-core-javascript 1.0.0 (8 rules), arniko-core-kotlin 1.1.0 (8 rules), arniko-core-php 2.0.0 (8 rules), arniko-core-python 1.2.0 (6 rules), arniko-core-ruby 2.0.0 (8 rules), arniko-core-scala 1.0.0 (8 rules), arniko-core-swift 1.0.0 (6 rules), arniko-secrets 2.2.0 (203 rules) loaded, each applying to its own language. Not run: arniko-python-web (Arniko first-party rules for Python web applications is written for python, and this target holds no .py or .pyi file, so it was not run.), arniko-java-web (Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run.).\n\nGate: passed. No finding reached the threshold.\n",
+        "durationMs": 437,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 2,
+                  "files": [
+                    "main.hs",
+                    "script.lua"
+                  ],
+                  "reason": "language_not_modelled"
+                }
+              ],
+              "seen": 2
+            },
+            "capabilities": [
+              {
+                "id": "llm",
+                "reason": null,
+                "required": false,
+                "scanners": [
+                  "indirect-injection"
+                ],
+                "status": "ran_clean"
+              },
+              {
+                "id": "sast",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "opengrep"
+                ],
+                "status": "ran_clean"
+              },
+              {
+                "id": "secrets",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "arniko-secrets"
+                ],
+                "status": "ran_clean"
+              }
+            ],
+            "complete": true,
+            "completed": 3,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "llm",
+              "sast",
+              "secrets"
+            ],
+            "notLocated": 0,
+            "requested": 3,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": []
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [
+              {
+                "id": "arniko-python-web",
+                "reason": "Arniko first-party rules for Python web applications is written for python, and this target holds no .py or .pyi file, so it was not run. An explicit rule selection runs it regardless."
+              },
+              {
+                "id": "arniko-java-web",
+                "reason": "Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless."
+              }
+            ],
+            "packs": [
+              {
+                "digest": "sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb",
+                "id": "arniko-core-c",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/c.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40",
+                "id": "arniko-core-csharp",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/csharp.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d",
+                "id": "arniko-core-go",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/go.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e",
+                "id": "arniko-core-java",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/java.yml",
+                "redistributable": true,
+                "rules": 12,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756",
+                "id": "arniko-core-javascript",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/javascript.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7",
+                "id": "arniko-core-kotlin",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/kotlin.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.1.0"
+              },
+              {
+                "digest": "sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd",
+                "id": "arniko-core-php",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/php.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593",
+                "id": "arniko-core-python",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/python.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.2.0"
+              },
+              {
+                "digest": "sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0",
+                "id": "arniko-core-ruby",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/ruby.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c",
+                "id": "arniko-core-scala",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/scala.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f",
+                "id": "arniko-core-swift",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/swift.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39",
+                "id": "arniko-secrets",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "rules/secrets/arniko-secrets.yml",
+                "redistributable": true,
+                "rules": 203,
+                "source": "arniko-secrets",
+                "version": "2.2.0"
+              }
+            ]
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:40.278Z",
+            "durationMs": 192,
+            "error": null,
+            "id": "801700dc-3753-4de2-ade4-d8615fac8877",
+            "startedAt": "2026-12-24T21:59:40.086Z",
+            "status": "completed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 79,
+              "failureKind": null,
+              "findings": 0,
+              "id": "arniko-secrets",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": 0,
+              "failureKind": null,
+              "findings": 0,
+              "id": "indirect-injection",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": null
+            },
+            {
+              "durationMs": 185,
+              "failureKind": null,
+              "findings": 0,
+              "id": "opengrep",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": "2.0.0"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 0,
+        "scanStatus": "completed",
+        "scanError": null,
+        "coverageLine": "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 0 (expected 0)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "3 of 3 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: completed, arniko-secrets: completed, indirect-injection: completed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 3 of 3 scanners completed."
+        },
+        {
+          "id": "named-reason",
+          "title": "Run status and surface sentences match",
+          "status": "pass",
+          "detail": "scan.status completed; exit 0"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "0 findings; headline names the denominator"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 2, indexed 0, notAnalysed [language_not_modelled]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "No findings in the analysed subset: 3 of 3 scanners completed."
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: passed. No finding reached the threshold."
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "scanner-version-unverified",
+      "title": "A scanner binary whose version probe fails",
+      "description": "Opengrep's version command exits non-zero. A broken install must be reported as failed with failureKind version_unverified, never as a missing binary and never run against the target.",
+      "repo": "clean",
+      "tools": [
+        "opengrep"
+      ],
+      "shims": {
+        "opengrep": "corrupt-version"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"sast\",\n        \"reason\": \"opengrep: opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation\",\n        \"required\": true,\n        \"scanners\": [\n          \"opengrep\"\n        ],\n        \"status\": \"binary_corrupt\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 0,\n    \"failed\": 1,\n    \"failedScanners\": [\n      \"opengrep\"\n    ],\n    \"inScope\": [\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 1,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": []\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:40.603Z\",\n    \"durationMs\": 101,\n    \"error\": \"no scanner completed a scan: opengrep failed (opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation)\",\n    \"id\": \"dabb5ae6-f5d5-4206-83c9-943e83f538be\",\n    \"startedAt\": \"2026-12-24T21:59:40.502Z\",\n    \"status\": \"failed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 92,\n      \"failureKind\": \"version_unverified\",\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": \"opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation\",\n      \"skipReason\": null,\n      \"status\": \"failed\",\n      \"version\": null\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 1 tool(s)...\n\n(node:31599) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 100%\n\nSCANNER  | STATUS    | DURATION | FINDINGS\n---------+-----------+----------+---------\nopengrep | failed    | 92ms     | 0\n  opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation\n1 scanner(s) failed: opengrep\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0\n\nScan did not run: no scanner completed a scan: opengrep failed (opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation)\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nCoverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_corrupt).\n\nGate: not judged. The scan did not complete, so nothing was decided about its findings.\n",
+        "durationMs": 283,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "sast",
+                "reason": "opengrep: opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation",
+                "required": true,
+                "scanners": [
+                  "opengrep"
+                ],
+                "status": "binary_corrupt"
+              }
+            ],
+            "complete": false,
+            "completed": 0,
+            "failed": 1,
+            "failedScanners": [
+              "opengrep"
+            ],
+            "inScope": [
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 1,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": []
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:40.603Z",
+            "durationMs": 101,
+            "error": "no scanner completed a scan: opengrep failed (opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation)",
+            "id": "dabb5ae6-f5d5-4206-83c9-943e83f538be",
+            "startedAt": "2026-12-24T21:59:40.502Z",
+            "status": "failed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 92,
+              "failureKind": "version_unverified",
+              "findings": 0,
+              "id": "opengrep",
+              "reason": "opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation",
+              "skipReason": null,
+              "status": "failed",
+              "version": null
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "scanError": "no scanner completed a scan: opengrep failed (opengrep version check failed (version_unverified): version check exited with code 1: fatal: version check failed; install from https://github.com/opengrep/opengrep#installation)",
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_corrupt)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "1 of 1 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: failed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: opengrep (failed, version unverified)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Nothing-completed run exits non-zero with a named reason",
+          "status": "pass",
+          "detail": "exit 2; scan.error names every scanner: no scanner completed a scan: opengrep failed (opengrep version check failed (version_unverified): version check exited with code 1: fatal: v…"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "no findings headline, no pass sentence, coverage.complete false"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "no findings headline, as expected for a run where nothing completed"
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan did not complete"
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "scanner-reports-errors",
+      "title": "A scanner exits zero with errors and no results",
+      "description": "Bandit exits 0 but its report carries an error and no results. The adapter must report failed with failureKind parse_error and the tool's own sentence, not a completed scan with zero findings.",
+      "repo": "clean",
+      "tools": [
+        "bandit"
+      ],
+      "shims": {
+        "bandit": "report-errors"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"sast\",\n        \"reason\": \"bandit: bandit reported no results and 1 error(s): syntax error in app.py\",\n        \"required\": true,\n        \"scanners\": [\n          \"bandit\"\n        ],\n        \"status\": \"error\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 0,\n    \"failed\": 1,\n    \"failedScanners\": [\n      \"bandit\"\n    ],\n    \"inScope\": [\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 1,\n    \"skipped\": 0,\n    \"skippedScanners\": [],\n    \"unverified\": [\n      \"sast\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [],\n    \"packs\": []\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:40.892Z\",\n    \"durationMs\": 106,\n    \"error\": \"no scanner completed a scan: bandit failed (bandit reported no results and 1 error(s): syntax error in app.py)\",\n    \"id\": \"c7c64b71-e466-4a74-b0fd-2285c9b45aeb\",\n    \"startedAt\": \"2026-12-24T21:59:40.786Z\",\n    \"status\": \"failed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": 96,\n      \"failureKind\": \"parse_error\",\n      \"findings\": 0,\n      \"id\": \"bandit\",\n      \"reason\": \"bandit reported no results and 1 error(s): syntax error in app.py\",\n      \"skipReason\": null,\n      \"status\": \"failed\",\n      \"version\": \"1.9.4\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 1 tool(s)...\n\n(node:31607) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 100%\n\nSCANNER | STATUS    | DURATION | FINDINGS\n--------+-----------+----------+---------\nbandit  | failed    | 96ms     | 0\n  bandit reported no results and 1 error(s): syntax error in app.py\n1 scanner(s) failed: bandit\n\nRules: no rule set ran, so no finding can cite one.\n\nScan did not run: no scanner completed a scan: bandit failed (bandit reported no results and 1 error(s): syntax error in app.py)\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\nCoverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error).\n\nGate: not judged. The scan did not complete, so nothing was decided about its findings.\n",
+        "durationMs": 298,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "sast",
+                "reason": "bandit: bandit reported no results and 1 error(s): syntax error in app.py",
+                "required": true,
+                "scanners": [
+                  "bandit"
+                ],
+                "status": "error"
+              }
+            ],
+            "complete": false,
+            "completed": 0,
+            "failed": 1,
+            "failedScanners": [
+              "bandit"
+            ],
+            "inScope": [
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 1,
+            "skipped": 0,
+            "skippedScanners": [],
+            "unverified": [
+              "sast"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [],
+            "packs": []
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:40.892Z",
+            "durationMs": 106,
+            "error": "no scanner completed a scan: bandit failed (bandit reported no results and 1 error(s): syntax error in app.py)",
+            "id": "c7c64b71-e466-4a74-b0fd-2285c9b45aeb",
+            "startedAt": "2026-12-24T21:59:40.786Z",
+            "status": "failed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": 96,
+              "failureKind": "parse_error",
+              "findings": 0,
+              "id": "bandit",
+              "reason": "bandit reported no results and 1 error(s): syntax error in app.py",
+              "skipReason": null,
+              "status": "failed",
+              "version": "1.9.4"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "failed",
+        "scanError": "no scanner completed a scan: bandit failed (bandit reported no results and 1 error(s): syntax error in app.py)",
+        "coverageLine": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (error)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "1 of 1 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "bandit: failed"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 0 of 1 scanners completed; 1 did not run to completion: bandit (failed, parse error)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Nothing-completed run exits non-zero with a named reason",
+          "status": "pass",
+          "detail": "exit 2; scan.error names every scanner: no scanner completed a scan: bandit failed (bandit reported no results and 1 error(s): syntax error in app.py)"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "no findings headline, no pass sentence, coverage.complete false"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "no findings headline, as expected for a run where nothing completed"
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan did not complete"
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "unknown-scanner",
+      "title": "A requested scanner that is not registered",
+      "description": "One requested name is not a registered scanner. It must appear in the scanner list as skipped with the unknown-scanner reason, the coverage line must name it, and the run must exit inconclusive.",
+      "repo": "clean",
+      "tools": [
+        "opengrep",
+        "nosuchscanner"
+      ],
+      "shims": {
+        "opengrep": "clean"
+      },
+      "json": {
+        "format": "json",
+        "exitCode": 2,
+        "stdout": "{\n  \"$schema\": \"urn:arniko:findings:2\",\n  \"bindings\": [],\n  \"coverage\": {\n    \"analysis\": {\n      \"graph\": {\n        \"reason\": null,\n        \"status\": \"idle\"\n      },\n      \"indexed\": 0,\n      \"notAnalysed\": [\n        {\n          \"count\": 1,\n          \"files\": [\n            \"app.py\"\n          ],\n          \"reason\": \"analysis_not_run\"\n        }\n      ],\n      \"seen\": 1\n    },\n    \"capabilities\": [\n      {\n        \"id\": \"nosuchscanner\",\n        \"reason\": \"unknown scanner 'nosuchscanner'\",\n        \"required\": false,\n        \"scanners\": [\n          \"nosuchscanner\"\n        ],\n        \"status\": \"unsupported\"\n      },\n      {\n        \"id\": \"sast\",\n        \"reason\": null,\n        \"required\": true,\n        \"scanners\": [\n          \"opengrep\"\n        ],\n        \"status\": \"ran_clean\"\n      }\n    ],\n    \"complete\": false,\n    \"completed\": 1,\n    \"failed\": 0,\n    \"failedScanners\": [],\n    \"inScope\": [\n      \"nosuchscanner\",\n      \"sast\"\n    ],\n    \"notLocated\": 0,\n    \"requested\": 2,\n    \"skipped\": 1,\n    \"skippedScanners\": [\n      \"nosuchscanner\"\n    ],\n    \"unverified\": [\n      \"nosuchscanner\"\n    ]\n  },\n  \"engine\": {\n    \"binders\": [],\n    \"contract\": \"arniko.findings/2\",\n    \"judges\": [\n      {\n        \"id\": \"J0\",\n        \"kind\": \"deterministic\",\n        \"promptHash\": \"sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997\",\n        \"version\": \"3\"\n      }\n    ],\n    \"name\": \"arniko\",\n    \"version\": \"0.2.2\"\n  },\n  \"findings\": [],\n  \"policy\": null,\n  \"risk\": {\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 0,\n      \"info\": 0,\n      \"low\": 0,\n      \"medium\": 0\n    },\n    \"level\": \"none\",\n    \"score\": 0\n  },\n  \"ruleSets\": {\n    \"excluded\": [\n      {\n        \"id\": \"arniko-java-web\",\n        \"reason\": \"Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless.\"\n      }\n    ],\n    \"packs\": [\n      {\n        \"digest\": \"sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb\",\n        \"id\": \"arniko-core-c\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/c.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40\",\n        \"id\": \"arniko-core-csharp\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/csharp.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d\",\n        \"id\": \"arniko-core-go\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/go.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e\",\n        \"id\": \"arniko-core-java\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/java.yml\",\n        \"redistributable\": true,\n        \"rules\": 12,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756\",\n        \"id\": \"arniko-core-javascript\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/javascript.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7\",\n        \"id\": \"arniko-core-kotlin\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/kotlin.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.1.0\"\n      },\n      {\n        \"digest\": \"sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd\",\n        \"id\": \"arniko-core-php\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/php.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593\",\n        \"id\": \"arniko-core-python\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/python.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.2.0\"\n      },\n      {\n        \"digest\": \"sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0\",\n        \"id\": \"arniko-core-ruby\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/ruby.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"2.0.0\"\n      },\n      {\n        \"digest\": \"sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c\",\n        \"id\": \"arniko-core-scala\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/scala.yml\",\n        \"redistributable\": true,\n        \"rules\": 8,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f\",\n        \"id\": \"arniko-core-swift\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/first-party/swift.yml\",\n        \"redistributable\": true,\n        \"rules\": 6,\n        \"source\": \"arniko-core\",\n        \"version\": \"1.0.0\"\n      },\n      {\n        \"digest\": \"sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8\",\n        \"id\": \"arniko-python-web\",\n        \"licence\": \"Apache-2.0 OR MPL-2.0\",\n        \"locator\": \"<arniko>/rules/python-web/python-web.yml\",\n        \"redistributable\": true,\n        \"rules\": 10,\n        \"source\": \"arniko-python-web\",\n        \"version\": \"1.1.0\"\n      }\n    ]\n  },\n  \"scan\": {\n    \"completedAt\": \"2026-12-24T21:59:41.209Z\",\n    \"durationMs\": 111,\n    \"error\": null,\n    \"id\": \"4038dac5-2577-4a1d-9fba-cb57127e6a27\",\n    \"startedAt\": \"2026-12-24T21:59:41.098Z\",\n    \"status\": \"completed\",\n    \"target\": {\n      \"digest\": null,\n      \"kind\": \"path\",\n      \"value\": \"<repo>\"\n    }\n  },\n  \"scanners\": [\n    {\n      \"durationMs\": null,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"nosuchscanner\",\n      \"reason\": \"unknown scanner 'nosuchscanner'\",\n      \"skipReason\": \"unsupported_target\",\n      \"status\": \"skipped\",\n      \"version\": null\n    },\n    {\n      \"durationMs\": 101,\n      \"failureKind\": null,\n      \"findings\": 0,\n      \"id\": \"opengrep\",\n      \"reason\": null,\n      \"skipReason\": null,\n      \"status\": \"completed\",\n      \"version\": \"2.0.0\"\n    }\n  ],\n  \"schema\": \"arniko.findings/2\",\n  \"states\": {\n    \"exploitable\": 0,\n    \"not_applicable\": 0,\n    \"present\": 0,\n    \"reachable\": 0,\n    \"unknown\": 0,\n    \"unreachable\": 0\n  },\n  \"summary\": {\n    \"critical\": 0,\n    \"high\": 0,\n    \"info\": 0,\n    \"low\": 0,\n    \"medium\": 0,\n    \"total\": 0\n  },\n  \"suppressions\": {\n    \"baseline\": 0,\n    \"ignored\": [],\n    \"inline\": 0,\n    \"sources\": [],\n    \"total\": 0,\n    \"vex\": 0\n  }\n}\n",
+        "stderr": "Starting scan of <repo> with 2 tool(s)...\n\n(node:31617) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n\rProgress: 50%\rProgress: 100%\n\nSCANNER       | STATUS    | DURATION | FINDINGS\n--------------+-----------+----------+---------\nnosuchscanner | skipped   | -        | 0\n  unknown scanner 'nosuchscanner'\nopengrep      | completed | 101ms    | 0\n1 scanner(s) skipped and did not check anything: nosuchscanner\n\nRules  arniko-core-c 1.0.0 · arniko-core-csharp 1.0.0 · arniko-core-go 2.0.0 · arniko-core-java 2.0.0 · arniko-core-javascript 1.0.0 · arniko-core-kotlin 1.1.0 · arniko-core-php 2.0.0 · arniko-core-python 1.2.0 · arniko-core-ruby 2.0.0 · arniko-core-scala 1.0.0 · arniko-core-swift 1.0.0 · arniko-python-web 1.1.0 · arniko-java-web 1.0.0\n\nGraph: not needed — no finding carried a file and line, so nothing was indexed.\n\n\nNo findings in the analysed subset: 1 of 2 scanners completed.\n\nCoverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: nosuchscanner (unsupported).\n\nRules: arniko-core-c 1.0.0 (8 rules), arniko-core-csharp 1.0.0 (6 rules), arniko-core-go 2.0.0 (8 rules), arniko-core-java 2.0.0 (12 rules), arniko-core-javascript 1.0.0 (8 rules), arniko-core-kotlin 1.1.0 (8 rules), arniko-core-php 2.0.0 (8 rules), arniko-core-python 1.2.0 (6 rules), arniko-core-ruby 2.0.0 (8 rules), arniko-core-scala 1.0.0 (8 rules), arniko-core-swift 1.0.0 (6 rules), arniko-python-web 1.1.0 (10 rules) loaded, each applying to its own language. Not run: arniko-java-web (Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run.).\n\nGate: not judged. The scan is inconclusive: some requested scanners did not complete.\n",
+        "durationMs": 313,
+        "document": {
+          "$schema": "urn:arniko:findings:2",
+          "bindings": [],
+          "coverage": {
+            "analysis": {
+              "graph": {
+                "reason": null,
+                "status": "idle"
+              },
+              "indexed": 0,
+              "notAnalysed": [
+                {
+                  "count": 1,
+                  "files": [
+                    "app.py"
+                  ],
+                  "reason": "analysis_not_run"
+                }
+              ],
+              "seen": 1
+            },
+            "capabilities": [
+              {
+                "id": "nosuchscanner",
+                "reason": "unknown scanner 'nosuchscanner'",
+                "required": false,
+                "scanners": [
+                  "nosuchscanner"
+                ],
+                "status": "unsupported"
+              },
+              {
+                "id": "sast",
+                "reason": null,
+                "required": true,
+                "scanners": [
+                  "opengrep"
+                ],
+                "status": "ran_clean"
+              }
+            ],
+            "complete": false,
+            "completed": 1,
+            "failed": 0,
+            "failedScanners": [],
+            "inScope": [
+              "nosuchscanner",
+              "sast"
+            ],
+            "notLocated": 0,
+            "requested": 2,
+            "skipped": 1,
+            "skippedScanners": [
+              "nosuchscanner"
+            ],
+            "unverified": [
+              "nosuchscanner"
+            ]
+          },
+          "engine": {
+            "binders": [],
+            "contract": "arniko.findings/2",
+            "judges": [
+              {
+                "id": "J0",
+                "kind": "deterministic",
+                "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+                "version": "3"
+              }
+            ],
+            "name": "arniko",
+            "version": "0.2.2"
+          },
+          "findings": [],
+          "policy": null,
+          "risk": {
+            "counts": {
+              "critical": 0,
+              "high": 0,
+              "info": 0,
+              "low": 0,
+              "medium": 0
+            },
+            "level": "none",
+            "score": 0
+          },
+          "ruleSets": {
+            "excluded": [
+              {
+                "id": "arniko-java-web",
+                "reason": "Arniko first-party rules for Java web applications is written for java, and this target holds no .java file, so it was not run. An explicit rule selection runs it regardless."
+              }
+            ],
+            "packs": [
+              {
+                "digest": "sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb",
+                "id": "arniko-core-c",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/c.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40",
+                "id": "arniko-core-csharp",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/csharp.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:acd72d253ad2a9b1359086e9008a188af3d39af580d5245d2571aa63b480708d",
+                "id": "arniko-core-go",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/go.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:210a004ae7a116e64d7d13de6f60a866d28eeda94a78c57b1fa0c821e964976e",
+                "id": "arniko-core-java",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/java.yml",
+                "redistributable": true,
+                "rules": 12,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:21b091461b437998da2dd60b27965f41f90793ed03dbe7935a30fe8693513756",
+                "id": "arniko-core-javascript",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/javascript.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7",
+                "id": "arniko-core-kotlin",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/kotlin.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.1.0"
+              },
+              {
+                "digest": "sha256:477a3cb85c6905b8b531c661ef5611779334b9e5ea4370dca7f90cabf39d11dd",
+                "id": "arniko-core-php",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/php.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593",
+                "id": "arniko-core-python",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/python.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.2.0"
+              },
+              {
+                "digest": "sha256:b98367d624637efac693538091d8ee29a0ef6cc27f7d7b9c109c04a4965747f0",
+                "id": "arniko-core-ruby",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/ruby.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "2.0.0"
+              },
+              {
+                "digest": "sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c",
+                "id": "arniko-core-scala",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/scala.yml",
+                "redistributable": true,
+                "rules": 8,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f",
+                "id": "arniko-core-swift",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/first-party/swift.yml",
+                "redistributable": true,
+                "rules": 6,
+                "source": "arniko-core",
+                "version": "1.0.0"
+              },
+              {
+                "digest": "sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8",
+                "id": "arniko-python-web",
+                "licence": "Apache-2.0 OR MPL-2.0",
+                "locator": "<arniko>/rules/python-web/python-web.yml",
+                "redistributable": true,
+                "rules": 10,
+                "source": "arniko-python-web",
+                "version": "1.1.0"
+              }
+            ]
+          },
+          "scan": {
+            "completedAt": "2026-12-24T21:59:41.209Z",
+            "durationMs": 111,
+            "error": null,
+            "id": "4038dac5-2577-4a1d-9fba-cb57127e6a27",
+            "startedAt": "2026-12-24T21:59:41.098Z",
+            "status": "completed",
+            "target": {
+              "digest": null,
+              "kind": "path",
+              "value": "<repo>"
+            }
+          },
+          "scanners": [
+            {
+              "durationMs": null,
+              "failureKind": null,
+              "findings": 0,
+              "id": "nosuchscanner",
+              "reason": "unknown scanner 'nosuchscanner'",
+              "skipReason": "unsupported_target",
+              "status": "skipped",
+              "version": null
+            },
+            {
+              "durationMs": 101,
+              "failureKind": null,
+              "findings": 0,
+              "id": "opengrep",
+              "reason": null,
+              "skipReason": null,
+              "status": "completed",
+              "version": "2.0.0"
+            }
+          ],
+          "schema": "arniko.findings/2",
+          "states": {
+            "exploitable": 0,
+            "not_applicable": 0,
+            "present": 0,
+            "reachable": 0,
+            "unknown": 0,
+            "unreachable": 0
+          },
+          "summary": {
+            "critical": 0,
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0,
+            "total": 0
+          },
+          "suppressions": {
+            "baseline": 0,
+            "ignored": [],
+            "inline": 0,
+            "sources": [],
+            "total": 0,
+            "vex": 0
+          }
+        }
+      },
+      "actual": {
+        "exitCode": 2,
+        "scanStatus": "completed",
+        "scanError": null,
+        "coverageLine": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: nosuchscanner (unsupported)."
+      },
+      "checks": [
+        {
+          "id": "exit-code",
+          "title": "Exit code matches",
+          "status": "pass",
+          "detail": "exit 2 (expected 2)"
+        },
+        {
+          "id": "scanners-listed",
+          "title": "Every requested scanner listed with a status",
+          "status": "pass",
+          "detail": "2 of 2 requested scanners listed with a status"
+        },
+        {
+          "id": "scanner-status",
+          "title": "Each scanner status matches the scenario",
+          "status": "pass",
+          "detail": "opengrep: completed, nosuchscanner: skipped"
+        },
+        {
+          "id": "coverage-line",
+          "title": "Coverage line and counts match",
+          "status": "pass",
+          "detail": "Coverage: 1 of 2 scanners completed; 1 did not run to completion: nosuchscanner (skipped, unsupported target)."
+        },
+        {
+          "id": "named-reason",
+          "title": "Run status and surface sentences match",
+          "status": "pass",
+          "detail": "scan.status completed; exit 2"
+        },
+        {
+          "id": "no-false-clean",
+          "title": "No false-clean wording",
+          "status": "pass",
+          "detail": "0 findings; headline names the denominator"
+        },
+        {
+          "id": "file-census",
+          "title": "File census matches",
+          "status": "pass",
+          "detail": "seen 1, indexed 0, notAnalysed [analysis_not_run]"
+        },
+        {
+          "id": "headline",
+          "title": "Headline present or absent as expected",
+          "status": "pass",
+          "detail": "No findings in the analysed subset: 1 of 2 scanners completed."
+        },
+        {
+          "id": "gate-sentence",
+          "title": "Gate sentence matches",
+          "status": "pass",
+          "detail": "Gate: not judged. The scan is inconclusive: some requested scanners did not complete."
+        },
+        {
+          "id": "human-surface",
+          "title": "Table surface matches",
+          "status": "n/a",
+          "detail": "no table run is defined for this scenario"
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "crossChecks": [
+    {
+      "id": "clean-vs-missing",
+      "title": "A clean repository looks different from a missing scanner",
+      "status": "pass",
+      "detail": "clean exits 0 with \"Coverage: 3 of 3 scanners completed. Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py).\"; missing exits 2 with \"Coverage: 0 of 2 scanners completed; 2 did not run to completion: bandit (skipped, binary missing), opengrep (skipped, binary missing). Code: 0 of 1 source file analysed. Not analysed: 1 no code analysis ran (app.py). Capabilities not verified: sast (binary_missing).\""
+    },
+    {
+      "id": "empty-and-unsupported-vs-missing",
+      "title": "An empty repository and an unsupported-language repository look different from a missing scanner",
+      "status": "pass",
+      "detail": "empty: \"Coverage: 2 of 2 scanners completed. No source file was seen to analyse.\"; unsupported: \"Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).\""
+    }
+  ],
+  "summary": {
+    "scenarios": 11,
+    "checks": 103,
+    "passed": 103,
+    "failed": 0,
+    "verdict": "pass"
+  }
+}
