@@ -50,10 +50,10 @@ makes the container artefact `not_applicable`.
 | `not_applicable` | The clause has no subject in this run, such as an SBOM clause when the target has no manifest. |
 | `not_evidenced` | This run does not hold the evidence to decide the clause. |
 
-`not_evidenced` covers a skipped or failed scanner, a capability that was not
-requested, a mapped finding with state `unknown`, an absent or incomplete
-artefact, and a process obligation no scanner observes. It is not a finding that
-the clause is unmet.
+`not_evidenced` covers a skipped or failed scanner and a capability that was not
+requested. It also covers a mapped finding with state `unknown`, an absent or
+incomplete artefact, and a process obligation no scanner observes. It is not a
+finding that the clause is unmet.
 
 ## What the annex contains
 

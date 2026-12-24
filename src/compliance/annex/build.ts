@@ -153,6 +153,13 @@ export interface AnnexSbom {
   componentCount: number;
   withHashes: number;
   withLicences: number;
+  components: Array<{
+    name: string;
+    version: string;
+    purl: string;
+    licences: string[];
+    hashes: number;
+  }>;
   sources: Array<{
     file: string;
     ecosystem: string;
@@ -344,6 +351,7 @@ function sbomSummary(input: AnnexSbomInput | null, reason: string | null): Annex
       componentCount: 0,
       withHashes: 0,
       withLicences: 0,
+      components: [],
       sources: [],
       unresolved: [],
       warnings: [],
@@ -360,6 +368,13 @@ function sbomSummary(input: AnnexSbomInput | null, reason: string | null): Annex
     componentCount: inventory.packages.length,
     withHashes: inventory.packages.filter((pkg) => pkg.hashes.length > 0).length,
     withLicences: inventory.packages.filter((pkg) => pkg.licences.length > 0).length,
+    components: inventory.packages.map((pkg) => ({
+      name: pkg.name,
+      version: pkg.version,
+      purl: pkg.purl,
+      licences: [...pkg.licences],
+      hashes: pkg.hashes.length,
+    })),
     sources: inventory.sources.map((source) => ({
       file: source.file,
       ecosystem: source.ecosystem,
@@ -738,6 +753,16 @@ export function buildConformanceAnnex(
           capabilities,
         };
       }
+      if (clause.requiresArtefact === 'sbom' && artefacts.sbom.status !== 'met') {
+        return {
+          clause,
+          status: 'not_evidenced',
+          reason: `The SBOM artefact is not complete: ${artefacts.sbom.reason}`,
+          evidence: [...evidence, ...artefacts.sbom.evidence],
+          findings: mapped,
+          capabilities,
+        };
+      }
       const notOpen = mapped.filter((finding) => !OPEN_STATES.has(finding.state));
       return {
         clause,
@@ -973,20 +998,12 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
     }
     for (const warning of annex.sbom.warnings) lines.push(`- note: ${warning}`);
     if (annex.sbom.warnings.length > 0) lines.push('');
-    const document = annex.sbom.document as
-      | { components?: Array<{ name?: string; version?: string; purl?: string; licenses?: Array<{ license?: { name?: string } }>; hashes?: unknown[] }> }
-      | null;
-    const components = Array.isArray(document?.components) ? document.components : [];
-    if (components.length > 0) {
+    if (annex.sbom.components.length > 0) {
       lines.push('| Component | Version | PURL | Licence | Hashes |');
       lines.push('| --- | --- | --- | --- | --- |');
-      for (const component of components) {
-        const licence = component.licenses
-          ?.map((entry) => entry.license?.name)
-          .filter((name): name is string => typeof name === 'string' && name.length > 0)
-          .join(', ');
+      for (const component of annex.sbom.components) {
         lines.push(
-          `| ${escapeCell(component.name ?? '-')} | ${escapeCell(component.version ?? '-')} | ${escapeCell(component.purl ?? '-')} | ${escapeCell(licence && licence.length > 0 ? licence : '-')} | ${Array.isArray(component.hashes) ? component.hashes.length : 0} |`,
+          `| ${escapeCell(component.name)} | ${escapeCell(component.version)} | ${escapeCell(component.purl)} | ${escapeCell(component.licences.length > 0 ? component.licences.join(', ') : '-')} | ${component.hashes} |`,
         );
       }
       lines.push('');
@@ -1031,10 +1048,9 @@ export function renderAnnexMarkdown(annex: ConformanceAnnex): string {
       lines.push('');
     }
 
-    const clauses = section.clauses.filter((entry) => entry.clause.kind !== 'process');
-    if (clauses.length > 0) {
+    if (section.clauses.length > 0) {
       lines.push('### Clause sources', '');
-      for (const entry of clauses) {
+      for (const entry of section.clauses) {
         lines.push(`- \`${entry.clause.id}\` — ${entry.clause.title} ([source](${entry.clause.source}))`);
       }
       lines.push('');

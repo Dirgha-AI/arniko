@@ -88,6 +88,8 @@ export interface AnnexClauseDefinition {
   mappingKeys: readonly string[];
   /** Which artefact an `artefact` clause needs. */
   artefact?: ArtefactKind;
+  /** An artefact a `finding` clause also needs before it can be met. */
+  requiresArtefact?: ArtefactKind;
   /** Why a `process` clause cannot be evidenced by a scanner. */
   reason?: string;
   /** Why the mapped finding classes bear on the clause. */
@@ -263,6 +265,7 @@ const IEC_CLAUSE_SEEDS: readonly IecClauseSeed[] = [
     id: '62443-4-2 CR 7.8',
     title: 'Control system component inventory',
     capabilities: ['sca'],
+    requiresArtefact: 'sbom',
     rationale: 'Vulnerable-component findings and the SBOM bear on whether the component inventory is known and tracked.',
   },
 ];
@@ -280,6 +283,7 @@ const IEC_CLAUSES: readonly AnnexClauseDefinition[] = IEC_CLAUSE_SEEDS.map((seed
   kind: 'finding',
   capabilities: seed.capabilities,
   mappingKeys: iecMappingKeys(seed.id),
+  ...(seed.id === '62443-4-2 CR 7.8' ? { requiresArtefact: 'sbom' as const } : {}),
   rationale: seed.rationale,
 }));
 

@@ -258,6 +258,13 @@ describe('building the annex', () => {
     expect(clause(annex, 'cra', 'CRA Annex I Part I(2)(f)').status).toBe('not_evidenced');
   });
 
+  it('does not mark the component inventory met without an SBOM, even when sca completed', async () => {
+    const annex = buildConformanceAnnex(await cleanDocument(), { generatedAt: PINNED });
+    const inventory = clause(annex, 'iec62443', '62443-4-2 CR 7.8');
+    expect(inventory.status).toBe('not_evidenced');
+    expect(inventory.reason).toContain('SBOM artefact is not complete');
+  });
+
   it('marks process obligations not_evidenced with the reason, never met', async () => {
     const annex = buildConformanceAnnex(await cleanDocument(), {
       generatedAt: PINNED,
