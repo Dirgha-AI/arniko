@@ -27,9 +27,9 @@ independent models plus an adjudication pass.
 ## Redaction
 
 Credential values in `alerts.jsonl` and `annotation-items.jsonl` are replaced with
-`<REDACTED_...>` or `[redacted]` before the files are written. No live credential
-is stored here. The secrets labels are judged from path and context, as
-`ADDENDUM.md` §A states.
+`<REDACTED_...>`, `[redacted]` or asterisk masking before the files are written.
+No live credential is stored here. The secrets labels are judged from path and
+context, as `ADDENDUM.md` §A states.
 
 ## Reproduce
 

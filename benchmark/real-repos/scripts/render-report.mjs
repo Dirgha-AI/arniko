@@ -8,6 +8,13 @@ const ROOT = join(REPO, 'benchmark/real-repos');
 const summary = JSON.parse(readFileSync(`${ROOT}/scan-summary.json`, 'utf8'));
 const precision = JSON.parse(readFileSync(`${ROOT}/precision.json`, 'utf8'));
 const items = readFileSync(`${ROOT}/annotation-items.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const alerts = readFileSync(`${ROOT}/alerts.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const reasonCounts = {};
+for (const a of alerts) {
+  if (a.scanner === 'agentic-security') continue;
+  const k = `${a.state}|${a.state_reason_kind ?? 'none'}`;
+  reasonCounts[k] = (reasonCounts[k] || 0) + 1;
+}
 
 const pct = (v) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}%`);
 const ci = (w) => (w.p === null ? '—' : `${pct(w.p)} (${pct(w.lo)}–${pct(w.hi)})`);
@@ -130,7 +137,7 @@ lines.push('| State | All findings | Excluding notices | `opengrep` SAST |');
 lines.push('| --- | ---: | ---: | ---: |');
 for (const s of states) lines.push(`| \`${s}\` | ${allState[s] ?? 0} | ${nonInfoState[s] ?? 0} | ${ogState[s] ?? 0} |`);
 lines.push('');
-lines.push(`\`reachable\` and \`unreachable\` are answered for ${(nonInfoState.reachable ?? 0) + (nonInfoState.unreachable ?? 0)} of ${nonInfo} non-informational alerts (${pct(((nonInfoState.reachable ?? 0) + (nonInfoState.unreachable ?? 0)) / nonInfo)}). ${nonInfoState.unknown ?? 0} (${pct((nonInfoState.unknown ?? 0) / nonInfo)}) are \`unknown\` and ${nonInfoState.present ?? 0} (${pct((nonInfoState.present ?? 0) / nonInfo)}) are \`present\`. The \`unknown\` reason is the graph's. 73 are files the graph did not index. 17 are repositories where no entry point the graph models was found. 17 are sinks it could not decide because unresolved call sites in reachable code lead into them. Of the 22 \`present\`, 11 carry a \`not_modelled\` note. The graph has no sink kind for the weakness at that line.`);
+lines.push(`\`reachable\` and \`unreachable\` are answered for ${(nonInfoState.reachable ?? 0) + (nonInfoState.unreachable ?? 0)} of ${nonInfo} non-informational alerts (${pct(((nonInfoState.reachable ?? 0) + (nonInfoState.unreachable ?? 0)) / nonInfo)}). ${nonInfoState.unknown ?? 0} (${pct((nonInfoState.unknown ?? 0) / nonInfo)}) are \`unknown\` and ${nonInfoState.present ?? 0} (${pct((nonInfoState.present ?? 0) / nonInfo)}) are \`present\`. The \`unknown\` reason is the graph's. ${reasonCounts['unknown|not_indexed'] ?? 0} are files the graph did not index. ${reasonCounts['unknown|no_entry_point'] ?? 0} are repositories where no entry point the graph models was found. ${reasonCounts['unknown|unresolved_calls'] ?? 0} are sinks it could not decide because unresolved call sites in reachable code lead into them. Of the ${nonInfoState.present ?? 0} \`present\`, ${reasonCounts['present|not_modelled'] ?? 0} carry a \`not_modelled\` note. The graph has no sink kind for the weakness at that line.`);
 lines.push('');
 lines.push('## Precision on the labelled sample');
 lines.push('');

@@ -2,10 +2,9 @@
 
 This page explains where the Java figure for the first-party pack comes from. It
 also says what each class does. The measurement below is re-derived from the
-committed `shipped-default` run of 24 December 2026. That run used engine 0.2.2
-and opengrep 2.2.0; the document is
-`benchmark/results/owasp-java/shipped-default.json`. Its index row is in
-[benchmarks.md](benchmarks.md).
+committed `shipped-default` run of 24 December 2026. That run used engine 0.2.2;
+the document is `benchmark/results/owasp-java/shipped-default.json`. Its index
+row is in [benchmarks.md](benchmarks.md).
 
 The pack this page is about is `arniko-core-java` in
 `rules/first-party/java.yml`. The default install also runs `arniko-java-web` in

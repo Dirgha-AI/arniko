@@ -13,12 +13,12 @@ A figure that cannot name all five is not published here.
 
 ## Status, 24 December 2026: OWASP Java 1.2 re-run committed
 
-The OWASP Java 1.2 suite was re-run on engine 0.2.2 (opengrep 2.2.0) on 24
+The OWASP Java 1.2 suite was re-run on engine 0.2.2 on 24
 December 2026, between 20:42:39Z and 20:45:51Z, and all five configuration
 documents under `benchmark/results/owasp-java/` were replaced with the fresh
 runs. The default-install line and the pinned `semgrep-rules` line now have
-committed runs with all five fields, and `docs/benchmark-owasp-java.md` is
-rendered from the fresh documents.
+committed runs with all five fields, and `docs/benchmark-owasp-java.md` is a
+record page carrying the CWE-matched figures.
 
 The table withdrawn on 22 December 2026 stays withdrawn: the figures it carried
 from the 24 November 2026 runs are not republished from those old runs. A fresh
@@ -57,8 +57,8 @@ that re-runs it:
 The file-level figures of the 24 November 2026 runs are withheld, including the
 ones whose CWE-matched figure the citable set publishes. A run and a convention
 together make a figure; retaining the old run does not republish the number. The
-fresh Java page prints both conventions because the rendered report does; the
-index rows below quote only the CWE-matched figures.
+fresh Java page prints only the CWE-matched convention, and the index rows below
+quote only the CWE-matched figures.
 
 ## The citable set
 
@@ -132,6 +132,8 @@ quote names the corpus and the rule configuration:
 
 - the page for its own suite (`docs/benchmark-owasp-*.md`), which carries it
   beside the record it came from;
+- `docs/java-first-party-recall.md`, which re-derives the Java default-install
+  figures from the committed run;
 - `docs/rules.md`, where a rule-pack decision is discussed;
 - `docs/competitive-analysis.md`, where placing Arniko against a peer needs a
   number;

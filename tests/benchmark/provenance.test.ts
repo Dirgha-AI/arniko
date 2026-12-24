@@ -86,16 +86,12 @@ function isFresh(result: SuiteResult): boolean {
 }
 
 function figuresOf(result: SuiteResult): string[] {
+  // Only the CWE-matched convention is citable. The file-level figures stay
+  // withdrawn even when a fresh run reproduces them, so they never unblock a
+  // withdrawn number in published copy.
   const out: string[] = [];
-  for (const metrics of [result.standard, result.standardByFile]) {
-    for (const value of [metrics.tpr, metrics.fpr, metrics.precision, metrics.score]) {
-      if (value !== null && value !== undefined) out.push(percent(value).replace('%', ''));
-    }
-  }
-  for (const category of result.perCategory ?? []) {
-    for (const value of [category.tpr, category.fpr, category.score]) {
-      if (value !== null && value !== undefined) out.push(percent(value).replace('%', ''));
-    }
+  for (const value of [result.standard.tpr, result.standard.fpr, result.standard.precision, result.standard.score]) {
+    if (value !== null && value !== undefined) out.push(percent(value).replace('%', ''));
   }
   return out;
 }
