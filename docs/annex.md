@@ -86,7 +86,7 @@ Part II vulnerability handling requirements.
 
 A finding clause is `met` only when every capability named for it completed and
 no open finding maps to it. An artefact clause is `met` only when the artefact is
-present and complete and every scanner capability named for it completed; a
+present and complete and every scanner capability it names completed. A
 capability with no scanners (`sbom`) is the artefact itself. A process clause is
 always `not_evidenced`, with the reason written down.
 
