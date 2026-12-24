@@ -32,20 +32,20 @@
         ]
       }
     ],
-    "files": 99,
-    "findings": 198,
-    "pairs": 99
+    "files": 160,
+    "findings": 320,
+    "pairs": 160
   },
   "claims": {
     "accuracy": 0.8295454545454546,
     "asserted": 176,
     "confirmed": 146,
     "falseDenial": 0,
-    "falsePositiveFindings": 733,
+    "falsePositiveFindings": 942,
     "overclaim": 30,
-    "overclaimRate": 0.040927694406548434,
+    "overclaimRate": 0.03184713375796178,
     "refuted": 30,
-    "unclaimed": 1839
+    "unclaimed": 2048
   },
   "comparable": true,
   "completeness": {
@@ -82,27 +82,27 @@
   "engine": {
     "graph": "on",
     "name": "arniko",
-    "version": "0.3.0"
+    "version": "0.2.2"
   },
   "evidence": {
     "abstained": 231,
     "byState": {
       "exploitable": 0,
       "not_applicable": 0,
-      "present": 1839,
+      "present": 2048,
       "reachable": 176,
       "unknown": 0,
       "unreachable": 0
     },
     "evidenceCaseRate": 0.11993243243243243,
     "evidenceCases": 142,
-    "findings": 2015,
-    "proofAttempted": 0,
-    "proofInconclusive": 0,
+    "findings": 2224,
+    "proofAttempted": 176,
+    "proofInconclusive": 176,
     "proofProven": 0,
-    "proofRate": null,
+    "proofRate": 0,
     "proofRefuted": 0,
-    "stateReached": 2015,
+    "stateReached": 2224,
     "stateReachedRate": 1
   },
   "exclusions": [],
@@ -146,7 +146,7 @@
     {
       "case": "BenchmarkTest00043",
       "category": "sqli",
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00043.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00043.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest00050",
@@ -406,7 +406,7 @@
     {
       "case": "BenchmarkTest00673",
       "category": "sqli",
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00673.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00673.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest00677",
@@ -781,7 +781,7 @@
     {
       "case": "BenchmarkTest01552",
       "category": "sqli",
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01552.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01552.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest01554",
@@ -801,7 +801,7 @@
     {
       "case": "BenchmarkTest01559",
       "category": "sqli",
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01559.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01559.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest01560",
@@ -1171,7 +1171,7 @@
     {
       "case": "BenchmarkTest02449",
       "category": "sqli",
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02449.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02449.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest02451",
@@ -1186,7 +1186,7 @@
     {
       "case": "BenchmarkTest02454",
       "category": "sqli",
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02454.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02454.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest02455",
@@ -1264,8 +1264,8 @@
       "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02677.java"
     }
   ],
-  "findingsOmitted": 2015,
-  "generatedAt": "2026-11-24T12:47:14.017Z",
+  "findingsOmitted": 2224,
+  "generatedAt": "2026-12-24T20:45:51.636Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -1892,7 +1892,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00043.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00043.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest00044",
@@ -10487,7 +10487,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00673.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00673.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest00674",
@@ -22361,7 +22361,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01552.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01552.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest01553",
@@ -22438,7 +22438,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01559.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01559.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest01560",
@@ -34493,7 +34493,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02449.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02449.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest02450",
@@ -34548,7 +34548,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "no finding on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02454.java"
+      "why": "1 finding(s) on src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02454.java under CWE 79, none matching CWE-89"
     },
     {
       "case": "BenchmarkTest02455",
@@ -38633,7 +38633,58 @@
       "unlabelled": 0
     }
   ],
-  "proof": null,
+  "proof": {
+    "attempted": 176,
+    "boot": null,
+    "capped": false,
+    "channel": {},
+    "channelOrder": [
+      "cookie",
+      "query",
+      "form",
+      "header"
+    ],
+    "inconclusive": 176,
+    "inconclusiveReasons": [
+      {
+        "count": 176,
+        "reason": "no template generates a check for '.java' files"
+      }
+    ],
+    "mechanism": {
+      "function_call": {
+        "attempted": 176,
+        "inconclusive": 176,
+        "proven": 0,
+        "refuted": 0
+      },
+      "http_request": {
+        "attempted": 0,
+        "inconclusive": 0,
+        "proven": 0,
+        "refuted": 0
+      }
+    },
+    "proven": 0,
+    "reachableFindings": 176,
+    "refuted": 0,
+    "verdicts": [
+      {
+        "count": 176,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+          "file": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00008.java",
+          "line": 57,
+          "mechanism": "function_call",
+          "reason": "no template generates a check for '.java' files",
+          "rule": "tainted-sql-from-http-request",
+          "scanner": "opengrep"
+        },
+        "verdict": "inconclusive"
+      }
+    ]
+  },
   "sample": null,
   "schema": "arniko.benchmark.suite/1",
   "standard": {
@@ -38648,14 +38699,14 @@
     "unlabelled": 4
   },
   "standardByFile": {
-    "fn": 94,
+    "fn": 88,
     "fp": 234,
     "fpr": 0.17660377358490567,
-    "precision": 0.8495176848874598,
-    "score": 0.756965131008734,
+    "precision": 0.8500960922485586,
+    "score": 0.7612054136942463,
     "tn": 1091,
-    "tp": 1321,
-    "tpr": 0.9335689045936396,
+    "tp": 1327,
+    "tpr": 0.937809187279152,
     "unlabelled": 4
   },
   "suite": {

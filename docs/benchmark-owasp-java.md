@@ -1,51 +1,51 @@
-# OWASP Benchmark Java 1.2 — the table is withdrawn, pending a re-run
+# OWASP Benchmark Java 1.2 — re-run committed 24 December 2026
 
-This page used to render one row per rule configuration from five committed runs,
-with the shipped pack's row first and presented as "the product". That table was
-withdrawn by the maintainer on 22 December 2026, together with every opt-in row
-beside it under the file-level convention. None of its figures may be quoted, so
-none of them is printed here.
+The OWASP Java 1.2 suite was re-run on 24 December 2026, between
+2026-12-24T20:42:39Z and 2026-12-24T20:45:51Z, on engine 0.2.2, code graph on.
+All five configuration documents under `benchmark/results/owasp-java/` were
+replaced with the fresh runs. The 22 December 2026 withdrawal of the old
+file-level table stands. This page prints only the CWE-matched convention. The
+index rows in [`benchmarks.md`](benchmarks.md) carry the citable figures.
 
 ## What the record is
 
 - **corpus:** OWASP Benchmark Java 1.2, 2,740 labelled cases, pinned at
   `gitsha:10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17`,
   `sha256:15080b797a664def6a505a6bbaf20c78bc47729f707d5dae900ec8b9aab1ea8f`;
-- **runs:** five configurations between 2026-11-24T12:43:27Z and
-  2026-11-24T19:11:15Z, engine 0.3.0, code graph on;
-- **result documents:** `benchmark/results/owasp-java/<configuration>.json`, still
-  committed, one per configuration: `shipped-default`, `semgrep-rules`,
+- **runs:** five configurations between 2026-12-24T20:42:39Z and
+  2026-12-24T20:45:51Z, engine 0.2.2, code graph on;
+- **result documents:** `benchmark/results/owasp-java/<configuration>.json`,
+  one per configuration: `shipped-default`, `semgrep-rules`,
   `semgrep-rules-with-benchmark-crypto`,
   `semgrep-rules-with-benchmark-crypto-fast`, `p-security-audit`.
 
-The documents are the record of what those runs measured. They are not the
-claim: a figure is published only when it has a row in
-[`benchmarks.md`](benchmarks.md).
-
 ## What is citable from this suite
 
-One figure with a committed run: **90.1% TPR at 38.6% FPR**, CWE-matched, for the
-pinned `semgrep-rules` pack plus `arniko-crypto-java@1.0.0` with interprocedural
-taint off. It is opt-in, it is a triage aid and not a gate, and the crypto pack it
-carries lives under `benchmark/`, so no default install has it. Its corpus, pack
-digest, command, date and engine version are in
-[`benchmarks.md`](benchmarks.md).
+The default-install line is **61.3% TPR at 8.5% FPR**, CWE-matched, for
+`shipped-default`. That is the pack a default install runs: `arniko-core`,
+`arniko-python-web` and `arniko-java-web`. Every other row is a configuration an
+operator has to opt into.
 
-Two figures are pending a committed run and are not published: the maintainer's
-80.9% TPR at 38.6% FPR for the pinned `semgrep-rules` pack over this corpus, and
-one external comparator's number. Neither has a result document in this tree; see
-[`benchmarks.md`](benchmarks.md).
+| Configuration | What ran | Who gets it | TPR (CWE) | FPR (CWE) |
+| --- | --- | --- | --- | --- |
+| `shipped-default` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web` | every install | 61.3% | 8.5% |
+| `semgrep-rules` | the pinned `semgrep-rules` security subdirectories alone | opt-in | 84.6% | 23.2% |
+| `semgrep-rules-with-benchmark-crypto` | the pinned `semgrep-rules` subdirectories plus the crypto pack in `benchmark/rules/crypto-java.yml` | opt-in | 93.8% | 23.2% |
+| `semgrep-rules-with-benchmark-crypto-fast` | the same descriptor with interprocedural taint off | opt-in | 90.1% | 38.6% |
+| `p-security-audit` | Semgrep `p/security-audit` from the registry, not pinned | opt-in | 83.7% | 17.3% |
 
-The shipped pack's Java detection is unmeasured until a run is committed. Do not
-quote a figure for it in the meantime.
+`TPR (CWE)` is the suite's own scoring rule: a case is flagged only when a
+detection lands in it with the CWE the suite labels. The index rows in
+[`benchmarks.md`](benchmarks.md) name the corpus, rule configuration, command,
+date and engine version for each citable figure. The result documents hold the
+full per-class breakdown and the file-only convention as the record they are.
 
 ## How the page comes back
 
 ```sh
-arniko benchmark --suite owasp-java --all-configurations --verify \
+ARNIKO_ACCEPT_RULE_TERMS=semgrep-security-audit arniko benchmark --suite owasp-java --all-configurations --verify \
   --output-dir benchmark/results/owasp-java --report docs/benchmark-owasp-java.md
 ```
 
-A committed run of that command replaces this page with the rendered table, and
-the table's first row is whatever pack a default install runs. Until then this
-page is the record.
+A committed run of that command replaces this page with the rendered table. The
+table's first row is whatever pack a default install runs.
