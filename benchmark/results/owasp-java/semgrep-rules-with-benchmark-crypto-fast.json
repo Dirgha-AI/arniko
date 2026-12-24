@@ -96,7 +96,7 @@
   "engine": {
     "graph": "on",
     "name": "arniko",
-    "version": "0.3.0"
+    "version": "0.2.2"
   },
   "evidence": {
     "abstained": 140,
@@ -111,10 +111,10 @@
     "evidenceCaseRate": 0.11764705882352941,
     "evidenceCases": 150,
     "findings": 2717,
-    "proofAttempted": 0,
-    "proofInconclusive": 0,
+    "proofAttempted": 250,
+    "proofInconclusive": 250,
     "proofProven": 0,
-    "proofRate": null,
+    "proofRate": 0,
     "proofRefuted": 0,
     "stateReached": 2715,
     "stateReachedRate": 0.9992638940007361
@@ -824,7 +824,7 @@
     }
   ],
   "findingsOmitted": 2717,
-  "generatedAt": "2026-11-24T12:46:06.228Z",
+  "generatedAt": "2026-12-24T20:45:04.551Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -40057,7 +40057,58 @@
       "unlabelled": 0
     }
   ],
-  "proof": null,
+  "proof": {
+    "attempted": 250,
+    "boot": null,
+    "capped": true,
+    "channel": {},
+    "channelOrder": [
+      "cookie",
+      "query",
+      "form",
+      "header"
+    ],
+    "inconclusive": 250,
+    "inconclusiveReasons": [
+      {
+        "count": 250,
+        "reason": "no template generates a check for '.java' files"
+      }
+    ],
+    "mechanism": {
+      "function_call": {
+        "attempted": 250,
+        "inconclusive": 250,
+        "proven": 0,
+        "refuted": 0
+      },
+      "http_request": {
+        "attempted": 0,
+        "inconclusive": 0,
+        "proven": 0,
+        "refuted": 0
+      }
+    },
+    "proven": 0,
+    "reachableFindings": 358,
+    "refuted": 0,
+    "verdicts": [
+      {
+        "count": 250,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+          "file": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00008.java",
+          "line": 57,
+          "mechanism": "function_call",
+          "reason": "no template generates a check for '.java' files",
+          "rule": "tainted-sql-from-http-request",
+          "scanner": "opengrep"
+        },
+        "verdict": "inconclusive"
+      }
+    ]
+  },
   "sample": null,
   "schema": "arniko.benchmark.suite/1",
   "standard": {

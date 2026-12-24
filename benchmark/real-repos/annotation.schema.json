@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arniko.example/schemas/annotation-1.schema.json",
+  "title": "Arniko alert annotation record (arniko.annotation/1)",
+  "description": "One reviewer's label for one real scanner alert in the week-3 pilot. Binary labels require at least one evidence item; abstain requires at least one missing_evidence entry and a human_review/needs_context next action. Every path must resolve inside the pinned snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "annotation_id", "alert_id", "review_round", "reviewer_id",
+    "reviewer_role", "labeled_at", "repo_url", "commit_sha", "snapshot_sha256",
+    "file_path", "line", "claimed_cwe", "scanner_evidence", "label", "label_source",
+    "label_confidence", "evidence", "diff_evidence", "missing_evidence",
+    "next_action", "notes", "supersedes"
+  ],
+  "properties": {
+    "schema_version": {"const": "arniko.annotation/1"},
+    "annotation_id": {"type": "string", "minLength": 1},
+    "alert_id": {"type": "string", "minLength": 1},
+    "review_round": {"enum": ["primary", "secondary", "adjudication", "audit"]},
+    "reviewer_id": {"type": "string", "minLength": 1},
+    "reviewer_role": {"enum": ["reviewer_a", "reviewer_b", "adjudicator", "auditor"]},
+    "labeled_at": {"type": "string", "format": "date-time"},
+    "repo_url": {"type": "string", "minLength": 1},
+    "commit_sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "snapshot_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "file_path": {"type": "string", "minLength": 1},
+    "line": {"type": "integer", "minimum": 1},
+    "column": {"type": ["integer", "null"], "minimum": 1},
+    "claimed_cwe": {"type": ["string", "null"], "pattern": "^CWE-[0-9]+$"},
+    "verified_cwe": {"type": ["string", "null"], "pattern": "^CWE-[0-9]+$"},
+    "scanner_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scanner_name", "scanner_version", "rule_id", "rule_pack_digest", "message", "severity", "raw_alert_sha256"],
+      "properties": {
+        "scanner_name": {"type": "string", "minLength": 1},
+        "scanner_version": {"type": "string", "minLength": 1},
+        "rule_id": {"type": "string", "minLength": 1},
+        "rule_pack_digest": {"type": "string", "minLength": 1},
+        "message": {"type": "string"},
+        "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+        "raw_alert_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "label": {"enum": ["true_positive", "false_positive", "abstain"]},
+    "label_source": {"enum": ["cve_fix_history", "diff_manual_review", "scanner_fp_review", "adjudication", "audit"]},
+    "label_confidence": {"enum": ["high", "medium", "low"]},
+    "evidence": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "start_line", "end_line", "role", "note"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1, "maxLength": 1024},
+          "start_line": {"type": "integer", "minimum": 1},
+          "end_line": {"type": "integer", "minimum": 1},
+          "role": {"enum": ["source", "sink", "root_cause", "validation", "sanitization", "reachability", "test_only", "constant", "decoy_patch", "context"]},
+          "note": {"type": "string", "minLength": 1, "maxLength": 500},
+          "snapshot_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    },
+    "diff_evidence": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cve_id", "fix_commit", "parent_commit", "file", "hunk_sha256", "relation"],
+          "properties": {
+            "cve_id": {"type": "string", "pattern": "^CVE-[0-9]{4}-[0-9]+$"},
+            "fix_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+            "parent_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+            "file": {"type": "string", "minLength": 1},
+            "hunk_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+            "relation": {"enum": ["fix_closes_path", "fix_unrelated", "alert_unchanged", "renamed", "unknown"]}
+          }
+        }
+      ]
+    },
+    "missing_evidence": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 300}, "maxItems": 10},
+    "next_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["none", "human_review", "needs_context"]},
+        "reason": {"type": "string", "maxLength": 300}
+      }
+    },
+    "notes": {"type": "string", "maxLength": 2000},
+    "supersedes": {"type": ["string", "null"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"label": {"const": "abstain"}}, "required": ["label"]},
+      "then": {
+        "properties": {
+          "missing_evidence": {"minItems": 1},
+          "next_action": {"properties": {"kind": {"enum": ["human_review", "needs_context"]}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"label": {"enum": ["true_positive", "false_positive"]}}, "required": ["label"]},
+      "then": {
+        "properties": {
+          "evidence": {"minItems": 1},
+          "missing_evidence": {"maxItems": 0}
+        }
+      }
+    }
+  ]
+}

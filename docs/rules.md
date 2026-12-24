@@ -377,13 +377,14 @@ under both conventions, plus the opt-in figures beside them, measured against th
 OWASP Benchmark corpora on 24 November 2026 with `opengrep 2.0.0`. None of those
 figures may be quoted, so none of them is printed here.
 
-A default install's detection is unmeasured until the re-run lands and gets a row
-in [benchmarks.md](benchmarks.md).
+The OWASP Java 1.2 re-run landed on 24 December 2026: the default-install line
+and the pinned upstream-pack line are rows in [benchmarks.md](benchmarks.md). The
+OWASP Python 0.1 default install is still unmeasured.
 
-Two figures the index publishes can be named in this section: one upstream-pack
-figure and one crypto-pack figure, both at the CWE-matched convention and both
-opt-in. [benchmarks.md](benchmarks.md) carries their corpus, pack digest, command,
-date and engine version.
+The index publishes four figures at the CWE-matched convention: the Python
+upstream-pack row, the Java default-install row, the Java upstream-pack row and
+the Java crypto-pack row. [benchmarks.md](benchmarks.md) carries their corpus,
+pack digest, command, date and engine version.
 
 The rest of this section is what the pack decisions bought, in kind rather than in
 rate. A rule that cannot see a value is a design fact and does not move with a
@@ -452,8 +453,8 @@ is what you get, and the first table is what it buys.
 version per class per language — 78 pairs over ten directories.
 `tests/scanners/first-party-rules.test.ts` runs the real engine over them and
 fails if an unsafe file is missed or a safe one reports. Those cases are the
-pack's contract. The OWASP measurement for Java and Python is withdrawn pending a
-re-run. The classes each pack covers are stated above, the Java limitations are
+pack's contract. The OWASP Java 1.2 measurement is a committed re-run (24 December
+2026); the OWASP Python 0.1 measurement is withdrawn pending a re-run. The classes each pack covers are stated above, the Java limitations are
 tabulated in `docs/java-first-party-recall.md`, and `docs/language-packs-recall.md`
 holds the fixture coverage for the other six languages.
 

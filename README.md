@@ -101,7 +101,9 @@ Two numbers decide what a scan is worth, and both depend on which rules ran. Tha
 
 [`docs/benchmarks.md`](docs/benchmarks.md) is the index. It carries the figures this repository publishes, each with the run that produced it, and it states plainly which figures are pending a re-run. The file-level table that stood here until 22 December 2026 was withdrawn on that date; nothing in it may be quoted.
 
-What a default install finds on the OWASP suites is unmeasured until that re-run lands. The classes and their reasons in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) say which Java classes a first-party pack is weakest on, and they are being re-derived with the same re-run.
+The OWASP Java 1.2 re-run is committed: the default-install line and the pinned `semgrep-rules` line are rows in the index, and [`docs/benchmark-owasp-java.md`](docs/benchmark-owasp-java.md) is rendered from the fresh result documents. The OWASP Python 0.1 default install is still unmeasured. The classes and their reasons in [`docs/java-first-party-recall.md`](docs/java-first-party-recall.md) say which Java classes a first-party pack is weakest on, re-derived from the fresh default-install run.
+
+On real code rather than a labelled suite, [`docs/benchmark-real-repos.md`](docs/benchmark-real-repos.md) reports the default install over 32 public repositories. It covers 166 findings on 1,630,799 non-blank lines, and the precision of the 136 non-informational alerts under three independent model reviewers with an adjudication pass.
 
 What these numbers are for: cutting triage noise, not replacing review. The crypto pack catches a subset of cases and supplements manual review. No container-verification coverage exists on the synthetic corpora, and those cases return `inconclusive` rather than a guess.
 

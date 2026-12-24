@@ -47,6 +47,7 @@ than a label.
 | D-038 | A method on an object built on the spot, `new Date().getTime()`, counted as a call through a value; and `'a' + config.get<T>(k)` lost its callee, its sink and its left operand to a tree-sitter misparse | `src/graph/parse/typescript.ts` (`callChainText`, `typedCallSplit`), `src/graph/build.ts` (`chainHeadIsLibrary`, `resolveCall`) | Defect — sites left every absence claim `unknown`; a sink in a typed call after an operator was never recorded | Closed | 2 |
 | D-039 | Express's `next()` counted as a call through a value, and middleware from a factory without a path, a factory called as a method, an arrow-returning factory, a second handler and `app.route(path)` had no entry | `src/graph/parse/typescript.ts` (`recordRoute`, `factoryName`, `processFunction`), `src/graph/build.ts` (`isRouterContinuation`, `resolveMemberName`) | Defect — every Express absence claim `unknown`; a sink in unregistered middleware answered `unreachable` | Closed | 2 |
 | D-040 | A destructured parameter was dropped from the parameter list, so every later parameter took the wrong argument | `src/graph/parse/typescript.ts` (`extractParams`) | Defect — a constant argument read as tainted: a false `exploitable` | Closed | 2 |
+| D-041 | A scanner's failure reason is unbounded: a `PartialParsing` error on a C file exceeds the contract's 2,048-character reason limit, so the scan writes no document | `src/scanners/opengrep.ts:631` (`describeErrors`), `schema/findings-2.schema.json:2027` | Defect — a scan that ran and produced no document | Open | 1 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1233,3 +1234,20 @@ destructured parameter is lost rather than misplaced. The test that shows it
 failed on the code before the change with `exploitable`, and now answers
 `reachable`. It also made D-039's rule miss every Juice Shop handler written
 `({ body }, res, next)`, since `next` was the second parameter of two.
+
+## D-041 — A scanner's failure reason is unbounded
+
+Found by the real-repository precision study on 24 December 2026. On two C
+repositories (`yaml/libyaml` and `libexpat/libexpat`), opengrep returned a
+`PartialParsing` error whose message quotes the whole unparseable file excerpt.
+`describeErrors` (`src/scanners/opengrep.ts:631`) joins up to three messages with
+no length cap, so the scanner's `reason` exceeded the contract schema's
+`maxLength: 2048` (`schema/findings-2.schema.json:2027`). The scan failed its own
+`arniko.findings/2` validation and wrote no JSON document: the scan exited 1 with
+a validation error instead of emitting the findings the other scanners produced.
+
+The failure is loud, not silent, so it is not the false-clean class. It still
+loses a document that other scanners had already populated. The fix is to bound
+`describeErrors` (and any other scanner reason) to the schema limit, with a test
+that feeds a long error message through the adapter and validates the document.
+
