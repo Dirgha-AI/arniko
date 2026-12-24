@@ -42,6 +42,13 @@ alongside them.
 - **A scored run that could not finish is not a score.** A suite that failed to
   scan, or a scanner that did not run, is reported as such; the score is withheld
   rather than computed over a partial run.
+- **Coverage honesty is measured, not assumed.** `src/benchmark/coveragebench/`
+  runs the built CLI against a corpus of scenarios where scanner binaries are
+  missing, broken or partial (`benchmark/coveragebench/`). Every requested
+  scanner must appear with a status, a run where nothing completed must exit
+  non-zero with a named reason, and a clean repository must look different from
+  a missing scanner. The pass/fail matrix is rendered from
+  `benchmark/coveragebench/results.json` by `pnpm coveragebench`.
 
 ## Tests
 
@@ -55,8 +62,9 @@ pnpm vitest run tests/benchmark
 `benchmark.test.ts` (the corpus loads, every case has a label, and a fixed
 scanner output scores to the expected recall and precision), `suite.test.ts` (the
 OWASP suite definitions, the digest and the two conventions), `rules.test.ts` (the
-first-party rule pack against the corpus) and `proof-report.test.ts` (the report
-that carries the misses).
+first-party rule pack against the corpus), `proof-report.test.ts` (the report
+that carries the misses) and `coveragebench.test.ts` (the coverage-honesty
+checks on synthetic captures, and the fast scenarios against the built CLI).
 
 ## Owner
 

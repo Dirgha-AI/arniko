@@ -335,6 +335,15 @@ describe('the plain-text report', () => {
     const text = renderReport(nothing, 'text').body;
     expect(text).toContain('No findings in the analysed subset: 0 of 1 scanners completed.');
     expect(text).toContain('opengrep (skipped, binary missing)');
+    expect(text).toContain('Findings: not reported — no scanner completed a scan.');
+    expect(text).not.toContain('Findings: none outside the exclusions below.');
+  });
+
+  it('renders a target path that contains a word the presentation contract reserves', async () => {
+    const raw = await rawDocument();
+    const document = { ...raw, scan: { ...raw.scan, target: { ...raw.scan.target, value: '/srv/clean/app' } } };
+    const text = renderReport(document, 'text').body;
+    expect(text).toContain('scan of /srv/clean/app');
   });
 });
 

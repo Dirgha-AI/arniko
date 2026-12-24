@@ -53,6 +53,8 @@ export interface TextReportOptions {
 export function textFromContract(document: ContractDocument, options: TextReportOptions = {}): string {
   const open = document.findings.filter((finding) => !isSuppressed(finding));
   const excluded = document.findings.filter(isSuppressed);
+  const nothingCompleted =
+    document.coverage.requested > 0 && document.coverage.completed === 0 && document.findings.length === 0;
   const lines: string[] = [];
 
   lines.push(`arniko ${options.toolVersion ?? document.engine.version}: scan of ${document.scan.target.value ?? 'an unnamed target'}`);
@@ -69,7 +71,11 @@ export function textFromContract(document: ContractDocument, options: TextReport
 
   lines.push('');
   if (open.length === 0) {
-    lines.push('Findings: none outside the exclusions below.');
+    lines.push(
+      nothingCompleted
+        ? 'Findings: not reported — no scanner completed a scan.'
+        : 'Findings: none outside the exclusions below.'
+    );
   } else {
     lines.push(`Findings (${open.length})`);
     open.forEach((finding, index) => {

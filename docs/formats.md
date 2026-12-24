@@ -238,6 +238,12 @@ semgrep (skipped, binary missing). Excluded from the actionable set: 1 accepted 
 
 A count that shrank has a sentence beside it. That is the whole rule.
 
+A run where no scanner completed prints the scanner status table, the named
+reason and the coverage line. It prints no findings table. The coverage line is
+the last line on the table surface too. The plain-text report carries the same
+coverage line inside its own body and says `Findings: not reported — no scanner
+completed a scan.` instead of claiming there were none.
+
 Each exclusion is attributed to the mechanism that made it, and the counts are
 never pooled into one number. The four mechanisms make four different claims:
 
