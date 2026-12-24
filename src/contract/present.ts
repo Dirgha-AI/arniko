@@ -33,6 +33,7 @@ import type {
  */
 export function opaqueValues(document: ContractDocument): string[] {
   const values: string[] = [];
+  if (document.scan.target.value) values.push(document.scan.target.value);
   for (const finding of document.findings) {
     values.push(finding.title, finding.message);
     if (finding.remediation) values.push(finding.remediation);
