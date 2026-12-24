@@ -30,7 +30,7 @@
  */
 
 import { spawn } from 'child_process';
-import { failedResult, severityRank } from './contract.js';
+import { clampReason, failedResult, severityRank } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
@@ -629,10 +629,12 @@ export class OpenGrepScanner {
   }
 
   private describeErrors(errors: OpenGrepError[]): string {
-    return errors
-      .slice(0, 3)
-      .map((error) => `${error.type ? `${error.type}: ` : ''}${error.message ?? 'unknown error'}`)
-      .join('; ');
+    return clampReason(
+      errors
+        .slice(0, 3)
+        .map((error) => `${error.type ? `${error.type}: ` : ''}${error.message ?? 'unknown error'}`)
+        .join('; ')
+    );
   }
 
   /**

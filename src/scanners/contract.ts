@@ -61,6 +61,30 @@ export function severityRank(severity: ScanSeverity): number {
   }
 }
 
+/**
+ * The contract's cap on a scanner's own explanation.
+ *
+ * `schema/findings-2.schema.json` bounds every scanner `reason` at 2,048
+ * characters. A tool that quotes the file it could not parse can write far more
+ * than that — opengrep's `PartialParsing` error quotes the whole excerpt — and a
+ * reason past the cap failed validation and discarded the document the other
+ * scanners had populated (D-041). The producer clamps instead, with a marker
+ * that says a reader is looking at the front of the text.
+ */
+export const MAX_REASON = 2048;
+
+const REASON_TRUNCATION_MARKER = ' … [truncated]';
+
+/** Bounds a scanner reason to the contract's limit, marking the cut. */
+export function clampReason(reason: string): string {
+  if (reason.length <= MAX_REASON) return reason;
+  let cut = reason.slice(0, MAX_REASON - REASON_TRUNCATION_MARKER.length);
+  // Do not leave half a surrogate pair at the end of the cut.
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return `${cut}${REASON_TRUNCATION_MARKER}`;
+}
+
 function baseResult(
   tool: ScanTool | string,
   target: ScanTarget,
@@ -80,7 +104,7 @@ function baseResult(
     startedAt: new Date(start),
     completedAt,
     durationMs: completedAt.getTime() - start,
-    reason,
+    reason: reason === undefined ? undefined : clampReason(reason),
   };
 }
 
