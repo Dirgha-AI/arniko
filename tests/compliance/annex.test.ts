@@ -30,7 +30,7 @@ import {
 import { CYCLONEDX_SPEC_VERSION, ingestSbom, renderCycloneDx } from '../../src/compliance/sbom/index.js';
 import type { SbomInventory } from '../../src/compliance/sbom/types.js';
 import { canonicalJson } from '../../src/contract/canonical.js';
-import { normaliseScan } from '../../src/contract/normalise.js';
+import { normaliseScan, type ContractFindingInput } from '../../src/contract/normalise.js';
 import type { ContractDocument } from '../../src/contract/types.js';
 import { JudgementProtocol } from '../../src/judge/protocol.js';
 import { FINDINGS, SCANNERS, baseInput, documentForState } from '../contract/fixtures.js';
@@ -523,7 +523,7 @@ describe('building the annex', () => {
     const document = await normaliseScan(
       baseInput({
         target: '/repo/src',
-        findings: [{ ...FINDINGS[0], file: '/repo/src/db.ts', line: 12 }],
+        findings: [{ ...(FINDINGS[0] as ContractFindingInput), file: '/repo/src/db.ts', line: 12 }],
       }),
       new JudgementProtocol(),
     );
