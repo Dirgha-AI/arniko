@@ -151,8 +151,16 @@ interface ParsedArgs {
    */
   format: OutputFormat | SbomFormat | 'md';
   framework: string | null;
-  /** Framework keys for `compliance`; empty means every framework in the table. */
+  /** Framework keys for `compliance` and `annex`; empty means every framework in the table. */
   frameworks: string[];
+  /** `--sbom`: an SBOM file for `annex` to embed and summarise. */
+  sbom: string | null;
+  /** `--image-digest`: the resolved container digest for `annex`. */
+  imageDigest: string | null;
+  /** `--image-ref`: the image reference the digest belongs to. */
+  imageRef: string | null;
+  /** `--json`: a second output path for the JSON annex. */
+  json: string | null;
   output: string | null;
   outputGiven: boolean;
   /**
@@ -357,6 +365,10 @@ function parseArgs(): ParsedArgs {
     check: null,
     findings: null,
     frameworks: [],
+    sbom: null,
+    imageDigest: null,
+    imageRef: null,
+    json: null,
     metrics: false,
     finding: null,
     cwe: null,
@@ -572,6 +584,38 @@ function parseArgs(): ParsedArgs {
         if (nextArg) {
           result.findings = nextArg;
           i++;
+        }
+        break;
+      case '--sbom':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.sbom = nextArg;
+          i++;
+        } else {
+          result.errors.push('--sbom needs a file path');
+        }
+        break;
+      case '--image-digest':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.imageDigest = nextArg;
+          i++;
+        } else {
+          result.errors.push('--image-digest needs a digest, e.g. sha256:<64 hex>');
+        }
+        break;
+      case '--image-ref':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.imageRef = nextArg;
+          i++;
+        } else {
+          result.errors.push('--image-ref needs an image reference');
+        }
+        break;
+      case '--json':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.json = nextArg;
+          i++;
+        } else {
+          result.errors.push('--json needs a file path');
         }
         break;
       case '--metrics':
@@ -791,6 +835,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   lsp       Serve findings as editor diagnostics over LSP on stdin/stdout
   verify    Run an executable check for one finding and print the proof record
   compliance Map a scan's findings to the controls six frameworks name
+  annex     Write the conformance annex: coverage, reachability, SBOM, container digest and clause mapping
   dashboard Start web dashboard
   graph     Code graph: build it, then trace or classify findings against it
   benchmark Score the benchmark corpus: recall, precision, false negatives
@@ -900,6 +945,23 @@ ${COLORS.bold}COMPLIANCE OPTIONS:${COLORS.reset}
                          (default: all six)
   --format <type>        Output format: md, json (default: md)
   --output, -o <file>    Write the document to a file instead of stdout
+
+${COLORS.bold}ANNEX OPTIONS:${COLORS.reset}
+  --findings <file>      A contract document from \`arniko scan --format json\`
+  --sbom <file>          A CycloneDX 1.6 or SPDX 2.3 SBOM to embed and summarise.
+                         Without it an SBOM is generated from --target
+  --image-digest <d>     The resolved container digest, sha256:<64 hex> or
+                         sha512:<128 hex>. Without it the digest is read from
+                         an image scan's target, when the scan was an image
+  --image-ref <ref>      The image reference the digest belongs to
+  --frameworks <list>    Frameworks to report: iec62443,machinery,cra
+                         (default: all three)
+  --format <type>        Output format: md, json (default: md)
+  --output, -o <file>    Write the document to a file instead of stdout
+  --json <file>          Also write the JSON annex to this file
+                         Exit code: 0 the scan completed with full coverage,
+                         1 the annex was written but coverage is incomplete or
+                         the scan did not complete, 2 usage error
 
 ${COLORS.bold}CONTEXT OPTIONS:${COLORS.reset}
   --target <path>        Directory holding the deployment manifests (default: .)
@@ -1052,6 +1114,7 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko sbom --target . --output sbom/
   arniko iac --target ./infra                          # Terraform, state, Kubernetes, Dockerfile, CloudFormation, ARM, Azure and GCP exports, IAM and RBAC policies
   arniko ci --base origin/main --head HEAD --fail-on exploitable:critical,reachable:critical
+  arniko annex --findings scan.json --sbom bom.cdx.json --image-digest sha256:... -o annex.md --json annex.json
   arniko ci --base origin/main --head HEAD --sarif arniko.sarif --summary arniko-ci.json -o comment.md
   arniko ci --base origin/main --head HEAD --only-introduced   # what this change added
   arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.0         # two trees, no git needed
@@ -2157,6 +2220,176 @@ async function handleCompliance(args: ParsedArgs): Promise<number> {
   // analysis.
   return report.scan.status === 'completed' ? 0 : 1;
 }
+// Handle annex command: write the conformance annex for one run.
+async function handleAnnex(args: ParsedArgs): Promise<number> {
+  if (!args.findings) {
+    console.error(
+      `${COLORS.critical}Error: --findings <file> is required. Produce one with \`arniko scan --format json -o scan.json\`.${COLORS.reset}`,
+    );
+    return 2;
+  }
+  const { ANNEX_FRAMEWORKS, buildConformanceAnnex, renderAnnexMarkdown, renderAnnexSummary } =
+    await import('./compliance/annex/index.js');
+  const { assertContractDocument, ContractValidationError } = await import('./contract/validate.js');
+  const { canonicalJsonPretty } = await import('./contract/canonical.js');
+  const { ingestSbom, buildInventory, renderCycloneDx, CYCLONEDX_SPEC_VERSION } = await import(
+    './compliance/sbom/index.js'
+  );
+
+  const unknown = args.frameworks.filter((name) => !ANNEX_FRAMEWORKS.includes(name as never));
+  if (unknown.length > 0) {
+    console.error(
+      `${COLORS.critical}Error: unknown framework ${unknown.join(', ')}. Known: ${ANNEX_FRAMEWORKS.join(', ')}.${COLORS.reset}`,
+    );
+    return 2;
+  }
+
+  const format = args.formatGiven ? args.format : 'md';
+  if (format !== 'json' && format !== 'md') {
+    console.error(
+      `${COLORS.critical}Error: ${format} is not an annex format.${COLORS.reset} This command writes md or json.`,
+    );
+    return 2;
+  }
+
+  if (
+    args.imageDigest !== null &&
+    !/^(sha256:[0-9a-f]{64}|sha512:[0-9a-f]{128})$/.test(args.imageDigest)
+  ) {
+    console.error(
+      `${COLORS.critical}Error: --image-digest must be sha256:<64 hex> or sha512:<128 hex>; got ${args.imageDigest}.${COLORS.reset}`,
+    );
+    return 2;
+  }
+
+  let document: unknown;
+  try {
+    document = JSON.parse(readFileSync(args.findings, 'utf8'));
+  } catch (error) {
+    console.error(
+      `${COLORS.critical}Error: ${args.findings} could not be read as JSON: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
+    );
+    return 1;
+  }
+  try {
+    assertContractDocument(document);
+  } catch (error) {
+    if (error instanceof ContractValidationError) {
+      console.error(`${COLORS.critical}Error: ${args.findings} is not an arniko.findings/2 document.${COLORS.reset}`);
+      for (const issue of error.issues) console.error(`  ${issue}`);
+      return 1;
+    }
+    throw error;
+  }
+
+  const timestamp = resolveSbomTimestamp(args);
+  let sbom = null;
+  let sbomReason: string | null = null;
+  let sbomApplicable = true;
+  if (args.sbom) {
+    try {
+      const parsed = JSON.parse(readFileSync(args.sbom, 'utf8'));
+      const inventory = ingestSbom(parsed);
+      sbom = {
+        source: args.sbom,
+        format: inventory.format,
+        specVersion: inventory.specVersion,
+        document: parsed,
+        inventory,
+      };
+    } catch (error) {
+      console.error(
+        `${COLORS.critical}Error: ${args.sbom} could not be read as an SBOM: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
+      );
+      return 1;
+    }
+  } else {
+    const target = resolve(args.target);
+    let isDirectory = false;
+    try {
+      isDirectory = statSync(target).isDirectory();
+    } catch {
+      isDirectory = false;
+    }
+    if (!isDirectory) {
+      console.error(
+        `${COLORS.critical}Error: --target ${target} is not a directory, so no SBOM can be generated. Pass --sbom <file> or a readable --target.${COLORS.reset}`,
+      );
+      return 2;
+    }
+    const inventory = await buildInventory({ root: target, timestamp, toolVersion: packageVersion() });
+    if (inventory.sources.length === 0) {
+      sbomReason = `no manifest or lockfile in ${target}, so no SBOM was generated`;
+      sbomApplicable = false;
+    } else {
+      const generated = renderCycloneDx(inventory, { timestamp, toolVersion: packageVersion() });
+      sbom = {
+        source: target,
+        format: 'cyclonedx' as const,
+        specVersion: CYCLONEDX_SPEC_VERSION,
+        document: generated,
+        inventory: ingestSbom(generated),
+      };
+    }
+  }
+
+  const scan = (document as { scan: { target: { kind: string; value: string | null; digest?: string | null } } }).scan;
+  let container;
+  if (args.imageDigest) {
+    container = {
+      reference: args.imageRef ?? (scan.target.kind === 'image' ? scan.target.value : null),
+      digest: args.imageDigest,
+      source: 'flag' as const,
+      reason: null,
+    };
+  } else if (scan.target.kind === 'image' && scan.target.digest) {
+    container = {
+      reference: args.imageRef ?? scan.target.value,
+      digest: scan.target.digest,
+      source: 'scan-target' as const,
+      reason: null,
+    };
+  } else if (args.imageRef) {
+    container = {
+      reference: args.imageRef,
+      digest: null,
+      source: null,
+      reason: `image ${args.imageRef} was named but no digest was supplied; pass --image-digest <sha256:...>`,
+    };
+  } else {
+    container = {
+      reference: null,
+      digest: null,
+      source: null,
+      reason: 'no container image was scanned or supplied in this run',
+    };
+  }
+
+  const annex = buildConformanceAnnex(document as never, {
+    sbom,
+    sbomReason,
+    sbomApplicable,
+    container,
+    frameworks: args.frameworks.length > 0 ? (args.frameworks as never) : undefined,
+    generatedAt: timestamp.toISOString(),
+  });
+
+  const json = `${canonicalJsonPretty(annex)}\n`;
+  const markdown = `${renderAnnexMarkdown(annex)}\n`;
+  const output = format === 'json' ? json : markdown;
+
+  if (args.output) writeFileSync(args.output, output);
+  else await writeAll(process.stdout, output);
+  if (args.json) writeFileSync(args.json, json);
+
+  const written = [args.output, args.json].filter(Boolean).join(', ');
+  await writeAll(
+    process.stderr,
+    `${renderAnnexSummary(annex)}\n${COLORS.dim}${written ? `written to ${written}` : 'written to stdout'}${COLORS.reset}\n`,
+  );
+
+  return annex.coverage.complete && annex.scan.status === 'completed' ? 0 : 1;
+}
 // Handle context command: measure deployment exposure from the manifests in the tree.
 async function handleContext(args: ParsedArgs): Promise<number> {
   const { buildTopology } = await import('./context/topology.js');
@@ -2981,6 +3214,9 @@ async function main(): Promise<void> {
         break;
       case 'compliance':
         exitCode = await handleCompliance(args);
+        break;
+      case 'annex':
+        exitCode = await handleAnnex(args);
         break;
       case 'context':
         exitCode = await handleContext(args);

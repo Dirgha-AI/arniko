@@ -58,6 +58,18 @@ export interface CompletionSources {
 const COMMAND_VALUES: Record<string, Record<string, readonly string[]>> = {
   sbom: { '--format': ['cyclonedx-json', 'spdx-json'] },
   licenses: { '--format': ['table', 'json', 'md'] },
+  compliance: {
+    '--frameworks': ['soc2', 'iso27001', 'pci-dss', 'nis2', 'iec62443', 'nist800-53'],
+  },
+  annex: {
+    '--format': ['md', 'json'],
+    '--frameworks': ['iec62443', 'machinery', 'cra'],
+  },
+};
+
+/** Flags that take a value only for one command, where the same name is boolean elsewhere. */
+const COMMAND_VALUE_FLAGS: Record<string, readonly string[]> = {
+  annex: ['--json'],
 };
 
 /** Flags whose value is a path, where the shell should complete files. */
@@ -152,6 +164,20 @@ export const COMMANDS: CompletionCommand[] = [
     name: 'compliance',
     summary: 'Map a scan document to the controls six frameworks name',
     flags: ['--findings', '--frameworks', '--format', '--output'],
+  },
+  {
+    name: 'annex',
+    summary: 'Write the conformance annex for one run',
+    flags: [
+      '--findings',
+      '--sbom',
+      '--image-digest',
+      '--image-ref',
+      '--frameworks',
+      '--format',
+      '--output',
+      '--json',
+    ],
   },
   {
     name: 'iac',
@@ -358,8 +384,9 @@ export const VALUE_FLAGS = [
 ];
 
 /** Flags that take a value at all, so `--flag value` is not completed as a flag. */
-export function takesValue(flag: string, sources: CompletionSources): boolean {
-  return PATH_FLAGS.includes(flag) || valuesFor(flag, sources).length > 0 || ['--base', '--head', '--check', '--finding', '--cwe', '--only', '--jobs', '--port', '-p', '--token-price', '--prove-limit', '--prove-timeout', '--from', '--max-age-days', '--base-url', '--graph-reason', '--ecosystem'].includes(flag);
+export function takesValue(flag: string, sources: CompletionSources, command?: string): boolean {
+  if (command && COMMAND_VALUE_FLAGS[command]?.includes(flag)) return true;
+  return PATH_FLAGS.includes(flag) || valuesFor(flag, sources).length > 0 || ['--base', '--head', '--check', '--finding', '--cwe', '--only', '--jobs', '--port', '-p', '--token-price', '--prove-limit', '--prove-timeout', '--from', '--max-age-days', '--base-url', '--graph-reason', '--ecosystem', '--image-digest', '--image-ref'].includes(flag);
 }
 
 function bashScript(sources: CompletionSources): string {
@@ -497,7 +524,7 @@ function fishScript(sources: CompletionSources): string {
       const short = /^-[a-zA-Z]$/.test(flag) ? ` -s ${name}` : '';
       const long = flag.startsWith('--') ? ` -l ${name}` : '';
       const values = valuesFor(flag, sources, command.name);
-      const arg = PATH_FLAGS.includes(flag) ? ' -r -F' : values.length > 0 ? ` -x -a '${values.join(' ')}'` : takesValue(flag, sources) ? ' -x' : '';
+      const arg = PATH_FLAGS.includes(flag) ? ' -r -F' : values.length > 0 ? ` -x -a '${values.join(' ')}'` : takesValue(flag, sources, command.name) ? ' -x' : '';
       lines.push(`complete -c arniko -n '__fish_seen_subcommand_from ${command.name}'${short}${long}${arg}`);
     }
   }
