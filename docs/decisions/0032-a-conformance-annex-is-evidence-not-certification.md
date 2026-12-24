@@ -25,13 +25,12 @@ produce evidence. A second mapping written for the annex would drift from both.
 The annex carries four clause statuses: `met`, `not_met`, `not_applicable` and
 `not_evidenced`. A finding clause is `met` only when every capability named for
 it completed and no open finding (state `present`, `reachable` or `exploitable`)
-maps to it.
+maps to it. Both formats carry the disclaimer and the meaning of each status.
 
 An artefact clause is `met` only when the artefact is present and complete. A
 process clause is always `not_evidenced`, with the reason written down. A clause
-with no subject in the run is `not_applicable`. Both formats carry the
-disclaimer and the meaning of each status. The IEC mapping keys are derived from
-`CONTROL_MAPPINGS`, and the Machinery and CRA tables use the same key
+with no subject in the run is `not_applicable`. The IEC mapping keys are derived
+from `CONTROL_MAPPINGS`, and the Machinery and CRA tables use the same key
 vocabulary, checked against it by a test.
 
 ## Consequences
