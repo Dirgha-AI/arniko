@@ -611,11 +611,18 @@ function parseArgs(): ParsedArgs {
         }
         break;
       case '--json':
-        if (nextArg && !nextArg.startsWith('-')) {
-          result.json = nextArg;
-          i++;
+        // `--json <file>` is the annex's second output path. Other commands
+        // (graph, bundle, feeds, pool, policy, aggregate, loop) take `--json`
+        // as a boolean and parse their own flags, so it is left to them there.
+        if ((args[0] && !args[0].startsWith('-') ? args[0] : result.command) === 'annex') {
+          if (nextArg && !nextArg.startsWith('-')) {
+            result.json = nextArg;
+            i++;
+          } else {
+            result.errors.push('--json needs a file path');
+          }
         } else {
-          result.errors.push('--json needs a file path');
+          result.unknownFlags.push(arg);
         }
         break;
       case '--metrics':
