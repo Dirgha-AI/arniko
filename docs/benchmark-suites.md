@@ -5,13 +5,13 @@ The corpus in `benchmark/corpus/` measures what we chose to measure; a suite
 measures what somebody else decided to plant, with somebody else's labels.
 
 [`benchmarks.md`](benchmarks.md) is the index of every published figure — corpus,
-configuration, command, date, engine version. The two OWASP suites publish none:
-their file-level figures were withdrawn on 22 December 2026, and
-[`benchmark-owasp-python.md`](benchmark-owasp-python.md) and
-[`benchmark-owasp-java.md`](benchmark-owasp-java.md) are now record pages that
-name the configuration behind the withdrawn rows and why they went.
-`tests/benchmark/provenance.test.ts` fails if a withdrawn figure reappears in the
-published copy it guards.
+configuration, command, date, engine version. OWASP Java 1.2 was re-run on
+24 December 2026 and [`benchmark-owasp-java.md`](benchmark-owasp-java.md) is
+rendered from the fresh result documents; the default-install line and the
+pinned `semgrep-rules` line are rows in the index. OWASP Python 0.1's page
+remains a record page pending a re-run. The 22 December 2026 withdrawal of the
+old file-level table stands, and `tests/benchmark/provenance.test.ts` fails if a
+withdrawn figure reappears in the published copy it guards.
 
 ## The rule the whole design serves
 

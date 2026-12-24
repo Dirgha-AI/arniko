@@ -62,7 +62,9 @@ and nothing claimed that the repository cannot show.
    stop at `inconclusive` on this host. No demo host with working limits exists.
 4. **Python recall.** The published figures for the shipped default were
    withdrawn on 22 December 2026 and are pending a re-run, so the gap is
-   unmeasured right now. It is still a rule-writing task, not a config flip.
+   unmeasured right now. (The OWASP Java 1.2 re-run landed on 24 December 2026;
+   the Python suite is still pending.) It is still a rule-writing task, not a
+   config flip.
 5. **Dev-toolchain advisories.** 17 (3 critical, 1 high, 13 moderate) in
    vitest/vite/esbuild-era dev dependencies. Production is clean; the fix is a
    routine bump (vitest >=4.1.11, vite >=6.4.4).

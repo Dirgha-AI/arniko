@@ -32,20 +32,23 @@ Arniko drives Opengrep plus first-party packs, so its ceiling is Opengrep's.
   97.6%, pooled recall 94.4%, pooled precision 44.0%. Command: `arniko
   benchmark`; report at [docs/benchmark-report.md](benchmark-report.md).
 - On the OWASP suites, no figure is published here. The table this section
-  carried from the 24 November 2026 runs was withdrawn on 22 December 2026 and is
-  pending a re-run. The figures that are citable, and the two still waiting on a
-  committed run, are rows in [docs/benchmarks.md](benchmarks.md). The withdrawal
-  does not change the structural finding below, which follows from which rules a
-  default install runs rather than from a score.
+  carried from the 24 November 2026 runs was withdrawn on 22 December 2026. The
+  OWASP Java 1.2 suite was re-run on 24 December 2026; the citable figures,
+  including the default-install line, are rows in
+  [docs/benchmarks.md](benchmarks.md), and the external comparator remains
+  pending a committed run. The withdrawal does not change the structural finding
+  below, which follows from which rules a default install runs rather than from a
+  score.
 - Re-run on 2026-11-27 with Opengrep 2.1.0 and Bandit 1.9.4 only: product
   recall 95.7% (22/23), pooled precision 65.3%, two false negatives
   (`marshal-cache-load`, `python-eval-expression`). 150 trees were excluded
   because the other seven scanners were not installed on this host.
 
-**Verdict: too close to call until the re-run.** The structural finding stands:
-the configuration that scores best on both suites is an upstream pack that cannot
-ship, so a default install is the weaker of the two. A verdict with a direction in
-it needs the withdrawn numbers, though, and they are not published.
+**Verdict: too close to call.** The structural finding stands: the configuration
+that scores best on both suites is an upstream pack that cannot ship, so a
+default install is the weaker of the two. The committed Java re-run now carries
+both lines in [docs/benchmarks.md](benchmarks.md); the Python default install is
+still unmeasured.
 
 ## Category 2 — Reachability and proof: ahead on honesty, behind on proof rate
 
