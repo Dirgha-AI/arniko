@@ -13,6 +13,7 @@ _arniko() {
           case "$command" in
           sbom) COMPREPLY=( $(compgen -W "cyclonedx-json spdx-json" -- "$cur") ); return 0 ;;
           licenses) COMPREPLY=( $(compgen -W "table json md" -- "$cur") ); return 0 ;;
+          annex) COMPREPLY=( $(compgen -W "md json" -- "$cur") ); return 0 ;;
             *) COMPREPLY=( $(compgen -W "table text json sarif junit gitlab github checkstyle csv" -- "$cur") ); return 0 ;;
           esac
           ;;
@@ -25,7 +26,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules policy completion --help -h --version -v" -- "$cur") )
+    COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance annex iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules policy completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -42,6 +43,7 @@ _arniko() {
     licenses) opts="--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all" ;;
     shield) opts="--check --metrics --target --format" ;;
     compliance) opts="--findings --frameworks --format --output" ;;
+    annex) opts="--findings --sbom --image-digest --image-ref --frameworks --format --output --json" ;;
     iac) opts="--target --format --output --framework" ;;
     context) opts="--target --format --output --findings" ;;
     ci) opts="--base --head --target --fail-on --scope --policy --sarif --summary --output --tools --all --graph --no-graph" ;;

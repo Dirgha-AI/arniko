@@ -50,6 +50,14 @@ over a surface nobody measured.
 *Forbids:* the token in any user-facing output; `src/contract/present.ts` throws
 rather than print it.
 
+**conformance annex** — One auditable document per run, written by `arniko annex`:
+the coverage, the findings with their reachability split, the SBOM, the resolved
+container digest, and a clause table for IEC 62443-4-2, the EU Machinery
+Regulation and the Cyber Resilience Act. Each clause is `met`, `not_met`,
+`not_applicable` or `not_evidenced`.
+*Forbids:* calling it a certification, and marking a clause `met` on incomplete
+coverage, an `unknown` finding or a process obligation.
+
 **contract document** — One instance of `arniko.findings/2`
 (`schema/findings-2.schema.json`): findings with their states and evidence,
 per-scanner status, coverage denominators, judgement provenance, engine versions.

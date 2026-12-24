@@ -262,7 +262,7 @@ const IEC_CLAUSE_SEEDS: readonly IecClauseSeed[] = [
   {
     id: '62443-4-2 CR 7.8',
     title: 'Control system component inventory',
-    capabilities: ['sca', 'sbom'],
+    capabilities: ['sca'],
     rationale: 'Vulnerable-component findings and the SBOM bear on whether the component inventory is known and tracked.',
   },
 ];

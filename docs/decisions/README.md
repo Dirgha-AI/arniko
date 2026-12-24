@@ -45,6 +45,7 @@ design anything.
 | [0029](0029-aggregation-history-is-append-only.md) | The aggregation history is an append-only JSONL file, and a suppressed finding stays in it | `src/aggregate/`, `tests/aggregate/` | Accepted |
 | [0030](0030-air-gapped-bundle.md) | An air-gapped bundle is signed, self-describing, and refuses an unpinned key | `src/bundle/`, `docs/enterprise-bundle.md`, `INSTALL-OFFLINE.md`, `scripts/pack-offline.sh` | Accepted |
 | [0031](0031-an-unread-licence-is-not-permission.md) | An unread licence is not permission, and the policy decides | `src/compliance/license/`, `docs/license-compliance.md`, `src/cli.ts` | Accepted |
+| [0032](0032-a-conformance-annex-is-evidence-not-certification.md) | A conformance annex is an evidence mapping, not a certification | `src/compliance/annex/`, `tests/compliance/annex.test.ts`, `tests/compliance/cli-annex.test.ts`, `docs/annex.md`, `.github/workflows/annex.yml` | Accepted |
 ## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.
