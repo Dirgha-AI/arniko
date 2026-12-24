@@ -1,28 +1,28 @@
 # CoverageBench v0 — pass/fail matrix
 
-**Generated:** 2026-12-24T21:59:41.235Z · **Engine:** 0.2.2 · **Commit:** 4d0726a · **Corpus digest:** `sha256:175c6fa50e43c3c727a1b9fdb1a5c16f8d5100735a964e7bab8cc037fe8363fb`
+**Generated:** 2026-12-24T23:06:28.337Z · **Engine:** 0.2.2 · **Commit:** dc18835 · **Corpus digest:** `sha256:70387105562b954f0612dba5d7f3f66e1a7f440e4e12115c049cf966d3a86c05`
 
 CoverageBench runs the built `arniko` CLI against a corpus of scenarios where scanner binaries are missing, broken or partial, and checks that the scanner reports what it did not run.
 
 ## Verdict
 
-**PASS** — 11 scenarios, 103 of 103 checks passed.
+**PASS** — 11 scenarios, 111 of 111 checks passed.
 
 ## Pass/fail matrix
 
 | Scenario | Exit | Listed | Status | Coverage | Named reason | No false clean | File census | Headline | Gate | Human table |
 |---|---|---|---|---|---|---|---|---|---|---|
 | binary-missing | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| scanner-crashes | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
+| scanner-crashes | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
 | scanner-times-out | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
-| partial-coverage | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
-| empty-repo | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
-| empty-repo-opengrep | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
+| partial-coverage | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| empty-repo | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| empty-repo-opengrep | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
 | clean-repo | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| unsupported-languages | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
-| scanner-version-unverified | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
-| scanner-reports-errors | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
-| unknown-scanner | pass | pass | pass | pass | pass | pass | pass | pass | pass | — |
+| unsupported-languages | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| scanner-version-unverified | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| scanner-reports-errors | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| unknown-scanner | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
 
 ## Scenario results
 
@@ -54,12 +54,12 @@ CoverageBench runs the built `arniko` CLI against a corpus of scenarios where sc
 - **scanner-times-out** — A scanner hangs until its deadline. Bandit passes the version probe and then sleeps past its 120-second scan deadline. The run must report the timeout as a failed scanner with failureKind timeout and exit non-zero with the named reason.
 - **partial-coverage** — One requested scanner completes and one is missing. Opengrep completes cleanly and bandit is not installed. The run must report 1 of 2 scanners completed, name bandit as skipped, keep the headline's denominator, and exit inconclusive.
 - **empty-repo** — An empty repository with in-process scanners. A repository with no source files, scanned by two in-process scanners that complete. The run must say no source file was seen to analyse and must not claim a clean code scan.
-- **empty-repo-opengrep** — An empty repository with a CLI scanner that reads no files. Opengrep is present and returns a valid report with no scanned paths. The adapter must skip it for reading no files rather than call it completed, so the run is partial coverage and names the skip.
+- **empty-repo-opengrep** — An empty repository with a CLI scanner that reads no files. Opengrep is present and returns a valid report with no scanned paths. The adapter must skip it for reading no files rather than call it completed, so the run is partial coverage and names the skip. The contract's skipReason vocabulary has no dedicated value for this case, so it falls back to unsupported_target while the reason sentence says opengrep read no files.
 - **clean-repo** — A clean repository where every requested scanner completes. A benign Python module scanned by opengrep, arniko-secrets and indirect-injection, all present and completing with no findings. The run must exit zero, report complete coverage and pass the gate, and must not read like a missing-scanner run.
 - **unsupported-languages** — A repository holding only languages the graph does not model. A repository with only Haskell and Lua source files. The scanners complete, but the file census must say 0 of 2 source files were analysed and name both files as not in a modelled language.
 - **scanner-version-unverified** — A scanner binary whose version probe fails. Opengrep's version command exits non-zero. A broken install must be reported as failed with failureKind version_unverified, never as a missing binary and never run against the target.
 - **scanner-reports-errors** — A scanner exits zero with errors and no results. Bandit exits 0 but its report carries an error and no results. The adapter must report failed with failureKind parse_error and the tool's own sentence, not a completed scan with zero findings.
-- **unknown-scanner** — A requested scanner that is not registered. One requested name is not a registered scanner. It must appear in the scanner list as skipped with the unknown-scanner reason, the coverage line must name it, and the run must exit inconclusive.
+- **unknown-scanner** — A requested scanner that is not registered. One requested name is not a registered scanner. It must appear in the scanner list as skipped with the unknown-scanner reason, the coverage line must name it, and the run must exit inconclusive. The contract's skipReason vocabulary has no dedicated value for this case, so it falls back to unsupported_target while the reason sentence says unknown scanner 'nosuchscanner'.
 
 ## Failures
 
