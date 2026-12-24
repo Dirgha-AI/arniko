@@ -31,19 +31,21 @@ Arniko drives Opengrep plus first-party packs, so its ceiling is Opengrep's.
 - On the internal corpus (2026-11-24, 9 scanners, 52 cases): product recall
   97.6%, pooled recall 94.4%, pooled precision 44.0%. Command: `arniko
   benchmark`; report at [docs/benchmark-report.md](benchmark-report.md).
-- On OWASP Java 1.2 (2026-11-24): the `semgrep-rules` configuration reached
-  93.9% TPR at 23.5% FPR, which is top-tier for OSS SAST. The
-  `shipped-default` product configuration reached 68.3% TPR at 18.4% FPR.
-- On OWASP Python 0.1 (2026-11-24): `shipped-default` reached 59.3% TPR at
-  15.8% FPR, while the opt-in `descriptor-with-first-party-python`
-  configuration reached 67.3% at 35.0%.
+- On the OWASP suites, no figure is published here. The table this section
+  carried from the 24 November 2026 runs was withdrawn on 22 December 2026 and is
+  pending a re-run. The figures that are citable, and the two still waiting on a
+  committed run, are rows in [docs/benchmarks.md](benchmarks.md). The withdrawal
+  does not change the structural finding below, which follows from which rules a
+  default install runs rather than from a score.
 - Re-run on 2026-11-27 with Opengrep 2.1.0 and Bandit 1.9.4 only: product
   recall 95.7% (22/23), pooled precision 65.3%, two false negatives
   (`marshal-cache-load`, `python-eval-expression`). 150 trees were excluded
   because the other seven scanners were not installed on this host.
 
-**Verdict: parity on Java with the right configuration. Not parity on Python
-by default** — the better configuration exists and is not the default.
+**Verdict: too close to call until the re-run.** The structural finding stands:
+the configuration that scores best on both suites is an upstream pack that cannot
+ship, so a default install is the weaker of the two. A verdict with a direction in
+it needs the withdrawn numbers, though, and they are not published.
 
 ## Category 2 — Reachability and proof: ahead on honesty, behind on proof rate
 
@@ -114,7 +116,7 @@ lead, because the SDK work is small.
 
 | # | Gap | Evidence | Closes in |
 | --- | --- | --- | --- |
-| 1 | Python detection is 59.3% by default and 67.3% only with an upstream set that cannot ship | [docs/benchmarks.md](benchmarks.md), owasp-python rows; [ADR-0027](decisions/0027-upstream-rule-sets-stay-opt-in.md) | Phase 1 |
+| 1 | The strongest Python configuration needs an upstream set that cannot ship, so a default install is measured weaker | [docs/benchmarks.md](benchmarks.md), the citable set; [ADR-0027](decisions/0027-upstream-rule-sets-stay-opt-in.md) | Phase 1 |
 | 2 | Exploit-proof rate is 0/18 on reachable corpus cases | [docs/benchmark-report.md](benchmark-report.md), per-state table | Phase 1 |
 | 3 | Pooled precision 44% — triage burden falls on the user | [docs/benchmark-report.md](benchmark-report.md) | Phase 1 |
 | 4 | No SBOM/VEX push to Dependency-Track | LAUNCH.md gaps table | Phase 2 |
@@ -128,14 +130,15 @@ lead, because the SDK work is small.
 
 ### Phase 1 — make parity unambiguous (1 to 2 weeks)
 
-1. Close the Python gap with rules we own, since the 67.3% row needs an
-   upstream set that cannot ship ([ADR-0027](decisions/0027-upstream-rule-sets-stay-opt-in.md)).
-   Work per class from the by-category table in
+1. Close the Python gap with rules we own, since the strongest configuration on
+   both suites needs an upstream set that cannot ship
+   ([ADR-0027](decisions/0027-upstream-rule-sets-stay-opt-in.md)). Work per class
+   from the by-category breakdown in
    [benchmark-owasp-python.md](benchmark-owasp-python.md): SQL injection first,
    then command injection and path traversal. Each rule ships with a planted
-   defect, a corrected fixture and a re-run. Acceptance: shipped-default Python
-   CWE-matched TPR at or above 61%, the figure the opt-in row reaches today,
-   with precision no worse than 12.2%.
+   defect, a corrected fixture and a re-run. Acceptance is set by the re-run, not
+   by the withdrawn table: the shipped pack's CWE-matched recall has to beat the
+   pinned upstream pack's, with precision no worse than it.
 2. Raise the proof rate. Triage the 18 reachable corpus cases; target
    `exploitable` on at least a third of them, each with the reason the rest
    stay `reachable`.

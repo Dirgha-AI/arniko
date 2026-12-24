@@ -60,8 +60,9 @@ and nothing claimed that the repository cannot show.
    seconds with no steps. Forgejo is the CI of record.
 3. **Proof path needs cgroup v2 domain mode.** `scan --prove` and `verify`
    stop at `inconclusive` on this host. No demo host with working limits exists.
-4. **Python recall.** 59.3% file-level, 56.6% CWE-matched, 12.2% precision on
-   the shipped default. The gap is now a rule-writing task, not a config flip.
+4. **Python recall.** The published figures for the shipped default were
+   withdrawn on 22 December 2026 and are pending a re-run, so the gap is
+   unmeasured right now. It is still a rule-writing task, not a config flip.
 5. **Dev-toolchain advisories.** 17 (3 critical, 1 high, 13 moderate) in
    vitest/vite/esbuild-era dev dependencies. Production is clean; the fix is a
    routine bump (vitest >=4.1.11, vite >=6.4.4).
@@ -70,8 +71,9 @@ and nothing claimed that the repository cannot show.
 
 1. Write the missing Python rules, SQL injection first, then command injection
    and path traversal. Each needs a rule, a planted defect and a corrected
-   fixture in `tests/fixtures/rules/py/`, then a suite re-run. Acceptance: 61%
-   CWE-matched, precision at or below 12.2%.
+   fixture in `tests/fixtures/rules/py/`, then a suite re-run. Acceptance is set
+   by that re-run, against the pinned upstream pack's CWE-matched row that
+   [docs/benchmarks.md](docs/benchmarks.md) publishes.
 2. Provision a demo host with cgroup v2 domain mode, so the proof path runs live.
 3. Keycloak OIDC pilot integration in `src/auth/`, with a decision record.
 4. MCP HTTP transport on the official `@modelcontextprotocol/sdk`.
