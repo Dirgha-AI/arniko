@@ -1562,7 +1562,14 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // in both put the line in a log twice per run.
 
   const rules = ruleSetsLine(document);
-  if (nothingRan && rules && !machineReadable) log(`${rules}\n`);
+  if (nothingRan && !machineReadable) {
+    // The table surface prints no findings table for a run that checked
+    // nothing, so the coverage line is the only summary of what did not run:
+    // it ends the output, as it does on every other surface. The text report
+    // carries the same line inside its own body, so it is not repeated here.
+    if (rules) log(`${rules}\n`);
+    if (args.format === 'table') log(`${coverageLine(document)}\n`);
+  }
 
   // The exclusions come after the document and before anything reads it, so no
   // surface can report a count that a baseline already reduced without saying so.
