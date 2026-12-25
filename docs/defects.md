@@ -47,7 +47,7 @@ than a label.
 | D-038 | A method on an object built on the spot, `new Date().getTime()`, counted as a call through a value; and `'a' + config.get<T>(k)` lost its callee, its sink and its left operand to a tree-sitter misparse | `src/graph/parse/typescript.ts` (`callChainText`, `typedCallSplit`), `src/graph/build.ts` (`chainHeadIsLibrary`, `resolveCall`) | Defect — sites left every absence claim `unknown`; a sink in a typed call after an operator was never recorded | Closed | 2 |
 | D-039 | Express's `next()` counted as a call through a value, and middleware from a factory without a path, a factory called as a method, an arrow-returning factory, a second handler and `app.route(path)` had no entry | `src/graph/parse/typescript.ts` (`recordRoute`, `factoryName`, `processFunction`), `src/graph/build.ts` (`isRouterContinuation`, `resolveMemberName`) | Defect — every Express absence claim `unknown`; a sink in unregistered middleware answered `unreachable` | Closed | 2 |
 | D-040 | A destructured parameter was dropped from the parameter list, so every later parameter took the wrong argument | `src/graph/parse/typescript.ts` (`extractParams`) | Defect — a constant argument read as tainted: a false `exploitable` | Closed | 2 |
-| D-041 | A scanner's failure reason is unbounded: a `PartialParsing` error on a C file exceeds the contract's 2,048-character reason limit, so the scan writes no document | `src/scanners/opengrep.ts:631` (`describeErrors`), `schema/findings-2.schema.json:2027` | Defect — a scan that ran and produced no document | Open | 1 |
+| D-041 | A scanner's failure reason is unbounded: a `PartialParsing` error on a C file exceeds the contract's 2,048-character reason limit, so the scan writes no document | `src/scanners/opengrep.ts:631` (`describeErrors`), `schema/findings-2.schema.json:2027` | Defect — a scan that ran and produced no document | Closed | 1 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1250,4 +1250,13 @@ The failure is loud, not silent, so it is not the false-clean class. It still
 loses a document that other scanners had already populated. The fix is to bound
 `describeErrors` (and any other scanner reason) to the schema limit, with a test
 that feeds a long error message through the adapter and validates the document.
+
+Fixed on 24 December 2026. `clampReason` (`src/scanners/contract.ts`) bounds a
+scanner reason to the schema's 2,048-character limit with a ` … [truncated]`
+marker. It is applied in `baseResult` (every `skippedResult` and `failedResult`),
+in `describeErrors` (the `warnings` and per-source error strings), and at the
+contract boundary in `src/contract/normalise.ts` (scanner reasons and rule-source
+refusal reasons). `tests/contract/long-message.test.ts` feeds a 6,000-character
+`PartialParsing` error through the opengrep adapter and validates the document
+against the schema.
 

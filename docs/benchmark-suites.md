@@ -8,9 +8,12 @@ measures what somebody else decided to plant, with somebody else's labels.
 configuration, command, date, engine version. OWASP Java 1.2 was re-run on
 24 December 2026 and [`benchmark-owasp-java.md`](benchmark-owasp-java.md) is
 rendered from the fresh result documents; the default-install line and the
-pinned `semgrep-rules` line are rows in the index. OWASP Python 0.1's page
-remains a record page pending a re-run. The 22 December 2026 withdrawal of the
-old file-level table stands, and `tests/benchmark/provenance.test.ts` fails if a
+pinned `semgrep-rules` line are rows in the index. The OWASP Python 0.1
+default-install line was re-run on 24 December 2026 and
+[`benchmark-owasp-python.md`](benchmark-owasp-python.md) is a record page
+carrying the CWE-matched figures; the other Python configurations remain the
+24 November 2026 record runs. The 22 December 2026 withdrawal of the old
+file-level table stands, and `tests/benchmark/provenance.test.ts` fails if a
 withdrawn figure reappears in the published copy it guards.
 
 ## The rule the whole design serves

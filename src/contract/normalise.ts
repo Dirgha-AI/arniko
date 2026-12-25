@@ -24,7 +24,7 @@ import { GRAPH_NOT_AVAILABLE, JudgementProtocol } from '../judge/protocol.js';
 import { J0_ID, J0_PROMPT_HASH } from '../judge/j0.js';
 import { resolveJudgement, type Resolution } from '../judge/resolver.js';
 import type { JudgeInput } from '../judge/types.js';
-import { severityRank } from '../scanners/contract.js';
+import { clampReason, severityRank } from '../scanners/contract.js';
 import { assignStableIds, stableFindingId } from '../triage/fingerprint.js';
 import type { RuleProvenance as SourceProvenance, ScannerReport } from '../types/index.js';
 import type { Finding } from '../orchestrator.js';
@@ -157,7 +157,7 @@ function ruleUsage(input: ContractInput): RuleUsage {
   }
   return {
     packs: [...packs.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-    excluded: [...excluded.entries()].map(([id, reason]) => ({ id, reason })),
+    excluded: [...excluded.entries()].map(([id, reason]) => ({ id, reason: clampReason(reason) })),
   };
 }
 
@@ -573,7 +573,7 @@ function assemble(
         // wording decides only for a failure nobody classified.
         failureKind:
           report.status === 'failed' ? (report.failureKind ?? failureKindFor(report.reason)) : null,
-        reason: report.reason ?? null,
+        reason: report.reason === undefined ? null : clampReason(report.reason),
         durationMs: skipped ? null : report.durationMs,
         findings: skipped ? 0 : findings.filter((finding) => finding.scanner === report.tool).length,
       };

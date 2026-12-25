@@ -32,14 +32,30 @@ afterAll(() => {
 });
 
 /**
- * Short, because one row starts a server: `dashboard --port` parses its flag and
- * then listens, so the spawn never returns. A refusal happens in the parser,
- * before dispatch, so five seconds is enough to see one. The timeout is not a
- * pass — the flag check reads the refusal message and nothing else, and the
- * separate case below proves every command would print one.
+ * How long a spawn may take before it is treated as a command that keeps
+ * running. Five seconds was enough on an idle machine and not on a loaded CI
+ * runner, where node's startup alone can take longer: the flag check read the
+ * empty stderr as a command that did not refuse, and the test failed on a
+ * parser that was fine. Thirty seconds is the margin.
+ *
+ * One row starts a server: `dashboard --port` parses its flag and then listens,
+ * so the spawn never returns. It keeps a short timeout because it is expected
+ * never to return; a refusal happens in the parser, before dispatch, so five
+ * seconds is enough to see one. The timeout is not a pass — the flag check
+ * reads the refusal message and nothing else, and the separate case below
+ * proves every command would print one.
  */
-function run(args: string[]): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
-  const result = spawnSync('node', [cli, ...args], { cwd: workdir, encoding: 'utf8', timeout: 5_000 });
+const SPAWN_TIMEOUT_MS = 30_000;
+const SERVER_SPAWN_TIMEOUT_MS = 5_000;
+
+/** Rows whose flag starts a server and therefore never returns on its own. */
+const SERVER_ROWS = new Set(['dashboard --port']);
+
+function run(
+  args: string[],
+  timeoutMs = SPAWN_TIMEOUT_MS
+): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
+  const result = spawnSync('node', [cli, ...args], { cwd: workdir, encoding: 'utf8', timeout: timeoutMs });
   return {
     status: result.status,
     stdout: result.stdout ?? '',
@@ -140,8 +156,9 @@ describe('completion scripts', () => {
     const refusedFlags: string[] = [];
     for (const command of COMMANDS) {
       for (const flag of command.flags) {
-        const { stderr } = run([command.name, flag]);
-        if (refused(stderr)) refusedFlags.push(`${command.name} ${flag}`);
+        const row = `${command.name} ${flag}`;
+        const { stderr } = run([command.name, flag], SERVER_ROWS.has(row) ? SERVER_SPAWN_TIMEOUT_MS : SPAWN_TIMEOUT_MS);
+        if (refused(stderr)) refusedFlags.push(row);
       }
     }
     expect(refusedFlags).toEqual([]);
