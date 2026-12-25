@@ -1,0 +1,128 @@
+name: Conformance annex
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: annex-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  annex:
+    name: conformance annex — scan, SBOM, digest, clause mapping
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          ARNIKO_SKIP_NATIVE_BUILD: '1'
+
+      # The two pinned scanners the run requests. Both are release binaries with
+      # no interpreter of their own, the same versions the CI job installs.
+      - name: Install the pinned scanners the run requests
+        run: |
+          dest="$RUNNER_TEMP/scan-bin"
+          mkdir -p "$dest"
+          curl -fsSL --retry 2 --max-time 180 -o "$dest/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86" \
+            && chmod +x "$dest/opengrep" \
+            || { echo "::error::opengrep 2.0.0 did not install"; exit 1; }
+          curl -fsSL --retry 2 --max-time 180 -o "$RUNNER_TEMP/betterleaks.tgz" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz" \
+            && tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$dest" betterleaks \
+            || { echo "::error::betterleaks 1.10.1 did not install"; exit 1; }
+          echo "$dest" >> "$GITHUB_PATH"
+
+      # The scan covers the product source and requests only scanners that are
+      # installed or in-process, so a completed run is expected. `arniko-iac` is
+      # left out: the repository holds no infrastructure resource it can check,
+      # and a skipped scanner would make the annex report incomplete coverage.
+      # `--fail-on none` turns the gate off: the annex is a document, not a
+      # gate, and `arniko ci` is the gate.
+      - name: Scan the product source
+        run: |
+          set +e
+          node dist/cli.js scan \
+            --target src \
+            --tools opengrep,betterleaks,arniko-secrets,indirect-injection,agentic-security \
+            --fail-on none \
+            --format json \
+            --output scan.json
+          status=$?
+          echo "scan exit: $status"
+          # 0 is a completed scan; 2 is inconclusive and the annex records the gap.
+          if [ "$status" -gt 2 ]; then exit "$status"; fi
+
+      - name: Write the SBOM
+        run: node dist/cli.js sbom --target . --format cyclonedx-json --output bom.cdx.json
+
+      # The image is built locally and never pushed, so the digest available is
+      # the image id (the config digest), not a registry manifest digest.
+      - name: Resolve the container image id
+        id: image
+        run: |
+          docker build -t arniko-annex:ci .
+          digest=$(docker image inspect --format '{{.Id}}' arniko-annex:ci)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "image arniko-annex:ci resolved to image id $digest"
+
+      - name: Write the conformance annex
+        run: |
+          set +e
+          node dist/cli.js annex \
+            --findings scan.json \
+            --sbom bom.cdx.json \
+            --image-ref arniko-annex:ci \
+            --image-digest "${{ steps.image.outputs.digest }}" \
+            --output annex.md \
+            --json annex.json
+          status=$?
+          echo "annex exit: $status"
+          if [ ! -s annex.md ] || [ ! -s annex.json ]; then
+            echo "::error::the annex was not written (exit $status)"
+            exit 1
+          fi
+          if [ "$status" -eq 2 ]; then exit 2; fi
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::the annex was written but the run is not complete (exit $status); see the coverage section"
+          fi
+
+      - name: Publish the annex to the job summary
+        if: always()
+        run: |
+          if [ -f annex.md ]; then
+            cat annex.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the annex
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: conformance-annex-${{ github.sha }}
+          path: |
+            annex.md
+            annex.json
+            scan.json
+            bom.cdx.json
+          if-no-files-found: error
+          retention-days: 90

@@ -9,6 +9,7 @@ _arniko() {
     'licenses:Check dependency licences against a policy'
     'shield:Check a prompt or read the shield metrics'
     'compliance:Map a scan document to the controls six frameworks name'
+    'annex:Write the conformance annex for one run'
     'iac:Check Terraform, Kubernetes, Dockerfiles and CloudFormation'
     'context:Measure how exposed each deployed service is, from its manifests'
     'ci:Scan a base and a head commit, diff the findings, and gate'
@@ -51,6 +52,7 @@ _arniko() {
       case ${words[2]} in
         sbom) compadd -- cyclonedx-json spdx-json; return ;;
         licenses) compadd -- table json md; return ;;
+        annex) compadd -- md json; return ;;
         *) compadd -- table text json sarif junit gitlab github checkstyle csv; return ;;
       esac
       ;;
@@ -69,6 +71,7 @@ _arniko() {
     licenses) flags=(--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all --help -h --version -v);;
     shield) flags=(--check --metrics --target --format --help -h --version -v);;
     compliance) flags=(--findings --frameworks --format --output --help -h --version -v);;
+    annex) flags=(--findings --sbom --image-digest --image-ref --frameworks --format --output --json --help -h --version -v);;
     iac) flags=(--target --format --output --framework --help -h --version -v);;
     context) flags=(--target --format --output --findings --help -h --version -v);;
     ci) flags=(--base --head --target --fail-on --scope --policy --sarif --summary --output --tools --all --graph --no-graph --help -h --version -v);;

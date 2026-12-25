@@ -5,6 +5,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'sbom' -d 'Write a CycloneDX SB
 complete -c arniko -n '__fish_use_subcommand' -a 'licenses' -d 'Check dependency licences against a policy'
 complete -c arniko -n '__fish_use_subcommand' -a 'shield' -d 'Check a prompt or read the shield metrics'
 complete -c arniko -n '__fish_use_subcommand' -a 'compliance' -d 'Map a scan document to the controls six frameworks name'
+complete -c arniko -n '__fish_use_subcommand' -a 'annex' -d 'Write the conformance annex for one run'
 complete -c arniko -n '__fish_use_subcommand' -a 'iac' -d 'Check Terraform, Kubernetes, Dockerfiles and CloudFormation'
 complete -c arniko -n '__fish_use_subcommand' -a 'context' -d 'Measure how exposed each deployed service is, from its manifests'
 complete -c arniko -n '__fish_use_subcommand' -a 'ci' -d 'Scan a base and a head commit, diff the findings, and gate'
@@ -80,9 +81,17 @@ complete -c arniko -n '__fish_seen_subcommand_from shield' -l metrics
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
 complete -c arniko -n '__fish_seen_subcommand_from compliance' -l findings -r -F
-complete -c arniko -n '__fish_seen_subcommand_from compliance' -l frameworks
+complete -c arniko -n '__fish_seen_subcommand_from compliance' -l frameworks -x -a 'soc2 iso27001 pci-dss nis2 iec62443 nist800-53'
 complete -c arniko -n '__fish_seen_subcommand_from compliance' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
 complete -c arniko -n '__fish_seen_subcommand_from compliance' -l output -r -F
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l findings -r -F
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l sbom -r -F
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l image-digest -x
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l image-ref -x
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l frameworks -x -a 'iec62443 machinery cra'
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l format -x -a 'md json'
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l output -r -F
+complete -c arniko -n '__fish_seen_subcommand_from annex' -l json -x
 complete -c arniko -n '__fish_seen_subcommand_from iac' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from iac' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
 complete -c arniko -n '__fish_seen_subcommand_from iac' -l output -r -F

@@ -124,3 +124,11 @@ development evidence and not a test report.
 
 Reachability changes how a reader weighs a finding. It does not change which
 control the finding bears on, so the map ignores it.
+
+## The conformance annex
+
+`arniko annex` writes the clause-by-clause annex for a run: the coverage, the
+reachability split, the SBOM, the resolved container digest, and tables for
+IEC 62443-4-2, the EU Machinery Regulation and the Cyber Resilience Act. Each
+clause is `met`, `not_met`, `not_applicable` or `not_evidenced`, with the
+evidence pointer. `docs/annex.md` is the operator document.

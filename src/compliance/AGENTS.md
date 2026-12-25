@@ -2,11 +2,14 @@
 
 ## Purpose
 
-Four honest artefacts:
+Five honest artefacts:
 
 - a CycloneDX 1.6 SBOM generated from the installed tree;
 - control-to-finding mappings for six frameworks, and the auditor document
   built from one of those maps;
+- the conformance annex in `annex/`: one auditable document per run mapping the
+  run's evidence to IEC 62443-4-2, EU Machinery Regulation and CRA clauses,
+  with the coverage, reachability split, SBOM and container digest;
 - the licence report and policy gate in `license/` (its own module contract is
   `license/AGENTS.md`).
 
@@ -37,6 +40,15 @@ Four honest artefacts:
 - **NIS2 and IEC 62443 clause text is read from `src/knowledge/controls.ts`**, not
   written a second time here. `clauseFor` is the bridge, and a test holds the two
   identifier lists equal.
+- **The annex is an evidence mapping, not a certification.** A clause is `met`
+  only when every capability named for it completed and no open finding maps to
+  it. A skipped or failed scanner, an unrequested capability, an `unknown`
+  finding, an absent artefact or a process obligation is `not_evidenced`, never
+  `met`. Both formats carry the disclaimer and the status meanings.
+- **The annex reuses the control table and the capability registry.** IEC mapping
+  keys are derived from `CONTROL_MAPPINGS`; Machinery and CRA keys are checked
+  against it by a test. A finding with no mapping is listed as unmapped with the
+  keys the lookup tried, never dropped.
 
 ## Tests
 
@@ -50,8 +62,10 @@ pnpm vitest run tests/compliance
 `sbom.test.ts` checks the real lockfile, its hashes and the document's structure.
 `control-mappings.test.ts` checks the matching order and the no-status rule.
 `audit-report.test.ts` checks that an unmapped finding is listed, that the counts
-add up and that a failed scanner is a gap. `cli-sarif.test.ts` and
-`cli-compliance.test.ts` cover the commands.
+add up and that a failed scanner is a gap. `annex.test.ts` checks the clause
+tables, the four statuses, the conservation of findings and the disclaimer;
+`cli-annex.test.ts` covers the command end to end. `cli-sarif.test.ts` and
+`cli-compliance.test.ts` cover the other commands.
 
 The `license-*.test.ts` files cover SPDX normalization, the findings class, the
 0/1/2 policy gate, the rendered report and the `licenses` command.
@@ -65,6 +79,8 @@ Department 4 — Contract and reporting.
 - Never fabricate an integrity hash, a licence, a version or a supplier.
 - Never claim a framework is "satisfied"; map findings to controls and stop
   there.
+- Never mark an annex clause `met` on incomplete coverage, an unknown finding or
+  a process obligation, and never call the annex a certification.
 - Never add a network lookup to make an SBOM more complete.
 - Never let an unparsed lockfile produce an empty SBOM that looks valid — fail
   with the reason.
