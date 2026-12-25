@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/banner.png" alt="Dirgha Scan: scanning that separates a clean repository from a scan that never ran" width="100%">
 
-  <h1>Dirgha Scan (arniko)</h1>
+  <h1>Dirgha Scan (Arniko)</h1>
 
   <p><strong>Security scanning that separates a clean repository from a scan that never ran.</strong></p>
 </div>
