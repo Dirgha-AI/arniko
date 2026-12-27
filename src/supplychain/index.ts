@@ -12,5 +12,6 @@ export * from './sign.js';
 export * from './sbom.js';
 export * from './pins.js';
 export * from './drift.js';
+export * from './tags.js';
 export * from './release.js';
 export * from './scorecard.js';

@@ -51,7 +51,7 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 
 ## Secrets
 
-Pack `arniko-secrets` version `2.2.0` holds 203 rules over 172 providers and 26 denylist entries. It reads any text file; it is language-agnostic.
+Pack `arniko-secrets` version `2.3.0` holds 203 rules over 172 providers and 26 denylist entries. It reads any text file; it is language-agnostic.
 
 Decode policy: base64, base64url, hex, url up to depth 2; 110 high-confidence rules run inside a decoded payload.
 

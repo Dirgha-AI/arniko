@@ -2,9 +2,10 @@
 /**
  * The command line over the self supply-chain checks.
  *
- *   pnpm supplychain check                 pins + version drift + local scorecard
+ *   pnpm supplychain check                 pins + version drift + tags + local scorecard
  *   pnpm supplychain pins                  actions, dependencies and lockfiles
  *   pnpm supplychain drift [--sbom PATH]   declared versions against package.json
+ *   pnpm supplychain tags                  release tags against the version they name
  *   pnpm supplychain scorecard             the local ten-check scorecard
  *   pnpm supplychain sbom [--output PATH]  write the project's own CycloneDX SBOM
  *   pnpm supplychain checksums [--dir D]   write SHA256SUMS over the release artifacts
@@ -25,9 +26,12 @@ import {
   checkManifestPins,
   checkWorkflowPins,
   checksumsForDirectory,
+  detectTagDrift,
   detectVersionDrift,
   diskFiles,
   generateSelfSbom,
+  makeReport,
+  readPackageVersion,
   ReleaseKeyError,
   runScorecard,
   serialiseSbom,
@@ -96,6 +100,47 @@ async function runDrift(): Promise<CheckReport> {
   const sbomPath = option('sbom');
   const report = await detectVersionDrift({ files, sources: ARNIKO_VERSION_SOURCES, ...(sbomPath ? { sbomPath } : {}) });
   console.log(`drift: canonical ${report.canonical ?? 'unknown'} from ${ARNIKO_VERSION_SOURCES.length} other source(s)`);
+  return report;
+}
+
+function gitLines(args: string[]): string[] | null {
+  try {
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '');
+  } catch {
+    return null;
+  }
+}
+
+async function runTags(): Promise<CheckReport> {
+  const names = gitLines(['tag', '--list']);
+  if (names === null) {
+    console.log('tags: skipped (not a git checkout)');
+    return makeReport([{ rule: 'tags/no-git', severity: 'warning', message: 'not a git checkout, so release tags were not checked' }]);
+  }
+  const canonical = await readPackageVersion(diskFiles(root));
+  const tags = names.map((tag) => {
+    let version: string | null = null;
+    try {
+      const text = execFileSync('git', ['show', `${tag}:package.json`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      const parsed = JSON.parse(text) as { version?: unknown };
+      version = typeof parsed.version === 'string' ? parsed.version : null;
+    } catch {
+      version = null;
+    }
+    let onMain = false;
+    try {
+      execFileSync('git', ['merge-base', '--is-ancestor', tag, 'HEAD'], { cwd: root, stdio: 'ignore' });
+      onMain = true;
+    } catch {
+      onMain = false;
+    }
+    return { tag, version, onMain };
+  });
+  const report = detectTagDrift({ canonical, tags });
+  console.log(`tags: ${tags.length} tag(s) checked against package.json ${canonical ?? 'unknown'}`);
   return report;
 }
 
@@ -177,11 +222,19 @@ async function main(): Promise<void> {
     case 'check': {
       const pins = await runPins();
       const drift = await runDrift();
+      const tags = await runTags();
       const scorecard = await runScorecardCommand();
       console.log('');
       printReport('pins', pins);
       printReport('drift', drift);
-      if (!pins.ok || !drift.ok || !scorecard.passed) process.exitCode = 1;
+      printReport('tags', tags);
+      if (!pins.ok || !drift.ok || !tags.ok || !scorecard.passed) process.exitCode = 1;
+      return;
+    }
+    case 'tags': {
+      const report = await runTags();
+      printReport('tags', report);
+      if (!report.ok) process.exitCode = 1;
       return;
     }
     case 'pins': {
@@ -216,7 +269,7 @@ async function main(): Promise<void> {
     case '-h':
     case '--help':
     case 'help':
-      console.log('commands: check, pins, drift, scorecard, sbom, checksums, sign, verify');
+      console.log('commands: check, pins, drift, tags, scorecard, sbom, checksums, sign, verify');
       return;
     default:
       console.error(`supplychain: unknown command ${command} (try --help)`);
