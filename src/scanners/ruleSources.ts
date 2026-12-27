@@ -107,6 +107,10 @@ export const JAVA_WEB_SOURCE_ID = 'arniko-java-web';
 export const SECURITY_EXTRA_LOCATOR = 'rules/security-extra';
 export const SECURITY_EXTRA_SOURCE_ID = 'arniko-extra';
 
+/** Clean-room rules for AI agent and MCP server code, opt-in like the extra pack. */
+export const AGENTIC_LOCATOR = 'rules/agentic';
+export const AGENTIC_SOURCE_ID = 'arniko-agentic';
+
 
 /** The rules that ship with the product, relative to the package root. */
 export const FIRST_PARTY_LOCATOR = 'rules/first-party';
@@ -240,6 +244,25 @@ export const PYTHON_WEB_CLASSES = [
 ] as const;
 
 /**
+ * The classes the agentic pack covers.
+ *
+ * These are about the agent runtime rather than a language: an MCP tool
+ * handler that shells out, fetches a caller-chosen URL, returns the process
+ * environment or a whole file, a config that hardcodes a credential, a model
+ * response that reaches `eval`, and a tool description that carries an
+ * instruction aimed at the model.
+ */
+export const AGENTIC_CLASSES = [
+  'mcp-command-injection',
+  'mcp-ssrf',
+  'mcp-credential-in-response',
+  'mcp-unsanitized-return',
+  'mcp-hardcoded-config-secret',
+  'llm-output-to-exec',
+  'mcp-tool-poisoning',
+] as const;
+
+/**
  * LGPL-2.1 with Commons Clause v1.0, read from each repository's own LICENSE
  * on 24 November 2026. Commons Clause is not an SPDX-listed licence, so it is
  * written as a LicenseRef rather than claimed to be one.
@@ -343,6 +366,17 @@ export const RULE_SOURCES: Record<string, RuleSource> = {
     optIn: false,
     offline: 'available',
     covers: ['insecure-tls', 'ssrf-request-url'],
+  },
+  'arniko-agentic': {
+    id: 'arniko-agentic',
+    label: 'Arniko first-party rules for AI agents and MCP servers',
+    origin: 'first-party',
+    locator: AGENTIC_LOCATOR,
+    licence: FIRST_PARTY,
+    bundled: true,
+    optIn: false,
+    offline: 'available',
+    covers: AGENTIC_CLASSES,
   },
   'semgrep-security-audit': registrySource('semgrep-security-audit', 'Semgrep `p/security-audit`', 'p/security-audit', [
     'command-injection',

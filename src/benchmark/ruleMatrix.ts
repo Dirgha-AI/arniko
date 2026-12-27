@@ -133,6 +133,8 @@ function sastPacks(): PackMatrix[] {
   packs.push(readPack(join(REPO, 'rules', 'python-web', 'python-web.yml'), 'arniko-python-web'));
   packs.push(readPack(join(REPO, 'rules', 'java-web', 'java-web.yml'), 'arniko-java-web'));
   packs.push(readPack(join(REPO, 'rules', 'security-extra', 'security-extra.yml'), 'arniko-extra'));
+  packs.push(readPack(join(REPO, 'rules', 'agentic', 'agentic-python.yml'), 'arniko-agentic'));
+  packs.push(readPack(join(REPO, 'rules', 'agentic', 'agentic-javascript.yml'), 'arniko-agentic'));
   return packs.sort((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -260,7 +262,7 @@ export function renderRuleMatrixMarkdown(matrix: RuleMatrix): string {
     lines.push(`| \`${pack.id}\` | ${pack.version} | \`${pack.source}\` | ${pack.rules} | ${pack.languages.join(', ')} | ${pack.classes.map((klass) => `\`${klass}\``).join(', ')} |`);
   }
   lines.push('');
-  lines.push('`arniko-extra` is bundled and offline but opt-in: name it with `ARNIKO_RULES_SOURCES=arniko-extra`. It is not in the default set, so the digests pinned by the published suite results stay unchanged.');
+  lines.push('`arniko-extra` and `arniko-agentic` are bundled and offline but opt-in: name them with `ARNIKO_RULES_SOURCES=arniko-extra` or `ARNIKO_RULES_SOURCES=arniko-agentic`. Neither is in the default set, so the digests pinned by the published suite results stay unchanged.');
   lines.push('');
   lines.push('## Secrets');
   lines.push('');

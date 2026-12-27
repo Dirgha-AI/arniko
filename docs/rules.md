@@ -229,6 +229,37 @@ default pack, and `rules/security-extra/fixtures/<class>/` holds the vulnerable,
 safe and negative files `tests/scanners/security-extra-rules.test.ts` runs
 through the real engine.
 
+## The opt-in agentic pack: `arniko-agentic`
+
+`rules/agentic/` holds clean-room rules for AI agent and MCP server code, in two
+packs: `arniko-agentic-python` and `arniko-agentic-javascript`. Both are bundled
+and offline and neither is in `DEFAULT_RULE_SOURCES`, so the digests pinned by
+the published suite results do not move. Name the source explicitly to run it:
+
+```bash
+ARNIKO_RULES_SOURCES=arniko-agentic arniko scan --target .
+```
+
+The pack covers seven classes, each with a Python rule and a JavaScript and
+TypeScript rule:
+
+| Class | Weakness | CWE |
+| --- | --- | --- |
+| `mcp-command-injection` | A tool handler passes a tool argument to a shell | CWE-78 |
+| `mcp-ssrf` | A tool handler fetches a URL taken from a tool argument | CWE-918 |
+| `mcp-credential-in-response` | A tool handler returns the process environment | CWE-200 |
+| `mcp-unsanitized-return` | A tool handler returns a whole file named by the caller | CWE-200 |
+| `mcp-hardcoded-config-secret` | An MCP config hardcodes a credential in its environment map | CWE-798 |
+| `llm-output-to-exec` | A model response reaches `eval`, `exec` or a shell | CWE-94 |
+| `mcp-tool-poisoning` | A tool description carries an instruction aimed at the model | CWE-1427 |
+
+Each rule carries the same `metadata.arniko.limitation` requirement as the
+default pack. `rules/agentic/fixtures-python/<class>/` and
+`rules/agentic/fixtures-javascript/<class>/` hold the vulnerable, safe and
+negative files, and `arniko rules test rules/agentic` passes all 14 rules with
+the real engine. `tests/scanners/agentic-rules.test.ts` runs the same harness in
+the gate.
+
 ## Hardening: deterministic output and the offline benchmark
 
 The in-process scanners (`arniko-secrets`, `arniko-iac`, `dependencies`) sort

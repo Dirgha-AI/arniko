@@ -105,6 +105,52 @@
       "transport": "external-engine-local-rules",
       "packs": [
         {
+          "id": "arniko-agentic-javascript",
+          "version": "1.0.0",
+          "source": "arniko-agentic",
+          "file": "rules/agentic/agentic-javascript.yml",
+          "rules": 7,
+          "ruleCounts": {
+            "javascript": 7,
+            "typescript": 7
+          },
+          "languages": [
+            "javascript",
+            "typescript"
+          ],
+          "classes": [
+            "llm-output-to-exec",
+            "mcp-command-injection",
+            "mcp-credential-in-response",
+            "mcp-hardcoded-config-secret",
+            "mcp-ssrf",
+            "mcp-tool-poisoning",
+            "mcp-unsanitized-return"
+          ]
+        },
+        {
+          "id": "arniko-agentic-python",
+          "version": "1.0.0",
+          "source": "arniko-agentic",
+          "file": "rules/agentic/agentic-python.yml",
+          "rules": 7,
+          "ruleCounts": {
+            "python": 7
+          },
+          "languages": [
+            "python"
+          ],
+          "classes": [
+            "llm-output-to-exec",
+            "mcp-command-injection",
+            "mcp-credential-in-response",
+            "mcp-hardcoded-config-secret",
+            "mcp-ssrf",
+            "mcp-tool-poisoning",
+            "mcp-unsanitized-return"
+          ]
+        },
+        {
           "id": "arniko-core-c",
           "version": "1.0.0",
           "source": "arniko-core",
@@ -521,15 +567,23 @@
         {
           "language": "javascript",
           "packs": [
+            "arniko-agentic-javascript",
             "arniko-core-javascript",
             "arniko-extra"
           ],
-          "rules": 10,
+          "rules": 17,
           "classes": [
             "command-injection",
             "deserialization",
             "hardcoded-credentials",
             "insecure-tls",
+            "llm-output-to-exec",
+            "mcp-command-injection",
+            "mcp-credential-in-response",
+            "mcp-hardcoded-config-secret",
+            "mcp-ssrf",
+            "mcp-tool-poisoning",
+            "mcp-unsanitized-return",
             "path-traversal",
             "sql-injection",
             "ssrf-request-url",
@@ -573,11 +627,12 @@
         {
           "language": "python",
           "packs": [
+            "arniko-agentic-python",
             "arniko-core-python",
             "arniko-extra",
             "arniko-python-web"
           ],
-          "rules": 17,
+          "rules": 24,
           "classes": [
             "code-injection",
             "command-injection",
@@ -586,6 +641,13 @@
             "insecure-cookie",
             "insecure-tls",
             "ldap-injection",
+            "llm-output-to-exec",
+            "mcp-command-injection",
+            "mcp-credential-in-response",
+            "mcp-hardcoded-config-secret",
+            "mcp-ssrf",
+            "mcp-tool-poisoning",
+            "mcp-unsanitized-return",
             "open-redirect",
             "path-traversal",
             "sql-injection",
@@ -650,15 +712,23 @@
         {
           "language": "typescript",
           "packs": [
+            "arniko-agentic-javascript",
             "arniko-core-javascript",
             "arniko-extra"
           ],
-          "rules": 10,
+          "rules": 17,
           "classes": [
             "command-injection",
             "deserialization",
             "hardcoded-credentials",
             "insecure-tls",
+            "llm-output-to-exec",
+            "mcp-command-injection",
+            "mcp-credential-in-response",
+            "mcp-hardcoded-config-secret",
+            "mcp-ssrf",
+            "mcp-tool-poisoning",
+            "mcp-unsanitized-return",
             "path-traversal",
             "sql-injection",
             "ssrf-request-url",
@@ -684,7 +754,14 @@
         "jwt-none-algorithm",
         "jwt-unverified-parse",
         "ldap-injection",
+        "llm-output-to-exec",
         "mass-assignment",
+        "mcp-command-injection",
+        "mcp-credential-in-response",
+        "mcp-hardcoded-config-secret",
+        "mcp-ssrf",
+        "mcp-tool-poisoning",
+        "mcp-unsanitized-return",
         "null-cipher",
         "open-redirect",
         "path-traversal",
