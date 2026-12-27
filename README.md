@@ -63,7 +63,7 @@ npm install -g @dirgha/arniko
 arniko scan .
 ```
 
-`@dirgha/arniko` 0.3.0 is the first npm release. If the registry does not serve it yet, use the source install below.
+`@dirgha/arniko` 0.3.0 is the first npm release line; the publish is pending. Until the registry serves it, use the source install below.
 
 Inside Dirgha:
 

@@ -26,9 +26,8 @@
  *
  * Bump VERSION and SHA256 together with a release. A stale pair fails the
  * install loudly instead of quietly running last year's scanner. The sha256
- * below still belongs to the unpublished v0.3.0 pilot build; regenerate it from
- * the real 0.3.0 asset with `./scripts/package.sh pins <asset>` once the release
- * exists.
+ * below is the packed 0.3.0 tarball; regenerate it with
+ * `./scripts/package.sh pins <asset>` after any rebuild before publish.
  *
  * When `v${RELEASE_VERSION}` is published, the requirement becomes a default:
  * drop the `:?` guard and let `ARNIKO_TARBALL_URL` fall back to
