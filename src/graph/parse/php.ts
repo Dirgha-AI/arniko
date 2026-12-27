@@ -24,7 +24,7 @@
  * path is not an executed check.
  */
 
-import { getParser, hasErrorDeep, type TsNode } from '../languages.js';
+import { containsNodeType, getParser, hasErrorDeep, type TsNode } from '../languages.js';
 import { createSinkMatcher, SINK_CWE, type SinkMatch } from '../sinks.js';
 import { isProcessSource, isSourceCall } from '../sources.js';
 import type {
@@ -78,6 +78,75 @@ const ROUTER_ROOT = /^\$?(app|router|routes|r|route)$/i;
 
 /** Functions that read the request body, argv or stdin at the process boundary. */
 const SHELL_COMMAND_TEXT = '`shell`';
+
+/** Node types that build a function value in PHP. */
+const CLOSURE_NODES: ReadonlySet<string> = new Set(['anonymous_function', 'arrow_function']);
+
+/** Type names that are not a class: a receiver typed with one names no method. */
+const BUILTIN_TYPES = new Set([
+  'int',
+  'float',
+  'string',
+  'bool',
+  'array',
+  'object',
+  'callable',
+  'iterable',
+  'mixed',
+  'void',
+  'null',
+  'false',
+  'true',
+  'never',
+  'self',
+  'static',
+  'parent',
+]);
+
+const TYPE_NODES: ReadonlySet<string> = new Set([
+  'named_type',
+  'optional_type',
+  'primitive_type',
+  'union_type',
+  'intersection_type',
+]);
+
+/** The class a type node names, or null for builtins and unions. */
+function typeName(node: TsNode | null | undefined): string | null {
+  if (!node) return null;
+  if (node.type === 'optional_type') {
+    return typeName(node.namedChildren.find((child) => child.type !== 'comment'));
+  }
+  if (node.type === 'named_type' || node.type === 'qualified_name' || node.type === 'name') {
+    const raw = text(node).replace(/^\\/, '');
+    const simple = raw.split('\\').pop() ?? raw;
+    if (!simple || BUILTIN_TYPES.has(simple.toLowerCase())) return null;
+    return simple;
+  }
+  return null;
+}
+
+/** The return type a docblock declares: `@return Response`. */
+function docblockReturnType(docblock: string | null): string | null {
+  if (!docblock) return null;
+  const match = /@return\s+([\\A-Za-z_][\\\w]*)/.exec(docblock);
+  if (!match?.[1]) return null;
+  const raw = match[1].replace(/^\\/, '');
+  const simple = raw.split('\\').pop() ?? raw;
+  if (!simple || BUILTIN_TYPES.has(simple.toLowerCase())) return null;
+  return simple;
+}
+
+/** The type a docblock declares: `/** @var IOInterface *\/`. */
+function docblockType(docblock: string | null): string | null {
+  if (!docblock) return null;
+  const match = /@var\s+([\\A-Za-z_][\\\w]*)/.exec(docblock);
+  if (!match?.[1]) return null;
+  const raw = match[1].replace(/^\\/, '');
+  const simple = raw.split('\\').pop() ?? raw;
+  if (!simple || BUILTIN_TYPES.has(simple.toLowerCase())) return null;
+  return simple;
+}
 
 /** Functions that call a callable the program names at run time. */
 const DYNAMIC_DISPATCH = new Set(['call_user_func', 'call_user_func_array']);
@@ -136,6 +205,7 @@ export class PhpExtractor {
     | ((callee: string, root: string, prop: string | null) => SinkMatch | null)
     | null = null;
   private readonly klassStack: string[] = [];
+  private pendingDocblock: string | null = null;
 
   constructor(
     private readonly rel: string,
@@ -305,7 +375,8 @@ export class PhpExtractor {
     for (const entry of list.namedChildren) {
       if (
         entry.type !== 'simple_parameter' &&
-        entry.type !== 'variadic_parameter'
+        entry.type !== 'variadic_parameter' &&
+        entry.type !== 'property_promotion_parameter'
       )
         continue;
       const nameNode = entry.namedChildren.find(
@@ -313,10 +384,17 @@ export class PhpExtractor {
       );
       const name = nameNode ? variableName(nameNode) : null;
       if (name === null) continue;
+      const typeNode = entry.namedChildren.find((child) => TYPE_NODES.has(child.type));
+      const type = typeName(typeNode);
       // The `$` is part of the name here: every reference the parser records
       // for the body is written `$seat`, and a parameter keyed `seat` would
       // never meet the value the caller passed.
-      params.push({ name: `$${name}`, index, line: line(entry) });
+      params.push({
+        name: `$${name}`,
+        index,
+        line: line(entry),
+        ...(type ? { type } : {}),
+      });
       index += 1;
     }
     return params;
@@ -490,8 +568,16 @@ export class PhpExtractor {
     const nameNode = node.childForFieldName('name');
     const name = nameNode ? text(nameNode) : `<class@L${line(node)}>`;
     const bases: string[] = [];
-    const baseClause = node.childForFieldName('base_clause');
+    const baseClause = node.namedChildren.find((child) => child.type === 'base_clause');
     for (const child of baseClause?.namedChildren ?? []) {
+      if (child.type === 'name' || child.type === 'qualified_name')
+        bases.push(text(child).replace(/^\\/, ''));
+    }
+    // Interfaces a class implements are part of its type: a method the class
+    // does not declare may be the interface's, and a call on the interface may
+    // reach the class.
+    const interfaceClause = node.namedChildren.find((child) => child.type === 'class_interface_clause');
+    for (const child of interfaceClause?.namedChildren ?? []) {
       if (child.type === 'name' || child.type === 'qualified_name')
         bases.push(text(child).replace(/^\\/, ''));
     }
@@ -506,7 +592,24 @@ export class PhpExtractor {
 
     this.klassStack.push(name);
     const body = node.childForFieldName('body');
-    if (body) for (const child of body.namedChildren) this.walk(child);
+    if (body) {
+      let docblock: string | null = null;
+      for (const child of body.namedChildren) {
+        if (child.type === 'comment') {
+          docblock = text(child);
+          continue;
+        }
+        if (child.type === 'property_declaration') {
+          this.recordProperty(child, docblock);
+          docblock = null;
+          continue;
+        }
+        this.pendingDocblock = docblock;
+        docblock = null;
+        this.walk(child);
+        this.pendingDocblock = null;
+      }
+    }
     this.klassStack.pop();
   }
 
@@ -518,7 +621,10 @@ export class PhpExtractor {
     const qname = klass ? `${klass}.${name}` : name;
     const id = `${this.rel}:${qname}:${line(node)}`;
     const params = this.paramsOf(node);
+    if (klass) this.recordPromotedProperties(node, klass);
     const kind = options.kind ?? (klass ? 'method' : 'function');
+    const returnTypeNode = node.namedChildren.find((child) => TYPE_NODES.has(child.type));
+    const returnType = typeName(returnTypeNode) ?? docblockReturnType(this.pendingDocblock);
     this.out.functions.push({
       id,
       file: this.rel,
@@ -529,6 +635,7 @@ export class PhpExtractor {
       startLine: line(node),
       endLine: node.endPosition.row + 1,
       params,
+      ...(returnType ? { returnType } : {}),
       exported: !/^_/.test(name),
       async: false,
       decorators: [],
@@ -550,10 +657,38 @@ export class PhpExtractor {
     this.scopes.pop();
   }
 
+  /**
+   * PHP 8 constructor property promotion: `__construct(private Worker $worker)`
+   * declares the property and its type in the parameter list, not in a
+   * `property_declaration`.
+   */
+  private recordPromotedProperties(node: TsNode, klass: string): void {
+    const list = node.childForFieldName('parameters');
+    if (!list) return;
+    for (const entry of list.namedChildren) {
+      if (entry.type !== 'property_promotion_parameter') continue;
+      const nameNode = entry.namedChildren.find((child) => child.type === 'variable_name');
+      const name = nameNode ? variableName(nameNode) : null;
+      if (name === null) continue;
+      const typeNode = entry.namedChildren.find((child) => TYPE_NODES.has(child.type));
+      const type = typeName(typeNode);
+      if (type) this.addFieldType(klass, name, type);
+    }
+  }
+
+  /** Record a property's declared class once, from a docblock or a type hint. */
+  private addFieldType(klass: string, name: string, type: string): void {
+    const fields = (this.out.fields ??= []);
+    if (fields.some((field) => field.className === klass && field.name === name)) return;
+    fields.push({ className: klass, name, type });
+  }
+
   /** A property initialiser is an assignment into the class key, at module scope. */
-  private recordProperty(node: TsNode): void {
+  private recordProperty(node: TsNode, docblock: string | null = null): void {
     const klass = this.currentClass();
     if (!klass) return;
+    const declared = node.namedChildren.find((child) => TYPE_NODES.has(child.type));
+    const type = docblockType(docblock) ?? typeName(declared);
     for (const element of node.namedChildren) {
       if (element.type !== 'property_element') continue;
       const nameNode = element.namedChildren.find(
@@ -561,6 +696,7 @@ export class PhpExtractor {
       );
       const name = nameNode ? variableName(nameNode) : null;
       if (name === null) continue;
+      if (type) this.addFieldType(klass, name, type);
       const value = element.namedChildren[element.namedChildren.length - 1];
       const refs =
         value && value !== nameNode
@@ -583,13 +719,33 @@ export class PhpExtractor {
     if (target === null) return;
     const value = right ? this.collectRefs(right) : { refs: [], calls: [] };
     const ctor = right ? this.constructedType(right) : null;
+    const closure =
+      right && (right.type === 'anonymous_function' || right.type === 'arrow_function')
+        ? this.recordClosure(right)
+        : null;
+    const holdsClosure = right ? containsNodeType(right, CLOSURE_NODES) : false;
     this.out.assigns.push({
       func: this.keyOwner(target),
       target,
       value,
       line: line(node),
       ...(ctor ? { ctor } : {}),
+      ...(closure ? { closureId: closure } : {}),
+      ...(holdsClosure ? { holdsClosure: true } : {}),
     });
+    // `$this->io = $io` in the constructor gives the property the parameter's
+    // declared class, which is how most Composer-style classes type a field.
+    const property = /^this->([A-Za-z_]\w*)$/.exec(target);
+    const klass = this.currentClass();
+    if (property?.[1] && klass && right?.type === 'variable_name') {
+      const paramName = `$${variableName(right) ?? ''}`;
+      const scope = this.scopes[this.scopes.length - 1];
+      const fn = scope
+        ? this.out.functions.find((candidate) => candidate.id === scope.funcId)
+        : undefined;
+      const param = fn?.params.find((candidate) => candidate.name === paramName);
+      if (param?.type) this.addFieldType(klass, property[1], param.type);
+    }
   }
 
   /** `new Runner(...)` is the one place a PHP variable's class is written down. */
@@ -747,8 +903,16 @@ export class PhpExtractor {
       }
       case 'subscript_expression': {
         const base = node.namedChildren[0];
+        const index = node.namedChildren[1];
         const chain = base ? this.chainText(base) : null;
-        return chain === null ? null : `${chain}[...]`;
+        if (chain === null) return null;
+        // A literal key is kept: `$options['prevent_url_access_callable']` names
+        // the key the value is read from, and the resolver decides whether the
+        // repository ever writes a function into it.
+        if (index?.type === 'string' && /^'[^']*'$/.test(text(index))) {
+          return `${chain}[${text(index)}]`;
+        }
+        return `${chain}[...]`;
       }
       case 'scoped_property_access_expression': {
         const scope = node.childForFieldName('scope');
@@ -987,6 +1151,7 @@ export class PhpExtractor {
       qname: `${klass ? `${klass}.` : ''}<closure@L${at}>`,
       name: `<closure@L${at}>`,
       kind: 'function',
+      ...(klass ? { className: klass } : {}),
       startLine: at,
       endLine: node.endPosition.row + 1,
       params,
@@ -1027,6 +1192,42 @@ export class PhpExtractor {
     const argNodes = this.argumentsOf(node);
     const args: RefSet[] = [];
     for (const arg of argNodes) args.push(this.collectRefs(arg));
+    const closureArgs: Array<{ index: number; id: string }> = [];
+    const callableArgs: Array<{ index: number; method: string; object: string }> = [];
+    const stringArgs: Array<{ index: number; value: string }> = [];
+    for (let index = 0; index < argNodes.length; index++) {
+      const arg = argNodes[index];
+      if (!arg) continue;
+      // Only an argument that is itself a closure is the closure the parameter
+      // receives: `run(makeHandler(fn))` passes the call's result, not `fn`.
+      const inner = arg.type === 'parenthesized_expression' ? arg.namedChildren.find((c) => c.type !== 'comment') : arg;
+      if (inner && CLOSURE_NODES.has(inner.type)) {
+        const from = line(inner);
+        const to = inner.endPosition.row + 1;
+        for (const fn of this.out.functions) {
+          if (!fn.name.startsWith('<closure@')) continue;
+          if (fn.startLine >= from && fn.endLine <= to) closureArgs.push({ index, id: fn.id });
+        }
+      }
+      if (
+        (arg.type === 'string' || arg.type === 'encapsed_string') &&
+        !arg.namedChildren.some((child) => child.type !== 'string_content')
+      ) {
+        stringArgs.push({ index, value: unquote(text(arg)) });
+      }
+      if (arg.type !== 'array_creation_expression') continue;
+      const elements = arg.namedChildren
+        .filter((child) => child.type === 'array_element_initializer')
+        .map((child) => child.namedChildren.find((c) => c.type !== 'comment'));
+      if (elements.length !== 2) continue;
+      const [object, method] = elements;
+      if (!object || !method) continue;
+      if (method.type !== 'string' && method.type !== 'encapsed_string') continue;
+      if (method.namedChildren.some((child) => child.type !== 'string_content')) continue;
+      const objectText = this.chainText(object);
+      if (!objectText) continue;
+      callableArgs.push({ index, method: unquote(text(method)), object: objectText });
+    }
     const id = `${this.rel}:${line(node)}:${callee.calleeText}:${this.out.calls.length}`;
     const rec: CallRec = {
       id,
@@ -1037,6 +1238,9 @@ export class PhpExtractor {
       file: this.rel,
       line: line(node),
       args,
+      ...(closureArgs.length > 0 ? { closureArgs } : {}),
+      ...(callableArgs.length > 0 ? { callableArgs } : {}),
+      ...(stringArgs.length > 0 ? { stringArgs } : {}),
       source: isSourceCall('php', callee.calleeText) || undefined,
       // `call_user_func($handler, $x)` runs whatever the value names; the site
       // carries no edge and no absence.

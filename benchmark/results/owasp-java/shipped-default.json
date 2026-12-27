@@ -62,13 +62,13 @@
     "label": "the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, the three packs the package ships",
     "note": "Bundled under Apache-2.0 OR MPL-2.0, needs no network, and is what `arniko scan` applies when no rule source is named. All three packs run on every scan, and a rule fires only on the language it declares, . A pack that covers nothing here costs an engine invocation and no findings. The Java web pack adds the five classes this suite does not label, so it changes no number in this row; what it costs is recorded in docs/java-web-pack.md.",
     "rules": {
-      "digest": "sha256:ad0507e96d7202fb0ef3ddc7c5d2234e438c947348553d771d217d435bb7d967",
+      "digest": "sha256:e0f8c5aaf16b1264f379c0a09a617b6269412b02eed854f333750ccafd2c3f86",
       "packs": [
         {
-          "digest": "sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8",
+          "digest": "sha256:54373ba21e8fe63d211072ace899157cc88ec01ff6ce22bf94519f8970e58092",
           "id": "arniko-python-web",
           "path": "rules/python-web/python-web.yml",
-          "version": "1.1.0"
+          "version": "1.2.0"
         },
         {
           "digest": "sha256:0479549947cd7edb4ca14637cd08edbf5f76e1f7418c1b6f6cd46b3557cdd710",
@@ -82,7 +82,7 @@
         "rules/python-web/python-web.yml",
         "rules/java-web/java-web.yml"
       ],
-      "source": "path:rules/first-party+pack:arniko-python-web@1.1.0+pack:arniko-java-web@1.0.0"
+      "source": "path:rules/first-party+pack:arniko-python-web@1.2.0+pack:arniko-java-web@1.0.0"
     },
     "scanners": [
       "opengrep:completed"
@@ -17640,7 +17640,7 @@
       "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-27T20:07:53.046Z",
+  "generatedAt": "2026-12-27T21:10:58.871Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"

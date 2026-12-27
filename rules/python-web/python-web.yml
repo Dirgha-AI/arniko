@@ -1,5 +1,5 @@
 # pack: arniko-python-web
-# version: 1.1.0
+# version: 1.2.0
 #
 # The Python web application: where a request value reaches something that
 # treats it as code, as a path, as a query, or as a decision.
@@ -542,7 +542,6 @@ rules:
               - pattern: Markup($BODY, ...)
               - pattern: markupsafe.Markup($BODY, ...)
               - pattern: HttpResponse($BODY, ...)
-              - pattern: Response($BODY, ...)
               - pattern: $RESPONSE.write($BODY, ...)
           - focus-metavariable: $BODY
       # A handler that accumulates markup into a local and returns it is the
@@ -571,11 +570,14 @@ rules:
       technology: [python]
       arniko.class: xss
       arniko.limitation: >-
-        The sink is the response: `make_response`, an explicit `Response`, an
-        inline template, a writer, or a handler returning a local whose name
-        reads as a body (`RESPONSE`, `body`, `page`). A handler returning a
-        value under any other name is not reported, so a JSON payload built from
-        request data is left alone. A value stored on one request and rendered
-        on the next is missed, because the taint ends at the store. An escaping helper the rule does not name is treated
-        as unsafe, so a project with its own escaper will see findings until it
-        is added here.
+        The sink is the response: `make_response`, an inline template, a
+        writer, or a handler returning a local whose name reads as a body
+        (`RESPONSE`, `body`, `page`). A bare `Response(...)` is not a sink: it
+        matched Django REST Framework's JSON responses, so only
+        `HttpResponse(...)` and the other HTML writers are named. A handler
+        returning a value under any other name is not reported, so a JSON
+        payload built from request data is left alone. A value stored on one
+        request and rendered on the next is missed, because the taint ends at
+        the store. An escaping helper the rule does not name is treated as
+        unsafe, so a project with its own escaper will see findings until it is
+        added here.

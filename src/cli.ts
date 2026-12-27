@@ -32,6 +32,7 @@ import { GRAPH_INDEX_ENV } from './graph/index-location.js';
 import { GRAPH_ENV, openScanGraph, type GraphReachabilityProvider } from './graph/scan.js';
 import { analysisCoverage } from './graph/coverage.js';
 import { normaliseScan } from './contract/normalise.js';
+import { excludeTestPathFindings, TEST_PATH_EXCLUSION } from './triage/testPaths.js';
 import { parseBaseline, serializeBaseline, writeBaseline } from './contract/baseline.js';
 import { applySuppressions } from './contract/suppress.js';
 import { readVexDocument } from './vex/consume.js';
@@ -218,6 +219,8 @@ interface ParsedArgs {
   failOnNew: boolean;
   /** `--no-inline`: ignore `arniko:ignore` comments. */
   noInline: boolean;
+  /** `--include-tests`: judge findings in test and fixture paths instead of excluding them. */
+  includeTests: boolean;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -396,6 +399,7 @@ function parseArgs(): ParsedArgs {
     emitVex: null,
     failOnNew: false,
     noInline: false,
+    includeTests: false,
     errors: [],
     base: null,
     head: null,
@@ -633,6 +637,9 @@ function parseArgs(): ParsedArgs {
         break;
       case '--no-graph':
         result.graph = false;
+        break;
+      case '--include-tests':
+        result.includeTests = true;
         break;
       case '--fast':
         result.fast = true;
@@ -898,6 +905,10 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --graph                Analyse reachability with the code graph (default: on
                          when an index can be built)
   --no-graph             Report scanner output only; nothing is called unreachable
+  --include-tests        Judge findings in test and fixture paths too. Off by
+                         default: those files hold deliberately broken samples,
+                         and a finding in one is excluded as not-applicable with
+                         the 'test-path' rule
   --fast                 Skip interprocedural taint: faster, and a value that
                          crosses a call is no longer followed
   --validate-secrets     Ask each credential's provider whether it is live. Off
@@ -1017,6 +1028,7 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --all                  Every scanner except the ones whose licence needs
                          confirmation (see scan --all)
   --graph / --no-graph   Reachability analysis, as for scan
+  --include-tests        Judge findings in test and fixture paths too, as for scan
 
 ${COLORS.bold}SCAN EXIT CODES:${COLORS.reset}
   0  the scan completed and no finding crossed the --fail-on gate
@@ -1148,7 +1160,14 @@ async function contractFor(
   protocol: JudgementProtocol,
   graph: GraphReachabilityProvider | null,
   targetDigest?: string | null,
+  includeTests = false,
 ): Promise<ContractDocument> {
+  const rawFindings = [...(state.findings ?? []), ...suppressedFindings(state)];
+  // A finding in a test or fixture path is excluded by default: the file is
+  // not the program the repository ships. It stays in the document as
+  // `not_applicable` with the `test-path` exclusion, so the count is visible
+  // and `--include-tests` judges it like any other finding.
+  const findings = excludeTestPathFindings(rawFindings, includeTests);
   return normaliseScan({
     scanId: state.scanId ?? 'cli',
     status: state.status === 'failed' ? 'failed' : 'completed',
@@ -1158,7 +1177,7 @@ async function contractFor(
     // A finding a policy rule suppressed is not dropped from the document: it
     // is `not_applicable`, excluded by the rule that names it, so the answer is
     // visible and re-derivable instead of absent.
-    findings: [...(state.findings ?? []), ...suppressedFindings(state)],
+    findings,
     scanners: state.scanners ?? [],
     scannerVersions: state.scannerVersions,
     analysis: analysisCoverage(target, graph ? graph.describe() : null),
@@ -1251,6 +1270,24 @@ function graphSummary(
  * the list rather than one record means a second container adapter inherits the
  * presentation instead of silently losing its accounting.
  */
+/**
+ * How many findings the test/fixture path filter excluded, when any.
+ *
+ * Printed beside the graph line so a reader can tell a finding that was judged
+ * from one that was excluded by its path, and knows the flag that judges it.
+ */
+function testPathSummary(document: ContractDocument): string | null {
+  const excluded = document.findings.filter(
+    (finding) =>
+      finding.state === 'not_applicable' &&
+      finding.judgement.evidence.some(
+        (citation) => citation.kind === 'exclusion_rule' && citation.ref === TEST_PATH_EXCLUSION,
+      ),
+  ).length;
+  if (excluded === 0) return null;
+  return `${COLORS.dim}Test paths: ${count(excluded, 'finding')} excluded (--include-tests to judge them).${COLORS.reset}`;
+}
+
 function imageAccounting(scanners: ScannerReport[]): ImageAccounting[] {
   const reported: ImageAccounting[] = [];
   for (const scanner of scanners) {
@@ -1621,10 +1658,13 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       new JudgementProtocol(graph ? { reachability: graph } : {}),
       graph,
       images[0]?.digest ?? null,
+      args.includeTests,
     )
   );
   if (images.length > 0) log(`${imageLines(images)}\n`);
   log(`${graphSummary(graph, document, graphReason)}\n`);
+  const testPaths = testPathSummary(document);
+  if (testPaths) log(`${testPaths}\n`);
   // Printed even when nothing ran, because a source that was refused is the
   // reason a scan found nothing: the refusal belongs beside "Scan did not run",
   // not only in the JSON. Only for the table, which has no stderr stream of its
@@ -2829,6 +2869,7 @@ async function runCiInRepository(
         graph: graphMode,
         scanId: `ci-${side}:${id.slice(0, 12)}`,
         rules,
+        includeTests: args.includeTests,
       })
   );
 
@@ -2859,6 +2900,8 @@ async function runCiInRepository(
   log(`${colour}${result.gate.outcome}${COLORS.reset} ${COLORS.dim}exit ${result.gate.exitCode}${COLORS.reset}`);
   log(`${COLORS.dim}${scannerCoverage(result.head.document)}${COLORS.reset}`);
   log(`${COLORS.dim}${fileCoverage(result)}${COLORS.reset}`);
+  const testPaths = testPathSummary(result.head.document);
+  if (testPaths) log(testPaths);
 
   return result.gate.exitCode;
 }

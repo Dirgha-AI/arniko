@@ -1,5 +1,5 @@
 # pack: arniko-core-java
-# version: 2.0.0
+# version: 2.1.0
 #
 # The shared pack's templates for this language alone, so a scan can cite the
 # exact pack and version it applied and a suite can pin them.
@@ -214,13 +214,16 @@ rules:
           - pattern: $NAME = $VALUE;
       - metavariable-regex:
           metavariable: $NAME
-          regex: (?i)^(?:[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|API_KEY|ACCESS_KEY|PRIVATE_KEY|CLIENT_SECRET|AUTH_KEY)[A-Z0-9_]*)$
+          regex: (?i)^(?!.*(?:_URL|_URI|_REGEX|_HEADER|_ENV|_PATH|_PREFIX|_SUFFIX|_FILE|_DIR|_NAME|_HOST|_DOMAIN|_SCHEME|_FORMAT|_TEMPLATE|_PATTERN|_COUNT|_TYPE|_KIND|_MODE|_STATUS|_STATE|_LABEL|_TEXT|_MESSAGE|_MSG|_TITLE|_DESC|_DESCRIPTION|_SALT)$)(?:[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|API_KEY|ACCESS_KEY|PRIVATE_KEY|CLIENT_SECRET|AUTH_KEY)[A-Z0-9_]*)$
       - metavariable-regex:
           metavariable: $VALUE
           regex: ^"[^"\s]{6,}"$
       - metavariable-regex:
           metavariable: $VALUE
           regex: (?i)^"(?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^"(?![A-Z][A-Z0-9]*_[A-Z0-9_]*"$)(?![a-z]+(?:_[a-z]+)*"$)(?![a-z]+[A-Z][A-Za-z0-9]*"$)(?![A-Za-z]+(?:-[A-Za-z]+)+"$)(?![a-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+"$)(?!https?://)(?!/|\./|~/|[A-Za-z]:\\)(?!\{?\^)(?!\(\?).*"$
     metadata:
       cwe: ['CWE-798']
       owasp: ['A07:2021 - Identification and Authentication Failures']
@@ -231,7 +234,11 @@ rules:
       arniko.limitation: >-
         Name and shape only: the constant name must be uppercase and contain a
         credential word. A secret in a lower-case field, or in a properties
-        file, is missed.
+        file, is missed. A value that is a URL, a path, a regex, an
+        all-uppercase-with-underscore or camelCase identifier, a dotted or kebab-case name, or
+        lowercase words without digits is treated as a name or placeholder, and
+        a name ending in a non-secret suffix (`_URL`, `_REGEX`, `_HEADER`,
+        `_PATH`, `_PREFIX`, `_COUNT`, …) is not reported.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────

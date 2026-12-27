@@ -138,7 +138,7 @@ describe('a suite descriptor publishes the shipped default first', () => {
         kind: 'directory',
         path: 'rules/first-party',
         extra: [
-          { id: 'arniko-python-web', version: '1.1.0', path: 'rules/python-web/python-web.yml' },
+          { id: 'arniko-python-web', version: '1.2.0', path: 'rules/python-web/python-web.yml' },
           { id: 'arniko-java-web', version: '1.0.0', path: 'rules/java-web/java-web.yml' },
         ],
       });

@@ -24,13 +24,12 @@ or explicitly unable to answer.
   `HANDLERS[kind](x)`, `(table[k] ?? fallback)(x)` or `runner =
   install_from_ref; runner(ref)` — is recorded with no candidate, and one of
   those in reachable code makes every absence claim unsupportable: the answer is
-  `not_analysed` with the sites named. The test for that is the callee's shape,
-  not its first character: only a function literal with its body in the same file
-  is an immediately-invoked function. A call to an external name (`print`,
-  `res.send`, `[…].sort`, `new Date(…).getTime`, `readFile(…).then` or
-  `table[...].indexOf` while no repo function has that name) is not one, and a
-  function it is handed by name gets an edge from the caller. In `'a' +
-  config.get<T>(k)` the callee is the right-most operand, not the concatenation.
+  `not_analysed` with the sites named. The test is the callee's shape: only a
+  function literal with its body in the same file is an immediately-invoked
+  function. A call to an external name (`print`, `res.send`, `[…].sort`,
+  `new Date(…).getTime`, `readFile(…).then` or `table[...].indexOf` with no repo
+  function of that name) is not one, and a function it is handed by name gets an
+  edge from the caller. In `'a' + config.get<T>(k)` the callee is the right-most operand.
 - **An unresolved site protects everything below its candidate.** The site's
   candidate is not the only function it could reach: control continues into that
   function's own calls. Keying the site by the candidate alone left a sink one
@@ -53,6 +52,8 @@ or explicitly unable to answer.
   private function is a wrong edge, and a wrong edge is a path that does not
   exist. A member call the resolver cannot place is a call through a value, not
   an external call, because in C a member call is a field.
+- **Declared types and scoped evidence place a call; a name guess does not.**
+  PHP types, scoped values, call sites, C fields, Python chains (decision 0035).
 - **A tree with no `main` is a library, and its exports are its entries.**
   Exported symbols are entries with `paramsTainted: false`: control enters there,
   and the caller's data is not proven. A sink inside one is `reachable`, never

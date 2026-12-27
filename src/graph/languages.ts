@@ -35,6 +35,12 @@ export function hasErrorDeep(node: TsNode): boolean {
   return node.namedChildren.some((child) => hasErrorDeep(child));
 }
 
+/** True when any node in the subtree has one of the given node types. */
+export function containsNodeType(node: TsNode, types: ReadonlySet<string>): boolean {
+  if (types.has(node.type)) return true;
+  return node.namedChildren.some((child) => containsNodeType(child, types));
+}
+
 export interface TsParser {
   setLanguage(lang: unknown): void;
   parse(source: string): { rootNode: TsNode };

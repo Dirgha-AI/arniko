@@ -26,7 +26,7 @@
  * path is not an executed check.
  */
 
-import { getParser, hasErrorDeep, type TsNode } from '../languages.js';
+import { containsNodeType, getParser, hasErrorDeep, type TsNode } from '../languages.js';
 import { createSinkMatcher, SINK_CWE, type SinkMatch } from '../sinks.js';
 import { isProcessSource, isSourceCall } from '../sources.js';
 import type {
@@ -44,6 +44,9 @@ import type {
 } from '../types.js';
 
 type Visibility = 'public' | 'private' | 'protected';
+
+/** Node types that build a function value in Ruby. */
+const CLOSURE_NODES: ReadonlySet<string> = new Set(['lambda', 'block', 'do_block']);
 
 const LITERALS = new Set([
   'integer',
@@ -644,12 +647,19 @@ export class RubyExtractor {
           }
         : value;
       const ctor = right ? this.constructedType(right) : null;
+      const closure =
+        right && (right.type === 'lambda' || right.type === 'block' || right.type === 'do_block')
+          ? this.recordClosure(right)
+          : null;
+      const holdsClosure = right ? containsNodeType(right, CLOSURE_NODES) : false;
       this.out.assigns.push({
         func: this.currentFunc(),
         target: chain,
         value: merged,
         line: line(node),
         ...(ctor ? { ctor } : {}),
+        ...(closure ? { closureId: closure } : {}),
+        ...(holdsClosure ? { holdsClosure: true } : {}),
       });
       return;
     }

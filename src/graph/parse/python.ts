@@ -9,7 +9,7 @@
 
 import { createSinkMatcher, pythonOpenSink, type SinkMatch } from '../sinks.js';
 import { isProcessSource, isSourceCall } from '../sources.js';
-import { getParser, hasErrorDeep, type TsNode } from '../languages.js';
+import { containsNodeType, getParser, hasErrorDeep, type TsNode } from '../languages.js';
 import type {
   AssignRec,
   KwargRec,
@@ -77,6 +77,9 @@ interface Scope {
 function line(node: TsNode): number {
   return node.startPosition.row + 1;
 }
+
+/** Node types that build a function value in Python. */
+const LAMBDA_NODES: ReadonlySet<string> = new Set(['lambda']);
 
 function text(node: TsNode): string {
   return node.text;
@@ -375,16 +378,31 @@ export class PyExtractor {
   private pushAssignment(left: TsNode, right: TsNode, node: TsNode): void {
     const value = this.collectRefs(right);
     const chain = this.chainText(left);
+    const closure = right.type === 'lambda' ? this.processFunction(right, {}) : null;
+    const holdsClosure = closure !== null || containsNodeType(right, LAMBDA_NODES);
     if (chain === null && ['pattern_list', 'tuple_pattern', 'list_pattern', 'expression_list'].includes(left.type)) {
       const names = new Set<string>();
       this.addBindingNames(left, names);
       for (const name of names) {
-        this.out.assigns.push({ func: this.currentFunc(), target: name, value, line: line(node) });
+        this.out.assigns.push({
+          func: this.currentFunc(),
+          target: name,
+          value,
+          line: line(node),
+          ...(holdsClosure ? { holdsClosure: true } : {}),
+        });
       }
       return;
     }
     const owner = chain ? this.keyOwner(chain) : this.currentFunc();
-    const rec: AssignRec = { func: owner, target: chain ?? text(left), value, line: line(node) };
+    const rec: AssignRec = {
+      func: owner,
+      target: chain ?? text(left),
+      value,
+      line: line(node),
+      ...(closure ? { closureId: closure.id } : {}),
+      ...(holdsClosure ? { holdsClosure: true } : {}),
+    };
     this.out.assigns.push(rec);
     if (right.type === 'call') {
       // `processor = difference_detection_processor(...)` — a bare call whose
@@ -776,6 +794,16 @@ export class PyExtractor {
       const base = this.chainText(obj);
       if (base === null) return null;
       return `${base}[...]`;
+    }
+    if (node.type === 'call') {
+      // A call's result in a chain: `open(path).read`, `dict(**kw).items`.
+      // The arguments are elided so the chain names the calls, not their text,
+      // and the resolver can tell a library head from a repository one.
+      const fn = node.childForFieldName('function');
+      if (!fn) return null;
+      const base = this.chainText(fn);
+      if (base === null) return null;
+      return `${base}(…)`;
     }
     return null;
   }

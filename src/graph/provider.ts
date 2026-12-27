@@ -47,7 +47,7 @@ export const GRAPH_PROVIDER_ID = 'graph';
  * tracer's answer changes, so a recorded judgement can be re-derived against
  * the analysis that produced it.
  */
-export const GRAPH_PROVIDER_VERSION = '3';
+export const GRAPH_PROVIDER_VERSION = '4';
 
 export interface GraphProviderOptions {
   /** The repository the findings point into, absolute. */

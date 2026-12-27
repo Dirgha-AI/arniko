@@ -215,8 +215,9 @@ export class Tracer {
       // `args[...]` is an element of `args`, so tainting the container taints
       // the element. Without this an entry's `String[] args` would never reach
       // the indexing expression that reads it, which is the whole of a Java
-      // `main`'s input.
-      const base = raw.replace(/\[\.\.\.\]/g, '');
+      // `main`'s input. A literal key — PHP's `$_POST['payload']` — is an
+      // element too.
+      const base = raw.replace(/\[(?:\.\.\.|'[^']*'|"[^"]*")\]/g, '');
       // PHP writes a member as `->` and Ruby a constant as `::`; both are a
       // path separator, so a source seeded at `$request` reaches
       // `$request->getParam` the way a dot-separated one does.

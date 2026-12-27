@@ -54,6 +54,11 @@ export interface ParamRec {
   name: string;
   index: number;
   line: number;
+  /**
+   * The declared type when it names one class: `IOInterface $io` in PHP.
+   * Absent for builtins, unions and untyped parameters.
+   */
+  type?: string;
 }
 
 export interface FuncRec {
@@ -82,6 +87,8 @@ export interface FuncRec {
    * package.
    */
   receiver?: string;
+  /** The declared return type when it names one class, as written. */
+  returnType?: string;
   /**
    * The function whose `return` statement is this function literal:
    * `export function login() { return (req, res) => {...} }` marks the arrow as
@@ -212,6 +219,25 @@ export interface CallRec {
    */
   fnArgs?: Array<{ index: number; name: string }>;
   /**
+   * Indexes of arguments that are function literals — `Silencer::call(fn, …)`.
+   * A call through a parameter is open only when some call site can hand it a
+   * function; an argument that is a literal is the one shape the parser can
+   * see without resolving the callee.
+   */
+  closureArgs?: Array<{ index: number; id: string }>;
+  /**
+   * PHP array callables passed as arguments — `[$this->runtime, 'invoke']`.
+   * The object is the receiver as written and the method is the literal name;
+   * the resolver types the receiver and binds the method it names.
+   */
+  callableArgs?: Array<{ index: number; method: string; object: string }>;
+  /**
+   * PHP string-literal arguments — `run('perform')`. A string is how PHP names
+   * a function or a static method, so the resolver reads it as a callable name
+   * rather than as an opaque value.
+   */
+  stringArgs?: Array<{ index: number; value: string }>;
+  /**
    * A callee the language chooses at run time: Ruby's `send(name, x)` and PHP's
    * `call_user_func([$class, $method], x)`.
    *
@@ -250,6 +276,24 @@ export interface AssignRec {
    * because a function is not a value a taint path can carry.
    */
   alias?: string;
+  /**
+   * The function literal the right-hand side is, when it is one: `f = lambda
+   * x: x`, `$f = static function () {}`, `const f = () => {}`.
+   *
+   * A local holding a closure is a callable the graph can place: the call
+   * `f(x)` runs the literal's body, so it is an edge rather than a call through
+   * a value that could name anything.
+   */
+  closureId?: string;
+  /**
+   * True when the right-hand side contains a function literal anywhere in it,
+   * as a table of handlers does: `HANDLERS = {'install': lambda cmd: ...}`.
+   *
+   * A call through that value can reach a function the repository wrote, so
+   * the site stays open; the flag is what lets the resolver tell that apart
+   * from a value that only ever holds library code.
+   */
+  holdsClosure?: boolean;
 }
 
 export interface ReturnRec {

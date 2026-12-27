@@ -9,7 +9,7 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 | `arniko-secrets` | in-process | 203 rules over 172 providers; 26 denylist entries | yes |
 | `arniko-iac` | in-process | 451 checks across 7 frameworks | yes |
 | `dependencies` | in-process | 4 ecosystems against a local advisory database | yes, with a local database |
-| first-party SAST | opengrep local binary | 114 rules across 14 packs and 12 languages | yes, rules bundled |
+| first-party SAST | opengrep local binary | 113 rules across 14 packs and 12 languages | yes, rules bundled |
 
 ## SAST language matrix
 
@@ -19,14 +19,14 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 | csharp | `arniko-core-csharp` | 6 | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | go | `arniko-core-go` | 8 | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `template-injection`, `weak-crypto` |
 | java | `arniko-core-java`, `arniko-java-web` | 27 | `command-injection`, `constant-gcm-nonce`, `csrf-disabled`, `deserialization`, `documentbuilder-xxe`, `hardcoded-credentials`, `hardcoded-crypto-key`, `insecure-cookie`, `jwt-hardcoded-secret`, `jwt-none-algorithm`, `jwt-unverified-parse`, `ldap-injection`, `null-cipher`, `path-traversal`, `permit-all-requests`, `rsa-no-padding`, `saxparser-xxe`, `security-ignored`, `short-rsa-key`, `sql-injection`, `ssrf-request-url`, `trust-boundary`, `weak-crypto`, `weak-randomness`, `xmlinputfactory-xxe`, `xpath-injection`, `xss` |
-| javascript | `arniko-core-javascript`, `arniko-extra` | 10 | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `ssrf-request-url`, `weak-crypto` |
+| javascript | `arniko-core-javascript`, `arniko-extra` | 9 | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `ssrf-request-url`, `weak-crypto` |
 | kotlin | `arniko-core-kotlin` | 8 | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `weak-crypto`, `weak-randomness` |
 | php | `arniko-core-php` | 8 | `code-injection`, `command-injection`, `deserialization`, `file-inclusion`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | python | `arniko-core-python`, `arniko-extra`, `arniko-python-web` | 17 | `code-injection`, `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-cookie`, `insecure-tls`, `ldap-injection`, `open-redirect`, `path-traversal`, `sql-injection`, `ssrf-request-url`, `trust-boundary`, `weak-crypto`, `weak-randomness`, `xpath-injection`, `xss`, `xxe` |
 | ruby | `arniko-core-ruby` | 8 | `code-injection`, `command-injection`, `deserialization`, `hardcoded-credentials`, `mass-assignment`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | scala | `arniko-core-scala` | 8 | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto`, `weak-randomness`, `xxe` |
 | swift | `arniko-core-swift` | 6 | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
-| typescript | `arniko-core-javascript`, `arniko-extra` | 10 | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `ssrf-request-url`, `weak-crypto` |
+| typescript | `arniko-core-javascript`, `arniko-extra` | 9 | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `ssrf-request-url`, `weak-crypto` |
 
 ## SAST packs
 
@@ -35,17 +35,17 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 | `arniko-core-c` | 1.0.0 | `arniko-core` | 8 | c | `buffer-overflow`, `command-injection`, `deserialization`, `format-string`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-csharp` | 1.0.0 | `arniko-core` | 6 | csharp | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-go` | 2.1.0 | `arniko-core` | 8 | go | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `template-injection`, `weak-crypto` |
-| `arniko-core-java` | 2.0.0 | `arniko-core` | 12 | java | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-cookie`, `ldap-injection`, `path-traversal`, `sql-injection`, `trust-boundary`, `weak-crypto`, `weak-randomness`, `xpath-injection`, `xss` |
-| `arniko-core-javascript` | 1.1.0 | `arniko-core` | 8 | javascript, typescript | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
+| `arniko-core-java` | 2.1.0 | `arniko-core` | 12 | java | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-cookie`, `ldap-injection`, `path-traversal`, `sql-injection`, `trust-boundary`, `weak-crypto`, `weak-randomness`, `xpath-injection`, `xss` |
+| `arniko-core-javascript` | 1.2.0 | `arniko-core` | 7 | javascript, typescript | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-kotlin` | 1.1.0 | `arniko-core` | 8 | kotlin | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `weak-crypto`, `weak-randomness` |
-| `arniko-core-php` | 2.0.0 | `arniko-core` | 8 | php | `code-injection`, `command-injection`, `deserialization`, `file-inclusion`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
-| `arniko-core-python` | 1.3.0 | `arniko-core` | 6 | python | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
-| `arniko-core-ruby` | 2.0.0 | `arniko-core` | 8 | ruby | `code-injection`, `command-injection`, `deserialization`, `hardcoded-credentials`, `mass-assignment`, `path-traversal`, `sql-injection`, `weak-crypto` |
+| `arniko-core-php` | 2.1.0 | `arniko-core` | 8 | php | `code-injection`, `command-injection`, `deserialization`, `file-inclusion`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
+| `arniko-core-python` | 1.4.0 | `arniko-core` | 6 | python | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
+| `arniko-core-ruby` | 2.1.0 | `arniko-core` | 8 | ruby | `code-injection`, `command-injection`, `deserialization`, `hardcoded-credentials`, `mass-assignment`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-scala` | 1.0.0 | `arniko-core` | 8 | scala | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto`, `weak-randomness`, `xxe` |
 | `arniko-core-swift` | 1.0.0 | `arniko-core` | 6 | swift | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-extra` | 1.0.0 | `arniko-extra` | 3 | javascript, python, typescript | `insecure-tls`, `ssrf-request-url` |
 | `arniko-java-web` | 1.0.0 | `arniko-java-web` | 15 | java | `constant-gcm-nonce`, `csrf-disabled`, `documentbuilder-xxe`, `hardcoded-crypto-key`, `jwt-hardcoded-secret`, `jwt-none-algorithm`, `jwt-unverified-parse`, `null-cipher`, `permit-all-requests`, `rsa-no-padding`, `saxparser-xxe`, `security-ignored`, `short-rsa-key`, `ssrf-request-url`, `xmlinputfactory-xxe` |
-| `arniko-python-web` | 1.1.0 | `arniko-python-web` | 10 | python | `code-injection`, `insecure-cookie`, `ldap-injection`, `open-redirect`, `trust-boundary`, `weak-randomness`, `xpath-injection`, `xss`, `xxe` |
+| `arniko-python-web` | 1.2.0 | `arniko-python-web` | 10 | python | `code-injection`, `insecure-cookie`, `ldap-injection`, `open-redirect`, `trust-boundary`, `weak-randomness`, `xpath-injection`, `xss`, `xxe` |
 
 `arniko-extra` is bundled and offline but opt-in: name it with `ARNIKO_RULES_SOURCES=arniko-extra`. It is not in the default set, so the digests pinned by the published suite results stay unchanged.
 

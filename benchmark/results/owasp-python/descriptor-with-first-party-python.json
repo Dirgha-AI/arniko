@@ -59,22 +59,22 @@
   "configuration": {
     "graph": "on",
     "id": "descriptor-with-first-party-python",
-    "label": "the suite descriptor as committed: the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.3.0 and `arniko-python-web` 1.1.0",
+    "label": "the suite descriptor as committed: the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.4.0 and `arniko-python-web` 1.2.0",
     "note": "Still opt-in, because the base pack is: the additions are ours and are in the package, the directories they sit beside are not. It is the row that shows what our Python rules buy on top of somebody else's.",
     "rules": {
-      "digest": "sha256:8c2ae28a92c0cd36dd8bcb9066558802cdfa657ffe6091e9719dc35c2f3e0c7d",
+      "digest": "sha256:948e69572e24b927687cadc5f3bc22acd4e12d95442eed2fe49f81e8197ac3a5",
       "packs": [
         {
-          "digest": "sha256:a421d90e75457077472dcce8ec0b9cc871aaecb1c1787e21cd2e05c0f188039a",
+          "digest": "sha256:7fd99b623b970efb7c80bee3fbd175d5c5ed69dbb18e97b16155b5b3789b061c",
           "id": "arniko-core-python",
           "path": "rules/first-party/python.yml",
-          "version": "1.3.0"
+          "version": "1.4.0"
         },
         {
-          "digest": "sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8",
+          "digest": "sha256:54373ba21e8fe63d211072ace899157cc88ec01ff6ce22bf94519f8970e58092",
           "id": "arniko-python-web",
           "path": "rules/python-web/python-web.yml",
-          "version": "1.1.0"
+          "version": "1.2.0"
         }
       ],
       "paths": [
@@ -89,7 +89,7 @@
         "rules/first-party/python.yml",
         "rules/python-web/python-web.yml"
       ],
-      "source": "gitsha:a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2+pack:arniko-core-python@1.3.0+pack:arniko-python-web@1.1.0"
+      "source": "gitsha:a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2+pack:arniko-core-python@1.4.0+pack:arniko-python-web@1.2.0"
     },
     "scanners": [
       "opengrep:completed"
@@ -23107,7 +23107,7 @@
       "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-27T20:04:06.356Z",
+  "generatedAt": "2026-12-27T21:12:10.396Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -38945,7 +38945,7 @@
   "proof": {
     "attempted": 154,
     "boot": {
-      "seconds": 4.676,
+      "seconds": 3.4,
       "started": true
     },
     "capped": false,

@@ -1,5 +1,6 @@
-import { createHash } from 'crypto';
+import { createCipheriv } from 'crypto';
 
-export function fingerprint(value: string): string {
-  return createHash('md5').update(value).digest('hex');
+export function encrypt(key: Buffer, iv: Buffer, value: string): Buffer {
+  const cipher = createCipheriv('des', key, iv);
+  return Buffer.concat([cipher.update(value), cipher.final()]);
 }

@@ -21,7 +21,7 @@
         "extra": [
           {
             "id": "arniko-python-web",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "path": "rules/python-web/python-web.yml"
           },
           {
@@ -55,7 +55,7 @@
     },
     {
       "id": "descriptor-with-first-party-python",
-      "label": "the suite descriptor as committed: the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.3.0 and `arniko-python-web` 1.1.0",
+      "label": "the suite descriptor as committed: the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.4.0 and `arniko-python-web` 1.2.0",
       "shipped": false,
       "note": "Still opt-in, because the base pack is: the additions are ours and are in the package, the directories they sit beside are not. It is the row that shows what our Python rules buy on top of somebody else's.",
       "rules": {
@@ -75,12 +75,12 @@
         "extra": [
           {
             "id": "arniko-core-python",
-            "version": "1.3.0",
+            "version": "1.4.0",
             "path": "rules/first-party/python.yml"
           },
           {
             "id": "arniko-python-web",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "path": "rules/python-web/python-web.yml"
           }
         ]
@@ -108,12 +108,12 @@
         "extra": [
           {
             "id": "arniko-core-python",
-            "version": "1.3.0",
+            "version": "1.4.0",
             "path": "rules/first-party/python.yml"
           },
           {
             "id": "arniko-python-web",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "path": "rules/python-web/python-web.yml"
           }
         ]
@@ -144,12 +144,12 @@
         "extra": [
           {
             "id": "arniko-core-python",
-            "version": "1.3.0",
+            "version": "1.4.0",
             "path": "rules/first-party/python.yml"
           },
           {
             "id": "arniko-python-web",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "path": "rules/python-web/python-web.yml"
           }
         ]

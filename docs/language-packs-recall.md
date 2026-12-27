@@ -26,8 +26,8 @@ A finding counts when two things hold. The class the rule declares matches the c
 | C | `arniko-core-c` 1.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
 | Go | `arniko-core-go` 2.1.0 | 7 | 7 | 100.0% | 0 | 100.0% |
 | Kotlin | `arniko-core-kotlin` 1.1.0 | 7 | 6 | 85.7% | 0 | 100.0% |
-| PHP | `arniko-core-php` 2.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
-| Ruby | `arniko-core-ruby` 2.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
+| PHP | `arniko-core-php` 2.1.0 | 7 | 7 | 100.0% | 0 | 100.0% |
+| Ruby | `arniko-core-ruby` 2.1.0 | 7 | 7 | 100.0% | 0 | 100.0% |
 | Scala | `arniko-core-scala` 1.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
 
 Every case carries a safe twin with the fix applied, and no rule fired on any of
@@ -115,5 +115,5 @@ checked:
   of the six packs where the discriminating element could be removed silently.
 - Three limitations claimed taint does not cross a call. That is wrong for Go,
   C and PHP. Only Kotlin behaves that way.
-- `arniko-core-php` declares 2.0.0, so the version a finding cites names the
+- `arniko-core-php` declares 2.1.0, so the version a finding cites names the
   bytes that ran.

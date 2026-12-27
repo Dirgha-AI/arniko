@@ -24,7 +24,7 @@ import type { RulePackRecord, ScannerReport } from '../../src/types/index.js';
 
 const PYTHON: RulePackRecord = {
   id: 'arniko-core-python',
-  version: '1.3.0',
+  version: '1.4.0',
   source: 'arniko-core',
   licence: 'Apache-2.0 OR MPL-2.0',
   redistributable: true,
@@ -36,7 +36,7 @@ const PYTHON: RulePackRecord = {
 const WEB: RulePackRecord = {
   ...PYTHON,
   id: 'arniko-python-web',
-  version: '1.1.0',
+  version: '1.2.0',
   source: 'arniko-python-web',
   rules: 10,
   digest: `sha256:${'b'.repeat(64)}`,
@@ -61,8 +61,8 @@ describe('the rule sets a document records', () => {
     ]);
 
     expect(document.ruleSets?.packs.map((pack) => `${pack.id} ${pack.version}`)).toEqual([
-      'arniko-core-python 1.3.0',
-      'arniko-python-web 1.1.0',
+      'arniko-core-python 1.4.0',
+      'arniko-python-web 1.2.0',
     ]);
     expect(contractIssues(document)).toEqual([]);
   });
@@ -87,7 +87,7 @@ describe('the rule sets a document records', () => {
     ]);
 
     expect(ruleSetsLine(document)).toBe(
-      'Rules: arniko-core-python 1.3.0 (6 rules), arniko-python-web 1.1.0 (10 rules) loaded, each applying to its own language. ' +
+      'Rules: arniko-core-python 1.4.0 (6 rules), arniko-python-web 1.2.0 (10 rules) loaded, each applying to its own language. ' +
         'Not run: semgrep-secrets (Semgrep `p/secrets` is licensed under LGPL-2.1-only; it does not run until the operator accepts its terms.).',
     );
   });

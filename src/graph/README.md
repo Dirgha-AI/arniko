@@ -419,6 +419,17 @@ weigh them rather than trust the output.
 8. **Sinks are syntactic.** `session.request` is an outbound HTTP sink only when
    the file imports an HTTP client; `open(path, 'w')` needs the mode literal. A
    sink reached through a variable (`const fn = exec; fn(x)`) is missed.
+9. **Declared types are followed, not checked.** A PHP chain is typed from
+   property and return declarations (`@var`, type hints, `@return`, constructor
+   property assignment) and an interface field is bound to its implementers; a
+   stale `@var` therefore produces the edge the source claims. Whether a value
+   can hold a function is decided per function, class or file module, a local
+   assigned from library code is a library value, and a call through a parameter
+   is narrowed from its call sites (closure, array callable, named function;
+   several targets give an edge to each). A C function-pointer field no
+   assignment points at a repository function is library code. A PHP interface
+   method declared on the interface itself still binds to the interface
+   declaration, not to its implementers. Decision 0035.
 
 ## Measurements
 
@@ -457,6 +468,37 @@ that decides whether a path can be found at all:
 The "all calls" figure is mostly library calls (`logger.info`, `JSON.parse`);
 the internal figure is the honest one. Python is lower because object dispatch
 (`self.datastore.add_watch(...)`) and plugin hooks carry most of the flow.
+
+### Reachability on the 32-repository study
+
+The same 32 repositories and 136 non-informational alerts as
+`benchmark/real-repos/` (decision 0035), scanned with the default install:
+
+| | baseline (`main` 9bb19cb) | after the resolution changes | after the test-path filter and rule changes |
+|---|---|---|---|
+| alerts | 136 | 136 | 51 |
+| `reachable` or `unreachable` | 7 (5.1%) | 19 (14.0%) | 18 (35.3%) |
+| `unknown` | 107 (78.7%) | 28 (20.6%) | 24 (47.1%) |
+| `present` | 22 | 21 | 9 (17.6%) |
+| `not_applicable` (test path) | 0 | 68 | — |
+
+The 9 test-path alerts on current `main` are all labelled false positive; on
+the remaining 51 alerts precision is 40.0% (20 TP, 30 FP, 1 abstain) against
+14.8% on all 136. The 12 alerts that moved from `unknown` to `unreachable` are
+composer's 10 `arniko.weak-crypto.php` alerts and Sinatra's 2
+`arniko.deserialization.ruby` alerts. The scan on current `main` (8f5a78b, with
+`arniko-secrets` 2.3.0) reports 64 non-informational alerts: 60 of the 136
+baseline alerts matched (9 test-path `not_applicable` and 51 judged), and 76
+baseline alerts are no longer reported. Of those 76, 61 are credential alerts
+suppressed by the `arniko-secrets` 2.3.0 allowlists (all labelled false
+positive; 59 were test-path alerts and 2 were kept), one is the redis-rb
+`Digest::MD5.digest` alert after the Ruby rule pruning and 14 are false
+positives after the rule tightening. Four new libyaml `pkg/docker/Dockerfile`
+IaC checks are `unknown`/`not_indexed`. The "after the resolution changes"
+column counts the 136 baseline alerts as measured on the branch before the rule
+changes and before `arniko-secrets` 2.3.0, with the 68 test-path alerts as
+`not_applicable`; the last column counts the 51 judged alerts on current
+`main`.
 
 ### Validation against known CVEs
 
