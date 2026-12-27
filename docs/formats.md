@@ -15,13 +15,17 @@ anything else.
 | `sarif` | SARIF 2.1.0 | `schema/external/sarif-2.1.0.schema.json` (OASIS) |
 | `junit` | JUnit XML: a finding is a failing test case | `schema/external/junit.xsd` |
 | `gitlab` | a GitLab Code Quality array | GitLab's documented field list; no schema is published |
+| `gitlab-sast` | a GitLab SAST report for the Security Dashboard | `schema/external/gitlab-sast-report-format-15.2.5.schema.json` (GitLab, MIT) |
+| `gitlab-secrets` | a GitLab Secret Detection report | `schema/external/gitlab-secret-detection-report-format-15.2.5.schema.json` (GitLab, MIT) |
 | `github` | `::error`/`::warning`/`::notice` workflow commands | GitHub's workflow-command grammar |
 | `checkstyle` | Checkstyle XML for Jenkins and SonarQube | Checkstyle's documented format; no schema is published |
 | `csv` | RFC 4180 rows, exclusions included | read back by a real CSV parser in the tests |
 
 Aliases: `human` for `text`, `gitlab-code-quality` for `gitlab`,
-`gh-annotations` for `github`, `junit-xml` for `junit`. An unknown name is a usage
-error with exit code 2, not a quiet fall back to the table.
+`gitlab-sast-report` for `gitlab-sast`, `gitlab-secret-detection` and
+`gitlab-secrets-report` for `gitlab-secrets`, `gh-annotations` for `github`,
+`junit-xml` for `junit`. An unknown name is a usage error with exit code 2, not a
+quiet fall back to the table.
 
 The third-party schemas are vendored under `schema/external/` with their source
 URL and sha256 in [`sources.json`](../schema/external/sources.json), so validation
@@ -53,6 +57,20 @@ deterministic remediation text and the structured object (`fixedVersion`,
 `firstPatched`, `upgradePath`) is preserved on `properties["arniko/fix"]`. The
 change is a zero-width no-op marked data-only; nothing in the suggestion path
 runs a command or applies a patch.
+
+## GitLab security reports
+
+`gitlab-sast` and `gitlab-secrets` write the JSON documents GitLab's Security
+Dashboard reads, against the published schemas at tag v15.2.5. Both carry the
+scan block, the analyzer and scanner records, and one vulnerability per finding.
+
+GitLab has no field for Arniko's six states, so each vulnerability's description
+ends with `[state: <state>]`. A suppressed finding stays in the report and its
+description names the mechanism and the reason. The secret detection report
+carries secret findings only: the scanners `arniko-secrets`, `betterleaks`,
+`trufflehog` and `gitleaks`, and any finding whose category starts with
+`secret`. Its schema requires a commit sha on every location; when the scan read
+no git checkout the sha is forty zeros, which is a placeholder and not a commit.
 
 ## SARIF 2.1.0
 

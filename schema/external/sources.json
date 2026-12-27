@@ -1,6 +1,5 @@
 {
   "note": "Third-party schemas Arniko validates its output against, vendored so validation runs offline and a test can pin the exact bytes. Each entry names where the file came from and its sha256 at the time it was copied. A test in tests/output/schema-validation.test.ts checks the digests, so a hand-edited vendored file fails.",
-
   "sarif-2.1.0.schema.json": {
     "schema": "SARIF 2.1.0 (OASIS, errata 01, OS)",
     "url": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
@@ -8,7 +7,6 @@
     "sha256": "c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e",
     "applies_to": "arniko scan --format sarif"
   },
-
   "junit.xsd": {
     "schema": "JUnit XML, the Ant JUnitReport task schema",
     "url": "https://raw.githubusercontent.com/windyroad/JUnit-Schema/master/JUnit.xsd",
@@ -17,12 +15,27 @@
     "licence": "Apache-2.0",
     "applies_to": "arniko scan --format junit"
   },
-
   "openvex-0.2.0.schema.json": {
     "schema": "OpenVEX 0.2.0",
     "url": "https://raw.githubusercontent.com/openvex/spec/main/openvex_json_schema.json",
     "fetched": "2026-11-24",
     "sha256": "9373597734ed1d3ea5161a8b46d3866c4a8cfe76fd632fdd16aef01fb34b3238",
     "applies_to": "arniko scan --emit-vex"
+  },
+  "gitlab-sast-report-format-15.2.5.schema.json": {
+    "schema": "GitLab SAST report format, security-report-schemas v15.2.5",
+    "url": "https://gitlab.com/gitlab-org/security-products/security-report-schemas/-/raw/v15.2.5/dist/sast-report-format.json",
+    "fetched": "2026-12-27",
+    "sha256": "1d2d2717fe7bd7bc5f3428bcfc4c3f2b7d60dbe27482602f99041da57afc33d8",
+    "licence": "MIT",
+    "applies_to": "arniko scan --format gitlab-sast"
+  },
+  "gitlab-secret-detection-report-format-15.2.5.schema.json": {
+    "schema": "GitLab Secret Detection report format, security-report-schemas v15.2.5",
+    "url": "https://gitlab.com/gitlab-org/security-products/security-report-schemas/-/raw/v15.2.5/dist/secret-detection-report-format.json",
+    "fetched": "2026-12-27",
+    "sha256": "132b8897085f26e60f19c06e4c3aa0f23558370c09c1812ac9a413531782b2f7",
+    "licence": "MIT",
+    "applies_to": "arniko scan --format gitlab-secrets"
   }
 }

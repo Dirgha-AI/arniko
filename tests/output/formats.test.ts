@@ -42,6 +42,8 @@ const GOLDEN_FILES: Record<OutputFormat, string> = {
   sarif: 'suppressed.sarif.json',
   junit: 'suppressed.junit.xml',
   gitlab: 'suppressed.gitlab.json',
+  'gitlab-sast': 'suppressed.gitlab-sast.json',
+  'gitlab-secrets': 'suppressed.gitlab-secrets.json',
   github: 'suppressed.github.txt',
   checkstyle: 'suppressed.checkstyle.xml',
   csv: 'suppressed.csv',
@@ -69,7 +71,7 @@ describe('every format renders the document it was given', () => {
     }
   });
 
-  it('carries every finding state into the artifact, in all nine formats', async () => {
+  it('carries every finding state into the artifact, in every machine format', async () => {
     // The state is the product's claim about a finding. A format that renders a
     // severity and a file but not the state tells a reader how bad something
     // looks, which is the one claim this product refuses to make on its own.
@@ -78,10 +80,16 @@ describe('every format renders the document it was given', () => {
     expect(states.size).toBeGreaterThan(2);
     // A tool reads the machine formats, so they carry the vocabulary token a
     // consumer filters on. A person reads the other two, so they carry the words.
+    // The secret detection report carries only secret findings, so its states are
+    // the states of those findings; the assertion below holds it to that set.
     const machine = FORMAT_NAMES.filter((format) => format !== 'table' && format !== 'text');
     for (const format of machine) {
       const body = renderReport(document, format).body;
-      for (const state of states) {
+      const expected =
+        format === 'gitlab-secrets'
+          ? new Set(document.findings.filter((finding) => finding.scanner === 'betterleaks').map((finding) => finding.state))
+          : states;
+      for (const state of expected) {
         expect(body, `${format} does not carry the state ${state}`).toContain(state);
       }
     }
@@ -350,7 +358,7 @@ describe('the plain-text report', () => {
 describe('the registry table', () => {
   it('names a schema for the formats that have one', () => {
     const withSchema = FORMAT_NAMES.filter((format) => FORMATS[format].schema);
-    expect(withSchema).toEqual(['json', 'sarif', 'junit']);
+    expect(withSchema).toEqual(['json', 'sarif', 'junit', 'gitlab-sast', 'gitlab-secrets']);
   });
 
   it('sends machine output to stdout and the table and text to the terminal', () => {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @ts-nocheck
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs';
 import { isAbsolute, resolve, relative, dirname, join } from 'path';
 import { homedir } from 'os';
@@ -1457,6 +1458,19 @@ function engineFindingOf(raw: Record<string, unknown>, index: number): EngineFin
   };
 }
 
+/** The commit a directory holds, or null when it is not a git checkout. */
+function gitHeadSha(target: string): string | null {
+  try {
+    const sha = execFileSync('git', ['-C', target, 'rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return /^[0-9a-f]{40}$/i.test(sha) ? sha : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One line that says what autofix did, and whether it wrote anything. */
 function autofixSummaryLine(report: AutofixReport, dryrun: boolean): string {
   const s = report.summary;
@@ -1883,7 +1897,10 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   const output =
     nothingRan && args.format === 'table'
       ? null
-      : renderReport(reported, args.format, { toolVersion: packageVersion() }).body;
+      : renderReport(reported, args.format, {
+          toolVersion: packageVersion(),
+          ...(args.format === 'gitlab-secrets' ? { commitSha: gitHeadSha(target) } : {}),
+        }).body;
 
   // Write or print output
   if (output === null) {

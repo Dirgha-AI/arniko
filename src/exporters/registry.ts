@@ -17,6 +17,7 @@ import { githubFromContract } from './annotations.js';
 import { checkstyleFromContract } from './checkstyle.js';
 import { CSV_COLUMNS, csvFromContract } from './csv.js';
 import { gitlabJson } from './gitlab.js';
+import { gitlabSastJson, gitlabSecretsJson } from './gitlabReports.js';
 import { junitFromContract } from './junit.js';
 import { textFromContract } from './text.js';
 
@@ -27,6 +28,8 @@ export type OutputFormat =
   | 'text'
   | 'junit'
   | 'gitlab'
+  | 'gitlab-sast'
+  | 'gitlab-secrets'
   | 'github'
   | 'checkstyle'
   | 'csv';
@@ -89,6 +92,20 @@ export const FORMATS: Record<OutputFormat, FormatDefinition> = {
     machineReadable: true,
     schema: null,
   },
+  'gitlab-sast': {
+    description: 'GitLab SAST report JSON for the Security Dashboard',
+    aliases: ['gitlab-sast-report'],
+    mediaType: 'application/json',
+    machineReadable: true,
+    schema: 'schema/external/gitlab-sast-report-format-15.2.5.schema.json',
+  },
+  'gitlab-secrets': {
+    description: 'GitLab Secret Detection report JSON for the Security Dashboard',
+    aliases: ['gitlab-secret-detection', 'gitlab-secrets-report'],
+    mediaType: 'application/json',
+    machineReadable: true,
+    schema: 'schema/external/gitlab-secret-detection-report-format-15.2.5.schema.json',
+  },
   github: {
     description: 'GitHub workflow annotation lines for a pull request',
     aliases: ['github-annotations', 'gh-annotations', 'annotations'],
@@ -133,6 +150,12 @@ export function formatNamesInUse(): string {
 export interface RenderOptions {
   /** The engine version the CLI knows, so a stand-alone projection names the same build. */
   toolVersion?: string;
+  /**
+   * The commit the scan read. The GitLab secret detection report requires a
+   * commit sha on every location; when this is absent the report carries the
+   * documented placeholder rather than a commit nobody read.
+   */
+  commitSha?: string | null;
 }
 
 export interface RenderedReport {
@@ -162,6 +185,10 @@ export function renderReport(
         return junitFromContract(document, options);
       case 'gitlab':
         return gitlabJson(document);
+      case 'gitlab-sast':
+        return gitlabSastJson(document, options);
+      case 'gitlab-secrets':
+        return gitlabSecretsJson(document, options);
       case 'github':
         return githubFromContract(document, coverageLine(document));
       case 'checkstyle':

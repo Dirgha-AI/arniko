@@ -218,6 +218,51 @@ describe('JUnit XML', () => {
   });
 });
 
+describe('GitLab security reports', () => {
+  const Ajv07 = require('ajv') as Compiler;
+  const sastSchema = json('schema/external/gitlab-sast-report-format-15.2.5.schema.json');
+  const secretsSchema = json('schema/external/gitlab-secret-detection-report-format-15.2.5.schema.json');
+  const ajv = new Ajv07({ strict: false, allErrors: true });
+  const validateSast = ajv.compile(sastSchema);
+  const validateSecrets = ajv.compile(secretsSchema);
+
+  it('validates the SAST report Arniko writes', async () => {
+    const document = await suppressedDocument();
+    const report = JSON.parse(renderReport(document, 'gitlab-sast', { toolVersion: '0.3.0' }).body);
+    expect(validateSast(report), JSON.stringify(validateSast.errors?.slice(0, 3))).toBe(true);
+  });
+
+  it('refuses a SAST report that breaks the schema, so the check is not a no-op', async () => {
+    const document = await suppressedDocument();
+    const report = JSON.parse(renderReport(document, 'gitlab-sast', { toolVersion: '0.3.0' }).body) as {
+      vulnerabilities: Array<Record<string, unknown>>;
+    };
+    report.vulnerabilities[0]!.severity = 'Bogus';
+    expect(validateSast(report)).toBe(false);
+    const noScan = JSON.parse(renderReport(document, 'gitlab-sast').body) as Record<string, unknown>;
+    delete noScan.scan;
+    expect(validateSast(noScan)).toBe(false);
+  });
+
+  it('validates the Secret Detection report Arniko writes', async () => {
+    const document = await suppressedDocument();
+    const report = JSON.parse(
+      renderReport(document, 'gitlab-secrets', { toolVersion: '0.3.0', commitSha: 'a'.repeat(40) }).body,
+    );
+    expect(validateSecrets(report), JSON.stringify(validateSecrets.errors?.slice(0, 3))).toBe(true);
+  });
+
+  it('refuses a Secret Detection report with no commit on a location', async () => {
+    const document = await suppressedDocument();
+    const report = JSON.parse(renderReport(document, 'gitlab-secrets', { toolVersion: '0.3.0' }).body) as {
+      vulnerabilities: Array<{ location: Record<string, unknown> }>;
+    };
+    expect(report.vulnerabilities.length).toBeGreaterThan(0);
+    delete report.vulnerabilities[0]!.location.commit;
+    expect(validateSecrets(report)).toBe(false);
+  });
+});
+
 describe('formats with no published schema', () => {
   it('keeps GitLab records inside the documented field set', async () => {
     // https://docs.gitlab.com/ci/testing/code_quality/: five fields, and severity

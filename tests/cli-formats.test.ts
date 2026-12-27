@@ -105,6 +105,23 @@ describe('--format reaches the renderer', () => {
     expect(csv.stdout).toContain(',false,,,,,');
   });
 
+  it('writes GitLab SAST and Secret Detection reports from the same document', () => {
+    const json = runCli([...scanOnce, '--format', 'json'], scannerPathEnv(bin));
+    const total = (JSON.parse(json.stdout) as { findings: unknown[] }).findings.length;
+    const sast = runCli([...scanOnce, '--format', 'gitlab-sast'], scannerPathEnv(bin));
+    expect(sast.status).toBe(0);
+    const report = JSON.parse(sast.stdout) as { scan: { type: string }; vulnerabilities: unknown[] };
+    expect(report.scan.type).toBe('sast');
+    expect(report.vulnerabilities).toHaveLength(total);
+    const alias = runCli([...scanOnce, '--format', 'gitlab-sast-report'], scannerPathEnv(bin));
+    expect(alias.status).toBe(0);
+    const secrets = runCli([...scanOnce, '--format', 'gitlab-secret-detection'], scannerPathEnv(bin));
+    expect(secrets.status).toBe(0);
+    const secretReport = JSON.parse(secrets.stdout) as { scan: { type: string }; vulnerabilities: unknown[] };
+    expect(secretReport.scan.type).toBe('secret_detection');
+    expect(secretReport.vulnerabilities).toHaveLength(0);
+  });
+
   it('writes GitHub annotations, one command per finding', () => {
     const run = runCli([...scanOnce, '--format', 'github'], scannerPathEnv(bin));
     const lines = run.stdout.trimEnd().split('\n');

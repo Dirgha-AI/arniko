@@ -1,0 +1,165 @@
+{
+  "version": "15.2.5",
+  "schema": "https://gitlab.com/gitlab-org/security-products/security-report-schemas/-/raw/master/dist/sast-report-format.json",
+  "scan": {
+    "analyzer": {
+      "id": "arniko",
+      "name": "Dirgha Scan (Arniko)",
+      "version": "0.2.0",
+      "vendor": {
+        "name": "Dirgha AI"
+      },
+      "url": "https://github.com/Dirgha-AI/arniko"
+    },
+    "scanner": {
+      "id": "arniko",
+      "name": "Dirgha Scan (Arniko)",
+      "version": "0.2.0",
+      "vendor": {
+        "name": "Dirgha AI"
+      },
+      "url": "https://github.com/Dirgha-AI/arniko"
+    },
+    "start_time": "2026-11-24T09:59:58",
+    "end_time": "2026-11-24T10:00:00",
+    "status": "success",
+    "type": "sast"
+  },
+  "vulnerabilities": [
+    {
+      "id": "fnd_b8dd7d7f5d8d9cb2",
+      "name": "AWS access key",
+      "description": "AWS access key: A key is committed in plaintext [state: unknown]",
+      "severity": "Critical",
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-798",
+          "value": "CWE-798",
+          "url": "https://cwe.mitre.org/data/definitions/798.html"
+        },
+        {
+          "type": "arniko-rule",
+          "name": "aws-access-key",
+          "value": "aws-access-key"
+        }
+      ],
+      "location": {
+        "file": "app/billing.env",
+        "start_line": 3
+      },
+      "raw_source_code_extract": "AWS_ACCESS_KEY_ID=[redacted]"
+    },
+    {
+      "id": "fnd_00b8f6ec8e957f7d",
+      "name": "SQL injection",
+      "description": "SQL injection: User input concatenated into a query [state: reachable]",
+      "severity": "High",
+      "solution": "Parameterise the query.",
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-89",
+          "value": "CWE-89",
+          "url": "https://cwe.mitre.org/data/definitions/89.html"
+        },
+        {
+          "type": "arniko-rule",
+          "name": "python.lang.security.audit.sqli",
+          "value": "python.lang.security.audit.sqli"
+        }
+      ],
+      "location": {
+        "file": "src/db.ts",
+        "start_line": 12
+      }
+    },
+    {
+      "id": "fnd_f9fa1f11f20eebbf",
+      "name": "Path traversal",
+      "description": "Path traversal: A request parameter reaches readFile [state: reachable] Suppressed by baseline: the parameter is validated by the router before it reaches readFile.",
+      "severity": "Medium",
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-22",
+          "value": "CWE-22",
+          "url": "https://cwe.mitre.org/data/definitions/22.html"
+        },
+        {
+          "type": "arniko-rule",
+          "name": "javascript.lang.security.audit.path-traversal",
+          "value": "javascript.lang.security.audit.path-traversal"
+        }
+      ],
+      "location": {
+        "file": "src/files.ts",
+        "start_line": 20
+      }
+    },
+    {
+      "id": "fnd_5dc0a203a848eed8",
+      "name": "Vulnerable dependency",
+      "description": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337 [state: not_applicable] Suppressed by vex: not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\".",
+      "severity": "Medium",
+      "solution": "Upgrade lodash to 4.17.21 or later.",
+      "identifiers": [
+        {
+          "type": "arniko-rule",
+          "name": "CVE-2021-23337",
+          "value": "CVE-2021-23337"
+        }
+      ],
+      "location": {
+        "file": "pnpm-lock.yaml",
+        "start_line": 42
+      }
+    },
+    {
+      "id": "fnd_a9191e7c68b763aa",
+      "name": "Hard-coded password",
+      "description": "Hard-coded password: A test fixture uses a fixed password [state: present] Suppressed by inline: the fixture password never leaves the test.",
+      "severity": "Low",
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-259",
+          "value": "CWE-259",
+          "url": "https://cwe.mitre.org/data/definitions/259.html"
+        },
+        {
+          "type": "arniko-rule",
+          "name": "javascript.lang.security.audit.hardcoded-password",
+          "value": "javascript.lang.security.audit.hardcoded-password"
+        }
+      ],
+      "location": {
+        "file": "src/inline.ts",
+        "start_line": 6
+      }
+    },
+    {
+      "id": "fnd_d6e95a71dbdab039",
+      "name": "Weak hash",
+      "description": "Weak hash: md5 is used to hash a password [state: unreachable]",
+      "severity": "Low",
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-328",
+          "value": "CWE-328",
+          "url": "https://cwe.mitre.org/data/definitions/328.html"
+        },
+        {
+          "type": "arniko-rule",
+          "name": "python.lang.security.audit.weak-hash",
+          "value": "python.lang.security.audit.weak-hash"
+        }
+      ],
+      "location": {
+        "file": "src/hash.ts",
+        "start_line": 4
+      }
+    }
+  ]
+}

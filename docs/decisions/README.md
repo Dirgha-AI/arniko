@@ -48,6 +48,7 @@ design anything.
 | [0032](0032-a-conformance-annex-is-evidence-not-certification.md) | A conformance annex is an evidence mapping, not a certification | `src/compliance/annex/`, `tests/compliance/annex.test.ts`, `tests/compliance/cli-annex.test.ts`, `docs/annex.md`, `.github/workflows/annex.yml` | Accepted |
 | [0033](0033-unknown-is-not-a-default.md) | An absent version or licence is unknown, never a default | `crates/dtrack-rs/`, `crates/arniko-vex-node/`, `src/compliance/sbom/`, `src/vex/` | Accepted |
 | [0034](0034-autofix-applies-only-what-it-can-reparse.md) | Autofix applies only what it can re-parse | `src/autofix/`, `src/scanners/opengrep.ts`, `src/cli.ts`, `docs/autofix.md` | Accepted |
+| [0035](0035-gitlab-reports-carry-the-state-in-the-description.md) | GitLab security reports carry the state in the description | `src/exporters/`, `schema/external/`, `docs/formats.md` | Accepted |
 
 ## Writing one
 
