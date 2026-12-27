@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Added
+- **Drift gate workflow.** `.github/workflows/drift-gate.yml` calls the org-wide reusable gate (`Dirgha-AI/.github/.github/workflows/drift-gate.yml@main`) on every pull request and push to `main`; it fails on version, manifest, naming and doc drift for this repository.
+
 ### Security
 - **Website lockfile: 0 advisories after patching Docusaurus transitive dependencies.** `website/pnpm-workspace.yaml` adds `overrides` that move eight transitive packages of `@docusaurus/core` 3.10.2 (the latest release) to their first fixed versions: `cross-spawn` 7.1.1, `websocket-driver` 0.8.3, `uuid` 11.1.1, `serialize-javascript` 7.1.3, `tinypool` 2.1.2, `parse5` 8.1.1, `domutils` 4.1.0 and `css-what` 8.1.0. `pnpm audit` on `website/` drops from 4 Critical / 13 High / 9 Moderate / 1 Low to 0, `pnpm -C website install --frozen-lockfile`, `pnpm -C website build` and `pnpm -C website check` pass on Node 22, and `tests/supplychain/website-lockfile.test.ts` pins each package at or above its fixed version.
 
