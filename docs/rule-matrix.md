@@ -34,12 +34,12 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 | --- | --- | --- | --- | --- | --- |
 | `arniko-core-c` | 1.0.0 | `arniko-core` | 8 | c | `buffer-overflow`, `command-injection`, `deserialization`, `format-string`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-csharp` | 1.0.0 | `arniko-core` | 6 | csharp | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
-| `arniko-core-go` | 2.0.0 | `arniko-core` | 8 | go | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `template-injection`, `weak-crypto` |
+| `arniko-core-go` | 2.1.0 | `arniko-core` | 8 | go | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `template-injection`, `weak-crypto` |
 | `arniko-core-java` | 2.0.0 | `arniko-core` | 12 | java | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-cookie`, `ldap-injection`, `path-traversal`, `sql-injection`, `trust-boundary`, `weak-crypto`, `weak-randomness`, `xpath-injection`, `xss` |
-| `arniko-core-javascript` | 1.0.0 | `arniko-core` | 8 | javascript, typescript | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
+| `arniko-core-javascript` | 1.1.0 | `arniko-core` | 8 | javascript, typescript | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-kotlin` | 1.1.0 | `arniko-core` | 8 | kotlin | `command-injection`, `deserialization`, `hardcoded-credentials`, `insecure-tls`, `path-traversal`, `sql-injection`, `weak-crypto`, `weak-randomness` |
 | `arniko-core-php` | 2.0.0 | `arniko-core` | 8 | php | `code-injection`, `command-injection`, `deserialization`, `file-inclusion`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
-| `arniko-core-python` | 1.2.0 | `arniko-core` | 6 | python | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
+| `arniko-core-python` | 1.3.0 | `arniko-core` | 6 | python | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-ruby` | 2.0.0 | `arniko-core` | 8 | ruby | `code-injection`, `command-injection`, `deserialization`, `hardcoded-credentials`, `mass-assignment`, `path-traversal`, `sql-injection`, `weak-crypto` |
 | `arniko-core-scala` | 1.0.0 | `arniko-core` | 8 | scala | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto`, `weak-randomness`, `xxe` |
 | `arniko-core-swift` | 1.0.0 | `arniko-core` | 6 | swift | `command-injection`, `deserialization`, `hardcoded-credentials`, `path-traversal`, `sql-injection`, `weak-crypto` |

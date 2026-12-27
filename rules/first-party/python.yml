@@ -1,5 +1,5 @@
 # pack: arniko-core-python
-# version: 1.2.0
+# version: 1.3.0
 #
 # The templates of the shared pack, for Python alone, so a suite can pin exactly
 # the rules a default install applies to Python code and cite the version it
@@ -209,7 +209,23 @@ rules:
       - pattern: marshal.load($F)
       - pattern: marshal.loads($B)
       - pattern: yaml.load($S)
-      - pattern: $YAML.load($S)
+      - patterns:
+          - pattern: $YAML.load($S)
+          - metavariable-regex:
+              metavariable: $YAML
+              regex: (?i)^(yaml|ruamel|ruamel\.yaml)$
+      - pattern: YAML(typ="unsafe").load($S)
+      - pattern: $MOD.YAML(typ="unsafe").load($S)
+      - patterns:
+          - pattern-inside: |
+              $LOADER = YAML(typ="unsafe")
+              ...
+          - pattern: $LOADER.load($S)
+      - patterns:
+          - pattern-inside: |
+              $LOADER = $MOD.YAML(typ="unsafe")
+              ...
+          - pattern: $LOADER.load($S)
       - pattern: dill.load($F)
       - pattern: dill.loads($B)
     metadata:
@@ -223,7 +239,10 @@ rules:
         Fires on the deserialiser whatever its input is, so it reports a call
         whose data never came from outside the process. That is the same
         trade-off the registry's `avoid-pickle` rule makes, and it is why the
-        severity is honest at a high level rather than a proof.
+        severity is honest at a high level rather than a proof. The YAML
+        receivers are `yaml`, `ruamel`, `ruamel.yaml` and `YAML(typ="unsafe")`
+        (chained, or assigned to a variable in the same block); a loader
+        instance created elsewhere or passed in as a parameter is missed.
       references: ['https://cwe.mitre.org/data/definitions/502.html']
 
   # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
@@ -242,10 +261,10 @@ rules:
           regex: (?i)^[a-z0-9_]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?key)[a-z0-9_]*$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: ^["'][^"'\s]{6,}["']$
+          regex: ^["'](?=[^"']*[0-9])(?=[^"']*[A-Za-z])(?!.*://)[^"'\s]{12,}["']$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret)).*["']$
+          regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret|test[-_]?(token|key|secret|password)|e2e|smoke|mock|stub|todo|fixme)).*["']$
     metadata:
       cwe: ['CWE-798']
       owasp: ['A07:2021 - Identification and Authentication Failures']
@@ -254,10 +273,12 @@ rules:
       technology: [python]
       arniko.class: hardcoded-credentials
       arniko.limitation: >-
-        Name and shape only, no entropy estimate: it will miss a secret under
-        an innocuous name and can fire on a constant that is not a secret. The
-        registry's secrets pack models providers and is better at both; this is
-        the offline floor.
+        Name and shape only, no entropy estimate: it requires a secret-shaped
+        literal of twelve characters or more (letters and digits, no URL, no
+        placeholder word), so it misses all-letter and short secrets, misses a
+        secret under an innocuous name, and can fire on a constant that is not a
+        secret. The registry's secrets pack models providers and is better at
+        both; this is the offline floor.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────

@@ -1,5 +1,5 @@
 # pack: arniko-core-go
-# version: 2.0.0
+# version: 2.1.0
 #
 # The shared pack for Go: the six classes every supported language carries, plus
 # two that Go code gets wrong often enough to be worth a rule of its own.
@@ -205,10 +205,10 @@ rules:
           regex: (?i)^(?:[a-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[a-z0-9_]*)$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: ^"[^"\s]{8,}"$
+          regex: ^"(?=[^"]*[0-9])(?=[^"]*[A-Za-z])(?!.*://)[^"\s]{12,}"$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: (?i)^"(?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*"$
+          regex: (?i)^"(?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only|test[-_]?(token|key|secret|password)|e2e|smoke|mock|stub|todo|fixme)).*"$
       # `const apiKeyEnv = "SERVICE_API_KEY"` names the setting a program reads,
       # and the literal is the setting's name rather than its value.
       - metavariable-regex:
@@ -223,9 +223,10 @@ rules:
       arniko.class: hardcoded-credentials
       arniko.limitation: >-
         Name and shape only: the identifier must contain a credential word and
-        the value must be a quoted literal of eight characters or more. A secret
-        in a field named `cfg.Values[0]`, or read from a committed config file,
-        is missed.
+        the value must be a quoted literal of twelve characters or more with
+        letters and digits, no URL and no placeholder word, so it misses
+        all-letter and short secrets. A secret in a field named `cfg.Values[0]`,
+        or read from a committed config file, is missed.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
