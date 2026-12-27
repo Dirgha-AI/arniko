@@ -256,6 +256,8 @@ interface ParsedArgs {
   timeoutSeconds: number | null;
   /** `--jobs`: how many scanners run at once. */
   jobs: number | null;
+  /** `--<format>-output <file>`: extra format streams written beside the primary output. */
+  formatOutputs: Array<{ format: OutputFormat; path: string }>;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -445,6 +447,7 @@ function parseArgs(): ParsedArgs {
     maxTargetBytes: null,
     timeoutSeconds: null,
     jobs: null,
+    formatOutputs: [],
     errors: [],
     base: null,
     head: null,
@@ -917,7 +920,18 @@ function parseArgs(): ParsedArgs {
         // arguments beyond the command it has already read.
         i = args.length;
         break;
-      default:
+      default: {
+        const stream = /^--([a-z0-9-]+)-output$/.exec(arg);
+        const streamFormat = stream ? resolveFormat(stream[1] as string) : null;
+        if (streamFormat !== null) {
+          if (nextArg && !nextArg.startsWith('-')) {
+            result.formatOutputs.push({ format: streamFormat, path: nextArg });
+            i++;
+          } else {
+            result.errors.push(`${arg} needs a file path`);
+          }
+          break;
+        }
         if (arg.startsWith('-') && arg !== '-') {
           result.unknownFlags.push(arg);
         } else if (!result.command) {
@@ -926,6 +940,7 @@ function parseArgs(): ParsedArgs {
           result.positional = arg;
         }
         break;
+      }
     }
   }
 
@@ -2215,6 +2230,14 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       ),
     );
     log(`${COLORS.dim}SARIF written to ${args.sarif}${COLORS.reset}`);
+  }
+  for (const stream of args.formatOutputs) {
+    const rendered = renderReport(reported, stream.format, {
+      toolVersion: packageVersion(),
+      ...(stream.format === 'gitlab-secrets' ? { commitSha: gitHeadSha(target) } : {}),
+    });
+    writeFileSync(stream.path, rendered.body);
+    log(`${COLORS.dim}${stream.format} report written to ${stream.path}${COLORS.reset}`);
   }
   if (args.autofix && !nothingRan) {
     // A suppressed finding is not patched: the operator already decided it is
@@ -3702,6 +3725,10 @@ async function main(): Promise<void> {
     console.error(
       `${COLORS.high}--timeout only applies to \`arniko scan\`, \`arniko ci\`, \`arniko pre-commit\` and \`arniko rules test\`.${COLORS.reset}`
     );
+    process.exit(SCAN_EXIT.usage);
+  }
+  if (args.formatOutputs.length > 0 && args.command !== 'scan') {
+    console.error(`${COLORS.high}--<format>-output only applies to \`arniko scan\`.${COLORS.reset}`);
     process.exit(SCAN_EXIT.usage);
   }
   if (args.imageGiven) {

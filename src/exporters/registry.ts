@@ -16,6 +16,7 @@ import type { ContractDocument } from '../contract/types.js';
 import { githubFromContract } from './annotations.js';
 import { checkstyleFromContract } from './checkstyle.js';
 import { CSV_COLUMNS, csvFromContract } from './csv.js';
+import { emacsFromContract, vimFromContract } from './editors.js';
 import { gitlabJson } from './gitlab.js';
 import { gitlabSastJson, gitlabSecretsJson } from './gitlabReports.js';
 import { junitFromContract } from './junit.js';
@@ -32,7 +33,9 @@ export type OutputFormat =
   | 'gitlab-secrets'
   | 'github'
   | 'checkstyle'
-  | 'csv';
+  | 'csv'
+  | 'emacs'
+  | 'vim';
 
 export interface FormatDefinition {
   /** What a reader gets, in one sentence, for `--help`. */
@@ -127,6 +130,20 @@ export const FORMATS: Record<OutputFormat, FormatDefinition> = {
     machineReadable: true,
     schema: null,
   },
+  emacs: {
+    description: 'Emacs single-line format: path:line:col:severity(rule):line text:message',
+    aliases: ['emacs-single-line'],
+    mediaType: 'text/plain',
+    machineReadable: true,
+    schema: null,
+  },
+  vim: {
+    description: 'Vim single-line format: path:line:col:severity:rule:message',
+    aliases: ['vim-single-line'],
+    mediaType: 'text/plain',
+    machineReadable: true,
+    schema: null,
+  },
 };
 
 /** Every name a caller may pass to `--format`, in the order `--help` prints them. */
@@ -195,6 +212,10 @@ export function renderReport(
         return checkstyleFromContract(document);
       case 'csv':
         return csvFromContract(document);
+      case 'emacs':
+        return emacsFromContract(document);
+      case 'vim':
+        return vimFromContract(document);
       case 'text':
         return textFromContract(document, options);
       case 'table':

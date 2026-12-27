@@ -49,6 +49,8 @@ const GOLDEN_FILES: Record<OutputFormat, string> = {
   csv: 'suppressed.csv',
   text: 'suppressed.text.txt',
   table: 'suppressed.table.txt',
+  emacs: 'suppressed.emacs.txt',
+  vim: 'suppressed.vim.txt',
 };
 
 describe('every format renders the document it was given', () => {

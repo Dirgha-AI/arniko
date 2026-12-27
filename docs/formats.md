@@ -20,12 +20,39 @@ anything else.
 | `github` | `::error`/`::warning`/`::notice` workflow commands | GitHub's workflow-command grammar |
 | `checkstyle` | Checkstyle XML for Jenkins and SonarQube | Checkstyle's documented format; no schema is published |
 | `csv` | RFC 4180 rows, exclusions included | read back by a real CSV parser in the tests |
+| `emacs` | Emacs single-line format: `path:line:col:severity(rule):line text:message` | the line grammar, in the tests |
+| `vim` | Vim single-line format: `path:line:col:E\|W\|I:rule:message` | the line grammar, in the tests |
 
 Aliases: `human` for `text`, `gitlab-code-quality` for `gitlab`,
 `gitlab-sast-report` for `gitlab-sast`, `gitlab-secret-detection` and
 `gitlab-secrets-report` for `gitlab-secrets`, `gh-annotations` for `github`,
-`junit-xml` for `junit`. An unknown name is a usage error with exit code 2, not a
-quiet fall back to the table.
+`junit-xml` for `junit`, `emacs-single-line` for `emacs` and `vim-single-line`
+for `vim`. An unknown name is a usage error with exit code 2, not a quiet fall
+back to the table.
+
+## Extra output streams
+
+Every format also has a `--<format>-output <file>` flag that writes that format
+to a file beside the primary output. One scan produces one contract document, so
+a pipeline that wants JSON for its own tooling and SARIF for code scanning runs
+the scan once:
+
+```bash
+arniko scan --format table \
+  --json-output results.json \
+  --sarif-output arniko.sarif \
+  --gitlab-sast-output gl-sast-report.json \
+  --junit-xml-output junit.xml \
+  --emacs-output findings.emacs
+```
+
+The flags are `--json-output`, `--sarif-output`, `--gitlab-output`,
+`--gitlab-sast-output`, `--gitlab-secrets-output`, `--junit-xml-output`,
+`--emacs-output`, `--vim-output`, `--text-output`, `--table-output`,
+`--csv-output`, `--checkstyle-output` and `--github-output`. Each stream is a
+projection of the same document the primary output came from, so the two cannot
+disagree. A stream with no path, an unknown stream name and a stream on a
+command other than `scan` are usage errors.
 
 The third-party schemas are vendored under `schema/external/` with their source
 URL and sha256 in [`sources.json`](../schema/external/sources.json), so validation

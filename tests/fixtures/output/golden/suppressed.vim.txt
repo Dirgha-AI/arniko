@@ -1,0 +1,6 @@
+app/billing.env:3:1:E:aws-access-key:AWS access key: A key is committed in plaintext [state: unknown]
+src/db.ts:12:1:E:python.lang.security.audit.sqli:SQL injection: User input concatenated into a query [state: reachable]
+src/files.ts:20:1:W:javascript.lang.security.audit.path-traversal:Path traversal: A request parameter reaches readFile [state: reachable] Suppressed by baseline: the parameter is validated by the router before it reaches readFile.
+pnpm-lock.yaml:42:1:W:CVE-2021-23337:Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337 [state: not_applicable] Suppressed by vex: not_affected; justification: vulnerable_code_not_in_execute_path; "The affected template helper is not imported by this product.".
+src/inline.ts:6:1:I:javascript.lang.security.audit.hardcoded-password:Hard-coded password: A test fixture uses a fixed password [state: present] Suppressed by inline: the fixture password never leaves the test.
+src/hash.ts:4:1:I:python.lang.security.audit.weak-hash:Weak hash: md5 is used to hash a password [state: unreachable]
