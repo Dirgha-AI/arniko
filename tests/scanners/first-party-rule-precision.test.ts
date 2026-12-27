@@ -56,11 +56,13 @@ function scan(files: Record<string, string>): Result[] {
 const ruleOf = (r: Result): string => r.check_id.split('.').slice(-2).join('.');
 
 describe.skipIf(!hasOpengrep)('first-party rules on the shapes that flooded the 150-repo pilot', () => {
-  it('deserialization.python ignores json.load, np.load and self.load, and still catches yaml.load and pickle.loads', () => {
+  it('deserialization.python ignores json.load, np.load and self.load, and still catches yaml.load, pickle.loads and unsafe ruamel loaders', () => {
     const results = scan({
       'deser.py': [
         'import json, pickle, yaml',
         'import numpy as np',
+        'import ruamel.yaml',
+        'from ruamel.yaml import YAML',
         'def a(f): return json.load(f)',
         'def b(f): return np.load(f)',
         'class C:',
@@ -68,13 +70,19 @@ describe.skipIf(!hasOpengrep)('first-party rules on the shapes that flooded the 
         '    def c(self, x): return self.load(x)',
         'def d(s): return yaml.load(s)',
         'def e(b): return pickle.loads(b)',
+        'def f(s): return ruamel.yaml.load(s)',
+        'def g(s): return YAML(typ="unsafe").load(s)',
+        'def h(s): return ruamel.yaml.YAML(typ="unsafe").load(s)',
+        'def i(s):',
+        '    loader = YAML(typ="unsafe")',
+        '    return loader.load(s)',
       ].join('\n'),
     });
     const hits = results.filter((r) => ruleOf(r) === 'deserialization.python').map((r) => r.start.line);
-    expect(hits).toEqual([8, 9]);
+    expect(hits).toEqual([10, 11, 12, 13, 14, 17]);
   });
 
-  it('sql-injection.javascript ignores Map.get and Promise.all and still catches a tainted query', () => {
+  it('sql-injection.javascript ignores Map.get and Promise.all and still catches tainted query, get and all sinks', () => {
     const results = scan({
       'sqli.ts': [
         'import express from "express";',
@@ -86,12 +94,14 @@ describe.skipIf(!hasOpengrep)('first-party rules on the shapes that flooded the 
         '  const all = await Promise.all([req.query.a, req.query.b]);',
         '  const rows = await pool.query(`SELECT * FROM t WHERE id = ${req.query.id}`);',
         '  const safe = await pool.query("SELECT * FROM t WHERE id = $1", [req.query.id]);',
-        '  res.json({ entry, all, rows, safe });',
+        '  const row = await db.get(`SELECT * FROM t WHERE id = ${req.query.id}`);',
+        '  const rows2 = await pool.all(`SELECT * FROM t WHERE id = ${req.query.id}`);',
+        '  res.json({ entry, all, rows, safe, row, rows2 });',
         '});',
       ].join('\n'),
     });
     const hits = results.filter((r) => ruleOf(r) === 'sql-injection.javascript').map((r) => r.start.line);
-    expect(hits).toEqual([8]);
+    expect(hits).toEqual([8, 10, 11]);
   });
 
   it('hardcoded-credentials ignores benign literals and still catches a secret-shaped one', () => {

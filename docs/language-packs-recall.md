@@ -24,7 +24,7 @@ A finding counts when two things hold. The class the rule declares matches the c
 | language | pack | cases | caught | recall | findings on safe trees | precision |
 |---|---|---|---|---|---|---|
 | C | `arniko-core-c` 1.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
-| Go | `arniko-core-go` 2.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
+| Go | `arniko-core-go` 2.1.0 | 7 | 7 | 100.0% | 0 | 100.0% |
 | Kotlin | `arniko-core-kotlin` 1.1.0 | 7 | 6 | 85.7% | 0 | 100.0% |
 | PHP | `arniko-core-php` 2.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |
 | Ruby | `arniko-core-ruby` 2.0.0 | 7 | 7 | 100.0% | 0 | 100.0% |

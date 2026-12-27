@@ -1,13 +1,16 @@
 # OWASP Benchmark Python 0.1 — default-install re-run committed 27 December 2026
 
 The default-install configuration of the OWASP Python 0.1 suite was re-run on
-27 December 2026 at 2026-12-27T19:18:26Z, on engine 0.3.0, code graph on. The
+27 December 2026 at 2026-12-27T19:53:26Z, on engine 0.3.0, code graph on. The
 Python, JavaScript and Go rule packs changed (hardcoded-credentials shape,
 deserialization receiver, SQL sinks); the figures did not move from the
 24 December 2026 run. `benchmark/results/owasp-python/shipped-default.json` was
 replaced with the fresh run. The three `descriptor-with-first-party-python*`
 configurations were re-run on 27 December 2026 as well, because they name
-`arniko-core-python`; their figures did not move either. `semgrep-rules` and
+`arniko-core-python`; their TPR/FPR figures did not move, while their finding
+counts fell (the base descriptor from 2,118 to 2,009) because the rules are
+tighter, and their proof fields now populate because the current harness
+attempts proofs. `semgrep-rules` and
 `p-security-audit` are the 24 November 2026 record runs (engine 0.3.0), kept as
 the record they are. The 22 December 2026 withdrawal of the old
 file-level table stands. This page prints only the CWE-matched convention. The
@@ -19,8 +22,8 @@ index rows in [`benchmarks.md`](benchmarks.md) carry the citable figures.
   `gitsha:f1291485808b66e20ddb6b01b10dc71b3df8c8ba`,
   `sha256:6ae082aacf3ab83d8d3772171a86e8b3dffcf7c6a623da90fe610f3a77c96d94`;
 - **runs:** `shipped-default` and the three `descriptor-with-first-party-python*`
-  configurations on 2026-12-27 between 2026-12-27T19:18:26Z and
-  2026-12-27T19:26:29Z, engine 0.3.0, code graph on; `semgrep-rules` and
+  configurations on 2026-12-27 between 2026-12-27T19:53:26Z and
+  2026-12-27T19:57:16Z, engine 0.3.0, code graph on; `semgrep-rules` and
   `p-security-audit` on 2026-11-24 between 2026-11-24T12:38:51Z and
   2026-11-24T12:41:07Z, engine 0.3.0, code graph on;
 - **result documents:** `benchmark/results/owasp-python/<configuration>.json`,

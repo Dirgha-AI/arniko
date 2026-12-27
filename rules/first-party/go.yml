@@ -223,11 +223,10 @@ rules:
       arniko.class: hardcoded-credentials
       arniko.limitation: >-
         Name and shape only: the identifier must contain a credential word and
-        the value must be a quoted literal of eight characters or more. A secret
-        in a field named `cfg.Values[0]`, or read from a committed config file,
-        is missed.
-        Requires a secret-like shape (12+ characters, letters and digits, no URL,
-        no placeholder words), so it misses all-letter and short secrets.
+        the value must be a quoted literal of twelve characters or more with
+        letters and digits, no URL and no placeholder word, so it misses
+        all-letter and short secrets. A secret in a field named `cfg.Values[0]`,
+        or read from a committed config file, is missed.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────

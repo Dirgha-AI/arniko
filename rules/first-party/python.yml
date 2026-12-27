@@ -214,6 +214,13 @@ rules:
           - metavariable-regex:
               metavariable: $YAML
               regex: (?i)^(yaml|ruamel|ruamel\.yaml)$
+      - pattern: YAML(typ="unsafe").load($S)
+      - pattern: $MOD.YAML(typ="unsafe").load($S)
+      - patterns:
+          - pattern-inside: |
+              $LOADER = YAML(typ="unsafe")
+              ...
+          - pattern: $LOADER.load($S)
       - pattern: dill.load($F)
       - pattern: dill.loads($B)
     metadata:
@@ -227,7 +234,10 @@ rules:
         Fires on the deserialiser whatever its input is, so it reports a call
         whose data never came from outside the process. That is the same
         trade-off the registry's `avoid-pickle` rule makes, and it is why the
-        severity is honest at a high level rather than a proof.
+        severity is honest at a high level rather than a proof. The YAML
+        receivers are `yaml`, `ruamel`, `ruamel.yaml` and `YAML(typ="unsafe")`
+        (chained, or assigned to a variable in the same block); a loader
+        instance created elsewhere or passed in as a parameter is missed.
       references: ['https://cwe.mitre.org/data/definitions/502.html']
 
   # ── Hardcoded credentials (CWE-798) ───────────────────────────────────────
@@ -258,12 +268,12 @@ rules:
       technology: [python]
       arniko.class: hardcoded-credentials
       arniko.limitation: >-
-        Name and shape only, no entropy estimate: it will miss a secret under
-        an innocuous name and can fire on a constant that is not a secret. The
-        registry's secrets pack models providers and is better at both; this is
-        the offline floor.
-        Requires a secret-like shape (12+ characters, letters and digits, no URL,
-        no placeholder words), so it misses all-letter and short secrets.
+        Name and shape only, no entropy estimate: it requires a secret-shaped
+        literal of twelve characters or more (letters and digits, no URL, no
+        placeholder word), so it misses all-letter and short secrets, misses a
+        secret under an innocuous name, and can fire on a constant that is not a
+        secret. The registry's secrets pack models providers and is better at
+        both; this is the offline floor.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────

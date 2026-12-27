@@ -70,7 +70,7 @@ rules:
       taint_assume_safe_indexes: true
     message: >-
       Request data is concatenated into a SQL statement. Pass it as a bound
-      parameter (`query('… WHERE id = $1', [id])`) instead of building the
+      parameter (`query('… WHERE id = ?', [id])`) instead of building the
       statement from it.
     severity: ERROR
     pattern-sources:
@@ -225,13 +225,13 @@ rules:
       arniko.class: hardcoded-credentials
       arniko.limitation: >-
         A name-and-shape rule, not an entropy rule: it fires on the name and on
-        a literal of six characters or more, so it misses a secret under a name
-        with no credential word in it, and it can fire on a non-secret constant
-        that happens to be named `token`. The registry's secrets pack models
-        specific providers (AWS, Google, Stripe, …) and is materially better at
-        both; this rule is the offline floor, not a replacement.
-        Requires a secret-like shape (12+ characters, letters and digits, no URL,
-        no placeholder words), so it misses all-letter and short secrets.
+        a secret-shaped literal of twelve characters or more (letters and
+        digits, no URL, no placeholder word), so it misses a secret under a name
+        with no credential word in it, and it misses all-letter and short
+        secrets. It can still fire on a non-secret constant that happens to be
+        named `token`. The registry's secrets pack models specific providers
+        (AWS, Google, Stripe, …) and is materially better at both; this rule is
+        the offline floor, not a replacement.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   - id: arniko.hardcoded-credentials.aws-key.javascript
