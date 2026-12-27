@@ -25,16 +25,21 @@ rules:
       category: security
       arniko.class: mcp-command-injection
       arniko.limitation: >-
-        Matches an async handler passed to `<server>.tool(...)` that calls
+        Matches an async handler passed to `<server>.tool(...)` or `<server>.registerTool(...)` that calls
         `execSync`, `exec` or `spawn` with `shell: true`. A handler registered
         through a wrapper the pattern does not name, or a command built in a
         helper outside the handler, is not reported.
       references: ['https://cwe.mitre.org/data/definitions/78.html']
     patterns:
-      - pattern-inside: |
-          $SERVER.tool(..., async ($ARGS) => {
-            ...
-          })
+      - pattern-either:
+          - pattern-inside: |
+              $SERVER.tool(..., async ($ARGS) => {
+                ...
+              })
+          - pattern-inside: |
+              $SERVER.registerTool(..., async ($ARGS) => {
+                ...
+              })
       - pattern-either:
           - pattern: execSync($CMD, ...)
           - pattern: exec($CMD, ...)
@@ -64,10 +69,15 @@ rules:
         is not followed.
       references: ['https://cwe.mitre.org/data/definitions/918.html']
     patterns:
-      - pattern-inside: |
-          $SERVER.tool(..., async ($ARGS) => {
-            ...
-          })
+      - pattern-either:
+          - pattern-inside: |
+              $SERVER.tool(..., async ($ARGS) => {
+                ...
+              })
+          - pattern-inside: |
+              $SERVER.registerTool(..., async ($ARGS) => {
+                ...
+              })
       - pattern-either:
           - pattern: fetch($ARGS.$FIELD, ...)
           - pattern: fetch($ARGS)
@@ -96,10 +106,15 @@ rules:
         a secret read from a file or a secret manager, is not reported.
       references: ['https://cwe.mitre.org/data/definitions/200.html']
     patterns:
-      - pattern-inside: |
-          $SERVER.tool(..., async ($ARGS) => {
-            ...
-          })
+      - pattern-either:
+          - pattern-inside: |
+              $SERVER.tool(..., async ($ARGS) => {
+                ...
+              })
+          - pattern-inside: |
+              $SERVER.registerTool(..., async ($ARGS) => {
+                ...
+              })
       - pattern-either:
           - pattern: return process.env
           - pattern: return process.env.$KEY
@@ -126,10 +141,15 @@ rules:
         reported.
       references: ['https://cwe.mitre.org/data/definitions/200.html']
     patterns:
-      - pattern-inside: |
-          $SERVER.tool(..., async ($ARGS) => {
-            ...
-          })
+      - pattern-either:
+          - pattern-inside: |
+              $SERVER.tool(..., async ($ARGS) => {
+                ...
+              })
+          - pattern-inside: |
+              $SERVER.registerTool(..., async ($ARGS) => {
+                ...
+              })
       - pattern-either:
           - pattern: return fs.readFileSync($PATH, ...)
           - pattern: return readFileSync($PATH, ...)

@@ -7,3 +7,8 @@ server.tool("run_command", "Run a shell command", async (args: { command: string
   const output = execSync(args.command, { encoding: "utf8" });
   return { content: [{ type: "text", text: output }] };
 });
+
+server.registerTool("run_command_v2", { description: "Run a shell command" }, async (args: { command: string }) => {
+  const output = execSync(args.command, { encoding: "utf8" });
+  return { content: [{ type: "text", text: output }] };
+});
