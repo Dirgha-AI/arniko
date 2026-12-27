@@ -143,7 +143,7 @@ function fromCycloneDx(document: JsonRecord, file: string): LicenseInput {
   const rootPurl = rootComponent ? asString(rootComponent.purl) : null;
   const root = {
     name: (rootComponent ? asString(rootComponent.name) : null) ?? basename(file).replace(/\.(cdx|cyclonedx)?\.?json$/i, ''),
-    version: (rootComponent ? asString(rootComponent.version) : null) ?? '0.0.0',
+    version: (rootComponent ? asString(rootComponent.version) : null) ?? 'unknown',
   };
 
   const components: LicenseComponentInput[] = [];
@@ -209,7 +209,7 @@ function fromSpdx(document: JsonRecord, file: string): LicenseInput {
   const rootEntry = packages.find((pkg) => pkg !== null && described.has(asString(pkg.SPDXID) ?? ''));
   const root = {
     name: (rootEntry ? asString(rootEntry.name) : null) ?? basename(file).replace(/\.spdx\.json$/i, ''),
-    version: (rootEntry ? asString(rootEntry.versionInfo) : null) ?? '0.0.0',
+    version: (rootEntry ? asString(rootEntry.versionInfo) : null) ?? 'unknown',
   };
 
   const components: LicenseComponentInput[] = [];

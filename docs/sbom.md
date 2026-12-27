@@ -18,9 +18,20 @@ Hashes come from lockfile digests where present. Licences come from what the
 tree states.
 
 A package the tree does not pin is reported as unresolved. The entry quotes the
-constraint. A source that could not be read appears in the document and exits
-the command `1`. A lockfile entry whose package URL equals the root package is
-described once, as the root component.
+constraint. A lockfile entry with no version is reported as unresolved with
+reason `no_version`; it is not dropped and no version is invented. A root the
+tree does not version records `unknown`. A source that could not be read appears
+in the document and exits the command `1`. A lockfile entry whose package URL
+equals the root package is described once, as the root component.
+
+Every inventory carries a `coverage` record: sources read and unreadable,
+packages, unresolved dependencies, packages with an unknown licence, and the
+gaps in sentences. `complete` is true only when every source was read and no
+dependency is unresolved. CycloneDX writes it as `arniko:coverage:*` metadata
+properties and warnings as `arniko:warning`. SPDX writes it in
+`creationInfo.comment`. A package whose licence the tree does not state carries
+no licence in CycloneDX. SPDX uses its own `NOASSERTION` token for a licence
+that is not stated, and ingestion maps it back to no licence.
 
 | format | `--format` | version |
 |---|---|---|

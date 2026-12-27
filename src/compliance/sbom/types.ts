@@ -82,6 +82,29 @@ export interface SbomRoot {
   ecosystem?: Ecosystem;
 }
 
+/**
+ * What the inventory covered, and what it did not.
+ *
+ * `complete` is true only when every source was read and no dependency is
+ * unresolved. A package whose licence the tree does not state is a known gap,
+ * counted in `licencesUnknown` and named in `gaps`, never filled with a guess.
+ */
+export interface SbomCoverage {
+  /** Files the inventory read, and files it could not read. */
+  sourcesRead: number;
+  sourcesUnreadable: number;
+  /** Packages in the document. */
+  packages: number;
+  /** Dependencies the tree names but does not pin; they are not in the document. */
+  unresolved: number;
+  /** Packages whose licence the tree does not state. */
+  licencesUnknown: number;
+  /** True only when every source was read and no dependency is unresolved. */
+  complete: boolean;
+  /** Every reason the inventory is not complete, or carries a known gap. */
+  gaps: string[];
+}
+
 export interface SbomInventory {
   root: SbomRoot;
   /** purls the project's own manifests name, when any of them says so. */
@@ -90,6 +113,7 @@ export interface SbomInventory {
   unresolved: UnresolvedPackage[];
   sources: SbomSource[];
   warnings: string[];
+  coverage: SbomCoverage;
 }
 
 /** What one resolver produced, including the files it looked at. */

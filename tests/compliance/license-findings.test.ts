@@ -183,6 +183,15 @@ describe('fromInventory', () => {
       unresolved: [],
       sources: [{ file: 'package-lock.json', ecosystem: 'npm', status: 'read', packages: 2 }],
       warnings: [],
+      coverage: {
+        sourcesRead: 1,
+        sourcesUnreadable: 0,
+        packages: 2,
+        unresolved: 0,
+        licencesUnknown: 1,
+        complete: true,
+        gaps: ['1 of 2 packages state no licence; their licence is unknown'],
+      },
     };
     const input = fromInventory(inventory);
     expect(input.components.find((component) => component.name === 'dev-only')?.scope).toBe('dev');

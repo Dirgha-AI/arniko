@@ -27,7 +27,7 @@ import {
   type AnnexSbomInput,
   type ConformanceAnnex,
 } from '../../src/compliance/annex/index.js';
-import { CYCLONEDX_SPEC_VERSION, ingestSbom, renderCycloneDx } from '../../src/compliance/sbom/index.js';
+import { CYCLONEDX_SPEC_VERSION, ingestSbom, inventoryCoverage, renderCycloneDx } from '../../src/compliance/sbom/index.js';
 import type { SbomInventory } from '../../src/compliance/sbom/types.js';
 import { canonicalJson } from '../../src/contract/canonical.js';
 import { normaliseScan, type ContractFindingInput } from '../../src/contract/normalise.js';
@@ -58,7 +58,7 @@ function cleanDocument(): Promise<ContractDocument> {
 }
 
 function sbomInput(overrides: Partial<SbomInventory> = {}): AnnexSbomInput {
-  const inventory: SbomInventory = {
+  const fields: Omit<SbomInventory, 'coverage'> = {
     root: { name: 'demo', version: '1.0.0', purl: 'pkg:npm/demo@1.0.0', ecosystem: 'npm' },
     direct: ['pkg:npm/left-pad@1.3.0'],
     packages: [
@@ -80,6 +80,7 @@ function sbomInput(overrides: Partial<SbomInventory> = {}): AnnexSbomInput {
     warnings: [],
     ...overrides,
   };
+  const inventory: SbomInventory = { ...fields, coverage: inventoryCoverage(fields) };
   const document = renderCycloneDx(inventory, { timestamp: new Date(PINNED) });
   const ingested = ingestSbom(document);
   return {

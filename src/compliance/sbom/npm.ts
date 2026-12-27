@@ -93,6 +93,7 @@ interface PackageLockEntry {
   version?: string;
   resolved?: string;
   integrity?: string;
+  license?: string;
   dev?: boolean;
   optional?: boolean;
   link?: boolean;
@@ -142,6 +143,7 @@ async function resolvePackageLock(root: string): Promise<ResolverResult> {
   }
 
   const byPath = new Map<string, SbomPackage>();
+  const unresolved: UnresolvedPackage[] = [];
   const nameOf = (installPath: string): string => {
     const marker = installPath.lastIndexOf('node_modules/');
     return marker === -1 ? installPath : installPath.slice(marker + 'node_modules/'.length);
@@ -151,7 +153,17 @@ async function resolvePackageLock(root: string): Promise<ResolverResult> {
     if (installPath === '') continue;
     if (entry.link) continue;
     const name = nameOf(installPath);
-    if (!name || !entry.version) continue;
+    if (!name) continue;
+    if (!entry.version) {
+      unresolved.push({
+        name,
+        ecosystem: 'npm',
+        source: file,
+        reason: 'no_version',
+        detail: `package-lock.json has an entry for ${name} with no version`,
+      });
+      continue;
+    }
     const purl = purlFor('npm', name, entry.version);
     const existing = byPath.get(installPath);
     if (existing) continue;
@@ -160,7 +172,7 @@ async function resolvePackageLock(root: string): Promise<ResolverResult> {
       version: entry.version,
       purl,
       ecosystem: 'npm',
-      licences: [],
+      licences: entry.license ? [entry.license] : [],
       hashes: integrityHashes(entry.integrity),
       scope: entry.dev ? 'excluded' : entry.optional ? 'optional' : 'required',
       dependsOn: [],
@@ -207,7 +219,7 @@ async function resolvePackageLock(root: string): Promise<ResolverResult> {
   const result: ResolverResult = {
     packages,
     direct: [...new Set(direct)].sort(),
-    unresolved: [],
+    unresolved,
     sources: [{ file, ecosystem: 'npm', status: 'read', packages: packages.length }],
     warnings: [
       `${packages.filter((pkg) => pkg.hashes.length === 0).length} npm packages have no integrity value in package-lock.json, so none is emitted for them`,
@@ -297,8 +309,19 @@ async function resolveYarnLock(root: string): Promise<ResolverResult> {
   for (const entry of entries) for (const key of entry.keys) byKey.set(key, entry);
 
   const packages: SbomPackage[] = [];
+  const unresolved: UnresolvedPackage[] = [];
   for (const entry of entries) {
-    if (!entry.name || !entry.version) continue;
+    if (!entry.name) continue;
+    if (!entry.version) {
+      unresolved.push({
+        name: entry.name,
+        ecosystem: 'npm',
+        source: file,
+        reason: 'no_version',
+        detail: `yarn.lock has an entry for ${entry.name} with no version`,
+      });
+      continue;
+    }
     const dependsOn = new Set<string>();
     for (const dependency of entry.dependencies) {
       const target = byKey.get(dependency);
@@ -339,7 +362,7 @@ async function resolveYarnLock(root: string): Promise<ResolverResult> {
   return {
     packages: deduped,
     direct: [...new Set(direct)].sort(),
-    unresolved: [],
+    unresolved,
     sources: [{ file, ecosystem: 'npm', status: 'read', packages: deduped.length }],
     warnings:
       deduped.length === 0

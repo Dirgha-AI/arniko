@@ -28,6 +28,7 @@ export async function resolveGem(root: string, present: Set<string>): Promise<Re
 
   const versions = new Map<string, string>();
   const dependencies = new Map<string, string[]>();
+  const unresolved: UnresolvedPackage[] = [];
   let inSpecs = false;
   let current: string | null = null;
 
@@ -47,7 +48,19 @@ export async function resolveGem(root: string, present: Set<string>): Promise<Re
     if (!inSpecs || line === '') continue;
     if (indent === 4) {
       const match = /^([^\s(]+)\s+\(([^)]+)\)$/.exec(line);
-      if (!match?.[1] || !match[2]) continue;
+      if (!match?.[1] || !match[2]) {
+        const nameOnly = /^([^\s(]+)/.exec(line)?.[1];
+        if (nameOnly) {
+          unresolved.push({
+            name: nameOnly,
+            ecosystem: 'gem',
+            source: file,
+            reason: 'no_version',
+            detail: `Gemfile.lock lists ${nameOnly} with no version`,
+          });
+        }
+        continue;
+      }
       current = match[1];
       versions.set(match[1], match[2]);
       if (!dependencies.has(match[1])) dependencies.set(match[1], []);
@@ -89,7 +102,7 @@ export async function resolveGem(root: string, present: Set<string>): Promise<Re
 
   return {
     packages: packages.sort((a, b) => a.purl.localeCompare(b.purl)),
-    unresolved: [],
+    unresolved,
     direct: [...new Set(direct)].sort(),
     sources: [{ file, ecosystem: 'gem', status: 'read', packages: packages.length }],
     warnings: ['Gemfile.lock records no checksums, so no Ruby package carries a digest'],

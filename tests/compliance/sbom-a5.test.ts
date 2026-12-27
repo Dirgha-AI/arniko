@@ -210,6 +210,15 @@ describe('emit → ingest round-trip across every ecosystem', () => {
       ],
       sources: [{ file: 'package-lock.json', ecosystem: 'npm', status: 'read', packages: 2 }],
       warnings: [],
+      coverage: {
+        sourcesRead: 1,
+        sourcesUnreadable: 0,
+        packages: 2,
+        unresolved: 1,
+        licencesUnknown: 0,
+        complete: false,
+        gaps: ['1 dependency the tree names is unresolved and not in this document'],
+      },
     };
 
     const cyclonedx = ingestSbom(JSON.stringify(renderCycloneDx(inventory, { timestamp: PINNED })));

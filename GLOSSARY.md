@@ -69,6 +69,14 @@ how many scanners were requested, how many completed, how many were skipped, how
 many failed, and over what file set. A findings count without denominators is a
 claim about an unknown surface.
 
+**SBOM coverage** — What an SBOM inventory read and what it did not: sources
+read or unreadable, packages in the document, dependencies unresolved, and
+packages whose licence the tree does not state. A missing version or licence is
+`unknown`, never a default.
+*Forbids:* filling an absent version with `0.0.0` or an absent licence with
+`MIT OR Apache-2.0`; a lockfile entry with no version disappearing from the
+document.
+
 **entry point** — A function from which attacker-controlled input can enter the
 program: an HTTP route registration, a CLI that reads argv or stdin, a message
 handler. Discovered syntactically by `src/graph/build.ts`.
