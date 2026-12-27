@@ -6,3 +6,17 @@ allowBuilds:
   # Its postinstall writes a browser-polyfill banner. The site never ships that
   # bundle, so the script has nothing to produce here.
   core-js: false
+
+# Security overrides for transitive dependencies of Docusaurus 3.10.2 (the
+# latest release). Each entry moves a package to its first patched version;
+# `pnpm audit` reports 0 advisories with them and the site builds and checks
+# clean on Node 22.
+overrides:
+  cross-spawn@<7.1.1: 7.1.1
+  websocket-driver@<0.8.3: 0.8.3
+  uuid@<11.1.1: 11.1.1
+  serialize-javascript@<7.1.3: 7.1.3
+  tinypool@<2.1.2: 2.1.2
+  parse5@<8.1.1: 8.1.1
+  domutils@<4.1.0: 4.1.0
+  css-what@<8.1.0: 8.1.0
