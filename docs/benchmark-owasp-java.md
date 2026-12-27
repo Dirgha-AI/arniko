@@ -1,9 +1,12 @@
-# OWASP Benchmark Java 1.2 — re-run committed 24 December 2026
+# OWASP Benchmark Java 1.2 — re-run committed 24 December 2026; default install re-run 27 December 2026
 
 The OWASP Java 1.2 suite was re-run on 24 December 2026, between
 2026-12-24T20:42:39Z and 2026-12-24T20:45:51Z, on engine 0.2.2, code graph on.
-All five configuration documents under `benchmark/results/owasp-java/` were
-replaced with the fresh runs. The 22 December 2026 withdrawal of the old
+The default-install configuration (`shipped-default`) was re-run again on
+27 December 2026 at 2026-12-27T19:20:09Z, on engine 0.3.0, after the Python,
+JavaScript and Go rule packs changed; its figures did not move. The other four
+configuration documents under `benchmark/results/owasp-java/` are the
+24 December 2026 runs. The 22 December 2026 withdrawal of the old
 file-level table stands. This page prints only the CWE-matched convention. The
 index rows in [`benchmarks.md`](benchmarks.md) carry the citable figures.
 
@@ -12,7 +15,8 @@ index rows in [`benchmarks.md`](benchmarks.md) carry the citable figures.
 - **corpus:** OWASP Benchmark Java 1.2, 2,740 labelled cases, pinned at
   `gitsha:10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17`,
   `sha256:15080b797a664def6a505a6bbaf20c78bc47729f707d5dae900ec8b9aab1ea8f`;
-- **runs:** five configurations between 2026-12-24T20:42:39Z and
+- **runs:** `shipped-default` on 2026-12-27T19:20:09Z, engine 0.3.0, code graph
+  on; the other four configurations between 2026-12-24T20:42:39Z and
   2026-12-24T20:45:51Z, engine 0.2.2, code graph on;
 - **result documents:** `benchmark/results/owasp-java/<configuration>.json`,
   one per configuration: `shipped-default`, `semgrep-rules`,

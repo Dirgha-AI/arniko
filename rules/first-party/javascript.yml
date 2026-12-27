@@ -1,5 +1,5 @@
 # pack: arniko-core-javascript
-# version: 1.0.0
+# version: 1.1.0
 #
 # The shared pack's templates for this language alone, so a scan can cite the
 # exact pack and version it applied and a suite can pin them.
@@ -88,8 +88,14 @@ rules:
               - pattern: $DB.query($SQL, ...)
               - pattern: $DB.raw($SQL, ...)
               - pattern: $DB.execute($SQL, ...)
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern-either:
               - pattern: $DB.all($SQL, ...)
               - pattern: $DB.get($SQL, ...)
+          - metavariable-regex:
+              metavariable: $DB
+              regex: (?i)^[a-z0-9_.]*(db|database|pool|conn|connection|client|sql|sqlite|pg|mysql|mssql|oracle|knex|sequelize|prisma|drizzle|trx|tx|stmt|statement|query)[a-z0-9_.]*$
           - focus-metavariable: $SQL
     metadata:
       cwe: ['CWE-89']
@@ -206,10 +212,10 @@ rules:
           regex: (?i)^["']?[a-z0-9_.-]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?key)[a-z0-9_.-]*["']?$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: ^["'][^"'\s]{6,}["']$
+          regex: ^["'](?=[^"']*[0-9])(?=[^"']*[A-Za-z])(?!.*://)[^"'\s]{12,}["']$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret)).*["']$
+          regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret|test[-_]?(token|key|secret|password)|e2e|smoke|mock|stub|todo|fixme)).*["']$
     metadata:
       cwe: ['CWE-798']
       owasp: ['A07:2021 - Identification and Authentication Failures']
@@ -224,6 +230,8 @@ rules:
         that happens to be named `token`. The registry's secrets pack models
         specific providers (AWS, Google, Stripe, …) and is materially better at
         both; this rule is the offline floor, not a replacement.
+        Requires a secret-like shape (12+ characters, letters and digits, no URL,
+        no placeholder words), so it misses all-letter and short secrets.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   - id: arniko.hardcoded-credentials.aws-key.javascript

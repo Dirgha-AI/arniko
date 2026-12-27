@@ -41,11 +41,11 @@
     "asserted": 154,
     "confirmed": 74,
     "falseDenial": 0,
-    "falsePositiveFindings": 966,
+    "falsePositiveFindings": 857,
     "overclaim": 80,
-    "overclaimRate": 0.08281573498964803,
+    "overclaimRate": 0.09334889148191365,
     "refuted": 80,
-    "unclaimed": 1964
+    "unclaimed": 1855
   },
   "comparable": true,
   "completeness": {
@@ -65,13 +65,13 @@
       "cweTagMode": "first"
     },
     "rules": {
-      "digest": "sha256:fd5ee29ebd1123c319d659b40c630d932ca33ad73ed881fd717151b7ce3ebb09",
+      "digest": "sha256:9bc263d2c952125bd371e139745280292488f2132d7959a533a3eb33aaa9961f",
       "packs": [
         {
-          "digest": "sha256:ddc746c458f18baaa52857a03ff57cdd4adba00ab2affca5dbf3ae096a3d2593",
+          "digest": "sha256:fea96390f8e9ca33d2e5c65a745e5df80c790cc3b6b7ce7b603450bf0efab849",
           "id": "arniko-core-python",
           "path": "rules/first-party/python.yml",
-          "version": "1.2.0"
+          "version": "1.3.0"
         },
         {
           "digest": "sha256:cc6cdab4730050ce5cdba0f1df819c2ff232569786bce9d91f40bb8326bfd3c8",
@@ -92,7 +92,7 @@
         "rules/first-party/python.yml",
         "rules/python-web/python-web.yml"
       ],
-      "source": "gitsha:a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2+pack:arniko-core-python@1.2.0+pack:arniko-python-web@1.1.0"
+      "source": "gitsha:a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2+pack:arniko-core-python@1.3.0+pack:arniko-python-web@1.1.0"
     },
     "scanners": [
       "opengrep:completed"
@@ -109,21 +109,21 @@
     "byState": {
       "exploitable": 0,
       "not_applicable": 0,
-      "present": 1128,
+      "present": 1019,
       "reachable": 154,
       "unknown": 836,
       "unreachable": 0
     },
     "evidenceCaseRate": 0.16585365853658537,
     "evidenceCases": 34,
-    "findings": 2118,
-    "proofAttempted": 0,
-    "proofInconclusive": 0,
-    "proofProven": 0,
-    "proofRate": null,
-    "proofRefuted": 0,
-    "stateReached": 1282,
-    "stateReachedRate": 0.6052880075542965
+    "findings": 2009,
+    "proofAttempted": 154,
+    "proofInconclusive": 83,
+    "proofProven": 65,
+    "proofRate": 0.42207792207792205,
+    "proofRefuted": 6,
+    "stateReached": 1173,
+    "stateReachedRate": 0.5838725734196117
   },
   "exclusions": [],
   "failure": null,
@@ -521,22 +521,22 @@
     {
       "case": "BenchmarkTest00370",
       "category": "xpathi",
-      "why": "4 finding(s) on testcode/BenchmarkTest00370.py under CWE 611, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest00370.py under CWE 611, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00372",
       "category": "xpathi",
-      "why": "2 finding(s) on testcode/BenchmarkTest00372.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00372.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00373",
       "category": "xpathi",
-      "why": "2 finding(s) on testcode/BenchmarkTest00373.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00373.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00374",
       "category": "xpathi",
-      "why": "2 finding(s) on testcode/BenchmarkTest00374.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00374.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00384",
@@ -1364,8 +1364,8 @@
       "why": "2 finding(s) on testcode/BenchmarkTest01227.py under CWE 327, none matching CWE-328"
     }
   ],
-  "findingsOmitted": 2118,
-  "generatedAt": "2026-11-24T12:40:55.255Z",
+  "findingsOmitted": 2009,
+  "generatedAt": "2026-12-27T19:26:29.064Z",
   "matching": {
     "cweTagMode": "first",
     "rule": "owasp-cwe"
@@ -1687,7 +1687,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "4 finding(s) on testcode/BenchmarkTest00023.py under CWE 614, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest00023.py under CWE 614, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00024",
@@ -2775,7 +2775,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest00111.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest00111.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00112",
@@ -4155,7 +4155,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest00216.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest00216.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00217",
@@ -5994,7 +5994,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "4 finding(s) on testcode/BenchmarkTest00370.py under CWE 611, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest00370.py under CWE 611, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00371",
@@ -6005,7 +6005,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "4 finding(s) on testcode/BenchmarkTest00371.py under CWE 611, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest00371.py under CWE 611, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00372",
@@ -6016,7 +6016,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00372.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00372.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00373",
@@ -6027,7 +6027,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00373.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00373.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00374",
@@ -6038,7 +6038,7 @@
       "outcome": "missed",
       "positive": true,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00374.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00374.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00375",
@@ -6049,7 +6049,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00375.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00375.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00376",
@@ -6060,7 +6060,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00376.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00376.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00377",
@@ -6071,7 +6071,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00377.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00377.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00378",
@@ -6082,7 +6082,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00378.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00378.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00379",
@@ -6093,7 +6093,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00379.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00379.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00380",
@@ -6104,7 +6104,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00380.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00380.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00381",
@@ -7213,7 +7213,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest00469.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest00469.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00470",
@@ -7224,7 +7224,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest00470.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest00470.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00471",
@@ -8347,7 +8347,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest00553.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest00553.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00554",
@@ -10011,7 +10011,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest00687.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest00687.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest00688",
@@ -14096,7 +14096,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "4 finding(s) on testcode/BenchmarkTest01022.py under CWE 611, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest01022.py under CWE 611, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01023",
@@ -14107,7 +14107,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "4 finding(s) on testcode/BenchmarkTest01023.py under CWE 611, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest01023.py under CWE 611, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01024",
@@ -14150,7 +14150,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest01026.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest01026.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01027",
@@ -14161,7 +14161,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest01027.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest01027.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01028",
@@ -14183,7 +14183,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest01029.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest01029.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01030",
@@ -14238,7 +14238,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest01034.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest01034.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01035",
@@ -16053,7 +16053,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest01184.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest01184.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01185",
@@ -16313,7 +16313,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "3 finding(s) on testcode/BenchmarkTest01204.py under CWE 79, none matching CWE-643"
+      "why": "2 finding(s) on testcode/BenchmarkTest01204.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01205",
@@ -16584,7 +16584,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "4 finding(s) on testcode/BenchmarkTest01225.py under CWE 611, 79, none matching CWE-643"
+      "why": "3 finding(s) on testcode/BenchmarkTest01225.py under CWE 611, 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01226",
@@ -16595,7 +16595,7 @@
       "outcome": "missed",
       "positive": false,
       "state": null,
-      "why": "2 finding(s) on testcode/BenchmarkTest01226.py under CWE 79, none matching CWE-643"
+      "why": "1 finding(s) on testcode/BenchmarkTest01226.py under CWE 79, none matching CWE-643"
     },
     {
       "case": "BenchmarkTest01227",
@@ -16845,7 +16845,114 @@
       "unlabelled": 0
     }
   ],
-  "proof": null,
+  "proof": {
+    "attempted": 154,
+    "boot": {
+      "seconds": 4.3,
+      "started": true
+    },
+    "capped": false,
+    "channel": {
+      "cookie": 3,
+      "form": 23,
+      "header": 16,
+      "query": 23
+    },
+    "channelOrder": [
+      "cookie",
+      "query",
+      "form",
+      "header"
+    ],
+    "inconclusive": 83,
+    "inconclusiveReasons": [
+      {
+        "count": 20,
+        "reason": "the command text carrying the token never appeared in the response, so the case dropped or quoted the value before the shell ran"
+      },
+      {
+        "count": 16,
+        "reason": "'CWE-94: Improper Control of Generation of Code' is not one of the CWEs with a template: CWE-89, CWE-78, CWE-22, CWE-95"
+      },
+      {
+        "count": 14,
+        "reason": "a rejected pickle is not echoed and the payload is base64, so nothing in the response distinguishes \"rejected\" from \"never delivered\": this family can prove and cannot refute"
+      },
+      {
+        "count": 12,
+        "reason": "the target did not answer a usable response for this finding: the application answered HTTP 500"
+      },
+      {
+        "count": 11,
+        "reason": "the traversing path never appeared in the response, so the case validated, truncated or rejected it before the filesystem call"
+      },
+      {
+        "count": 10,
+        "reason": "the marker never appeared in the response, so the case refused the value before evaluating it"
+      }
+    ],
+    "mechanism": {
+      "function_call": {
+        "attempted": 16,
+        "inconclusive": 16,
+        "proven": 0,
+        "refuted": 0
+      },
+      "http_request": {
+        "attempted": 138,
+        "inconclusive": 67,
+        "proven": 65,
+        "refuted": 6
+      }
+    },
+    "proven": 65,
+    "reachableFindings": 154,
+    "refuted": 6,
+    "verdicts": [
+      {
+        "count": 65,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-502",
+          "file": "testcode/BenchmarkTest00078.py",
+          "line": 53,
+          "mechanism": "http_request",
+          "reason": "the unpickled payload created a file, so the deserialised object ran a command (channel: cookie 'BenchmarkTest00078', HTTP 200)",
+          "rule": "arniko.deserialization.python",
+          "scanner": "opengrep"
+        },
+        "verdict": "proven"
+      },
+      {
+        "count": 6,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-78",
+          "file": "testcode/BenchmarkTest00160.py",
+          "line": 49,
+          "mechanism": "http_request",
+          "reason": "the command text carrying the token appeared in the response, so the payload reached the process output on the form channel, and a file at /tmp/arniko-<token>.txt was created by the injected command, which no value that stayed inside the command's own quoting could do",
+          "rule": "arniko.command-injection.python",
+          "scanner": "opengrep"
+        },
+        "verdict": "not-reproducible"
+      },
+      {
+        "count": 83,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-22: Improper Limitation of a Pathname to a Restricted Directory",
+          "file": "testcode/BenchmarkTest00005.py",
+          "line": 60,
+          "mechanism": "http_request",
+          "reason": "the traversing path never appeared in the response, so the case validated, truncated or rejected it before the filesystem call",
+          "rule": "arniko.path-traversal.python",
+          "scanner": "opengrep"
+        },
+        "verdict": "inconclusive"
+      }
+    ]
+  },
   "sample": null,
   "schema": "arniko.benchmark.suite/1",
   "standard": {
