@@ -1,7 +1,7 @@
 {
   "name": "@dirgha/arniko",
-  "version": "0.2.2",
-  "description": "Arniko — TypeScript + Rust code and supply-chain security scanner (part of the Dirgha Suite). Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and Lokahi policy checks.",
+  "version": "0.3.0",
+  "description": "Dirgha Scan (Arniko) — TypeScript + Rust code and supply-chain security scanner, the scanning module of Dirgha. Includes 449 native IaC checks, multi-language reachability, sandboxed execution proofs, CSAF 2.0 VEX (crates/dtrack-rs), and Lokahi policy checks.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -75,6 +75,7 @@
     "db:studio": "drizzle-kit studio",
     "prepare": "node scripts/prepare.mjs",
     "prepack": "tsc",
+    "prepublishOnly": "pnpm gate",
     "docs:build": "pnpm -C website install --frozen-lockfile && pnpm -C website build",
     "docs:start": "pnpm -C website install --frozen-lockfile && pnpm -C website start",
     "docs:serve": "pnpm -C website serve",
@@ -135,7 +136,6 @@
     "yaml": "^2.9.1",
     "zod": "^4.3.6"
   },
-
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@cyclonedx/cyclonedx-library": "^10.5.1",
@@ -166,5 +166,9 @@
       "url": "https://www.linkedin.com/in/sabinranjit",
       "role": "Verification: builds and reviews the proof harness (src/verify)."
     }
-  ]
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

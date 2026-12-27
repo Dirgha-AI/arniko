@@ -315,7 +315,7 @@ describe('building the annex', () => {
       sbom: sbomInput(),
       container: { reference: 'arniko:ci', digest: DIGEST, source: 'flag', reason: null },
     });
-    for (const id of ['CRA Art. 14(1)', 'CRA Art. 14(2)(a)', 'CRA Art. 14(2)(b)', 'CRA Art. 14(2)(c)', 'CRA Art. 14(3)']) {
+    for (const id of ['CRA Art. 14(1)', 'CRA Art. 14(2)(a)', 'CRA Art. 14(2)(b)', 'CRA Art. 14(2)(c)', 'CRA Art. 14(3)', 'CRA Art. 14(4)(a)', 'CRA Art. 14(4)(b)', 'CRA Art. 14(4)(c)']) {
       const entry = clause(annex, 'cra', id);
       expect(entry.status, id).toBe('not_evidenced');
       expect(entry.reason.length, id).toBeGreaterThan(20);

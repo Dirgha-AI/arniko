@@ -189,9 +189,9 @@ describe('the committed results are the runs the descriptor names', () => {
     });
 
     it(`${id} stamps the version of the tree it was measured in`, () => {
-      // Historical 2026-11-24 artifacts were recorded under the 0.3.0 pilot tag
-      // before public patch alignment to 0.2.1; preserve them untouched.
-      const allowedVersions = new Set([PACKAGE.version, '0.3.0']);
+      // Historical artifacts keep the engine version they were recorded under:
+      // the 2026-11-24 pilot runs at 0.3.0 and the 2026-12-24 re-runs at 0.2.2.
+      const allowedVersions = new Set([PACKAGE.version, '0.3.0', '0.2.2']);
       for (const configuration of descriptor.configurations) {
         expect(allowedVersions.has(resultOf(id, configuration.id).engine.version)).toBe(true);
       }
@@ -285,7 +285,7 @@ describe('the suite page states what is citable and what is withdrawn', () => {
 
     it(`${id} names the dates and the engine version its documents record`, () => {
       const results = descriptor.configurations.map((configuration) => resultOf(id, configuration.id));
-      const allowedVersions = new Set([PACKAGE.version, '0.3.0']);
+      const allowedVersions = new Set([PACKAGE.version, '0.3.0', '0.2.2']);
       for (const result of results) {
         expect(page).toContain(`benchmark/results/${id}`);
         expect(allowedVersions.has(result.engine.version)).toBe(true);
@@ -443,7 +443,7 @@ describe('the corpus page is checked against its own result document', () => {
   });
 
   it('stamps the engine version and corpus digest the document records', () => {
-    const allowedVersions = new Set([PACKAGE.version, '0.3.0']);
+    const allowedVersions = new Set([PACKAGE.version, '0.3.0', '0.2.2']);
     expect(page).toContain(`engine ${document.engine.version}`);
     expect(allowedVersions.has(document.engine.version)).toBe(true);
     expect(page).toContain(document.corpus.digest);

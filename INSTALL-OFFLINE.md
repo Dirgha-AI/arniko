@@ -1,4 +1,4 @@
-# Installing Arniko v0.2.2 with no network
+# Installing Arniko v0.3.0 with no network
 
 Three artifacts, three different situations. Read the one that matches yours, and
 read the caveats in its section: they are the difference between an install that
@@ -9,15 +9,16 @@ is the signed path: one verified archive for the rule packs, credential pack,
 feeds, advisory database and SBOM. Its runbook is `docs/enterprise-bundle.md`.
 
 Everything below was run on the built artifacts, not on the tree. The commands are
-the ones that produced the output quoted.
+the ones that produced the output quoted. Rebuild the artifacts from the tagged
+tree with `scripts/package.sh`.
 
 ## What is in each artifact
 
 | Artifact | Needs | Report stamps | Scans |
 | --- | --- | --- | --- |
-| `arniko-v0.2.2-image.tar.gz` | Docker, nothing else | `arniko.command-injection.python` | Yes — engine, rule pack and syntax engine are all inside |
-| `arniko-0.2.2-offline.tar.gz` | Node 22.13+ | the same | Yes, and the scanners it can reach on the host `PATH` |
-| `dirgha-arniko-0.2.2.tgz` | a registry or a warm npm cache | the same | the same, once its dependencies resolve |
+| `arniko-v0.3.0-image.tar.gz` | Docker, nothing else | `arniko.command-injection.python` | Yes — engine, rule pack and syntax engine are all inside |
+| `arniko-0.3.0-offline.tar.gz` | Node 22.13+ | the same | Yes, and the scanners it can reach on the host `PATH` |
+| `dirgha-arniko-0.3.0.tgz` | a registry or a warm npm cache | the same | the same, once its dependencies resolve |
 
 ## Option A — the container image (nothing reaches the network)
 
@@ -26,13 +27,13 @@ the opengrep binary that pack is written for, the schema and the wasm gate.
 
 ```sh
 sha256sum -c SHA256SUMS
-docker load -i arniko-v0.2.2-image.tar.gz
+docker load -i arniko-v0.3.0-image.tar.gz
 docker run -d --name arniko \
   -e ARNIKO_API_KEYS="$(openssl rand -hex 24)" \
   -e ARNIKO_GRAPH_INDEX=/var/lib/arniko/graph \
   -v arniko-graph:/var/lib/arniko \
   -p 3010:3010 \
-  arniko:v0.2.2
+  arniko:v0.3.0
 curl -fsS http://127.0.0.1:3010/health
 ```
 
@@ -47,7 +48,7 @@ exists in the image for exactly this, and nothing is there until you mount it:
 ```sh
 docker run --rm --network none \
   -v "$PWD/src:/work/src:ro" \
-  arniko:v0.2.2 node dist/cli.js scan --target /work/src --format table
+  arniko:v0.3.0 node dist/cli.js scan --target /work/src --format table
 ```
 
 With no network and no mount, that command scans an empty `/work/src` and says so.
@@ -76,8 +77,8 @@ them by extending the image.
 ## Option B — the offline bundle (the CLI with its dependency tree)
 
 ```sh
-tar -xzf arniko-0.2.2-offline.tar.gz -C /opt/arniko
-cd /opt/arniko && node dist/cli.js --version      # 0.2.2
+tar -xzf arniko-0.3.0-offline.tar.gz -C /opt/arniko
+cd /opt/arniko && node dist/cli.js --version      # 0.3.0
 node dist/cli.js scan --target /srv/app --format table
 ```
 
@@ -94,7 +95,7 @@ is there. Every other scanner behaves the same way it does in the image.
 ## Option C — the npm tarball (needs the dependency tree)
 
 ```sh
-npm install -g ./dirgha-arniko-0.2.2.tgz
+npm install -g ./dirgha-arniko-0.3.0.tgz
 arniko --version
 ```
 
@@ -116,10 +117,10 @@ thing in one line.
 
 ```sh
 sha256sum -c SHA256SUMS
-docker run --rm arniko:v0.2.2 sh -c 'ls /app/rules/first-party && opengrep --version && node /app/dist/cli.js --version'
+docker run --rm arniko:v0.3.0 sh -c 'ls /app/rules/first-party && opengrep --version && node /app/dist/cli.js --version'
 ```
 
 That should list `java.yml`, `javascript.yml`, `python.yml`, print `2.0.0` for the
-engine and `0.2.2` for the CLI. If the rule pack or the engine is missing, the
-artifact was built from a tree before v0.2.2's `Dockerfile` carried them, and every
+engine and `0.3.0` for the CLI. If the rule pack or the engine is missing, the
+artifact was built from a tree before v0.3.0's `Dockerfile` carried them, and every
 scan will skip the default rule source.

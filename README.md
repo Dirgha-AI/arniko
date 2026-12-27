@@ -56,7 +56,27 @@ Interfaces: the CLI, an HTTP API, an MCP server and a Docker image. The same run
 
 ## Install
 
-Requires Node.js 22 or newer and pnpm.
+Requires Node.js 22.13 or newer.
+
+```bash
+npm install -g @dirgha/arniko
+arniko scan .
+```
+
+`@dirgha/arniko` 0.3.0 is the first npm release line; the publish is pending. Until the registry serves it, use the source install below.
+
+Inside Dirgha:
+
+```bash
+npm install -g @dirgha/code
+dirgha scan .
+```
+
+`dirgha scan` uses the local scan engine (built-in secret scanner, plus `gitleaks`, `semgrep` and `trivy` when they are on `PATH`) and reports a missing scanner as not run. Install `@dirgha/arniko` when you want the full Dirgha Scan engine (14-language reachability, IaC checks, VEX, MCP server and HTTP API) or when you want the scanner without the agent.
+
+The package builds its native VEX addon when a Rust toolchain is present. Without one, the VEX API reports the engine as unbuilt.
+
+From source:
 
 ```bash
 git clone https://github.com/Dirgha-AI/arniko.git
@@ -109,13 +129,19 @@ What these numbers are for: cutting triage noise, not replacing review. The cryp
 
 Each row carries its corpus, rule configuration, digest, date and engine version in [`docs/benchmarks.md`](docs/benchmarks.md), with the command that reproduces it.
 
+## Compliance mapping
+
+`arniko annex` writes a clause-by-clause evidence annex for IEC 62443-4-2, the EU Machinery Regulation and the Cyber Resilience Act. `arniko compliance` maps findings to the same clauses. The cited clause table is [`docs/regulatory-mapping.md`](docs/regulatory-mapping.md); the operator guide is [`docs/annex.md`](docs/annex.md).
+
+The mapping is evidence for your own review, not a certification.
+
 ## Scope and roadmap
 
 - **Single sign-on is planned.** Access today is bearer API keys resolved to a user, an organisation and a role; SAML, OIDC and SCIM are scheduled post-pilot.
 - **Single-process today.** One API process serves scans; leader election, a shared queue and replicas are planned for high availability.
 - **Self-hosted today.** Nothing runs at a public address; a hosted tier is planned.
 - **Reachability covers 14 languages** with JSX partial: TypeScript, JavaScript, Python, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust.
-- **Compliance mapping is evidence, not certification.** `arniko compliance` maps findings to framework controls as material for your own review. SOC 2, ISO 27001 and an independent penetration test are scheduled post-pilot milestones.
+- **Compliance mapping is evidence, not certification.** `arniko compliance` maps findings to framework controls as material for your own review; the cited EU CRA and IEC 62443 table is [`docs/regulatory-mapping.md`](docs/regulatory-mapping.md). SOC 2, ISO 27001 and an independent penetration test are scheduled post-pilot milestones.
 - **Rule packs decide the result.** The shipped pack is a choice, and a different pack gives different numbers on the same tree. Scan reports which pack ran.
 
 ## Links

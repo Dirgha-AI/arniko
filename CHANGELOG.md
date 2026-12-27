@@ -4,6 +4,20 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-27
+
+Release alignment, the cited compliance mapping and the first npm publish gate.
+
+### Added
+- **Cited EU CRA and IEC 62443 mapping table (`docs/regulatory-mapping.md`).** The table lists every Cyber Resilience Act clause the annex emits (Article 14(1)–(4), Annex I Part I(1)–(2)(m) and Annex I Part II(1)–(8)) and every IEC 62443 clause (62443-4-1 SVV-1 and 62443-4-2 CR 1.1, 1.5, 2.1, 2.8, 3.1, 3.2, 3.4, 3.5, 4.1, 4.3, 5.1, 7.6, 7.7 and 7.8). Each row names the requirement, the Arniko evidence and the annex status. Sources are the EUR-Lex ELI for Regulation (EU) 2024/2847 and the IEC webstore entries for 62443-4-2:2019 and 62443-4-1:2018. `tests/compliance/regulatory-mapping.test.ts` holds the table to the clause identifiers in `src/compliance/annex/clauses.ts`.
+- **CRA Article 14(4) rows in the annex.** `CRA Art. 14(3)` now names the severe-incident notification duty, and `CRA Art. 14(4)(a)`, `(b)` and `(c)` carry the 24-hour early warning, 72-hour notification and one-month final report as separate process clauses.
+- **Publish gate.** `prepublishOnly` runs `pnpm gate`, and `.github/workflows/publish.yml` publishes a `v*` tag with npm OIDC provenance and attaches the tarball, SHA256SUMS and CycloneDX SBOM to the GitHub Release.
+
+### Changed
+- **Version 0.3.0 across every source.** `package.json`, `Cargo.toml`, `Cargo.lock`, `action.yml`, the VS Code extension, the operator manifest, the Homebrew formula, the site manifest, the health and SARIF version fields, the install and distribution docs and the GitHub Action template all read 0.3.0.
+- **README install section.** The README now leads with `npm install -g @dirgha/arniko` and `arniko scan .`, keeps the source and container installs, and links the cited compliance mapping.
+- **Verification page.** `docs/verification.md` now records that hosted GitHub Actions runs on the public repository and that `scripts/local-gate.sh` remains the local gate.
+
 ### Added
 - **Real-repository precision study: the default install on 32 public repositories** (`benchmark/real-repos/`, `docs/benchmark-real-repos.md`). The default install (`arniko scan`, no `--tools`, no rule source named) ran over 32 permissive open-source repositories in seven languages — 7,603 source files, 1,630,799 non-blank lines — and produced 166 findings (63 `opengrep`, 61 `arniko-secrets`, 12 `arniko-iac`, 30 `agentic-security` informational notices). All 136 non-informational alerts were labelled blind by three independent models (Kimi K3.1 Pro, GLM-5.3-Flash, DeepSeek V4.1 Flash) under `CODEBOOK.md` v1.1 plus `ADDENDUM.md` v1.0; the four alerts where no two agreed went to a fresh-thread adjudicator. Final precision is 14.8% (Wilson 95% CI 9.8%–21.8%): 20 TP, 115 FP, 1 abstain. Secrets alerts were all false positives (61 FP, test fixtures and placeholders); IaC split 4 TP / 8 FP; `opengrep` 16 TP / 46 FP / 1 abstain. Reachability answered `reachable` or `unreachable` for 7 of 136 alerts (5.1%), `present` for 22 and `unknown` for 107, with the graph's reason recorded for each. The study also found D-041: two C repositories failed contract validation because opengrep's `PartialParsing` reason exceeded the schema's 2,048-character limit and the scan wrote no document. The page is rendered from the committed records by `benchmark/real-repos/scripts/render-report.mjs`; the annotation package (`CODEBOOK.md`, `ADDENDUM.md`, `annotation.schema.json`, `annotations-*.jsonl`, reviewer notes) is committed beside them.
 - **CoverageBench v0 — the coverage-honesty benchmark (`benchmark/coveragebench/`, `src/benchmark/coveragebench/`, `pnpm coveragebench`).** A corpus of eleven scenarios where scanner binaries are missing, crash, time out, answer a corrupt version, report their own errors or cover only part of the request, plus an empty repository, a clean repository and a repository holding only unmodelled languages. The harness runs the built CLI with a controlled PATH and checks three things: every requested scanner appears with its status, a run where nothing completed exits non-zero with a named reason, and a clean repository looks different from a missing scanner. The pass/fail matrix is rendered from `benchmark/coveragebench/results.json` into `benchmark/coveragebench/REPORT.md`; `tests/benchmark/coveragebench.test.ts` pins the checks and runs the fast scenarios against the built CLI. The first run found one gap: the table surface omitted the coverage line on a run where no scanner completed, while every machine format carried it. `src/cli.ts` now prints it there too, and `tests/cli.test.ts` covers it.
@@ -52,10 +66,10 @@ Public suite release reconciling the `v0.3.0-pilot.1` security, reachability, Ia
 ### Provenance Note
 - The committed OWASP benchmark JSON artifacts under `benchmark/results/` were recorded on 2026-11-24 under the pre-release pilot identifier `0.3.0` and are preserved byte-for-byte without re-stamping.
 
-## [0.3.0] — 2026-11-24
+## [0.3.0-pilot] — 2026-11-24
 
 ### Added
-- **v0.3.0 pilot release.** The queue that was blocked on verification landed: the benchmark corpus and the OWASP suite scorer, request-level proof, the loop report, the first-party rule pack with provenance, and the crypto rules. Known limitations are in `RELEASE-NOTES-v0.3.0.md`, including that the web UI and the reachability-evidence branch are not in this tag.
+- **v0.3.0-pilot release (never published on GitHub; superseded by 0.3.0).** The queue that was blocked on verification landed: the benchmark corpus and the OWASP suite scorer, request-level proof, the loop report, the first-party rule pack with provenance, and the crypto rules. Known limitations are in `RELEASE-NOTES-v0.3.0.md`, including that the web UI and the reachability-evidence branch are not in this tag.
 
 ## [Unreleased]
 
