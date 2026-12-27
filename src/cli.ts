@@ -56,6 +56,18 @@ import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
 import { SHELLS, completionScript } from './cli/completion.js';
 import { scanTree } from './ci/scan.js';
+import { compileGlob } from './extensions/glob.js';
+import {
+  compileFindingFilter,
+  engineExcludes,
+  filterFindings,
+  filterSummary,
+  findingPasses,
+  hasFilters,
+  loadIgnoreFile,
+  severityThreshold,
+  type FindingFilter,
+} from './filters/index.js';
 import { resolveTreeSource } from './ci/tree.js';
 import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js';
 import { renderCiSummary } from './ci/summary.js';
@@ -226,6 +238,24 @@ interface ParsedArgs {
   autofix: boolean;
   /** `--dryrun`: with --autofix (or `arniko fix`), print the patches and write nothing. */
   dryrun: boolean;
+  /** `--rules`: rule sources for the SAST engine. Repeatable. */
+  rules: string[];
+  /** `--config`: one explicit rule file or directory. */
+  config: string | null;
+  /** `--exclude`: globs of files to leave out. Repeatable. */
+  exclude: string[];
+  /** `--include`: globs of files to keep. Repeatable. */
+  include: string[];
+  /** `--severity`: the lowest finding severity to report. */
+  severity: string | null;
+  /** `--exclude-rule`: rule ids whose findings are dropped. Repeatable. */
+  excludeRule: string[];
+  /** `--max-target-bytes`: files larger than this are skipped by the engine. */
+  maxTargetBytes: number | null;
+  /** `--timeout`: per-engine timeout in seconds. */
+  timeoutSeconds: number | null;
+  /** `--jobs`: how many scanners run at once. */
+  jobs: number | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -406,6 +436,15 @@ function parseArgs(): ParsedArgs {
     noInline: false,
     autofix: false,
     dryrun: false,
+    rules: [],
+    config: null,
+    exclude: [],
+    include: [],
+    severity: null,
+    excludeRule: [],
+    maxTargetBytes: null,
+    timeoutSeconds: null,
+    jobs: null,
     errors: [],
     base: null,
     head: null,
@@ -784,6 +823,94 @@ function parseArgs(): ParsedArgs {
           i++;
         }
         break;
+      case '--rules':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.rules.push(
+            ...nextArg
+              .split(',')
+              .map((entry) => entry.trim())
+              .filter((entry) => entry.length > 0)
+          );
+          i++;
+        } else {
+          result.errors.push('--rules needs a rule source: a source id, a registry reference or a path');
+        }
+        break;
+      case '--config':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.config = nextArg;
+          i++;
+        } else {
+          result.errors.push('--config needs a rule file or directory');
+        }
+        break;
+      case '--exclude':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.exclude.push(nextArg);
+          i++;
+        } else {
+          result.errors.push('--exclude needs a glob pattern');
+        }
+        break;
+      case '--include':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.include.push(nextArg);
+          i++;
+        } else {
+          result.errors.push('--include needs a glob pattern');
+        }
+        break;
+      case '--severity':
+        if (nextArg && !nextArg.startsWith('-')) {
+          try {
+            severityThreshold(nextArg);
+            result.severity = nextArg;
+          } catch (error) {
+            result.errors.push(error instanceof Error ? error.message : String(error));
+          }
+          i++;
+        } else {
+          result.errors.push('--severity needs a level: critical, high, medium, low or info');
+        }
+        break;
+      case '--exclude-rule':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.excludeRule.push(nextArg);
+          i++;
+        } else {
+          result.errors.push('--exclude-rule needs a rule id');
+        }
+        break;
+      case '--max-target-bytes':
+        if (nextArg && !nextArg.startsWith('-')) {
+          const bytes = Number(nextArg);
+          if (Number.isInteger(bytes) && bytes > 0) result.maxTargetBytes = bytes;
+          else result.errors.push('--max-target-bytes needs a positive whole number of bytes');
+          i++;
+        } else {
+          result.errors.push('--max-target-bytes needs a positive whole number of bytes');
+        }
+        break;
+      case '--timeout':
+        if (nextArg && !nextArg.startsWith('-')) {
+          const seconds = Number(nextArg);
+          if (Number.isFinite(seconds) && seconds > 0) result.timeoutSeconds = seconds;
+          else result.errors.push('--timeout needs a positive number of seconds');
+          i++;
+        } else {
+          result.errors.push('--timeout needs a positive number of seconds');
+        }
+        break;
+      case '--jobs':
+        if (nextArg && !nextArg.startsWith('-')) {
+          const jobs = Number(nextArg);
+          if (Number.isInteger(jobs) && jobs > 0) result.jobs = jobs;
+          else result.errors.push('--jobs needs a positive whole number');
+          i++;
+        } else {
+          result.errors.push('--jobs needs a positive whole number');
+        }
+        break;
       case '--':
         // End of options: a standard separator, not a mistyped flag. Nothing
         // after it is read as a flag, and this parser takes no positional
@@ -819,6 +946,16 @@ function parseArgs(): ParsedArgs {
       else throw error;
     }
   }
+  if (result.config !== null && result.rules.length > 0) {
+    result.errors.push('--config and --rules name two rule selections; give one');
+  }
+  for (const pattern of [...result.exclude, ...result.include]) {
+    try {
+      compileGlob(pattern);
+    } catch (error) {
+      result.errors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
 
   return result;
 }
@@ -841,8 +978,8 @@ function showVersion(): void {
 }
 
 // Show help text
-function showHelp(): void {
-  console.log(`
+function helpText(): string {
+  return `
 ${COLORS.bold}@dirgha/arniko${COLORS.reset} - Security scanning CLI
 
 ${COLORS.bold}USAGE:${COLORS.reset}
@@ -905,6 +1042,20 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
                          finding's class. Patched files are re-parsed before a
                          patch is written; a patch that does not parse is refused
   --dryrun               With --autofix, print the unified diffs and write no file
+  --rules <ref>          Rule source for the SAST engine: a source id, a registry
+                         reference or a path. Repeatable, comma-separated
+  --config <path>        One explicit rule file or directory; takes precedence
+                         over --rules
+  --exclude <glob>       Leave files matching the glob out of the run. Repeatable
+  --include <glob>       Only report findings in files matching the glob. Repeatable
+  --severity <level>     Only report findings at or above this severity: critical,
+                         high, medium, low or info (ERROR, WARNING, INFO accepted)
+  --exclude-rule <id>    Drop findings from this rule id. Repeatable
+  --max-target-bytes <n> Skip files larger than this many bytes in the SAST engine
+  --timeout <seconds>    Per-engine timeout in seconds
+  --jobs <n>             How many scanners run at once (default: 3)
+  .arnikoignore          A file at the target root listing globs to leave out, one
+                         per line; '#' starts a comment and '!' re-includes
 
 ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --baseline <file>      Read accepted findings from a baseline. Every exclusion
@@ -1111,6 +1262,34 @@ ${COLORS.bold}BANKING OPTIONS:${COLORS.reset}
                          --graph reads another directory, ARNIKO_BANKING_GRAPH reads one
                          from the environment, and both win over the shipped copy.
 
+${COLORS.bold}FIX OPTIONS:${COLORS.reset}
+  arniko fix --findings <scan.json> [--dryrun] [--format table|json|diff] [--target <root>] [-o <file>]
+                         Apply the fixes a findings document carries to the files
+                         it names. Exit code: 0 every finding handled, 1 a finding
+                         went unread, 3 usage
+
+${COLORS.bold}IAC OPTIONS:${COLORS.reset}
+  arniko iac [--target <dir>] [--format table|json|sarif] [--output <file>]
+                         Check Terraform, Terraform state, Kubernetes, Dockerfiles,
+                         CloudFormation, ARM templates, Azure and GCP exports, and
+                         IAM and RBAC policies
+
+${COLORS.bold}PRE-COMMIT OPTIONS:${COLORS.reset}
+  arniko pre-commit [--target <dir>] [--fail-on <spec>] [--tools <list>] [--all]
+                         Gate the staged index against HEAD; the hook a commit runs
+
+${COLORS.bold}COMPLETION:${COLORS.reset}
+  arniko completion <bash|zsh|fish>
+                         Print the shell completion script to stdout
+
+${COLORS.bold}MCP OPTIONS:${COLORS.reset}
+  arniko mcp             Serve Arniko's tools over MCP on stdin/stdout: scan a
+                         path, read a scan, list findings, check the shield
+
+${COLORS.bold}LSP OPTIONS:${COLORS.reset}
+  arniko lsp             Serve findings as editor diagnostics over LSP on
+                         stdin/stdout
+
 ${COLORS.bold}SCANNER ENVIRONMENT:${COLORS.reset}
   Default rule source  Arniko's own pack (rules/first-party): six classes for
                          JavaScript, TypeScript, Python and Java. On disk, so it
@@ -1167,7 +1346,68 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko benchmark --output benchmark/results.json --report docs/benchmark-report.md
   arniko rules test                                    # test the packs in this repo
   arniko rules test rules/python-web.yml --format json  # one pack, for a pipeline
-`);
+`;
+}
+
+function showHelp(): void {
+  console.log(helpText());
+}
+
+/** The sections of the full help that belong to one command. */
+const HELP_SECTIONS: Record<string, string[]> = {
+  scan: ['SCAN OPTIONS', 'SUPPRESSION AND THE GATE', 'SCAN EXIT CODES', 'SCANNER ENVIRONMENT'],
+  fix: ['FIX OPTIONS'],
+  cost: ['COST OPTIONS'],
+  sbom: ['SBOM OPTIONS'],
+  compliance: ['COMPLIANCE OPTIONS'],
+  annex: ['ANNEX OPTIONS'],
+  context: ['CONTEXT OPTIONS'],
+  shield: ['SHIELD OPTIONS'],
+  verify: ['VERIFY OPTIONS'],
+  ci: ['CI OPTIONS', 'CI EXIT CODES'],
+  'pre-commit': ['PRE-COMMIT OPTIONS'],
+  iac: ['IAC OPTIONS'],
+  mcp: ['MCP OPTIONS'],
+  lsp: ['LSP OPTIONS'],
+  completion: ['COMPLETION'],
+  dashboard: ['DASHBOARD OPTIONS'],
+  rules: ['RULES OPTIONS'],
+  energy: ['ENERGY OPTIONS'],
+  banking: ['BANKING OPTIONS'],
+  benchmark: ['BENCHMARK OPTIONS'],
+  graph: ['GRAPH OPTIONS'],
+};
+
+/** One command's own help: its summary and the sections that describe it. */
+function showCommandHelp(command: string): void {
+  const lines = helpText()
+    .replace(/\x1b\[[0-9;]*m/g, '')
+    .split('\n');
+  let summary = '';
+  let inCommands = false;
+  for (const line of lines) {
+    if (line.trim() === 'COMMANDS:') {
+      inCommands = true;
+      continue;
+    }
+    if (inCommands && line.trim() === '') break;
+    const match = inCommands ? new RegExp(`^\\s{2}${command}\\s+(.*)$`).exec(line) : null;
+    if (match) {
+      summary = match[1] ?? '';
+      break;
+    }
+  }
+  const out: string[] = [`arniko ${command} — ${summary}`, '', 'USAGE:', `  arniko ${command} [options]`, ''];
+  for (const title of HELP_SECTIONS[command] ?? []) {
+    const start = lines.findIndex((line) => line.trim() === `${title}:`);
+    if (start < 0) continue;
+    let end = start + 1;
+    while (end < lines.length && lines[end]!.trim() !== '' && !/^[A-Z][A-Z0-9 ]+:$/.test(lines[end]!.trim())) end += 1;
+    out.push(...lines.slice(start, end), '');
+  }
+  out.push('Global options: --help, -h, --version, -v');
+  out.push('Run "arniko --help" for every command.');
+  console.log(out.join('\n'));
 }
 
 // The contract document for this run. Every output format is a projection of it,
@@ -1552,6 +1792,39 @@ async function handleFix(args: ParsedArgs): Promise<number> {
   return report.complete ? 0 : 1;
 }
 
+/** The opengrep scanner config the scan flags ask for, or null when none do. */
+function opengrepConfigFromArgs(args: ParsedArgs, filter: FindingFilter): Record<string, unknown> | null {
+  const config: Record<string, unknown> = {};
+  if (args.rules.length > 0) config.rules = args.rules;
+  if (args.config !== null) config.configPath = args.config;
+  if (args.fast) config.interprocedural = false;
+  const excludes = engineExcludes(filter);
+  if (excludes.length > 0) config.excludePatterns = excludes;
+  if (filter.includePatterns.length > 0) config.includePatterns = filter.includePatterns;
+  if (args.excludeRule.length > 0) config.excludeRules = args.excludeRule;
+  if (args.maxTargetBytes !== null) config.maxFileSize = args.maxTargetBytes;
+  if (args.timeoutSeconds !== null) config.timeoutMs = Math.round(args.timeoutSeconds * 1000);
+  if (args.jobs !== null) config.jobs = args.jobs;
+  return Object.keys(config).length > 0 ? config : null;
+}
+
+/** The finding filter the scan flags and the target's .arnikoignore ask for. */
+function findingFilterFromArgs(
+  args: ParsedArgs,
+  target: string,
+  targetKind: 'path' | 'image',
+  remote: boolean
+): FindingFilter {
+  const ignore = targetKind === 'path' && !remote ? loadIgnoreFile(target) : [];
+  return compileFindingFilter({
+    severity: args.severity,
+    excludeRules: args.excludeRule,
+    include: args.include,
+    exclude: args.exclude,
+    ignore,
+  });
+}
+
 async function handleScan(args: ParsedArgs): Promise<number> {
   // Everything before this line is the cost of becoming able to scan at all:
   // node boot, then every adapter's module body, then argument parsing.
@@ -1609,6 +1882,15 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     return SCAN_EXIT.usage;
   }
 
+  let filter: FindingFilter;
+  try {
+    filter = findingFilterFromArgs(args, target, targetKind, remote);
+  } catch (error) {
+    console.error(`${COLORS.critical}${error instanceof Error ? error.message : String(error)}${COLORS.reset}`);
+    return SCAN_EXIT.usage;
+  }
+  const opengrepConfig = opengrepConfigFromArgs(args, filter);
+
   // Determine which tools to run
   let selectedTools = args.tools;
   if (args.all) {
@@ -1655,51 +1937,39 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     mode: image || remote ? 'off' : args.graph === null ? 'auto' : args.graph ? 'on' : 'off',
   });
 
-  // Initialize orchestrator
-  const orchestrator = new ScanOrchestrator({
-    tools: selectedTools,
-    target,
-    targetType: image ? 'container' : 'repository',
-    concurrency: 3,
-    // Per-scanner options reach the adapters here. Anything a scanner can be
-    // told on the command line goes through this map, or it is a setting with
-    // no way to set it.
-    ...(args.fast ||
+  // Per-scanner options reach the adapters here. Anything a scanner can be
+  // told on the command line goes through this map, or it is a setting with
+  // no way to set it.
+  const scannerConfig: Record<string, { config?: unknown }> = {};
+  if (opengrepConfig) scannerConfig.opengrep = { config: opengrepConfig };
+  if (
     args.validateSecrets ||
     args.history ||
     args.secretsRules ||
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
     process.env.ARNIKO_SECRET_PACK
-      ? {
-          scanners: {
-            ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
-            ...(args.validateSecrets ||
-            args.history ||
-            args.secretsRules ||
-            args.secretsBaseline ||
-            args.writeSecretsBaseline ||
-            process.env.ARNIKO_SECRET_PACK
-              ? {
-                  'arniko-secrets': {
-                    enabled: true,
-                    config: {
-                      ...(args.validateSecrets ? { validation: true } : {}),
-                      ...(args.history ? { history: true } : {}),
-                      ...((args.secretsRules ?? process.env.ARNIKO_SECRET_PACK)
-                        ? { packPath: args.secretsRules ?? process.env.ARNIKO_SECRET_PACK }
-                        : {}),
-                      ...(args.secretsBaseline ? { baselinePath: args.secretsBaseline } : {}),
-                      ...(args.writeSecretsBaseline
-                        ? { baselineWritePath: args.writeSecretsBaseline }
-                        : {}),
-                    },
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
+  ) {
+    scannerConfig['arniko-secrets'] = {
+      config: {
+        ...(args.validateSecrets ? { validation: true } : {}),
+        ...(args.history ? { history: true } : {}),
+        ...((args.secretsRules ?? process.env.ARNIKO_SECRET_PACK)
+          ? { packPath: args.secretsRules ?? process.env.ARNIKO_SECRET_PACK }
+          : {}),
+        ...(args.secretsBaseline ? { baselinePath: args.secretsBaseline } : {}),
+        ...(args.writeSecretsBaseline ? { baselineWritePath: args.writeSecretsBaseline } : {}),
+      },
+    };
+  }
+
+  // Initialize orchestrator
+  const orchestrator = new ScanOrchestrator({
+    tools: selectedTools,
+    target,
+    targetType: image ? 'container' : 'repository',
+    concurrency: args.jobs ?? 3,
+    ...(Object.keys(scannerConfig).length > 0 ? { scanners: scannerConfig } : {}),
     ...(graph ? { graph } : {}),
   });
 
@@ -1732,6 +2002,17 @@ async function handleScan(args: ParsedArgs): Promise<number> {
 
   const scannerReports = state.scanners || [];
 
+  // Filters narrow what the run reports, before the document is built so every
+  // format, the gate and autofix see the same set.
+  let reportedState = state;
+  if (hasFilters(filter)) {
+    const filtered = filterFindings(state.findings ?? [], filter);
+    if (filtered.removed > 0) {
+      log(`${COLORS.dim}${filterSummary(filter, filtered.removed)}${COLORS.reset}`);
+      reportedState = { ...state, findings: filtered.kept };
+    }
+  }
+
   log(`\n${formatScannerStatus(scannerReports)}`);
   log(`${formatRulePacks(selectedTools)}\n`);
 
@@ -1763,7 +2044,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // not by themselves do so: the cap is the caller's stated bound.
   let proofUnavailable = false;
   if (args.prove && !nothingRan) {
-    const proofs = await proveScanFindings(state.findings ?? [], {
+    const proofs = await proveScanFindings(reportedState.findings ?? [], {
       target,
       limit: args.proveLimit,
       timeoutMs: args.proveTimeoutMs,
@@ -1784,7 +2065,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   stages.end('cli_wait_for_scan');
   const document = await stages.time('aggregation', () =>
     contractFor(
-      state,
+      reportedState,
       reportedTarget,
       targetKind,
       new JudgementProtocol(graph ? { reachability: graph } : {}),
@@ -1940,7 +2221,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // not a defect to act on, and the orchestrator already removed it from
     // `state.findings`. Everything else the scan reported is offered to the
     // engine, which answers for each finding whether or not it patched it.
-    const candidates = ((state.findings ?? []) as Array<Record<string, unknown>>).map((finding, index) =>
+    const candidates = ((reportedState.findings ?? []) as Array<Record<string, unknown>>).map((finding, index) =>
       engineFindingOf(finding, index),
     );
     const fixReport = await autofixFindings(candidates, { root: target, write: !args.dryrun });
@@ -2940,6 +3221,15 @@ async function runCiInRepository(
   const graphMode = args.graph === null ? 'auto' : args.graph ? 'on' : 'off';
 
   const repo = resolve(args.target);
+  let filter: FindingFilter;
+  try {
+    filter = findingFilterFromArgs(args, repo, 'path', false);
+  } catch (error) {
+    throw new CiUsageError(error instanceof Error ? error.message : String(error));
+  }
+  const opengrepConfig = opengrepConfigFromArgs(args, filter);
+  const scannerConfig: Record<string, { config?: unknown }> =
+    opengrepConfig !== null ? { opengrep: { config: opengrepConfig } } : {};
   // A side may be a directory as well as a ref, so a missing git repository is
   // only a refusal when a side names a commit. `resolveTreeSource` decides each
   // one, and its error says which of the two a name failed to be.
@@ -3016,6 +3306,9 @@ async function runCiInRepository(
         graph: graphMode,
         scanId: `ci-${side}:${id.slice(0, 12)}`,
         rules,
+        concurrency: args.jobs ?? 3,
+        ...(Object.keys(scannerConfig).length > 0 ? { scanners: scannerConfig } : {}),
+        keepFinding: (finding) => findingPasses(finding, filter),
       })
   );
 
@@ -3345,6 +3638,10 @@ async function main(): Promise<void> {
   // `arniko pool --help` describe the subcommands, not the top-level CLI, so
   // `--help` is passed through to them rather than short-circuiting here.
   const hasOwnHelp = args.command !== null && SELF_HELPING.has(args.command);
+  if (args.help && args.command !== null && !hasOwnHelp) {
+    showCommandHelp(args.command);
+    process.exit(0);
+  }
   if ((args.help && !hasOwnHelp) || !args.command) {
     showHelp();
     process.exit(args.help ? 0 : 1);
@@ -3380,6 +3677,31 @@ async function main(): Promise<void> {
   }
   if (args.dryrun && args.command !== 'scan' && args.command !== 'fix') {
     console.error(`${COLORS.high}--dryrun only applies to \`arniko scan --autofix\` and \`arniko fix\`.${COLORS.reset}`);
+    process.exit(SCAN_EXIT.usage);
+  }
+  const scanFilterFlags: Array<[string, boolean]> = [
+    ['--rules', args.rules.length > 0],
+    ['--config', args.config !== null],
+    ['--exclude', args.exclude.length > 0],
+    ['--include', args.include.length > 0],
+    ['--severity', args.severity !== null],
+    ['--exclude-rule', args.excludeRule.length > 0],
+    ['--max-target-bytes', args.maxTargetBytes !== null],
+    ['--jobs', args.jobs !== null],
+  ];
+  const filterCommands = new Set(['scan', 'ci', 'pre-commit', 'benchmark']);
+  for (const [flag, given] of scanFilterFlags) {
+    if (given && !filterCommands.has(args.command ?? '')) {
+      console.error(
+        `${COLORS.high}${flag} only applies to \`arniko scan\`, \`arniko ci\` and \`arniko pre-commit\`.${COLORS.reset}`
+      );
+      process.exit(SCAN_EXIT.usage);
+    }
+  }
+  if (args.timeoutSeconds !== null && !['scan', 'ci', 'pre-commit', 'rules'].includes(args.command ?? '')) {
+    console.error(
+      `${COLORS.high}--timeout only applies to \`arniko scan\`, \`arniko ci\`, \`arniko pre-commit\` and \`arniko rules test\`.${COLORS.reset}`
+    );
     process.exit(SCAN_EXIT.usage);
   }
   if (args.imageGiven) {

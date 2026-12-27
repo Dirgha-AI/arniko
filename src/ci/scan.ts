@@ -34,6 +34,12 @@ export interface ScanTreeOptions {
   rules: PolicyRule[];
   /** How long to wait for the scanners, in milliseconds. */
   timeoutMs?: number;
+  /** Per-scanner options, by scanner id, passed to the orchestrator. */
+  scanners?: Record<string, { config?: unknown } | undefined>;
+  /** How many scanners run at once. */
+  concurrency?: number;
+  /** Whether a finding survives the run's filters. */
+  keepFinding?: (finding: Finding) => boolean;
 }
 
 export interface ScanTreeResult {
@@ -79,7 +85,8 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
     orchestrator = new ScanOrchestrator({
       tools: options.tools,
       target: options.target,
-      concurrency: 3,
+      concurrency: options.concurrency ?? 3,
+      ...(options.scanners ? { scanners: options.scanners } : {}),
       ...(graph ? { graph } : {}),
     });
   } finally {
@@ -103,10 +110,9 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
     state = orchestrator.getState();
   }
 
-  const { findings, applied } = applyRulesForCi(
-    relativeFindings(state.findings as Finding[], options.target),
-    options.rules,
-  );
+  const relative = relativeFindings(state.findings as Finding[], options.target);
+  const kept = options.keepFinding ? relative.filter(options.keepFinding) : relative;
+  const { findings, applied } = applyRulesForCi(kept, options.rules);
 
   const document = await normaliseScan(
     {

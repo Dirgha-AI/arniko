@@ -260,6 +260,41 @@ negative files, and `arniko rules test rules/agentic` passes all 14 rules with
 the real engine. `tests/scanners/agentic-rules.test.ts` runs the same harness in
 the gate.
 
+## Choosing rules and filtering findings
+
+`arniko scan` takes the rule selection and the finding filters on the command
+line. `--rules <ref>` names a rule source: a source id (`arniko-core`,
+`arniko-agentic`), a registry reference (`p/secrets`) or a path on disk. It is
+repeatable and comma-separated. `--config <path>` names one explicit rule file
+or directory and takes precedence over `--rules`; giving both is a usage error.
+
+| Flag | Effect |
+| --- | --- |
+| `--rules <ref>` | Rule source for the SAST engine. Repeatable |
+| `--config <path>` | One explicit rule file or directory |
+| `--exclude <glob>` | Leave matching files out of the run. Repeatable |
+| `--include <glob>` | Only report findings in matching files. Repeatable |
+| `--severity <level>` | Only report findings at or above `critical`, `high`, `medium`, `low` or `info`; `ERROR`, `WARNING` and `INFO` are accepted |
+| `--exclude-rule <id>` | Drop findings from a rule id, or from an id ending in `.<id>`. Repeatable |
+| `--max-target-bytes <n>` | Skip files larger than this many bytes in the SAST engine |
+| `--timeout <seconds>` | Per-engine timeout in seconds |
+| `--jobs <n>` | How many scanners run at once (default: 3) |
+
+The same flags work on `arniko ci` and `arniko pre-commit`, where they apply to
+both sides of the comparison.
+
+`.arnikoignore` at the target root lists globs to leave out, one per line. `#`
+starts a comment, `!` re-includes a path an earlier pattern excluded, a leading
+`/` anchors at the target root and a trailing `/` matches a directory and
+everything under it. The glob dialect is the one the checks use: `**` crosses
+directories, `*` stays inside one segment, and `{a,b}` is one alternation.
+
+The filters run before the contract document is built, so the table, the JSON,
+the SARIF, the exit gate and autofix all see the same set. The SAST engine is
+also handed the plain exclude patterns so it does not read files nobody asked
+about; the post-filter is what makes negation and the in-process scanners agree
+with it. A run that removed findings says so in one line naming the filters.
+
 ## Hardening: deterministic output and the offline benchmark
 
 The in-process scanners (`arniko-secrets`, `arniko-iac`, `dependencies`) sort

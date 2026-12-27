@@ -37,6 +37,7 @@ and that department answers for its invariants wherever they are used.
 | `src/graph/` | 2 — Code graph and analysis |
 | `src/iac/` | 4 — Contract and reporting |
 | `src/extensions/` | 1 — Scanners and adapters |
+| `src/filters/` | 1 — Scanners and adapters |
 | `src/judge/` | 2 — Code graph and analysis |
 | `src/verify/` | 3 — Verification and proof |
 | `src/contract/` | 4 — Contract and reporting |

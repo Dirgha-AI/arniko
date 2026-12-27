@@ -51,6 +51,7 @@ design anything.
 | [0035](0035-gitlab-reports-carry-the-state-in-the-description.md) | GitLab security reports carry the state in the description | `src/exporters/`, `schema/external/`, `docs/formats.md` | Accepted |
 | [0036](0036-inline-annotations-are-a-second-way-to-test-a-rule.md) | Inline annotations are a second way to test a rule | `src/rules/`, `docs/rule-packs.md` | Accepted |
 | [0037](0037-agentic-rules-ship-as-an-opt-in-pack.md) | Agentic rules ship as an opt-in pack | `rules/agentic/`, `src/scanners/ruleSources.ts`, `docs/rules.md` | Accepted |
+| [0038](0038-scan-filters-narrow-findings-before-the-document-is-built.md) | Scan filters narrow findings before the document is built | `src/filters/`, `src/cli.ts`, `docs/rules.md` | Accepted |
 
 ## Writing one
 

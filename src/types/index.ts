@@ -277,6 +277,9 @@ export interface OpenGrepConfig {
    */
   interprocedural?: boolean;
   excludePatterns?: string[];
+  includePatterns?: string[];
+  excludeRules?: string[];
+  jobs?: number;
   maxFileSize?: number;     // Skip files larger than this (bytes)
 }
 

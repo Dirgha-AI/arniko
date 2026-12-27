@@ -701,6 +701,22 @@ export class OpenGrepScanner {
       }
     }
 
+    if (this.config.includePatterns?.length) {
+      for (const pattern of this.config.includePatterns) {
+        args.push('--include', pattern);
+      }
+    }
+
+    if (this.config.excludeRules?.length) {
+      for (const rule of this.config.excludeRules) {
+        args.push('--exclude-rule', rule);
+      }
+    }
+
+    if (this.config.jobs) {
+      args.push('--jobs', String(this.config.jobs));
+    }
+
     if (this.config.maxFileSize) {
       args.push('--max-target-bytes', String(this.config.maxFileSize));
     }
