@@ -128,7 +128,14 @@ export const COMMANDS: CompletionCommand[] = [
       '--emit-vex',
       '--fail-on-new',
       '--no-inline',
+      '--autofix',
+      '--dryrun',
     ],
+  },
+  {
+    name: 'fix',
+    summary: 'Apply autofix patches to the files a findings document names',
+    flags: ['--findings', '--target', '--dryrun', '--format', '--output'],
   },
   {
     name: 'cost',

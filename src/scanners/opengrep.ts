@@ -65,13 +65,21 @@ export const RULES_ENV = 'OPENGREP_RULES';
 interface OpenGrepRawResult {
   check_id?: string;
   path?: string;
-  start?: { line?: number; col?: number };
-  end?: { line?: number; col?: number };
+  start?: { line?: number; col?: number; offset?: number };
+  end?: { line?: number; col?: number; offset?: number };
   extra?: {
     severity?: string;
     message?: string;
     lines?: string;
     fingerprint?: string;
+    /**
+     * The rule's `fix:` with its metavariables substituted, and the lines that
+     * replacement produces. Semgrep and Opengrep put both on `extra`, not on
+     * `extra.metadata`; a reader that looked only in metadata dropped every
+     * rule-defined fix.
+     */
+    fix?: string;
+    fixed_lines?: string[];
     metadata?: {
       fix?: string;
       cwe?: string | string[];
@@ -109,6 +117,26 @@ export function parseOpenGrepOutput(output: OpenGrepOutput): OpenGrepFinding[] {
   return (output.results ?? []).map((raw) => mapOpenGrepResult(raw));
 }
 
+function fixRangeOf(raw: OpenGrepRawResult): OpenGrepFinding['fixRange'] | undefined {
+  const start = raw.start;
+  const end = raw.end;
+  if (!start || !end) return undefined;
+  if (typeof start.line !== 'number' || typeof end.line !== 'number') return undefined;
+  if (typeof start.col !== 'number' || typeof end.col !== 'number') return undefined;
+  return {
+    start: {
+      line: start.line,
+      column: start.col,
+      ...(typeof start.offset === 'number' ? { offset: start.offset } : {}),
+    },
+    end: {
+      line: end.line,
+      column: end.col,
+      ...(typeof end.offset === 'number' ? { offset: end.offset } : {}),
+    },
+  };
+}
+
 function mapOpenGrepResult(raw: OpenGrepRawResult): OpenGrepFinding {
   const metadata = raw.extra?.metadata ?? {};
   const file = String(raw.path ?? '');
@@ -137,7 +165,8 @@ function mapOpenGrepResult(raw: OpenGrepRawResult): OpenGrepFinding {
     category: metadata.category,
     ruleId: String(raw.check_id || ''),
     ruleMessage: String(raw.extra?.message || ''),
-    fix: metadata.fix || undefined,
+    fix: raw.extra?.fix ?? metadata.fix ?? undefined,
+    ...(fixRangeOf(raw) ? { fixRange: fixRangeOf(raw) } : {}),
   };
 }
 

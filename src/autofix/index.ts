@@ -52,6 +52,70 @@ export const AUTOFIX_RECIPES: readonly AutofixRecipe[] = [
   tempFileRecipe,
 ];
 
+/**
+ * The recipe id a rule-defined fix is reported under.
+ *
+ * A rule's own `fix:` is not one of the recipes: it names the exact replacement
+ * for the matched range, so no tree walk decides it. It still passes through
+ * the same merge, parse check, diff and write path as a recipe's edit.
+ */
+export const RULE_DEFINED_FIX_ID = 'rule-defined-fix';
+
+const RULE_DEFINED_FIX_RECIPE: AutofixRecipe = {
+  id: RULE_DEFINED_FIX_ID,
+  title: 'Rule-defined fix',
+  class: 'rule-defined-fix',
+  target: {},
+  languages: ['py', 'js', 'ts'],
+  rationale: 'Applies the replacement the rule itself declares.',
+  visit: () => [],
+};
+
+/** A UTF-8 byte offset from the engine as a JavaScript string index. */
+function byteOffsetToIndex(text: string, offset: number): number | null {
+  if (!Number.isInteger(offset) || offset < 0) return null;
+  const bytes = Buffer.from(text, 'utf8');
+  if (offset > bytes.length) return null;
+  const prefix = bytes.subarray(0, offset).toString('utf8');
+  if (Buffer.byteLength(prefix, 'utf8') !== offset) return null;
+  return prefix.length;
+}
+
+/** A 1-based line and byte column from the engine as a JavaScript string index. */
+function lineColumnToIndex(text: string, line: number, column: number): number | null {
+  if (!Number.isInteger(line) || line < 1 || !Number.isInteger(column) || column < 1) return null;
+  const lines = text.split('\n');
+  if (line > lines.length) return null;
+  let index = 0;
+  for (let i = 0; i < line - 1; i += 1) index += (lines[i] ?? '').length + 1;
+  const lineText = lines[line - 1] ?? '';
+  const bytes = Buffer.from(lineText, 'utf8');
+  const byteColumn = column - 1;
+  if (byteColumn > bytes.length) return null;
+  const prefix = bytes.subarray(0, byteColumn).toString('utf8');
+  if (Buffer.byteLength(prefix, 'utf8') !== byteColumn) return null;
+  return index + prefix.length;
+}
+
+function ruleFixEdit(finding: ScanFinding, text: string): { edit: Edit } | { reason: string } {
+  const range = finding.fixRange;
+  if (!range) return { reason: 'the rule defines a fix, but the finding carries no range to replace' };
+  const start =
+    range.start.offset !== undefined
+      ? byteOffsetToIndex(text, range.start.offset)
+      : lineColumnToIndex(text, range.start.line, range.start.column);
+  const end =
+    range.end.offset !== undefined
+      ? byteOffsetToIndex(text, range.end.offset)
+      : lineColumnToIndex(text, range.end.line, range.end.column);
+  if (start === null || end === null || end < start) {
+    return {
+      reason: `the rule's fix range (${range.start.line}:${range.start.column}-${range.end.line}:${range.end.column}) does not address text in the file, so the replacement was not applied`,
+    };
+  }
+  return { edit: { start, end, text: finding.fix ?? '' } };
+}
+
 /** The bare CWE numbers a finding names, without titles or prefixes. */
 export function cwesOf(finding: ScanFinding): string[] {
   const raw = String(finding.cwe ?? '').toUpperCase();
@@ -205,6 +269,53 @@ export async function autofixFindings(
         null,
         !file ? 'the finding names no file, so there is no source to patch' : 'the finding names no line, so the site inside the file is unknown',
       );
+      continue;
+    }
+
+    // A rule-defined fix names the exact replacement for the matched range, so
+    // it is applied before any recipe is consulted: the rule author's fix wins
+    // over a generic recipe for the same class.
+    if (typeof finding.fix === 'string') {
+      const range = finding.fixRange;
+      if (!range) {
+        answer(finding, 'rejected', RULE_DEFINED_FIX_ID, 'the rule defines a fix, but the finding carries no range to replace');
+        continue;
+      }
+      const language = languageOfFile(file);
+      if (!language) {
+        answer(
+          finding,
+          'unsupported-language',
+          RULE_DEFINED_FIX_ID,
+          `the rule defines a fix, but no parser reads ${path.extname(file) || 'a file with no extension'} to verify the patched source; rule-defined fixes apply to .py, .js and .ts files`,
+        );
+        continue;
+      }
+      const state = load(file);
+      if (state.error) {
+        answer(finding, 'file-unreadable', RULE_DEFINED_FIX_ID, state.error);
+        continue;
+      }
+      state.parsed ??= await parseSource(file, state.text, state.byteLength);
+      const parsed = state.parsed;
+      if (!parsed.ok) {
+        answer(finding, 'unparsed', RULE_DEFINED_FIX_ID, parsed.reason);
+        continue;
+      }
+      const built = ruleFixEdit(finding, state.text);
+      if ('reason' in built) {
+        answer(finding, 'rejected', RULE_DEFINED_FIX_ID, built.reason);
+        continue;
+      }
+      sites.push({
+        finding,
+        recipe: RULE_DEFINED_FIX_RECIPE,
+        match: {
+          startRow: range.start.line - 1,
+          endRow: range.end.line - 1,
+          edits: [built.edit],
+        },
+      });
       continue;
     }
 

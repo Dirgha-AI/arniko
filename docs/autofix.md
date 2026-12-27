@@ -69,6 +69,21 @@ a precondition, so it never runs on a file it cannot read. A patch is produced b
 diffing the old tree with the new one. A recipe is idempotent and never mutates
 its input.
 
+## Rule-defined fixes
+
+A rule in Opengrep's format may carry a `fix:` key. The engine substitutes the
+metavariables and reports the replacement on `extra.fix`, with the matched
+range on `start` and `end`. The adapter keeps both. The engine applies the replacement to that range
+before it consults a recipe. The rule author's fix wins over a generic recipe
+for the same class.
+
+The range is applied only to a file the engine can parse again, which today is
+Python, JavaScript and TypeScript. A rule-defined fix on another language is
+reported `unsupported-language` with the reason, because a patch nobody
+re-parsed is a patch nobody checked. An empty `fix: ""` deletes the matched
+range. Offsets from the engine are UTF-8 byte offsets, and the engine converts
+them to JavaScript string indices before editing.
+
 ## Calling it
 
 ```ts
@@ -80,6 +95,26 @@ for (const patch of report.patches) console.log(patch.diff);
 
 `write` is false by default. With `write: true` the engine writes each patched
 file and sets `patch.written`.
+
+## From the command line
+
+`arniko scan --autofix` runs the engine over the findings the scan reported,
+after suppressions, and writes each patch that parses again. `--dryrun` prints
+the unified diffs and writes nothing. The scan's report still lists the
+findings it found. The autofix summary follows it on the same stream. A finding
+the engine could not read is named as a gap.
+
+```sh
+arniko scan . --autofix --dryrun        # preview the patches
+arniko scan . --autofix                 # apply the patches that parse again
+arniko fix --findings scan.json --dryrun --format diff
+```
+
+`arniko fix` reads a contract document from `arniko scan --format json` and
+applies the recipe fixes to the files it names. A contract document carries no
+rule-defined fix text, so a rule's own `fix:` is applied by `arniko scan
+--autofix`, where the engine reported it. `arniko fix` writes `table`, `json`
+or `diff`; it exits 0 when every finding was answered and 1 when a gap remains.
 
 ## Tests
 

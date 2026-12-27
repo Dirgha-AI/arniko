@@ -1465,6 +1465,11 @@ export class ArnikoOrchestrator {
         // aggregate.
         ...(f.ruleSource ? { ruleSource: f.ruleSource } : {}),
         ...(f.ruleSources ? { ruleSources: f.ruleSources } : {}),
+        // A rule-defined fix travels with the finding so `--autofix` can apply
+        // the rule author's replacement; dropping it here made the flag a no-op
+        // for every rule that declares `fix:`.
+        ...(typeof f.fix === 'string' ? { fix: f.fix } : {}),
+        ...(f.fixRange ? { fixRange: f.fixRange } : {}),
         // The risk model reads a measured CVSS base from metadata; a container
         // adapter that parsed one puts it on the finding, not in metadata.
         metadata:

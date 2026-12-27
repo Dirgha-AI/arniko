@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Added
+- **Autofix on the command line, and rule-defined fixes.** `arniko scan --autofix` applies the fixes findings carry and `--dryrun` prints the unified diffs without writing; `arniko fix --findings <document>` applies recipe fixes from a saved contract document and exits 1 when any finding went unread. The Opengrep adapter now reads a rule's `fix:` from `extra.fix` (where Semgrep and Opengrep report it) with its matched range, and the engine applies that replacement before any recipe. A rule-defined fix on a language the engine cannot re-parse is `unsupported-language`, and a fix with no range or a range that addresses no text is `rejected`. `src/autofix/index.ts`, `src/scanners/opengrep.ts`, `src/orchestrator.ts`, `src/cli.ts`, `docs/autofix.md`, `docs/decisions/0034-autofix-applies-only-what-it-can-reparse.md`; `tests/autofix/rule-defined-fix.test.ts` (10 tests) and `tests/cli-autofix.test.ts` (8 tests).
+
 ## [0.3.0] — 2026-12-27
 
 Release alignment, the cited compliance mapping and the first npm publish gate.

@@ -15,6 +15,9 @@ import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutc
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
 import { SarifExporter } from './exporters/sarif.js';
+import { autofixFindings } from './autofix/index.js';
+import type { AutofixReport } from './autofix/types.js';
+import type { ScanFinding as EngineFinding } from './types/index.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
 import { proveLine, proveScanFindings } from './verify/prove.js';
 import { estimateCost, type CostPreview } from './cost/estimate.js';
@@ -149,7 +152,7 @@ interface ParsedArgs {
    * the compliance report. One field serves the subcommands because `--format`
    * is one flag; each command refuses a name it does not write.
    */
-  format: OutputFormat | SbomFormat | 'md';
+  format: OutputFormat | SbomFormat | 'md' | 'diff';
   framework: string | null;
   /** Framework keys for `compliance` and `annex`; empty means every framework in the table. */
   frameworks: string[];
@@ -218,6 +221,10 @@ interface ParsedArgs {
   failOnNew: boolean;
   /** `--no-inline`: ignore `arniko:ignore` comments. */
   noInline: boolean;
+  /** `--autofix`: apply the fixes findings carry, or the recipes that claim them. */
+  autofix: boolean;
+  /** `--dryrun`: with --autofix (or `arniko fix`), print the patches and write nothing. */
+  dryrun: boolean;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -396,6 +403,8 @@ function parseArgs(): ParsedArgs {
     emitVex: null,
     failOnNew: false,
     noInline: false,
+    autofix: false,
+    dryrun: false,
     errors: [],
     base: null,
     head: null,
@@ -480,6 +489,9 @@ function parseArgs(): ParsedArgs {
         if (nextArg === 'md') {
           // `arniko compliance` writes Markdown; no scan or SBOM format is one.
           result.format = 'md';
+        } else if (nextArg === 'diff') {
+          // `arniko fix --format diff` prints the unified diffs and nothing else.
+          result.format = 'diff';
         } else if (SBOM_FORMATS.includes(nextArg as SbomFormat)) {
           result.format = nextArg as SbomFormat;
         } else if (!resolved) {
@@ -556,6 +568,12 @@ function parseArgs(): ParsedArgs {
         break;
       case '--no-inline':
         result.noInline = true;
+        break;
+      case '--autofix':
+        result.autofix = true;
+        break;
+      case '--dryrun':
+        result.dryrun = true;
         break;
       case '--output':
       case '-o':
@@ -789,6 +807,9 @@ function parseArgs(): ParsedArgs {
   if (result.failOnNew && !result.baseline) {
     result.errors.push('--fail-on-new needs --baseline: a finding is new relative to something');
   }
+  if (result.command === 'scan' && result.dryrun && !result.autofix) {
+    result.errors.push('--dryrun needs --autofix: it previews the patches --autofix would write');
+  }
   if (result.command === 'scan' && result.failOn.length > 0) {
     try {
       parseFailOnSpec(result.failOn.join(','));
@@ -828,6 +849,7 @@ ${COLORS.bold}USAGE:${COLORS.reset}
 
 ${COLORS.bold}COMMANDS:${COLORS.reset}
   scan      Run security scanners against target
+  fix       Apply autofix patches to the files a findings document names
   cost      Preview a scan's CPU time and model tokens before it runs
   sbom      Write an SBOM (CycloneDX 1.6 or SPDX 2.3) for every ecosystem the tree has a manifest for
   licenses  Check dependency licences: SPDX normalization, findings and a policy gate
@@ -877,6 +899,11 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --all                  Run every registered scanner except the ones whose
                          licence needs a condition you confirm (codeql); name
                          those with --tools
+  --autofix              Apply the fixes findings carry: a rule's own fix: where
+                         the rule defines one, else the built-in recipe for the
+                         finding's class. Patched files are re-parsed before a
+                         patch is written; a patch that does not parse is refused
+  --dryrun               With --autofix, print the unified diffs and write no file
 
 ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --baseline <file>      Read accepted findings from a baseline. Every exclusion
@@ -1113,6 +1140,9 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko scan --write-baseline accepted.json --baseline-reason "legacy admin path"
   arniko scan --vex supplier.vex.json --emit-vex ours.vex.json
   arniko scan --image alpine:3.19 --tools trivy         # OS packages in an image
+  arniko scan . --autofix --dryrun                     # preview the patches, write nothing
+  arniko scan . --autofix                              # apply the patches that parse again
+  arniko fix --findings scan.json --dryrun --format diff
   arniko cost --target . --tools opengrep,betterleaks
   arniko cost --target . --diff origin/main       # what a pull-request scan costs
   arniko sbom > bom.cdx.json
@@ -1390,6 +1420,124 @@ function projectProduct(target: string, explicit: string | null): { purl?: strin
 }
 
 // Handle scan command
+/**
+ * A finding from a scan state or a contract document, in the autofix engine's
+ * shape. The scan state flattens a location to `file` and `line`; a contract
+ * document nests it under `location`. Both are read here so the two callers
+ * cannot disagree about which finding they mean.
+ */
+function engineFindingOf(raw: Record<string, unknown>, index: number): EngineFinding {
+  const location = raw['location'] as { file?: string; line?: number | null; column?: number | null } | null | undefined;
+  const file = typeof location?.file === 'string' ? location.file : typeof raw['file'] === 'string' ? raw['file'] : undefined;
+  const line = typeof location?.line === 'number' ? location.line : typeof raw['line'] === 'number' ? raw['line'] : undefined;
+  const column =
+    typeof location?.column === 'number' ? location.column : typeof raw['column'] === 'number' ? raw['column'] : undefined;
+  const rule =
+    typeof raw['ruleId'] === 'string' ? raw['ruleId'] : typeof raw['rule'] === 'string' ? raw['rule'] : undefined;
+  const cwe = typeof raw['cwe'] === 'string' ? raw['cwe'] : undefined;
+  return {
+    id: typeof raw['id'] === 'string' && raw['id'] !== '' ? raw['id'] : `finding-${index}`,
+    tool: String(raw['tool'] ?? raw['scanner'] ?? 'arniko') as EngineFinding['tool'],
+    severity: (typeof raw['severity'] === 'string' ? raw['severity'] : 'medium') as EngineFinding['severity'],
+    title: String(raw['title'] ?? ''),
+    description: String(raw['description'] ?? raw['message'] ?? ''),
+    ...(rule ? { ruleId: rule } : {}),
+    ...(cwe ? { cwe } : {}),
+    ...(typeof raw['fix'] === 'string' ? { fix: raw['fix'] } : {}),
+    ...(raw['fixRange'] ? { fixRange: raw['fixRange'] as EngineFinding['fixRange'] } : {}),
+    ...(file
+      ? {
+          location: {
+            file,
+            ...(line !== undefined ? { line } : {}),
+            ...(column !== undefined ? { column } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+/** One line that says what autofix did, and whether it wrote anything. */
+function autofixSummaryLine(report: AutofixReport, dryrun: boolean): string {
+  const s = report.summary;
+  const parts = [
+    `${s.patched} patched`,
+    `${s.declined} declined`,
+    `${s.siteNotFound} site-not-found`,
+    `${s.noRecipe} no-recipe`,
+  ];
+  if (s.unsupportedLanguage > 0) parts.push(`${s.unsupportedLanguage} unsupported-language`);
+  if (s.unparsed > 0) parts.push(`${s.unparsed} unparsed`);
+  if (s.notLocated > 0) parts.push(`${s.notLocated} not-located`);
+  if (s.fileUnreadable > 0) parts.push(`${s.fileUnreadable} file-unreadable`);
+  if (s.rejected > 0) parts.push(`${s.rejected} rejected`);
+  const written = report.patches.filter((patch) => patch.written).length;
+  const mode = dryrun ? 'dry run: no files written' : `${written} file(s) written`;
+  return `Autofix: ${s.considered} finding(s) considered, ${parts.join(', ')} (${mode}).`;
+}
+
+/** The table `arniko fix` prints: one row per finding, with the reason it was not patched. */
+function renderFixTable(report: AutofixReport, dryrun: boolean): string {
+  const lines: string[] = [autofixSummaryLine(report, dryrun)];
+  for (const outcome of report.outcomes) {
+    const where = `${outcome.file ?? '(no file)'}:${outcome.line ?? '-'}`;
+    const detail = outcome.status === 'patched' ? `patched in ${outcome.patchFile ?? '(unknown)'}` : (outcome.reason ?? '');
+    lines.push(`${outcome.status.padEnd(20)} ${where}  ${outcome.ruleId ?? '(no rule)'}  ${detail}`);
+  }
+  for (const gap of report.gaps) lines.push(`gap: ${gap}`);
+  return `${lines.join('\n')}\n`;
+}
+
+async function handleFix(args: ParsedArgs): Promise<number> {
+  if (!args.findings) {
+    console.error(
+      `${COLORS.critical}arniko fix needs --findings <file>: a contract document from \`arniko scan --format json\`.${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
+  const format = args.format;
+  if (format !== 'table' && format !== 'json' && format !== 'diff') {
+    console.error(
+      `${COLORS.critical}arniko fix writes table, json or diff; ${String(format)} is not one.${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
+  let document: { findings?: Array<Record<string, unknown>> };
+  try {
+    document = JSON.parse(readFileSync(resolve(args.findings), 'utf8')) as { findings?: Array<Record<string, unknown>> };
+  } catch (error) {
+    console.error(
+      `${COLORS.critical}${args.findings} could not be read as a findings document: ${error instanceof Error ? error.message : String(error)}${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
+  if (!Array.isArray(document.findings)) {
+    console.error(
+      `${COLORS.critical}${args.findings} has no findings array; run \`arniko scan --format json\` to write one.${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
+  const findings: EngineFinding[] = document.findings.map((raw, index) => engineFindingOf(raw, index));
+  const root = resolve(args.target);
+  const report = await autofixFindings(findings, { root, write: !args.dryrun });
+  let output: string;
+  if (format === 'json') {
+    output = `${JSON.stringify({ ...report, dryrun: args.dryrun, root }, null, 2)}\n`;
+  } else if (format === 'diff') {
+    output = report.patches.map((patch) => patch.diff).join('\n');
+    if (output.length > 0) output += '\n';
+  } else {
+    output = renderFixTable(report, args.dryrun);
+  }
+  if (args.output) {
+    writeFileSync(args.output, output);
+    console.log(`Autofix report written to ${args.output}`);
+  } else {
+    process.stdout.write(output);
+  }
+  return report.complete ? 0 : 1;
+}
+
 async function handleScan(args: ParsedArgs): Promise<number> {
   // Everything before this line is the cost of becoming able to scan at all:
   // node boot, then every adapter's module body, then argument parsing.
@@ -1439,6 +1587,13 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // Nothing that is reported does, so everything a person or a pipeline reads
   // gets the version with the credential removed.
   const reportedTarget = remote ? scrubUrl(target) : target;
+
+  if (args.autofix && remote) {
+    console.error(
+      `${COLORS.critical}--autofix needs a local tree; a remote target is read by the scanners and not patched here.${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
 
   // Determine which tools to run
   let selectedTools = args.tools;
@@ -1762,6 +1917,21 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       ),
     );
     log(`${COLORS.dim}SARIF written to ${args.sarif}${COLORS.reset}`);
+  }
+  if (args.autofix && !nothingRan) {
+    // A suppressed finding is not patched: the operator already decided it is
+    // not a defect to act on, and the orchestrator already removed it from
+    // `state.findings`. Everything else the scan reported is offered to the
+    // engine, which answers for each finding whether or not it patched it.
+    const candidates = ((state.findings ?? []) as Array<Record<string, unknown>>).map((finding, index) =>
+      engineFindingOf(finding, index),
+    );
+    const fixReport = await autofixFindings(candidates, { root: target, write: !args.dryrun });
+    log(`\n${autofixSummaryLine(fixReport, args.dryrun)}`);
+    if (args.dryrun) {
+      for (const patch of fixReport.patches) log(`\n${patch.diff}`);
+    }
+    for (const gap of fixReport.gaps) log(`${COLORS.dim}Autofix gap: ${gap}${COLORS.reset}`);
   }
   stages.end('output');
   stages.print();
@@ -3187,6 +3357,14 @@ async function main(): Promise<void> {
   // be combined with the other way of naming it. Both are refused out loud: a
   // silently ignored flag is how a user scans their checkout while believing
   // they scanned an image.
+  if (args.autofix && args.command !== 'scan') {
+    console.error(`${COLORS.high}--autofix only applies to \`arniko scan\`.${COLORS.reset}`);
+    process.exit(SCAN_EXIT.usage);
+  }
+  if (args.dryrun && args.command !== 'scan' && args.command !== 'fix') {
+    console.error(`${COLORS.high}--dryrun only applies to \`arniko scan --autofix\` and \`arniko fix\`.${COLORS.reset}`);
+    process.exit(SCAN_EXIT.usage);
+  }
   if (args.imageGiven) {
     if (args.command !== 'scan') {
       console.error(`${COLORS.high}--image only applies to \`arniko scan\`.${COLORS.reset}`);
@@ -3201,6 +3379,12 @@ async function main(): Promise<void> {
     if (args.targetGiven) {
       console.error(
         `${COLORS.high}--image and --target name two different targets; give one.${COLORS.reset}`,
+      );
+      process.exit(SCAN_EXIT.usage);
+    }
+    if (args.autofix) {
+      console.error(
+        `${COLORS.high}--autofix needs source files; an image scan has no tree to patch.${COLORS.reset}`,
       );
       process.exit(SCAN_EXIT.usage);
     }
@@ -3221,6 +3405,9 @@ async function main(): Promise<void> {
     switch (args.command) {
       case 'scan':
         exitCode = await handleScan(args);
+        break;
+      case 'fix':
+        exitCode = await handleFix(args);
         break;
       case 'cost':
         exitCode = await handleCost(args);

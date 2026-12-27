@@ -67,6 +67,12 @@ export interface RuleProvenance {
   ref: string;
 }
 
+/** Where a rule-defined fix applies, in the engine's own 1-based coordinates. */
+export interface FixRange {
+  start: { line: number; column: number; offset?: number };
+  end: { line: number; column: number; offset?: number };
+}
+
 export interface ScanFinding {
   id: string;
   tool: ScanTool;
@@ -83,6 +89,10 @@ export interface ScanFinding {
   };
   cwe?: string;            // CWE-ID (e.g., "CWE-89")
   owasp?: string;          // OWASP category
+  /** A rule-defined fix: the replacement text the rule's `fix:` names. */
+  fix?: string;
+  /** The range a rule-defined fix replaces, as the engine reported it. */
+  fixRange?: FixRange;
   // The scanner's own rule or check id. The contract, the orchestrator and the
   // graph all read it, and the orchestrator falls back to metadata.ruleId for
   // adapters that only wrote it there.
@@ -273,7 +283,6 @@ export interface OpenGrepConfig {
 export interface OpenGrepFinding extends ScanFinding {
   ruleId: string;
   ruleMessage: string;
-  fix?: string;             // Suggested code fix
   /**
    * Every CWE the rule named, before `cwe` reduced it to one.
    *
