@@ -162,9 +162,10 @@ describe('the cost of a scan over a large tree', () => {
 
   /** One timed scan of a prepared tree; asserts the tree was really scanned. */
   const timeScan = (directory: string, count: number, verdicts: number[]): number => {
-    const started = Date.now();
+    const started = process.cpuUsage();
     const result = scanInfrastructure({ target: directory, probes: [] });
-    const elapsed = Date.now() - started;
+    const spent = process.cpuUsage(started);
+    const elapsed = (spent.user + spent.system) / 1000;
     expect(result.counts.resources).toBe(count * 2);
     expect(result.counts.failed).toBeGreaterThan(0);
     verdicts.push(result.counts.failed);
@@ -182,12 +183,15 @@ describe('the cost of a scan over a large tree', () => {
     // walk measured 9.6, and six is the line between them.
     //
     // The two sizes are 1,250 and 5,000 resources: the smaller measurement is
-    // about 30 ms here, above the timer's noise floor, and the larger file is
-    // 800 KB, under the scanner's 1 MB limit. They are measured alternately,
-    // five times each, and the fastest run of each is compared, so a collection
-    // pause or a noisy neighbour lands on both sides of the ratio rather than
-    // on one. The earlier 500/2,000 pair measured 13 ms on the small side on a
-    // loaded runner and failed at 6.0 on a linear scan.
+    // about 25 ms of CPU here, above the timer's noise floor, and the larger
+    // file is 800 KB, under the scanner's 1 MB limit. They are measured
+    // alternately, five times each, and the fastest run of each is compared, so
+    // a collection pause lands on both sides of the ratio rather than on one.
+    // The measurement is process CPU time (user + system), not wall clock: on a
+    // shared runner the larger scan competes for memory bandwidth with the
+    // other vitest workers and its wall time inflates to 6.9x on a linear scan,
+    // while its CPU time stays at 4.2x. The earlier 500/2,000 pair measured
+    // 13 ms on the small side on a loaded runner and failed at 6.0.
     timeScan(tree(250), 250, []);
     const smallTree = tree(1_250);
     const largeTree = tree(5_000);
