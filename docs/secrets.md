@@ -23,7 +23,9 @@ rules are eligible inside an encoded value.
 Version 2.3.0 adds per-rule allowlists. `arniko.secret.basic-auth-url-password`
 allows placeholder passwords and example hosts. Six rules allow test, fixture,
 example and documentation paths, which reported test material in the
-real-repository study.
+real-repository study. Documentation and text files (`.md`, `.mdx`, `.rst`,
+`.txt`) are excluded for those six rules because they are placeholder-heavy; a
+live credential pasted into a README is not reported by them.
 
 | Family | Examples |
 | --- | --- |

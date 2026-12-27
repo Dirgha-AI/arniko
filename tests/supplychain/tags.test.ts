@@ -29,6 +29,12 @@ describe('tag parsing and ordering', () => {
     expect(compareVersions('0.3.0-pilot.1', '0.3.0')).toBeLessThan(0);
     expect(compareVersions('0.3.0', '0.3.0')).toBe(0);
   });
+
+  it('orders pre-release identifiers numerically and keeps the whole suffix', () => {
+    expect(compareVersions('0.3.0-pilot.10', '0.3.0-pilot.2')).toBeGreaterThan(0);
+    expect(compareVersions('0.3.0-rc-1', '0.3.0-rc-2')).toBeLessThan(0);
+    expect(compareVersions('0.3.0-rc-1', '0.3.0-rc-1')).toBe(0);
+  });
 });
 
 describe('tag drift', () => {
@@ -69,6 +75,12 @@ describe('tag drift', () => {
     const report = detectTagDrift({ canonical, tags: [{ tag: 'v0.2.2', version: '0.2.2', onMain: false }] });
     expect(report.ok).toBe(true);
     expect(report.findings).toContainEqual(expect.objectContaining({ rule: 'tags/not-on-main', severity: 'warning' }));
+  });
+
+  it('warns when the repository carries no tags at all', () => {
+    const report = detectTagDrift({ canonical, tags: [] });
+    expect(report.ok).toBe(true);
+    expect(report.findings).toContainEqual(expect.objectContaining({ rule: 'tags/no-tags', severity: 'warning' }));
   });
 });
 

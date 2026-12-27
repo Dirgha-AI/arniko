@@ -142,14 +142,17 @@ describe('SARIF determinism and rule metadata', () => {
         const path = join(dir, entry);
         if (statSync(path).isDirectory()) walk(path);
         else if (entry.endsWith('.yml') || entry.endsWith('.yaml')) {
-          // Rule ids and denylist ids carry a docs anchor. Allowlist ids are
-          // suppression names, not rules, and have no anchor.
+          // Rule, denylist, check and probe ids carry a docs anchor. Allowlist
+          // ids are suppression names, not rules, and have no anchor.
           const document = parse(readFileSync(path, 'utf8')) as {
             rules?: Array<{ id?: string }>;
             denylist?: Array<{ id?: string }>;
+            checks?: Array<{ id?: string }>;
+            probes?: Array<{ id?: string }>;
           } | null;
-          for (const rule of document?.rules ?? []) if (rule.id) ids.add(rule.id);
-          for (const deny of document?.denylist ?? []) if (deny.id) ids.add(deny.id);
+          for (const group of [document?.rules, document?.denylist, document?.checks, document?.probes]) {
+            for (const entry of group ?? []) if (entry.id) ids.add(entry.id);
+          }
         }
       }
     };

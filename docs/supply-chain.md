@@ -157,6 +157,6 @@ of what is visible, not a claim about what is true.
 ## Running everything
 
 ```sh
-pnpm supplychain:check                      # pins, drift and the scorecard
+pnpm supplychain:check                      # pins, drift, tags and the scorecard
 pnpm exec vitest run tests/supplychain      # the tests behind each check
 ```

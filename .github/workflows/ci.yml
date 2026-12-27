@@ -226,7 +226,7 @@ jobs:
       - name: Self supply-chain tests
         run: pnpm exec vitest run tests/supplychain
 
-      - name: Pins, version drift and the local scorecard
+      - name: Pins, version drift, tags and the local scorecard
         run: pnpm supplychain:check
 
   rust:

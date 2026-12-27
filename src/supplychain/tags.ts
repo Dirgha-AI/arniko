@@ -37,8 +37,12 @@ export function parseTagVersion(tag: string): string | null {
 
 /** Compare two semver strings by numeric core; a pre-release sorts before its release. */
 export function compareVersions(a: string, b: string): number {
-  const [coreA, preA] = a.split('-', 2) as [string, string | undefined];
-  const [coreB, preB] = b.split('-', 2) as [string, string | undefined];
+  const dashA = a.indexOf('-');
+  const dashB = b.indexOf('-');
+  const coreA = dashA === -1 ? a : a.slice(0, dashA);
+  const preA = dashA === -1 ? undefined : a.slice(dashA + 1);
+  const coreB = dashB === -1 ? b : b.slice(0, dashB);
+  const preB = dashB === -1 ? undefined : b.slice(dashB + 1);
   const partsA = coreA.split('.').map((part) => Number.parseInt(part, 10));
   const partsB = coreB.split('.').map((part) => Number.parseInt(part, 10));
   for (let index = 0; index < 3; index += 1) {
@@ -49,11 +53,33 @@ export function compareVersions(a: string, b: string): number {
   if (preA === preB) return 0;
   if (preA === undefined) return 1;
   if (preB === undefined) return -1;
-  return preA < preB ? -1 : 1;
+  const idsA = preA.split('.');
+  const idsB = preB.split('.');
+  for (let index = 0; index < Math.max(idsA.length, idsB.length); index += 1) {
+    const left = idsA[index];
+    const right = idsB[index];
+    if (left === undefined) return -1;
+    if (right === undefined) return 1;
+    if (/^\d+$/.test(left) && /^\d+$/.test(right)) {
+      const delta = Number(left) - Number(right);
+      if (delta !== 0) return delta < 0 ? -1 : 1;
+    } else if (left !== right) {
+      return left < right ? -1 : 1;
+    }
+  }
+  return 0;
 }
 
 export function detectTagDrift(options: { canonical: string | null; tags: TagObservation[] }): TagDriftReport {
   const findings: CheckFinding[] = [];
+  if (options.tags.length === 0) {
+    findings.push({
+      rule: 'tags/no-tags',
+      severity: 'warning',
+      message: 'no release tags were found, so the tag check had nothing to compare (a shallow clone?)',
+      file: '.git',
+    });
+  }
   for (const observation of options.tags) {
     const named = parseTagVersion(observation.tag);
     if (named === null) {

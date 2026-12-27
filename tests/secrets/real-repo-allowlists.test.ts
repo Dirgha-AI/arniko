@@ -24,6 +24,7 @@ const LIVE_URL = 'DATABASE_URL=https://svc:s3cr3tP4ss@db.internal/app\n';
 const PLACEHOLDER_URL = 'DATABASE_URL=https://user:pass@example.com/app\n';
 const PRIVATE_KEY = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\n-----END PRIVATE KEY-----\n';
 const GITHUB_TOKEN = 'GITHUB_TOKEN=ghp_' + 'K3f9mQ2xW7bN5vR8tY1pL4cZ6hJ0gD9sA2eU\n';
+const FINE_GRAINED_TOKEN = 'GITHUB_TOKEN=github_pat_' + 'A1b2C3d4E5f6G7h8I9j0K1' + '_' + 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3h2G1f0E9d8C7b6A5z4Y3x2W1v' + '\n';
 const ADYEN_KEY = 'ADYEN_API_KEY=AQE' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0\n';
 
 describe('basic-auth URL passwords', () => {
@@ -64,6 +65,14 @@ describe('private keys, tokens and connection strings in test paths', () => {
 
   it('suppresses a GitHub token in a test path', () => {
     expect(reported(GITHUB_TOKEN, 'tests/Composer/Test/IO/BaseIOTest.php')).not.toContain('arniko.secret.github-token');
+  });
+
+  it('still reports a fine-grained GitHub token in application source', () => {
+    expect(reported(FINE_GRAINED_TOKEN, 'src/config.ts')).toContain('arniko.secret.github-fine-grained-token');
+  });
+
+  it('suppresses a fine-grained GitHub token in a test path', () => {
+    expect(reported(FINE_GRAINED_TOKEN, 'tests/config.test.ts')).not.toContain('arniko.secret.github-fine-grained-token');
   });
 
   it('still reports an Adyen key in application source', () => {
