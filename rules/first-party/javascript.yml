@@ -1,5 +1,5 @@
 # pack: arniko-core-javascript
-# version: 1.2.0
+# version: 1.3.0
 #
 # The shared pack's templates for this language alone, so a scan can cite the
 # exact pack and version it applied and a suite can pin them.
@@ -270,10 +270,42 @@ rules:
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
-  # `arniko.weak-crypto.hash.javascript` was removed in 1.1.0: it fired on
+  # `arniko.weak-crypto.hash.javascript` was pruned in 1.2.0: it fired on
   # `createHash("md5"|"sha1")` for cache keys, filenames and ETags and produced
   # no true positive on either the 32-repository study or the 101-repository
-  # fleet corpus. The cipher rule below stays.
+  # fleet corpus. It is restored here without the keyed `createHmac` patterns,
+  # behind the crypto-role context filter (`src/triage/cryptoRole.ts`), which
+  # suppresses the non-security roles and keeps the 4 verified true positives
+  # the 220-site audit found.
+  - id: arniko.weak-crypto.hash.javascript
+    languages: [javascript, typescript]
+    message: >-
+      A broken hash function (MD5, SHA-1) is used. For integrity or passwords
+      use SHA-256 or a password hash (scrypt, argon2, bcrypt).
+    severity: WARNING
+    pattern-either:
+      - pattern: $CRYPTO.createHash("md5", ...)
+      - pattern: $CRYPTO.createHash("md4", ...)
+      - pattern: $CRYPTO.createHash("sha1", ...)
+      - pattern: createHash("md5", ...)
+      - pattern: createHash("sha1", ...)
+    metadata:
+      cwe: ['CWE-327', 'CWE-328']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [javascript, typescript]
+      arniko.class: weak-crypto
+      arniko.limitation: >-
+        Covers the bare hash constructors with a literal algorithm name. Keyed
+        MACs (`createHmac("md5"|"sha1")`) are not reported: HMAC is a keyed
+        construction, not a bare broken hash, and the 220-site audit labelled
+        its three HMAC alerts false positives. A cipher chosen from a variable, and
+        a weak key length, are not covered; the registry covers the same
+        constructors and neither set follows a variable. The class the registry
+        does add is weak TLS configuration, which this pack does not have.
+      references: ['https://cwe.mitre.org/data/definitions/327.html']
+
   - id: arniko.weak-crypto.cipher.javascript
     languages: [javascript, typescript]
     message: >-

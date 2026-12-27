@@ -3,8 +3,8 @@
 The OWASP Java 1.2 suite was re-run on 24 December 2026, between
 2026-12-24T20:43:33Z and 2026-12-24T20:45:51Z, on engine 0.2.2, code graph on.
 The default-install configuration (`shipped-default`) was re-run again on
-27 December 2026 at 2026-12-27T21:10:58Z, on engine 0.3.0, after the rule packs
-changed (Python, JavaScript, Go, Java, PHP, Ruby and the Python web pack); its
+27 December 2026 at 2026-12-27T22:12:07Z, on engine 0.3.0, after the JavaScript
+pack restored the weak-crypto hash rule behind the crypto-role filter; its
 figures did not move. The other four configuration documents under
 `benchmark/results/owasp-java/` are the 24 December 2026 runs. The 22 December
 2026 withdrawal of the old file-level table stands. This page prints only the
@@ -16,7 +16,7 @@ the citable figures.
 - **corpus:** OWASP Benchmark Java 1.2, 2,740 labelled cases, pinned at
   `gitsha:10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17`,
   `sha256:15080b797a664def6a505a6bbaf20c78bc47729f707d5dae900ec8b9aab1ea8f`;
-- **runs:** `shipped-default` on 2026-12-27T21:10:58Z, engine 0.3.0, code graph
+- **runs:** `shipped-default` on 2026-12-27T22:12:07Z, engine 0.3.0, code graph
   on; the other four configurations between 2026-12-24T20:43:33Z and
   2026-12-24T20:45:51Z, engine 0.2.2, code graph on;
 - **result documents:** `benchmark/results/owasp-java/<configuration>.json`,

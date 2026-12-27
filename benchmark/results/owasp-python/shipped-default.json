@@ -62,7 +62,7 @@
     "label": "the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, the three packs the package ships",
     "note": "Bundled under Apache-2.0 OR MPL-2.0, needs no network, and is what `arniko scan` applies when no rule source is named. All three packs run on every scan, and a rule fires only on the language it declares. The Java web pack therefore costs this row an engine invocation and no findings. It is named here because a row that claims to be the default install and omits a pack is a number about a configuration nobody runs.",
     "rules": {
-      "digest": "sha256:e0f8c5aaf16b1264f379c0a09a617b6269412b02eed854f333750ccafd2c3f86",
+      "digest": "sha256:31fd1e1e3ecf8e7e33a9b5a9212ab30fed1eac3d8559bd6b0cfb542bfe006b1e",
       "packs": [
         {
           "digest": "sha256:54373ba21e8fe63d211072ace899157cc88ec01ff6ce22bf94519f8970e58092",
@@ -6337,7 +6337,7 @@
       "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-27T21:11:12.632Z",
+  "generatedAt": "2026-12-27T22:12:20.313Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -21830,7 +21830,7 @@
   "proof": {
     "attempted": 63,
     "boot": {
-      "seconds": 2.358,
+      "seconds": 2.414,
       "started": true
     },
     "capped": false,
