@@ -53,6 +53,7 @@ design anything.
 | [0037](0037-agentic-rules-ship-as-an-opt-in-pack.md) | Agentic rules ship as an opt-in pack | `rules/agentic/`, `src/scanners/ruleSources.ts`, `docs/rules.md` | Accepted |
 | [0038](0038-scan-filters-narrow-findings-before-the-document-is-built.md) | Scan filters narrow findings before the document is built | `src/filters/`, `src/cli.ts`, `docs/rules.md` | Accepted |
 | [0039](0039-extra-format-streams-are-projections-of-one-document.md) | Extra format streams are projections of one document | `src/exporters/`, `src/cli.ts`, `docs/formats.md` | Accepted |
+| [0040](0040-every-ci-provider-gets-a-generated-template.md) | Every CI provider gets a generated template | `src/ci/`, `src/cli.ts`, `docs/ci.md` | Accepted |
 
 ## Writing one
 

@@ -352,6 +352,33 @@ The job fails on any non-zero exit: `1` (policy matched), `2` (inconclusive) or 
 the step with `continue-on-error: true` and read the code from
 `steps.arniko.outputs` — but a gate that cannot fail is not a gate.
 
+## Other CI providers
+
+`arniko ci --template <provider>` prints a ready-to-paste pipeline for the
+provider. Every template runs `arniko ci` against the pull request's base and
+head. Every template installs the pinned tarball and checks its sha256 before
+npm sees it. The URL comes from a variable the customer sets.
+
+| Provider | `--template` | Base ref | Artifacts |
+| --- | --- | --- | --- |
+| GitHub Actions | `github` | `origin/${{ github.base_ref }}` | SARIF upload, comment, `arniko-ci` artifact |
+| GitLab CI | `gitlab` | `origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `arniko.sarif` as a SAST report, `arniko-ci.json`, `comment.md` |
+| Bitbucket Pipelines | `bitbucket` | `origin/$BITBUCKET_PR_DESTINATION_BRANCH` | `arniko.sarif`, `arniko-ci.json`, `comment.md` |
+| Azure Pipelines | `azure` | `origin/$(System.PullRequest.TargetBranch)` | `arniko-ci` artifact |
+| Jenkins | `jenkins` | `origin/${CHANGE_TARGET}` | `archiveArtifacts` |
+| CircleCI | `circleci` | `origin/<< pipeline.parameters.base >>` | `store_artifacts` |
+
+```bash
+arniko ci --template gitlab > .gitlab-ci.yml
+arniko ci --template bitbucket --tools opengrep --fail-on reachable:high
+arniko ci --template jenkins > Jenkinsfile
+```
+
+`--tools` and `--fail-on` are passed through to the template. The GitHub and
+GitLab templates also take a schedule. A provider whose config is YAML is parsed
+by the tests, so a template with a broken indentation fails the gate before a
+customer pastes it.
+
 ## Summary file
 
 `--summary <file>` writes canonical, deterministic JSON:

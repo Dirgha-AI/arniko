@@ -35,12 +35,12 @@
  * required variable is the honest form — a default pointing at nothing is the
  * defect this template keeps being corrected for.
  */
-const RELEASE_VERSION = '0.3.0';
-const RELEASE_TARBALL = `dirgha-arniko-${RELEASE_VERSION}.tgz`;
-const RELEASE_SHA256 = 'd101b36c14b5cceab080966437b5b688b71925bf9148ed519c8be25f7803639e';
+export const RELEASE_VERSION = '0.3.0';
+export const RELEASE_TARBALL = `dirgha-arniko-${RELEASE_VERSION}.tgz`;
+export const RELEASE_SHA256 = 'd101b36c14b5cceab080966437b5b688b71925bf9148ed519c8be25f7803639e';
 
 /** The URL, once v0.3.0 is published, the pin above refers to. */
-const RELEASE_URL_EXAMPLE = `https://github.com/Dirgha-AI/arniko/releases/download/v${RELEASE_VERSION}`;
+export const RELEASE_URL_EXAMPLE = `https://github.com/Dirgha-AI/arniko/releases/download/v${RELEASE_VERSION}`;
 
 /** Install Arniko from the pinned tarball, checking the hash before npm sees it. */
 function installStep(): string {

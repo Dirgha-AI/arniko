@@ -39,3 +39,11 @@ export type { ScanTreeOptions, ScanTreeResult } from './scan.js';
 export { ciSarif } from './sarif.js';
 export { generateGitHubAction, generateGitLabCI } from './github-action.js';
 export type { GitHubActionOptions } from './github-action.js';
+export {
+  CI_PROVIDERS,
+  generateAzurePipelines,
+  generateBitbucketPipelines,
+  generateCircleCIConfig,
+  generateJenkinsfile,
+} from './providers.js';
+export type { CiProvider } from './providers.js';

@@ -35,6 +35,7 @@ export const FLAG_VALUES: Record<string, readonly string[]> = {
   '--ecosystem': ['npm', 'pypi', 'maven', 'cargo', 'go'],
   '--framework': ['terraform', 'kubernetes', 'dockerfile', 'cloudformation'],
   '--severity': [...SEVERITIES, 'ERROR', 'WARNING', 'INFO'],
+  '--template': ['github', 'gitlab', 'bitbucket', 'azure', 'jenkins', 'circleci'],
 };
 
 /**
@@ -255,6 +256,7 @@ export const COMMANDS: CompletionCommand[] = [
       '--max-target-bytes',
       '--timeout',
       '--jobs',
+      '--template',
     ],
   },
   {

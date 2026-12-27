@@ -258,6 +258,8 @@ interface ParsedArgs {
   jobs: number | null;
   /** `--<format>-output <file>`: extra format streams written beside the primary output. */
   formatOutputs: Array<{ format: OutputFormat; path: string }>;
+  /** `--template <provider>`: print a CI template for the provider and exit. */
+  template: string | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -448,6 +450,7 @@ function parseArgs(): ParsedArgs {
     timeoutSeconds: null,
     jobs: null,
     formatOutputs: [],
+    template: null,
     errors: [],
     base: null,
     head: null,
@@ -817,6 +820,14 @@ function parseArgs(): ParsedArgs {
         if (nextArg && !nextArg.startsWith('-')) {
           result.policy = nextArg;
           i++;
+        }
+        break;
+      case '--template':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.template = nextArg;
+          i++;
+        } else {
+          result.errors.push('--template needs a provider: github, gitlab, bitbucket, azure, jenkins or circleci');
         }
         break;
       case '--port':
@@ -1211,6 +1222,8 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --all                  Every scanner except the ones whose licence needs
                          confirmation (see scan --all)
   --graph / --no-graph   Reachability analysis, as for scan
+  --template <provider>  Print a CI template for github, gitlab, bitbucket,
+                         azure, jenkins or circleci and exit 0
 
 ${COLORS.bold}SCAN EXIT CODES:${COLORS.reset}
   0  the scan completed and no finding crossed the --fail-on gate
@@ -3143,6 +3156,34 @@ async function handleVerify(args: ParsedArgs): Promise<number> {
  */
 async function handleCi(args: ParsedArgs): Promise<number> {
   try {
+    if (args.template !== null) {
+      const { CI_PROVIDERS, generateAzurePipelines, generateBitbucketPipelines, generateCircleCIConfig, generateGitHubAction, generateGitLabCI, generateJenkinsfile } =
+        await import('./ci/index.js');
+      const provider = args.template.toLowerCase();
+      if (!(CI_PROVIDERS as readonly string[]).includes(provider)) {
+        throw new CiUsageError(
+          `--template ${args.template} is not a CI provider; use one of ${CI_PROVIDERS.join(', ')}`
+        );
+      }
+      const options = {
+        ...(args.tools.length > 0 ? { tools: args.tools } : {}),
+        ...(args.failOn.length > 0 ? { failOn: args.failOn.join(',') } : {}),
+      };
+      const template =
+        provider === 'github'
+          ? generateGitHubAction(options)
+          : provider === 'gitlab'
+            ? generateGitLabCI(options)
+            : provider === 'bitbucket'
+              ? generateBitbucketPipelines(options)
+              : provider === 'azure'
+                ? generateAzurePipelines(options)
+                : provider === 'jenkins'
+                  ? generateJenkinsfile(options)
+                  : generateCircleCIConfig(options);
+      writeFileSync(1, template);
+      return 0;
+    }
     if (!args.base || !args.head) {
       throw new CiUsageError(
         'arniko ci needs --base <ref|dir> and --head <ref|dir>, for example --base origin/main --head HEAD'
@@ -3729,6 +3770,10 @@ async function main(): Promise<void> {
   }
   if (args.formatOutputs.length > 0 && args.command !== 'scan') {
     console.error(`${COLORS.high}--<format>-output only applies to \`arniko scan\`.${COLORS.reset}`);
+    process.exit(SCAN_EXIT.usage);
+  }
+  if (args.template !== null && args.command !== 'ci') {
+    console.error(`${COLORS.high}--template only applies to \`arniko ci\`.${COLORS.reset}`);
     process.exit(SCAN_EXIT.usage);
   }
   if (args.imageGiven) {
