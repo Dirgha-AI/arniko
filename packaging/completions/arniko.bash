@@ -7,14 +7,14 @@ _arniko() {
   command="${COMP_WORDS[1]}"
 
   case "$prev" in
-        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--sbom|--store) compopt -o default 2>/dev/null; return 0 ;;
+        --target|--output|-o|--sarif|--summary|--policy|--db|--rules|--config|--corpus|--findings|--report|--baseline|--out|--scan|--graph|--graph-index|--image|--baseline|--write-baseline|--vex|--emit-vex|--sbom|--store|--json-output|--sarif-output|--gitlab-sast-output|--gitlab-secrets-output|--junit-xml-output|--emacs-output|--vim-output|--text-output|--csv-output|--checkstyle-output|--github-output) compopt -o default 2>/dev/null; return 0 ;;
         --tools) COMPREPLY=( $(compgen -W "garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom" -- "$cur") ); return 0 ;;
         --format)
           case "$command" in
           sbom) COMPREPLY=( $(compgen -W "cyclonedx-json spdx-json" -- "$cur") ); return 0 ;;
           licenses) COMPREPLY=( $(compgen -W "table json md" -- "$cur") ); return 0 ;;
           annex) COMPREPLY=( $(compgen -W "md json" -- "$cur") ); return 0 ;;
-            *) COMPREPLY=( $(compgen -W "table text json sarif junit gitlab github checkstyle csv" -- "$cur") ); return 0 ;;
+            *) COMPREPLY=( $(compgen -W "table text json sarif junit gitlab gitlab-sast gitlab-secrets github checkstyle csv emacs vim" -- "$cur") ); return 0 ;;
           esac
           ;;
         --fail-on) COMPREPLY=( $(compgen -W "exploitable:critical reachable:critical present:critical unreachable:critical not_applicable:critical unknown:critical critical high medium low info none" -- "$cur") ); return 0 ;;
@@ -26,7 +26,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance annex iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules policy completion --help -h --version -v" -- "$cur") )
+    COMPREPLY=( $(compgen -W "scan fix cost sbom licenses shield compliance annex iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking rules policy completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -37,7 +37,8 @@ _arniko() {
 
   opts="--help -h --version -v"
   case "$command" in
-    scan) opts="--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline" ;;
+    scan) opts="--tools --target --image --format --output --all --graph --no-graph --fast --validate-secrets --history --prove --prove-limit --prove-timeout --graph-index --policy --baseline --write-baseline --baseline-reason --vex --vex-product --emit-vex --fail-on-new --no-inline --autofix --dryrun --rules --config --exclude --include --severity --exclude-rule --max-target-bytes --timeout --jobs --json-output --sarif-output --gitlab-sast-output --gitlab-secrets-output --junit-xml-output --emacs-output --vim-output --text-output --csv-output --checkstyle-output --github-output" ;;
+    fix) opts="--findings --target --dryrun --format --output" ;;
     cost) opts="--target --diff --tools --all --token-price --format --output" ;;
     sbom) opts="--target --output --format" ;;
     licenses) opts="--target --sbom --policy --format --output --include-dev --no-dev --fail-on-review --all" ;;
@@ -46,8 +47,8 @@ _arniko() {
     annex) opts="--findings --sbom --image-digest --image-ref --frameworks --format --output --json" ;;
     iac) opts="--target --format --output --framework" ;;
     context) opts="--target --format --output --findings" ;;
-    ci) opts="--base --head --target --fail-on --scope --policy --sarif --summary --output --tools --all --graph --no-graph" ;;
-    pre-commit) opts="--target --fail-on --tools --all --graph --no-graph" ;;
+    ci) opts="--base --head --target --fail-on --scope --policy --sarif --summary --output --tools --all --graph --no-graph --rules --config --exclude --include --severity --exclude-rule --max-target-bytes --timeout --jobs --template" ;;
+    pre-commit) opts="--target --fail-on --tools --all --graph --no-graph --rules --config --exclude --include --severity --exclude-rule --max-target-bytes --timeout --jobs" ;;
     deps) opts="--target --db --ecosystem --from --offline --base-url --max-age-days --fail-on --format" ;;
     mcp) opts="" ;;
     lsp) opts="" ;;

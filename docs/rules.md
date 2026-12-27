@@ -1356,3 +1356,17 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="supabase_anon_jwt"></a>
 <a id="supabase_publishable_key"></a>
 <a id="yandex_smartcaptcha_site_key"></a>
+<a id="arniko_mcp_command_injection_python"></a>
+<a id="arniko_mcp_ssrf_python"></a>
+<a id="arniko_mcp_credential_in_response_python"></a>
+<a id="arniko_mcp_unsanitized_return_python"></a>
+<a id="arniko_mcp_hardcoded_config_secret_python"></a>
+<a id="arniko_llm_output_to_exec_python"></a>
+<a id="arniko_mcp_tool_poisoning_python"></a>
+<a id="arniko_mcp_command_injection_javascript"></a>
+<a id="arniko_mcp_ssrf_javascript"></a>
+<a id="arniko_mcp_credential_in_response_javascript"></a>
+<a id="arniko_mcp_unsanitized_return_javascript"></a>
+<a id="arniko_mcp_hardcoded_config_secret_javascript"></a>
+<a id="arniko_llm_output_to_exec_javascript"></a>
+<a id="arniko_mcp_tool_poisoning_javascript"></a>

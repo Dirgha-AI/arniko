@@ -3755,8 +3755,10 @@ async function main(): Promise<void> {
     ['--jobs', args.jobs !== null],
   ];
   const filterCommands = new Set(['scan', 'ci', 'pre-commit', 'benchmark']);
+  const ruleCommands = new Set([...filterCommands, 'bundle']);
   for (const [flag, given] of scanFilterFlags) {
-    if (given && !filterCommands.has(args.command ?? '')) {
+    const allowed = flag === '--rules' || flag === '--config' ? ruleCommands : filterCommands;
+    if (given && !allowed.has(args.command ?? '')) {
       console.error(
         `${COLORS.high}${flag} only applies to \`arniko scan\`, \`arniko ci\` and \`arniko pre-commit\`.${COLORS.reset}`
       );
