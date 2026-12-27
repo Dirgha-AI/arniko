@@ -24,6 +24,7 @@ import type { Finding } from '../orchestrator.js';
 import type { PolicyRule } from '../detectors/ruleEngine.js';
 import { applyRulesForCi, type RuleApplication } from './rules.js';
 import { excludeTestPathFindings } from '../triage/testPaths.js';
+import { excludeNonSecurityCryptoFindings, targetSourceReader } from '../triage/cryptoRole.js';
 
 export interface ScanTreeOptions {
   /** Absolute path to the materialised tree. */
@@ -112,7 +113,13 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
   );
   // A finding in a test or fixture path is excluded by default, as in `scan`:
   // it stays in the document as `not_applicable` with the `test-path` rule.
-  const findings = excludeTestPathFindings(judged, options.includeTests);
+  // A weak-crypto finding in a demonstrably non-security role is excluded by
+  // the `crypto-role` rule, as in `scan`: it stays in the document as
+  // `not_applicable` with the exclusion named.
+  const findings = excludeNonSecurityCryptoFindings(
+    excludeTestPathFindings(judged, options.includeTests),
+    targetSourceReader(options.target, 'path'),
+  );
 
   const document = await normaliseScan(
     {

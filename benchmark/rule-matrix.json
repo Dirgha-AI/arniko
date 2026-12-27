@@ -200,13 +200,13 @@
         },
         {
           "id": "arniko-core-javascript",
-          "version": "1.2.0",
+          "version": "1.3.0",
           "source": "arniko-core",
           "file": "rules/first-party/javascript.yml",
-          "rules": 7,
+          "rules": 8,
           "ruleCounts": {
-            "javascript": 7,
-            "typescript": 7
+            "javascript": 8,
+            "typescript": 8
           },
           "languages": [
             "javascript",
@@ -524,7 +524,7 @@
             "arniko-core-javascript",
             "arniko-extra"
           ],
-          "rules": 9,
+          "rules": 10,
           "classes": [
             "command-injection",
             "deserialization",
@@ -653,7 +653,7 @@
             "arniko-core-javascript",
             "arniko-extra"
           ],
-          "rules": 9,
+          "rules": 10,
           "classes": [
             "command-injection",
             "deserialization",

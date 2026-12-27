@@ -30,3 +30,15 @@ export {
 export { correlationId, deduplicate, type DedupOptions, type MergeMode } from './dedup.js';
 export { excludeTestPathFindings, isTestPath, TEST_PATH_EXCLUSION, type TestPathCandidate } from './testPaths.js';
 export { estimateFalseMerge, type FalseMergeEstimate, type LabelledPair } from './metrics.js';
+export {
+  CRYPTO_ROLE_EXCLUSION,
+  classifyCryptoRole,
+  enclosingBlock,
+  excludeNonSecurityCryptoFindings,
+  isWeakCryptoFinding,
+  targetSourceReader,
+  type CryptoRole,
+  type CryptoRoleCandidate,
+  type CryptoRoleVerdict,
+  type CryptoSourceContext,
+} from './cryptoRole.js';

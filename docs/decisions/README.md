@@ -50,6 +50,7 @@ design anything.
 | [0034](0034-test-and-fixture-paths-are-excluded-by-default.md) | Test and fixture paths are excluded by default, and the count is shown | `src/triage/testPaths.ts`, `src/triage/index.ts`, `src/cli.ts`, `src/ci/scan.ts`, `tests/triage/test-paths.test.ts` | Accepted |
 | [0035](0035-reachability-resolves-declared-types-and-call-sites.md) | Reachability resolves declared types, scoped values and call sites, and leaves the rest open | `src/graph/build.ts`, `src/graph/parse/php.ts`, `src/graph/parse/python.ts`, `src/graph/parse/ruby.ts`, `src/graph/parse/typescript.ts`, `src/graph/trace.ts`, `src/graph/types.ts`, `src/graph/indexer.ts`, `tests/graph/php-resolution.test.ts`, `tests/graph/python-chain.test.ts`, `tests/graph/c-fields.test.ts` | Accepted |
 | [0036](0036-rule-pruning-and-tightening-after-the-corpus-studies.md) | Rule pruning and tightening after the 32- and 101-repository studies | `rules/first-party/python.yml`, `rules/first-party/javascript.yml`, `rules/first-party/java.yml`, `rules/first-party/php.yml`, `rules/python-web/python-web.yml`, `benchmark/suites/`, `docs/rule-matrix.md` | Accepted |
+| [0037](0037-crypto-role-context-filter.md) | A weak-crypto finding is excluded only when the context shows a non-security role | `src/triage/cryptoRole.ts`, `src/triage/index.ts`, `src/cli.ts`, `src/ci/scan.ts`, `rules/first-party/javascript.yml` | Accepted |
 
 ## Writing one
 

@@ -1,13 +1,10 @@
 # OWASP Benchmark Python 0.1 — default-install re-run committed 27 December 2026
 
 The default-install configuration of the OWASP Python 0.1 suite was re-run on
-27 December 2026 at 2026-12-27T21:11:12Z, on engine 0.3.0, code graph on. The
-rule packs changed: hardcoded-credentials shape, deserialization receiver, SQL
-sinks, command injection, weak-crypto and reflected XSS. `arniko-core-python`
-is 1.4.0, `arniko-core-javascript` 1.2.0, `arniko-core-go` 2.1.0,
-`arniko-core-java` 2.1.0, `arniko-core-php` 2.1.0, `arniko-core-ruby` 2.1.0 and
-`arniko-python-web` 1.2.0. The figures did not move from the 24 December 2026
-run. `benchmark/results/owasp-python/shipped-default.json` was replaced with the
+27 December 2026 at 2026-12-27T22:12:20Z, on engine 0.3.0, code graph on. The
+JavaScript pack restored the weak-crypto hash rule behind the crypto-role
+filter; `arniko-core-javascript` is 1.3.0. The figures did not move from the
+24 December 2026 run. `benchmark/results/owasp-python/shipped-default.json` was replaced with the
 fresh run. The three `descriptor-with-first-party-python*` configurations were
 re-run on 27 December 2026 as well, because they name `arniko-core-python`.
 Their TPR/FPR figures did not move, while their finding counts fell (the base
@@ -23,9 +20,12 @@ in [`benchmarks.md`](benchmarks.md) carry the citable figures.
 - **corpus:** OWASP Benchmark Python 0.1, 1,230 labelled cases, pinned at
   `gitsha:f1291485808b66e20ddb6b01b10dc71b3df8c8ba`,
   `sha256:6ae082aacf3ab83d8d3772171a86e8b3dffcf7c6a623da90fe610f3a77c96d94`;
-- **runs:** `shipped-default` and the three `descriptor-with-first-party-python*`
-  configurations on 2026-12-27 between 2026-12-27T21:11:12Z and
-  2026-12-27T21:14:04Z, engine 0.3.0, code graph on; `semgrep-rules` and
+- **runs:** `shipped-default` on 2026-12-27T22:12:20Z; the three
+  `descriptor-with-first-party-python*` configurations between
+  2026-12-27T21:12:10Z and 21:14:04Z; engine 0.3.0, code graph on.
+- **record runs:** `semgrep-rules` and `p-security-audit` on 2026-11-24
+  between 12:38:51Z and 12:41:07Z; engine 0.3.0, code graph on;
+  `semgrep-rules` and
   `p-security-audit` on 2026-11-24 between 2026-11-24T12:38:51Z and
   2026-11-24T12:41:07Z, engine 0.3.0, code graph on;
 - **result documents:** `benchmark/results/owasp-python/<configuration>.json`,

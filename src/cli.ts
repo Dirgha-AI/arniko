@@ -33,6 +33,7 @@ import { GRAPH_ENV, openScanGraph, type GraphReachabilityProvider } from './grap
 import { analysisCoverage } from './graph/coverage.js';
 import { normaliseScan } from './contract/normalise.js';
 import { excludeTestPathFindings, TEST_PATH_EXCLUSION } from './triage/testPaths.js';
+import { excludeNonSecurityCryptoFindings, targetSourceReader } from './triage/cryptoRole.js';
 import { parseBaseline, serializeBaseline, writeBaseline } from './contract/baseline.js';
 import { applySuppressions } from './contract/suppress.js';
 import { readVexDocument } from './vex/consume.js';
@@ -1167,7 +1168,14 @@ async function contractFor(
   // not the program the repository ships. It stays in the document as
   // `not_applicable` with the `test-path` exclusion, so the count is visible
   // and `--include-tests` judges it like any other finding.
-  const findings = excludeTestPathFindings(rawFindings, includeTests);
+  // A weak-crypto finding in a demonstrably non-security role is excluded by
+  // the `crypto-role` rule: it stays in the document as `not_applicable` with
+  // the exclusion named, so the count is visible and a role the context does
+  // not decide stays reported.
+  const findings = excludeNonSecurityCryptoFindings(
+    excludeTestPathFindings(rawFindings, includeTests),
+    targetSourceReader(target, targetKind),
+  );
   return normaliseScan({
     scanId: state.scanId ?? 'cli',
     status: state.status === 'failed' ? 'failed' : 'completed',
@@ -1199,6 +1207,14 @@ function suppressedFindings(state: ScanState): Array<ScanFinding & { exclusion: 
   }));
 }
 
+/**
+ * Reads a finding's source file from a local scan target.
+ *
+ * The crypto-role filter needs the code around a weak-crypto finding to tell a
+ * security role from a non-security one. An image or remote target has no local
+ * tree to read, and a missing file is not evidence of anything: both return
+ * null, and the finding stays reported.
+ */
 /** `1 file`, `2 files`. */
 function count(value: number, noun: string): string {
   return `${value} ${noun}${value === 1 ? '' : 's'}`;
