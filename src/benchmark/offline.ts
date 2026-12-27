@@ -25,6 +25,7 @@ import { scanDependencies } from '../dependencies/scan.js';
 import { ArnikoIacScanner } from '../scanners/arnikoIac.js';
 import { findingFingerprint } from '../scanners/deterministic.js';
 import { SecretsScanner } from '../secrets/index.js';
+import { packIdentity } from '../secrets/pack.js';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -565,7 +566,7 @@ export async function runOfflineBenchmark(options: OfflineBenchmarkOptions = {})
       },
       scanners: {
         sast: { name: 'opengrep-local-rules', version: opengrepVersion, status: sastAvailable ? 'ran' : 'not_run' },
-        secrets: { name: 'arniko-secrets', version: '2.2.0', status: 'ran' },
+        secrets: { name: 'arniko-secrets', version: packIdentity().version, status: 'ran' },
         iac: { name: 'arniko-iac', version: '1.0.0', status: 'ran' },
         dependencies: { name: 'dependencies', version: '1.0.0', status: 'ran' },
       },

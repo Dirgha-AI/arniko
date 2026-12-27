@@ -5,7 +5,10 @@ sidebar_position: 3
 
 # Release status
 
-What is shipped, what is verified, and what is waiting.
+**Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.0 is
+prepared and the npm publish is pending.
+
+What is verified, and what is waiting.
 
 ## Version
 

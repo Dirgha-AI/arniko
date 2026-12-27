@@ -13,12 +13,19 @@ is set explicitly. Arniko copies no detector code from it.
 
 ## What the pack holds
 
-Pack `arniko-secrets` version `2.2.0` holds 203 rules over 172 providers, and 26
+Pack `arniko-secrets` version `2.3.0` holds 203 rules over 172 providers, and 26
 denylist entries. It started at 50 rules. Version 2.1.0 added the decode policy
 below, so the 200 rules from that version also run inside an encoded value where
 they declare high confidence. Version 2.2.0 adds three rules: Stripe webhook
 signing secrets, Slack app signing secrets, and GitHub App client secrets; 110
 rules are eligible inside an encoded value.
+
+Version 2.3.0 adds per-rule allowlists. `arniko.secret.basic-auth-url-password`
+allows placeholder passwords and example hosts. Six rules allow test, fixture,
+example and documentation paths, which reported test material in the
+real-repository study. Documentation and text files (`.md`, `.mdx`, `.rst`,
+`.txt`) are excluded for those six rules because they are placeholder-heavy; a
+live credential pasted into a README is not reported by them.
 
 | Family | Examples |
 | --- | --- |

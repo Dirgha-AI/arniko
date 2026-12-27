@@ -4,9 +4,10 @@
 
 The checks this repository runs on its own release: a signature over the
 release checksums, the project's own SBOM, workflow and dependency pins,
-version drift across the places a user reads the version, release metadata,
-and a local scorecard. `scripts/supplychain.ts` is the command line over it.
-`docs/supply-chain.md` is the release flow.
+version drift across the places a user reads the version, release tags against
+the version they name, release metadata, and a local scorecard.
+`scripts/supplychain.ts` is the command line over it. `docs/supply-chain.md` is
+the release flow.
 
 ## Invariants
 
@@ -43,7 +44,7 @@ scorecard.
 
 | Area | Department |
 |---|---|
-| release signing, pins, drift, scorecard | 7 — Release and distribution |
+| release signing, pins, drift, tags, scorecard | 7 — Release and distribution |
 
 ## Never
 

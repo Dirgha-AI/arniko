@@ -5,7 +5,7 @@
       "transport": "in-process",
       "pack": {
         "id": "arniko-secrets",
-        "version": "2.2.0",
+        "version": "2.3.0",
         "rules": 203,
         "providers": 172,
         "denylist": 26,

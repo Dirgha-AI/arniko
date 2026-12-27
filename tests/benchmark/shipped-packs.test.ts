@@ -27,7 +27,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -246,7 +246,11 @@ describe('every credential rule against its own fixtures', () => {
       for (const kind of KINDS) {
         for (const file of filesIn(join(FIXTURES, pack.id, suffix, kind))) {
           const text = readFileSync(file, 'utf8');
-          const hits = detectText(text, file, pack)
+          // A scan passes the path relative to the scanned root, as detectTree
+          // does; an absolute path here would carry this repository's own
+          // `fixtures/` directory into the pack's path allowlists.
+          const relativePath = relative(join(FIXTURES, pack.id, suffix, kind), file);
+          const hits = detectText(text, relativePath, pack)
             .filter((entry) => entry.suppressed === null)
             .filter((entry) => entry.match.rule.id === rule.id);
           // The captured value has to be text that is really in the file. A rule

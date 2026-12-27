@@ -237,6 +237,8 @@ that is the false-clean the probe exists to catch.
 
 ## At release time
 
+0. `pnpm supplychain:check` passes, including the tag check in
+   [`releases.md`](releases.md).
 1. `./scripts/package.sh --no-build` builds all three artifacts from the tree as
    it stands.
 2. `./scripts/package.sh pins` writes the tarball's sha256 into the formula.

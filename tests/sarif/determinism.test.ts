@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { normaliseScan } from '../../src/contract/normalise.js';
 import { ruleSlug, sarifFromContract } from '../../src/contract/sarif.js';
 import { JudgementProtocol } from '../../src/judge/protocol.js';
@@ -141,9 +142,16 @@ describe('SARIF determinism and rule metadata', () => {
         const path = join(dir, entry);
         if (statSync(path).isDirectory()) walk(path);
         else if (entry.endsWith('.yml') || entry.endsWith('.yaml')) {
-          const text = readFileSync(path, 'utf8');
-          for (const match of text.matchAll(/^\s*-?\s*id:\s*([A-Za-z0-9._-]+)/gm)) {
-            if (match[1]) ids.add(match[1]);
+          // Rule, denylist, check and probe ids carry a docs anchor. Allowlist
+          // ids are suppression names, not rules, and have no anchor.
+          const document = parse(readFileSync(path, 'utf8')) as {
+            rules?: Array<{ id?: string }>;
+            denylist?: Array<{ id?: string }>;
+            checks?: Array<{ id?: string }>;
+            probes?: Array<{ id?: string }>;
+          } | null;
+          for (const group of [document?.rules, document?.denylist, document?.checks, document?.probes]) {
+            for (const entry of group ?? []) if (entry.id) ids.add(entry.id);
           }
         }
       }

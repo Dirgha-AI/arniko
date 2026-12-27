@@ -160,23 +160,16 @@ describe('the cost of a scan over a large tree', () => {
     return directory;
   };
 
-  /** Fastest of three runs, so one collection pause does not decide the answer. */
-  const costOf = (count: number): number => {
-    const directory = tree(count);
-    const times: number[] = [];
-    const verdicts: number[] = [];
-    for (let run = 0; run < 3; run++) {
-      const started = Date.now();
-      const result = scanInfrastructure({ target: directory, probes: [] });
-      times.push(Date.now() - started);
-      verdicts.push(result.counts.failed);
-      expect(result.counts.resources).toBe(count * 2);
-    }
-    // The same tree gets the same verdict every time, so the timing is the cost of
-    // real work rather than of a scan that short-circuited.
-    expect(new Set(verdicts).size).toBe(1);
-    expect(verdicts[0]).toBeGreaterThan(0);
-    return Math.min(...times);
+  /** One timed scan of a prepared tree; asserts the tree was really scanned. */
+  const timeScan = (directory: string, count: number, verdicts: number[]): number => {
+    const started = process.cpuUsage();
+    const result = scanInfrastructure({ target: directory, probes: [] });
+    const spent = process.cpuUsage(started);
+    const elapsed = (spent.user + spent.system) / 1000;
+    expect(result.counts.resources).toBe(count * 2);
+    expect(result.counts.failed).toBeGreaterThan(0);
+    verdicts.push(result.counts.failed);
+    return elapsed;
   };
 
   it('grows with the tree, not with the square of it', () => {
@@ -185,15 +178,38 @@ describe('the cost of a scan over a large tree', () => {
     // with the tree already parsed, the walk cost 31 ms at 500 and 10,372 ms at
     // 8,000 — sixteen times the resources for three hundred times the time.
     //
-    // The acceptance for this branch was 2,000 resources judged in the time 500
-    // took before: 23 ms against 31 ms, measured the same way. The assertion here
-    // is a ratio, because an absolute millisecond count belongs to the machine.
-    // Four times the resources is four times the work; the old walk measured 9.6,
-    // and six is the line between them.
-    costOf(250);
-    const small = costOf(500);
-    const large = costOf(2_000);
-    expect(large / Math.max(small, 1), `500 resources ${small} ms, 2,000 resources ${large} ms`).toBeLessThan(6);
+    // The assertion is a ratio, because an absolute millisecond count belongs
+    // to the machine. Four times the resources is four times the work; the old
+    // walk measured 9.6, and six is the line between them.
+    //
+    // The two sizes are 1,250 and 5,000 resources: the smaller measurement is
+    // about 25 ms of CPU here, above the timer's noise floor, and the larger
+    // file is 800 KB, under the scanner's 1 MB limit. They are measured
+    // alternately, five times each, and the fastest run of each is compared, so
+    // a collection pause lands on both sides of the ratio rather than on one.
+    // The measurement is process CPU time (user + system), not wall clock: on a
+    // shared runner the larger scan competes for memory bandwidth with the
+    // other vitest workers and its wall time inflates to 6.9x on a linear scan,
+    // while its CPU time stays at 4.2x. The earlier 500/2,000 pair measured
+    // 13 ms on the small side on a loaded runner and failed at 6.0.
+    timeScan(tree(250), 250, []);
+    const smallTree = tree(1_250);
+    const largeTree = tree(5_000);
+    const smallTimes: number[] = [];
+    const largeTimes: number[] = [];
+    const smallVerdicts: number[] = [];
+    const largeVerdicts: number[] = [];
+    for (let run = 0; run < 5; run++) {
+      smallTimes.push(timeScan(smallTree, 1_250, smallVerdicts));
+      largeTimes.push(timeScan(largeTree, 5_000, largeVerdicts));
+    }
+    // The same tree gets the same verdict every time, so the timing is the cost
+    // of real work rather than of a scan that short-circuited.
+    expect(new Set(smallVerdicts).size).toBe(1);
+    expect(new Set(largeVerdicts).size).toBe(1);
+    const small = Math.min(...smallTimes);
+    const large = Math.min(...largeTimes);
+    expect(large / Math.max(small, 1), `1,250 resources ${small} ms, 5,000 resources ${large} ms`).toBeLessThan(6);
   }, 120_000);
 });
 
