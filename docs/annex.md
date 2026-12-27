@@ -74,7 +74,7 @@ finding that the clause is unmet.
 
 ## The clause tables
 
-The IEC 62443-4-2 table reuses the mapping in `src/compliance/control-mappings.ts`.
+The cited clause table is [`regulatory-mapping.md`](regulatory-mapping.md). The IEC 62443-4-2 table reuses the mapping in `src/compliance/control-mappings.ts`.
 Its mapping keys are derived from that table rather than copied, so the
 compliance report and the annex cannot disagree about which finding class bears
 on which clause.

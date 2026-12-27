@@ -1,0 +1,105 @@
+name: Publish @dirgha/arniko
+
+# Publishes @dirgha/arniko via npm trusted publishing (OIDC) and attaches the
+# release tarball, SHA256SUMS and SBOMs to the GitHub Release when a v* tag is
+# pushed. The tag must equal package.json's version.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  github-release:
+    name: Build release assets and GitHub Release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Verify tag matches package.json version
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then echo "tag $TAG != package.json $PKG"; exit 1; fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm gate
+
+      - name: Build the release tarball, SBOM and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p dist-pkg
+          npm pack --pack-destination dist-pkg
+          pnpm supplychain:sbom --output dist-pkg/sbom.cdx.json
+          (cd dist-pkg && sha256sum dirgha-arniko-*.tgz sbom.cdx.json > SHA256SUMS)
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF#refs/tags/}"
+          gh release create "$TAG" dist-pkg/dirgha-arniko-*.tgz dist-pkg/sbom.cdx.json dist-pkg/SHA256SUMS \
+            --title "Arniko $TAG" --notes-file RELEASE-NOTES-v0.3.0.md
+
+  publish-npm:
+    name: Publish @dirgha/arniko to npm
+    needs: [github-release]
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Use npm 11 (trusted publishing and the lock file need it)
+        run: npm install -g npm@11
+
+      - name: Verify tag matches package.json version
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then echo "tag $TAG != package.json $PKG"; exit 1; fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm gate
+
+      - name: Pack and install the tarball outside the checkout
+        run: |
+          set -euo pipefail
+          npm pack --pack-destination /tmp
+          mkdir -p /tmp/consumer && cd /tmp/consumer
+          npm init -y >/dev/null
+          npm install /tmp/dirgha-arniko-*.tgz >/dev/null
+          npx arniko --version
+
+      - name: Publish with OIDC provenance
+        run: npm publish --provenance --access public
