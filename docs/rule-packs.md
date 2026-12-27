@@ -50,6 +50,52 @@ A directory with no non-empty file is not a fixture. An empty `safe/` file
 satisfies every assertion written against it and tests nothing, so it is
 reported as missing.
 
+## Inline annotations
+
+A rule repository can carry its tests as comments in the source file. `arniko rules test`
+reads them as a second kind of test beside the fixture directories.
+
+```python
+# ruleid: use-sys-exit
+exit(1)
+
+# ok: use-sys-exit
+sys.exit(1)
+
+# todoruleid: use-sys-exit
+print("not a call")
+```
+
+| Annotation | Meaning |
+| --- | --- |
+| `ruleid:` | The rule must fire on the next code line |
+| `ok:` | The rule must stay silent on the next code line |
+| `todoruleid:` | The rule is expected to fire later; either answer is tolerated |
+| `todook:` | The rule is expected to stay silent later; either answer is tolerated |
+
+An annotation applies to the next line that is not blank and not another annotation.
+A trailing annotation on a code line applies to that line.
+A comment counts only when the annotation starts the comment, so prose that mentions `ruleid:` is not a test.
+One annotation can name several rules, separated by commas.
+
+A file named `<name>.fixed.<ext>` beside the test file holds the text the rule's own `fix:` must produce.
+The command applies the engine's fixes to the test file and compares the result with the fixed file.
+A fixed file with no fix from the engine is `no-fix`.
+A different result is `mismatch` and names the first line that differs.
+
+The command finds annotated files named after the pack (`<pack-stem>.<ext>`, `<pack-stem>.test.<ext>`) and under a `tests/` directory beside the pack.
+Pass `--annotations <path>` to read every annotated file under another file or directory.
+
+Annotations are additive. A pack with fixture directories runs both kinds of test.
+A pack with annotations and no fixture directory is tested by its annotations alone, and the missing directory is not reported as a fault.
+A rule that no annotation names is `untested`.
+
+The run reports annotation totals in the table and in JSON:
+
+```
+Annotations: 3 of 4 checks passed, 1 failed, 0 todo; 1 of 1 fix tests matched.
+```
+
 ## What a rule's verdict means
 
 The command runs Opengrep once per pack over a copy of the fixture tree. A copy,
@@ -122,9 +168,10 @@ so. It never reports a rule as passing because it could not run.
 
 ## Decisions behind it
 
-Two records carry the evidence. [0021](decisions/0021-a-rule-verdict-is-not-the-engines.md)
+Three records carry the evidence. [0021](decisions/0021-a-rule-verdict-is-not-the-engines.md)
 says why the verdict is not the engine's own `test` subcommand. [0022](decisions/0022-an-unread-fixture-is-not-silence.md)
-says why a rule with an unread fixture fails.
+says why a rule with an unread fixture fails. [0036](decisions/0036-inline-annotations-are-a-second-way-to-test-a-rule.md)
+says why inline annotations sit beside the fixture directories.
 
 ## What this is not
 

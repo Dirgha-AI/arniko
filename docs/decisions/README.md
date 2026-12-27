@@ -49,6 +49,7 @@ design anything.
 | [0033](0033-unknown-is-not-a-default.md) | An absent version or licence is unknown, never a default | `crates/dtrack-rs/`, `crates/arniko-vex-node/`, `src/compliance/sbom/`, `src/vex/` | Accepted |
 | [0034](0034-autofix-applies-only-what-it-can-reparse.md) | Autofix applies only what it can re-parse | `src/autofix/`, `src/scanners/opengrep.ts`, `src/cli.ts`, `docs/autofix.md` | Accepted |
 | [0035](0035-gitlab-reports-carry-the-state-in-the-description.md) | GitLab security reports carry the state in the description | `src/exporters/`, `schema/external/`, `docs/formats.md` | Accepted |
+| [0036](0036-inline-annotations-are-a-second-way-to-test-a-rule.md) | Inline annotations are a second way to test a rule | `src/rules/`, `docs/rule-packs.md` | Accepted |
 
 ## Writing one
 

@@ -21,6 +21,14 @@ export interface EngineFinding {
   rule: string;
   /** The file the finding landed in, relative to the tree the engine read. */
   file: string;
+  /** 1-based line the finding starts on, when the engine reported one. */
+  line?: number;
+  /** 1-based line the finding ends on, when the engine reported one. */
+  endLine?: number;
+  /** The rule's `fix:` with metavariables substituted, when the rule declares one. */
+  fix?: string;
+  start?: { line?: number; col?: number; offset?: number };
+  end?: { line?: number; col?: number; offset?: number };
 }
 
 export type EngineRun =
@@ -45,7 +53,13 @@ interface EngineError {
 }
 
 interface EngineOutput {
-  results?: Array<{ check_id?: string; path?: string }>;
+  results?: Array<{
+    check_id?: string;
+    path?: string;
+    start?: { line?: number; col?: number; offset?: number };
+    end?: { line?: number; col?: number; offset?: number };
+    extra?: { fix?: string };
+  }>;
   errors?: EngineError[];
   paths?: { scanned?: string[] };
 }
@@ -224,6 +238,11 @@ export async function runEngine(request: EngineRequest): Promise<EngineRun> {
         findings: (output.results ?? []).map((result) => ({
           rule: String(result.check_id ?? ''),
           file: inside(String(result.path ?? '')),
+          ...(typeof result.start?.line === 'number' ? { line: result.start.line } : {}),
+          ...(typeof result.end?.line === 'number' ? { endLine: result.end.line } : {}),
+          ...(typeof result.extra?.fix === 'string' ? { fix: result.extra.fix } : {}),
+          ...(result.start ? { start: result.start } : {}),
+          ...(result.end ? { end: result.end } : {}),
         })),
         scanned: (output.paths?.scanned ?? []).map(inside),
         exitCode: code,

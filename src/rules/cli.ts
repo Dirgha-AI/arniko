@@ -21,7 +21,7 @@ interface Flags {
 }
 
 /** The flags this command reads. Anything else is refused, as the other commands do. */
-const KNOWN_FLAGS = new Set(['format', 'engine', 'timeout', 'json', 'help']);
+const KNOWN_FLAGS = new Set(['format', 'engine', 'timeout', 'json', 'help', 'annotations']);
 
 function parseFlags(argv: string[]): { positional: string[]; flags: Flags; unknown: string[] } {
   const flags: Flags = {};
@@ -71,9 +71,17 @@ const HELP = `arniko rules test — run every rule in a pack against its fixture
 
 USAGE
   arniko rules test [path] [--format table|json] [--engine <path>] [--timeout <seconds>]
+                    [--annotations <file-or-dir>]
 
   [path] is a directory to search, or a pack file. Default: the working
   directory. Every YAML file under it that declares '# pack: <id>' is a pack.
+
+INLINE ANNOTATIONS
+  A test file beside the pack (named after it, or under tests/) may carry
+  Semgrep-style comments: 'ruleid: <id>' must fire on the next line, 'ok: <id>'
+  must not, and 'todoruleid:' / 'todook:' are tolerated either way. A
+  '<name>.fixed.<ext>' file beside it holds the text the rule's fix: must
+  produce. --annotations names a file or directory to read instead.
 
 WHAT A PACK DECLARES
   # pack: <id>                 required, so a finding can cite its pack
@@ -132,6 +140,19 @@ function table(report: RulesReport): string {
     }
   }
 
+  for (const pack of report.packs) {
+    const annotations = pack.annotations;
+    if (annotations === undefined) continue;
+    const failedChecks = annotations.checks.filter((check) => check.state === 'missing' || check.state === 'unexpected');
+    const failedFixes = annotations.fixes.filter((fix) => fix.state !== 'pass');
+    if (failedChecks.length === 0 && failedFixes.length === 0 && annotations.problems.length === 0) continue;
+    lines.push('');
+    lines.push(`${pack.id === '' ? '(no id)' : pack.id} ${pack.version}  annotations`);
+    for (const check of failedChecks) lines.push(`  ${pad(check.kind, 12)} ${pad(check.ruleId, 34)} ${check.detail}`);
+    for (const fix of failedFixes) lines.push(`  ${pad('fix', 12)} ${pad(fix.file, 34)} ${fix.detail}`);
+    for (const problem of annotations.problems) lines.push(`  annotation   ${problem}`);
+  }
+
   for (const problem of report.problems) {
     lines.push('');
     lines.push(problem);
@@ -175,6 +196,14 @@ function table(report: RulesReport): string {
         clauses.length === 0 ? '' : `; ${clauses.join('; ')}`
       }. Coverage ${report.totals.percent.toFixed(1)}%, measured by ${engine}.`
     );
+    const annotations = report.totals.annotations;
+    if (annotations.checks > 0 || annotations.fixes > 0) {
+      const fixPart =
+        annotations.fixes > 0 ? `; ${annotations.fixesPassed} of ${annotations.fixes} fix tests matched` : '';
+      lines.push(
+        `Annotations: ${annotations.passed} of ${annotations.checks} checks passed, ${annotations.failed} failed, ${annotations.todo} todo${fixPart}.`
+      );
+    }
   }
   return lines.join('\n');
 }
@@ -224,6 +253,7 @@ export async function handleRulesCommand(argv: string[]): Promise<number> {
       ...(single ? { packs: [target] } : {}),
       binary: str(flags['engine']) ?? 'opengrep',
       timeoutMs: Math.round(timeoutSeconds * 1000),
+      ...(str(flags['annotations']) !== undefined ? { annotations: str(flags['annotations']) as string } : {}),
     });
   } catch (error) {
     console.error(`arniko rules test could not run: ${error instanceof Error ? error.message : String(error)}`);

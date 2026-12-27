@@ -28,6 +28,7 @@ import { parseAllDocuments } from 'yaml';
 import type { EngineRequest, EngineRun } from './engine.js';
 import { runEngine } from './engine.js';
 import { collectFixtures, isFixtureKind, type FixtureKind, type RuleFixtures } from './fixtures.js';
+import { findAnnotationFiles, runAnnotationTests, type AnnotationReport } from './annotations.js';
 import { isPackFile, readPack, type Pack, type RuleDeclaration } from './pack.js';
 
 export type RuleState = 'pass' | 'never-fires' | 'false-positive' | 'not-read' | 'untested' | 'unmeasured';
@@ -52,6 +53,8 @@ export interface PackReport {
   rules: RuleVerdict[];
   problems: string[];
   coverage: { rules: number; passed: number; percent: number };
+  /** Semgrep-style inline annotation tests and fix tests, when the pack has them. */
+  annotations?: AnnotationReport;
 }
 
 export interface RulesReport {
@@ -70,6 +73,16 @@ export interface RulesReport {
     measured: boolean;
     /** Rules the engine never reported on, whose pass is unknown rather than zero. */
     unmeasured: number;
+    /** Inline annotation checks and fix tests, when any pack carries them. */
+    annotations: {
+      files: number;
+      checks: number;
+      passed: number;
+      failed: number;
+      todo: number;
+      fixes: number;
+      fixesPassed: number;
+    };
   };
 }
 
@@ -236,6 +249,8 @@ export interface TestOptions {
   runner?: EngineRunner;
   /** Parent directory for the copies the engine reads. Defaults to a temporary one. */
   scratchRoot?: string;
+  /** An explicit file or directory of Semgrep-style annotated test files. */
+  annotations?: string;
 }
 
 /** `a/b/c.ts` relative to the run root, or the absolute path when outside it. */
@@ -411,8 +426,61 @@ async function testPack(pack: Pack, options: TestOptions, scratch: string): Prom
     return report;
   };
 
+  const annotationFiles = findAnnotationFiles(pack, options.annotations);
+  const annotationReport =
+    annotationFiles.length > 0
+      ? await runAnnotationTests(pack, annotationFiles, {
+          binary: options.binary,
+          timeoutMs: options.timeoutMs,
+          ...(options.runner ? { runner: options.runner } : {}),
+          root,
+          scratchRoot: scratch,
+        })
+      : undefined;
+
   if (!tree.rules.some((rule) => rule.files.length > 0)) {
-    return unmeasured('untested', 'there are no fixtures to run it against');
+    if (annotationReport === undefined) return unmeasured('untested', 'there are no fixtures to run it against');
+    // Annotations stand in for the fixture directories, so the missing
+    // directory is not a problem for a pack that has them.
+    const missingFixtures = `${pack.id || pack.file}: no fixture directory at `;
+    for (let index = problems.length - 1; index >= 0; index -= 1) {
+      if (problems[index]!.startsWith(missingFixtures)) problems.splice(index, 1);
+    }
+    report.annotations = annotationReport;
+    if (annotationReport.engine.status === 'not-run') {
+      report.engine = { status: 'not-run', reason: annotationReport.engine.reason ?? 'the engine did not run' };
+      return unmeasured('unmeasured', report.engine.reason ?? 'the engine did not run');
+    }
+    report.engine = { status: 'ok', version: annotationReport.engine.version ?? '' };
+    report.rules = pack.rules.map((rule) => {
+      const checks = annotationReport.checks.filter((check) => check.ruleId === rule.id);
+      const failed = checks.filter((check) => check.state === 'missing' || check.state === 'unexpected');
+      if (checks.length === 0) {
+        return {
+          id: rule.id,
+          state: 'untested' as const,
+          detail: 'no fixture directory and no annotation names this rule',
+          fires: 0,
+        };
+      }
+      if (failed.length > 0) {
+        const first = failed[0]!;
+        return {
+          id: rule.id,
+          state: first.state === 'unexpected' ? ('false-positive' as const) : ('never-fires' as const),
+          detail: first.detail,
+          fires: checks.filter((check) => check.state === 'pass').length,
+        };
+      }
+      return {
+        id: rule.id,
+        state: 'pass' as const,
+        detail: `${checks.length} annotation check${checks.length === 1 ? '' : 's'} passed`,
+        fires: checks.filter((check) => check.state === 'pass').length,
+      };
+    });
+    report.coverage = coverageOf(report.rules);
+    return report;
   }
 
   // A copy, rather than a scan in place: Opengrep skips `tests/` and `vendor/`,
@@ -489,6 +557,7 @@ async function testPack(pack: Pack, options: TestOptions, scratch: string): Prom
       .map((file) => shown(file, root));
     return verdictFor(rule, fixtures, findings, unread, root, ambiguous.has(rule.id));
   });
+  if (annotationReport !== undefined) report.annotations = annotationReport;
   report.coverage = coverageOf(report.rules);
   return report;
 }
@@ -547,18 +616,32 @@ export async function testPacks(options: TestOptions): Promise<RulesReport> {
 
   const rules = packs.flatMap((pack) => pack.rules);
   const passed = rules.filter((rule) => rule.state === 'pass').length;
-  const measured = packs.some((pack) => pack.engine.status === 'ok');
+  const annotationReports = packs.flatMap((pack) => (pack.annotations ? [pack.annotations] : []));
+  const annotationChecks = annotationReports.flatMap((report) => report.checks);
+  const annotationFixes = annotationReports.flatMap((report) => report.fixes);
+  const annotationProblems = annotationReports.flatMap((report) => report.problems);
+  const annotationFailed =
+    annotationChecks.filter((check) => check.state === 'missing' || check.state === 'unexpected').length +
+    annotationFixes.filter((fix) => fix.state !== 'pass').length +
+    annotationProblems.length;
+  const annotationNotRun = annotationReports.some((report) => report.engine.status === 'not-run');
+  const measured =
+    packs.some((pack) => pack.engine.status === 'ok') ||
+    annotationReports.some((report) => report.engine.status === 'ok');
   const failed =
     problems.length > 0 ||
     packs.some((pack) => pack.problems.length > 0) ||
-    rules.some((rule) => rule.state !== 'pass');
+    rules.some((rule) => rule.state !== 'pass') ||
+    annotationFailed > 0 ||
+    annotationNotRun;
   // A pack that is wrong is something to fix, and the engine answering it is
   // not required for that: zero rules, no fixtures and a missing header are all
   // faults the run can see without measuring anything.
-  const structural = packs.some(
-    (pack) =>
-      pack.problems.length > 0 || pack.rules.some((rule) => rule.state !== 'pass' && rule.state !== 'unmeasured')
-  );
+  const structural =
+    packs.some(
+      (pack) =>
+        pack.problems.length > 0 || pack.rules.some((rule) => rule.state !== 'pass' && rule.state !== 'unmeasured')
+    ) || annotationFailed > 0;
 
   // `not-run` is not a gentler `failed`: it says nothing was measured, so no
   // pack's rules were tested at all, and a reader must not read it as a pass.
@@ -583,6 +666,15 @@ export async function testPacks(options: TestOptions): Promise<RulesReport> {
       percent: rules.length === 0 ? 0 : Math.round((1000 * passed) / rules.length) / 10,
       measured,
       unmeasured: rules.filter((rule) => rule.state === 'unmeasured').length,
+      annotations: {
+        files: annotationReports.reduce((total, report) => total + report.files.length, 0),
+        checks: annotationChecks.length,
+        passed: annotationChecks.filter((check) => check.state === 'pass').length,
+        failed: annotationChecks.filter((check) => check.state === 'missing' || check.state === 'unexpected').length,
+        todo: annotationChecks.filter((check) => check.state === 'todo').length,
+        fixes: annotationFixes.length,
+        fixesPassed: annotationFixes.filter((fix) => fix.state === 'pass').length,
+      },
     },
   };
 }
