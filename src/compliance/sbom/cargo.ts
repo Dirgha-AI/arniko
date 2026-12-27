@@ -132,7 +132,7 @@ async function readCargoManifest(root: string, present: Set<string>): Promise<Re
     const name = doc.package?.name;
     const version = doc.package?.version;
     if (!name) return undefined;
-    return { name, version: version ?? '0.0.0', purl: version ? purlFor('cargo', name, version) : undefined, ecosystem: 'cargo' };
+    return { name, version: version ?? 'unknown', purl: version ? purlFor('cargo', name, version) : undefined, ecosystem: 'cargo' };
   } catch {
     return undefined;
   }

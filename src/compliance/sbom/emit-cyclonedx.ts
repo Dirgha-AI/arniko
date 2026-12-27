@@ -120,6 +120,7 @@ export function renderCycloneDx(inventory: SbomInventory, options: EmitOptions):
     dependsOn: [...targets].sort(),
   }));
 
+  const coverage = inventory.coverage;
   const properties: CycloneDxProperty[] = [
     ...inventory.unresolved.map((entry) => ({
       name: `arniko:unresolved:${entry.ecosystem}`,
@@ -130,6 +131,15 @@ export function renderCycloneDx(inventory: SbomInventory, options: EmitOptions):
       value: `${source.file} (${source.ecosystem}) ${source.status}: ${source.packages} packages${source.detail ? ` — ${source.detail}` : ''}`,
     })),
     { name: 'arniko:root-edges', value: roots.basis },
+    { name: 'arniko:coverage:complete', value: String(coverage.complete) },
+    { name: 'arniko:coverage:sources', value: `${coverage.sourcesRead} read, ${coverage.sourcesUnreadable} unreadable` },
+    {
+      name: 'arniko:coverage:packages',
+      value: `${coverage.packages} packages, ${coverage.licencesUnknown} with unknown licence`,
+    },
+    { name: 'arniko:coverage:unresolved', value: String(coverage.unresolved) },
+    ...coverage.gaps.map((gap) => ({ name: 'arniko:coverage:gap', value: gap })),
+    ...inventory.warnings.map((warning) => ({ name: 'arniko:warning', value: warning })),
   ];
 
   return {

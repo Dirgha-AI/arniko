@@ -34,8 +34,11 @@ export interface VexFindingInput {
 /** One SBOM component to attest alongside the statements. */
 export interface VexSbomComponentInput {
   name: string;
-  version: string;
-  purl: string;
+  /** Omit when the source states no version; the attestation records `unknown`. */
+  version?: string;
+  /** Omit when the source states no purl; the crate builds a `generic` purl. */
+  purl?: string;
+  /** Omit when the source states no licence; the attestation records `unknown`. */
   spdxLicense?: string;
 }
 
@@ -62,6 +65,18 @@ export interface VexSbomComponent {
   spdx_license: string;
 }
 
+/** What the attested component list states and what it does not. */
+export interface VexSbomCoverage {
+  components_total: number;
+  components_with_known_version: number;
+  components_with_unknown_version: number;
+  components_with_known_licence: number;
+  components_with_unknown_licence: number;
+  unknown_version_components: string[];
+  unknown_licence_components: string[];
+  complete: boolean;
+}
+
 export interface VexStatement {
   vulnerability_id: string;
   cwe_id: string;
@@ -80,6 +95,8 @@ export interface CsafVexAttestation {
   sbom_format: SbomDocumentFormat;
   components: VexSbomComponent[];
   vex_statements: VexStatement[];
+  /** Absent on documents signed before coverage was recorded. */
+  coverage?: VexSbomCoverage;
   attestation_blake3: string;
   ed25519_pubkey_hex: string;
   ed25519_sig_hex: string;

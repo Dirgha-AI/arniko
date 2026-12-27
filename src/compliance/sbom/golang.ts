@@ -101,8 +101,8 @@ export async function resolveGolang(options: GolangOptions): Promise<ResolverRes
   if (modulePath) {
     // A Go module has no version in `go.mod`; the version is a repository tag,
     // which the tree on disk does not know.
-    result.root = { name: modulePath, version: '0.0.0', purl: purlFor('golang', modulePath, '0.0.0'), ecosystem: 'golang' };
-    warnings.push('the project component records version 0.0.0 because go.mod states no version; the version is the repository tag at build time');
+    result.root = { name: modulePath, version: 'unknown', purl: purlFor('golang', modulePath, 'unknown'), ecosystem: 'golang' };
+    warnings.push('the project component records version unknown because go.mod states no version; the version is the repository tag at build time');
   }
   if (present.has('go.sum')) result.sources.push({ file: 'go.sum', ecosystem: 'golang', status: 'read', packages: sums.size });
   return result;

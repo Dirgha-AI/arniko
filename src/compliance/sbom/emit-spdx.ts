@@ -158,6 +158,12 @@ export function renderSpdx(inventory: SbomInventory, options: EmitOptions): Spdx
   // inventory digest standing in for the identifier a UUID would carry — a UUID
   // would change between two builds of one tree.
   const namespace = `https://spdx.org/spdxdocs/${inventory.root.name}-${inventory.root.version}-${digest(inventory).replace(/^sha256:/, '')}`;
+  const coverage = inventory.coverage;
+  const comment = [
+    `coverage: ${coverage.complete ? 'complete' : 'incomplete'}; ${coverage.sourcesRead} sources read, ${coverage.sourcesUnreadable} unreadable; ${coverage.packages} packages, ${coverage.licencesUnknown} with unknown licence; ${coverage.unresolved} unresolved`,
+    ...coverage.gaps,
+    ...inventory.warnings,
+  ].join(' ');
 
   return {
     spdxVersion: 'SPDX-2.3',
@@ -168,7 +174,7 @@ export function renderSpdx(inventory: SbomInventory, options: EmitOptions): Spdx
     creationInfo: {
       created,
       creators: [`Tool: arniko-${options.toolVersion ?? '0.0.0'}`],
-      ...(inventory.warnings.length > 0 ? { comment: inventory.warnings.join(' ') } : {}),
+      comment,
     },
     packages: [rootPackage(inventory, rootId), ...packages],
     relationships,

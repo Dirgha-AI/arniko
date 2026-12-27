@@ -48,6 +48,7 @@ than a label.
 | D-039 | Express's `next()` counted as a call through a value, and middleware from a factory without a path, a factory called as a method, an arrow-returning factory, a second handler and `app.route(path)` had no entry | `src/graph/parse/typescript.ts` (`recordRoute`, `factoryName`, `processFunction`), `src/graph/build.ts` (`isRouterContinuation`, `resolveMemberName`) | Defect — every Express absence claim `unknown`; a sink in unregistered middleware answered `unreachable` | Closed | 2 |
 | D-040 | A destructured parameter was dropped from the parameter list, so every later parameter took the wrong argument | `src/graph/parse/typescript.ts` (`extractParams`) | Defect — a constant argument read as tainted: a false `exploitable` | Closed | 2 |
 | D-041 | A scanner's failure reason is unbounded: a `PartialParsing` error on a C file exceeds the contract's 2,048-character reason limit, so the scan writes no document | `src/scanners/opengrep.ts:631` (`describeErrors`), `schema/findings-2.schema.json:2027` | Defect — a scan that ran and produced no document | Closed | 1 |
+| D-042 | An absent version or licence in the SBOM/VEX path was filled with a guessed default (`0.0.0`, `MIT OR Apache-2.0`, `MIT`, `NOASSERTION`), and lockfile entries with no version were dropped silently | `crates/dtrack-rs/src/lib.rs` (`parse_sbom_document`, `parse_lockfile_to_components`), `crates/arniko-vex-node/src/lib.rs` (`generate_vex`), `src/compliance/sbom/` (`npm.ts`, `others.ts`, `java.ts`, `index.ts`) | Defect — fabricated SBOM/VEX facts | Closed | 4 |
 
 Status vocabulary. **Open** means a fix is owed. **Closed** means fixed and
 guarded by a test. **Accepted risk** means documented and mitigated by a stated
@@ -1260,3 +1261,24 @@ refusal reasons). `tests/contract/long-message.test.ts` feeds a 6,000-character
 `PartialParsing` error through the opengrep adapter and validates the document
 against the schema.
 
+
+## D-042 — An absent version or licence was filled with a guessed default
+
+Found by the German market research of 26 December 2026. `dtrack-rs` filled
+facts the source did not state. An absent SPDX or CycloneDX version became
+`0.0.0`. An absent licence became `MIT OR Apache-2.0`, or `MIT` for a
+`package-lock.json` entry. Every `Cargo.lock` package was labelled
+`MIT OR Apache-2.0` although the lockfile states no licence. The napi addon
+turned a missing `spdxLicense` into `NOASSERTION`. A `Cargo.lock` package with
+no version was dropped from the component list. A `package-lock.json` or
+`yarn.lock` entry with no version was skipped without a word. The TypeScript
+root component fell back to `0.0.0` when the tree named no version.
+
+A guessed version matches the wrong advisory and a guessed licence states a
+permission nobody granted. The fix records `unknown` for an absent version or
+licence (`UNKNOWN`, `sbom_component` in `dtrack-rs`). A versionless lockfile
+entry stays as unresolved (`no_version`) or as a component with version
+`unknown`. The inventory and the signed VEX attestation carry a `coverage`
+record. `tests/compliance/sbom-unknown-coverage.test.ts` and the `dtrack-rs`
+unit test `test_unknown_versions_and_licences_are_preserved_and_reported` fail
+on the old defaults. Decision: ADR 0033.

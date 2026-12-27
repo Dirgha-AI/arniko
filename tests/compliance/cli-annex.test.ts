@@ -112,6 +112,15 @@ beforeAll(async () => {
     unresolved: [],
     sources: [{ file: 'package-lock.json', ecosystem: 'npm', status: 'read', packages: 1 }],
     warnings: [],
+    coverage: {
+      sourcesRead: 1,
+      sourcesUnreadable: 0,
+      packages: 1,
+      unresolved: 0,
+      licencesUnknown: 0,
+      complete: true,
+      gaps: [],
+    },
   };
   const document = renderCycloneDx(inventory, { timestamp: new Date('2026-12-25T00:00:00.000Z') });
   ingestSbom(document);

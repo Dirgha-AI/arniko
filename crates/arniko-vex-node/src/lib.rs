@@ -16,8 +16,8 @@
 //! single definition of both.
 
 use dtrack_rs::{
-    generate_csaf_2_0_vex_attestation, CsafVexAttestation, SbomComponent, SbomDocumentFormat,
-    VexJustification, VexStatement, VexStatus,
+    generate_csaf_2_0_vex_attestation, sbom_component, CsafVexAttestation, SbomComponent,
+    SbomDocumentFormat, VexJustification, VexStatement, VexStatus,
 };
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
@@ -73,11 +73,13 @@ pub fn generate_vex(input_json: String) -> Result<String> {
         .components
         .unwrap_or_default()
         .into_iter()
-        .map(|c| SbomComponent {
-            name: c.name,
-            version: c.version,
-            purl: c.purl,
-            spdx_license: c.spdx_license.unwrap_or_else(|| "NOASSERTION".to_string()),
+        .map(|c| {
+            sbom_component(
+                &c.name,
+                c.version.as_deref(),
+                c.purl.as_deref(),
+                c.spdx_license.as_deref(),
+            )
         })
         .collect();
 
@@ -213,8 +215,10 @@ struct VexGenerationInput {
 #[serde(rename_all = "camelCase")]
 struct ComponentInput {
     name: String,
-    version: String,
-    purl: String,
+    #[serde(default)]
+    version: Option<String>,
+    #[serde(default)]
+    purl: Option<String>,
     #[serde(default)]
     spdx_license: Option<String>,
 }

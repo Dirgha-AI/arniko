@@ -185,15 +185,36 @@ async function resolveGradleLock(root: string): Promise<ResolverResult> {
     return { packages: [], unresolved: [], sources: [{ file, ecosystem: 'maven', status: 'unreadable', packages: 0, detail }] };
   }
   const packages: SbomPackage[] = [];
+  const unresolved: UnresolvedPackage[] = [];
   for (const line of text.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
     const coordinate = trimmed.split('=')[0] ?? '';
     if (coordinate === 'empty') continue;
     const parts = coordinate.split(':');
-    if (parts.length < 3) continue;
+    if (parts.length < 3) {
+      if (parts.length === 2 && parts[0] && parts[1]) {
+        unresolved.push({
+          name: `${parts[0]}:${parts[1]}`,
+          ecosystem: 'maven',
+          source: file,
+          reason: 'no_version',
+          detail: `gradle.lockfile lists ${parts[0]}:${parts[1]} with no version`,
+        });
+      }
+      continue;
+    }
     const [groupId, artifactId, version] = parts as [string, string, string];
-    if (!version || version.includes('{')) continue;
+    if (!version || version.includes('{')) {
+      unresolved.push({
+        name: `${groupId}:${artifactId}`,
+        ecosystem: 'maven',
+        source: file,
+        reason: 'no_version',
+        detail: `gradle.lockfile lists ${groupId}:${artifactId} with no resolved version`,
+      });
+      continue;
+    }
     packages.push({
       name: artifactId,
       version,
@@ -210,7 +231,7 @@ async function resolveGradleLock(root: string): Promise<ResolverResult> {
   const deduped = dedupe(packages);
   return {
     packages: deduped,
-    unresolved: [],
+    unresolved,
     sources: [{ file, ecosystem: 'maven', status: 'read', packages: deduped.length }],
     warnings: ['gradle.lockfile lists resolved coordinates without their edges, so this document has no transitive edges'],
   };

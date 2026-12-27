@@ -21,6 +21,13 @@ Five honest artefacts:
   component name; licences are read from each package's own installed
   `package.json`, and a package that states no licence is emitted **without** a
   licence rather than with a guess.
+- **An absent version or licence is `unknown`, never a default.** A lockfile
+  entry with no version is reported in `unresolved` with reason `no_version`,
+  never dropped and never given `0.0.0`. A root the tree does not version
+  records `unknown`. `inventory.coverage` records sources read or unreadable,
+  packages, unresolved dependencies, unknown licences and the gaps; both
+  emitters write it into the document. `complete` is true only when every
+  source was read and no dependency is unresolved.
 - **No network access and no registry lookup.** The document describes the tree
   that is installed. `src/compliance/sbom/ingest.ts` and `validate.ts` are the
   offline read side for CycloneDX 1.6 and SPDX 2.3: structural validation and a
@@ -60,7 +67,9 @@ pnpm vitest run tests/compliance
 ```
 
 `sbom.test.ts` checks the real lockfile, its hashes and the document's structure.
-`control-mappings.test.ts` checks the matching order and the no-status rule.
+`sbom-unknown-coverage.test.ts` checks that a lockfile entry with no version is
+unresolved, a missing licence is unknown, and the coverage record reaches both
+documents. `control-mappings.test.ts` checks the matching order and the no-status rule.
 `audit-report.test.ts` checks that an unmapped finding is listed, that the counts
 add up and that a failed scanner is a gap. `annex.test.ts` checks the clause
 tables, the four statuses, the conservation of findings and the disclaimer;
@@ -77,6 +86,8 @@ Department 4 — Contract and reporting.
 ## Never
 
 - Never fabricate an integrity hash, a licence, a version or a supplier.
+- Never fill an absent version with `0.0.0` or an absent licence with a
+  default; record `unknown` and name the gap in `coverage`.
 - Never claim a framework is "satisfied"; map findings to controls and stop
   there.
 - Never mark an annex clause `met` on incomplete coverage, an unknown finding or

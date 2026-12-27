@@ -14,6 +14,7 @@
  * cannot identify one is refused with the component named.
  */
 
+import { inventoryCoverage } from './coverage.js';
 import { ECOSYSTEMS, type Ecosystem, type SbomHash, type SbomInventory, type SbomPackage, type SbomSource, type UnresolvedPackage, type UnresolvedReason } from './types.js';
 import { formatIssues, validateCycloneDxDocument, validateSpdxDocument } from './validate.js';
 
@@ -242,6 +243,7 @@ export function parseCycloneDx(document: Record<string, unknown>): IngestedSbom 
 
   const unresolved: UnresolvedPackage[] = [];
   const sources: SbomSource[] = [];
+  const warnings: string[] = [];
   const metadataProperties = Array.isArray(metadata.properties) ? metadata.properties : [];
   for (const property of metadataProperties) {
     if (!isRecord(property)) continue;
@@ -274,9 +276,13 @@ export function parseCycloneDx(document: Record<string, unknown>): IngestedSbom 
           ...(parsed.detail ? { detail: parsed.detail } : {}),
         });
       }
+      continue;
     }
+    if (name === 'arniko:warning' && value) warnings.push(value);
   }
 
+  const sortedPackages = packages.sort((a, b) => a.purl.localeCompare(b.purl));
+  const sortedSources = sources.sort((a, b) => a.file.localeCompare(b.file));
   return {
     format: 'cyclonedx',
     specVersion: str(document.specVersion) ?? '',
@@ -287,10 +293,11 @@ export function parseCycloneDx(document: Record<string, unknown>): IngestedSbom 
       ...(rootEcosystem ? { ecosystem: rootEcosystem } : {}),
     },
     direct,
-    packages: packages.sort((a, b) => a.purl.localeCompare(b.purl)),
+    packages: sortedPackages,
     unresolved,
-    sources: sources.sort((a, b) => a.file.localeCompare(b.file)),
-    warnings: [],
+    sources: sortedSources,
+    warnings,
+    coverage: inventoryCoverage({ sources: sortedSources, packages: sortedPackages, unresolved }),
   };
 }
 
@@ -413,6 +420,8 @@ export function parseSpdx(document: Record<string, unknown>): IngestedSbom {
     }
   }
 
+  const sortedPackages = packages.sort((a, b) => a.purl.localeCompare(b.purl));
+  const sortedSources = sources.sort((a, b) => a.file.localeCompare(b.file));
   return {
     format: 'spdx',
     specVersion: str(document.spdxVersion) ?? '',
@@ -423,10 +432,11 @@ export function parseSpdx(document: Record<string, unknown>): IngestedSbom {
       ...(rootParsed?.ecosystem ? { ecosystem: rootParsed.ecosystem } : {}),
     },
     direct,
-    packages: packages.sort((a, b) => a.purl.localeCompare(b.purl)),
+    packages: sortedPackages,
     unresolved,
-    sources: sources.sort((a, b) => a.file.localeCompare(b.file)),
+    sources: sortedSources,
     warnings: [],
+    coverage: inventoryCoverage({ sources: sortedSources, packages: sortedPackages, unresolved }),
   };
 }
 

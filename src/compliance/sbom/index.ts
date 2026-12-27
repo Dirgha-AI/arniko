@@ -15,6 +15,7 @@
 import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { resolveCargo } from './cargo.js';
+import { inventoryCoverage } from './coverage.js';
 import { resolveGolang } from './golang.js';
 import { resolveJava } from './java.js';
 import { resolveNpm } from './npm.js';
@@ -23,6 +24,7 @@ import { resolvePython } from './python.js';
 import type { Ecosystem, ResolverResult, SbomInventory, SbomPackage, UnresolvedPackage } from './types.js';
 
 export * from './types.js';
+export { inventoryCoverage } from './coverage.js';
 export { CYCLONEDX_SPEC_VERSION, renderCycloneDx } from './emit-cyclonedx.js';
 export { renderSpdx } from './emit-spdx.js';
 export {
@@ -97,10 +99,10 @@ export async function buildInventory(options: BuildOptions): Promise<SbomInvento
   const namedRoot = results.find((result) => result.root)?.root;
   const rootComponent = namedRoot ?? {
     name: basename(root) || 'sbom',
-    version: '0.0.0',
+    version: 'unknown',
   };
   if (!namedRoot) {
-    warnings.push('the tree names no single package, so the root component is the directory name at version 0.0.0');
+    warnings.push('the tree names no single package, so the root component is the directory name at version unknown');
   }
 
   return {
@@ -110,6 +112,7 @@ export async function buildInventory(options: BuildOptions): Promise<SbomInvento
     unresolved,
     sources,
     warnings,
+    coverage: inventoryCoverage({ sources, packages, unresolved }),
   };
 }
 

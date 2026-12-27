@@ -407,7 +407,7 @@ async function pythonRoot(root: string, file: string): Promise<ResolverResult['r
       const name = doc.project?.name ?? doc.tool?.poetry?.name;
       const version = doc.project?.version ?? doc.tool?.poetry?.version;
       if (name && version) return { name, version, purl: purlFor('pypi', name, version), ecosystem: 'pypi' };
-      if (name) return { name, version: '0.0.0', ecosystem: 'pypi' };
+      if (name) return { name, version: 'unknown', ecosystem: 'pypi' };
     }
   } catch {
     // The root identity is a convenience; the source list already reports the file.

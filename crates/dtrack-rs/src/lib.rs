@@ -15,6 +15,13 @@ use serde_json::{json, Value};
 /// Crate version, so a loaded addon can report which engine build it carries.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The value recorded for a fact the source document does not state.
+///
+/// An absent version or licence is preserved as this marker, never replaced by
+/// a plausible-looking default such as `0.0.0`, `MIT OR Apache-2.0` or
+/// `NOASSERTION`.
+pub const UNKNOWN: &str = "unknown";
+
 /// Supported SBOM wire standards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SbomDocumentFormat {
@@ -29,6 +36,111 @@ pub struct SbomComponent {
     pub version: String,
     pub purl: String,
     pub spdx_license: String,
+}
+
+/// What an SBOM or lockfile stated about its components, and what it did not.
+///
+/// `complete` is true only when every component carries a stated version and a
+/// stated licence. The unknown lists name the components a reader has to chase,
+/// sorted so two runs over the same input produce the same record.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SbomCoverage {
+    pub components_total: usize,
+    pub components_with_known_version: usize,
+    pub components_with_unknown_version: usize,
+    pub components_with_known_licence: usize,
+    pub components_with_unknown_licence: usize,
+    pub unknown_version_components: Vec<String>,
+    pub unknown_licence_components: Vec<String>,
+    pub complete: bool,
+}
+
+fn non_empty(value: Option<&str>) -> Option<String> {
+    let trimmed = value?.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+/// A stated fact, or `None` when the source says nothing or says `unknown`,
+/// `NOASSERTION` or `NONE`.
+fn stated(value: Option<&str>) -> Option<String> {
+    let trimmed = non_empty(value)?;
+    if trimmed.eq_ignore_ascii_case(UNKNOWN)
+        || trimmed.eq_ignore_ascii_case("NOASSERTION")
+        || trimmed.eq_ignore_ascii_case("NONE")
+    {
+        return None;
+    }
+    Some(trimmed)
+}
+
+fn is_unknown(value: &str) -> bool {
+    stated(Some(value)).is_none()
+}
+
+fn purl_or_generic(purl: Option<&str>, name: &str, version: &str) -> String {
+    if let Some(purl) = stated(purl) {
+        return purl;
+    }
+    if is_unknown(version) {
+        format!("pkg:generic/{name}")
+    } else {
+        format!("pkg:generic/{name}@{version}")
+    }
+}
+
+/// Build a component from optional facts, recording [`UNKNOWN`] for anything
+/// the caller did not state. A missing purl is built from the name (and the
+/// version when one is known) under the `generic` type rather than a guessed
+/// ecosystem.
+pub fn sbom_component(
+    name: &str,
+    version: Option<&str>,
+    purl: Option<&str>,
+    spdx_license: Option<&str>,
+) -> SbomComponent {
+    let name = non_empty(Some(name)).unwrap_or_else(|| UNKNOWN.to_string());
+    let version = stated(version).unwrap_or_else(|| UNKNOWN.to_string());
+    let purl = purl_or_generic(purl, &name, &version);
+    let spdx_license = stated(spdx_license).unwrap_or_else(|| UNKNOWN.to_string());
+    SbomComponent {
+        name,
+        version,
+        purl,
+        spdx_license,
+    }
+}
+
+/// Coverage of a component list: how many carry a stated version and licence,
+/// and which ones do not.
+pub fn sbom_coverage(components: &[SbomComponent]) -> SbomCoverage {
+    let mut unknown_version_components: Vec<String> = components
+        .iter()
+        .filter(|component| is_unknown(&component.version))
+        .map(|component| component.name.clone())
+        .collect();
+    let mut unknown_licence_components: Vec<String> = components
+        .iter()
+        .filter(|component| is_unknown(&component.spdx_license))
+        .map(|component| component.name.clone())
+        .collect();
+    unknown_version_components.sort();
+    unknown_licence_components.sort();
+    let unknown_versions = unknown_version_components.len();
+    let unknown_licences = unknown_licence_components.len();
+    SbomCoverage {
+        components_total: components.len(),
+        components_with_known_version: components.len() - unknown_versions,
+        components_with_unknown_version: unknown_versions,
+        components_with_known_licence: components.len() - unknown_licences,
+        components_with_unknown_licence: unknown_licences,
+        unknown_version_components,
+        unknown_licence_components,
+        complete: unknown_versions == 0 && unknown_licences == 0,
+    }
 }
 
 /// VEX exploitability status per CycloneDX VEX / OASIS CSAF 2.0 / BSI TR-03183-2.
@@ -72,9 +184,21 @@ pub struct CsafVexAttestation {
     pub sbom_format: SbomDocumentFormat,
     pub components: Vec<SbomComponent>,
     pub vex_statements: Vec<VexStatement>,
+    /// What the component list states and what it does not. Derived from
+    /// `components`, so a verifier recomputes it; absent on documents signed
+    /// before coverage was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<SbomCoverage>,
     pub attestation_blake3: String,
     pub ed25519_pubkey_hex: String,
     pub ed25519_sig_hex: String,
+}
+
+fn cyclone_dx_license(component: &Value) -> Option<String> {
+    let first = component["licenses"].as_array()?.first()?;
+    stated(first["license"]["id"].as_str())
+        .or_else(|| stated(first["license"]["name"].as_str()))
+        .or_else(|| stated(first["expression"].as_str()))
 }
 
 /// Parse either a **CycloneDX 1.6** JSON document or an **SPDX 3.0** JSON document into normalized `SbomComponent`s.
@@ -86,27 +210,18 @@ pub fn parse_sbom_document(json_str: &str) -> Result<(SbomDocumentFormat, Vec<Sb
         // SPDX 3.0 / 2.3 JSON
         if let Some(pkgs) = root["packages"].as_array().or_else(|| root["elements"].as_array()) {
             for p in pkgs {
-                let name = p["name"].as_str().unwrap_or("unknown").to_string();
                 let version = p["versionInfo"]
                     .as_str()
-                    .or_else(|| p["packageVersion"].as_str())
-                    .unwrap_or("0.0.0")
-                    .to_string();
-                let purl = p["purl"]
+                    .or_else(|| p["packageVersion"].as_str());
+                let licence = p["licenseConcluded"]
                     .as_str()
-                    .map(|s| s.to_string())
-                    .unwrap_or_else(|| format!("pkg:cargo/{name}@{version}"));
-                let spdx_license = p["licenseConcluded"]
-                    .as_str()
-                    .or_else(|| p["licenseDeclared"].as_str())
-                    .unwrap_or("MIT OR Apache-2.0")
-                    .to_string();
-                components.push(SbomComponent {
-                    name,
+                    .or_else(|| p["licenseDeclared"].as_str());
+                components.push(sbom_component(
+                    p["name"].as_str().unwrap_or(UNKNOWN),
                     version,
-                    purl,
-                    spdx_license,
-                });
+                    p["purl"].as_str(),
+                    licence,
+                ));
             }
         }
         Ok((SbomDocumentFormat::Spdx3_0, components))
@@ -114,24 +229,13 @@ pub fn parse_sbom_document(json_str: &str) -> Result<(SbomDocumentFormat, Vec<Sb
         // CycloneDX 1.6 JSON
         if let Some(comps) = root["components"].as_array() {
             for c in comps {
-                let name = c["name"].as_str().unwrap_or("unknown").to_string();
-                let version = c["version"].as_str().unwrap_or("0.0.0").to_string();
-                let purl = c["purl"]
-                    .as_str()
-                    .map(|s| s.to_string())
-                    .unwrap_or_else(|| format!("pkg:cargo/{name}@{version}"));
-                let spdx_license = c["licenses"]
-                    .as_array()
-                    .and_then(|l| l.first())
-                    .and_then(|l| l["license"]["id"].as_str())
-                    .unwrap_or("MIT OR Apache-2.0")
-                    .to_string();
-                components.push(SbomComponent {
-                    name,
-                    version,
-                    purl,
-                    spdx_license,
-                });
+                let licence = cyclone_dx_license(c);
+                components.push(sbom_component(
+                    c["name"].as_str().unwrap_or(UNKNOWN),
+                    c["version"].as_str(),
+                    c["purl"].as_str(),
+                    licence.as_deref(),
+                ));
             }
         }
         Ok((SbomDocumentFormat::CycloneDx1_6, components))
@@ -140,6 +244,10 @@ pub fn parse_sbom_document(json_str: &str) -> Result<(SbomDocumentFormat, Vec<Sb
 
 /// Parse a Rust `Cargo.lock` or Node.js `package-lock.json` text into normalized `SbomComponent`s
 /// so enterprise users can generate CycloneDX 1.6 & CSAF 2.0 VEX attestations directly from repository lockfiles.
+///
+/// A lockfile entry with no version is kept with [`UNKNOWN`] rather than dropped
+/// or given a made-up version, and a licence the lockfile does not state is
+/// [`UNKNOWN`] rather than a default.
 pub fn parse_lockfile_to_components(lockfile_text: &str) -> Vec<SbomComponent> {
     let trimmed = lockfile_text.trim();
     if trimmed.starts_with('{') {
@@ -148,21 +256,19 @@ pub fn parse_lockfile_to_components(lockfile_text: &str) -> Vec<SbomComponent> {
         if let Ok(root) = serde_json::from_str::<Value>(trimmed) {
             if let Some(pkgs) = root["packages"].as_object() {
                 for (path_key, meta) in pkgs {
-                    let name = meta["name"]
-                        .as_str()
-                        .map(|s| s.to_string())
+                    let name = non_empty(meta["name"].as_str())
                         .unwrap_or_else(|| path_key.trim_start_matches("node_modules/").to_string());
                     if name.is_empty() {
                         continue;
                     }
-                    let version = meta["version"].as_str().unwrap_or("0.0.0").to_string();
-                    let spdx_license = meta["license"].as_str().unwrap_or("MIT").to_string();
-                    out.push(SbomComponent {
-                        purl: format!("pkg:npm/{name}@{version}"),
-                        name,
-                        version,
-                        spdx_license,
-                    });
+                    let mut component =
+                        sbom_component(&name, meta["version"].as_str(), None, meta["license"].as_str());
+                    component.purl = if is_unknown(&component.version) {
+                        format!("pkg:npm/{name}")
+                    } else {
+                        format!("pkg:npm/{name}@{}", component.version)
+                    };
+                    out.push(component);
                 }
             }
         }
@@ -182,13 +288,14 @@ pub fn parse_lockfile_to_components(lockfile_text: &str) -> Vec<SbomComponent> {
                 version = rest.trim_matches('"').to_string();
             }
         }
-        if !name.is_empty() && !version.is_empty() {
-            components.push(SbomComponent {
-                purl: format!("pkg:cargo/{name}@{version}"),
-                name,
-                version,
-                spdx_license: "MIT OR Apache-2.0".to_string(),
-            });
+        if !name.is_empty() {
+            let mut component = sbom_component(&name, Some(&version), None, None);
+            component.purl = if is_unknown(&component.version) {
+                format!("pkg:cargo/{name}")
+            } else {
+                format!("pkg:cargo/{name}@{}", component.version)
+            };
+            components.push(component);
         }
     }
     components
@@ -230,6 +337,7 @@ pub fn generate_csaf_2_0_vex_attestation(
     let signing_key = SigningKey::from_bytes(key_digest.as_bytes());
     let verifying_key = signing_key.verifying_key();
     let sig: Signature = signing_key.sign(attestation_blake3.as_bytes());
+    let coverage = Some(sbom_coverage(&components));
 
     CsafVexAttestation {
         csaf_version: "2.0".into(),
@@ -239,6 +347,7 @@ pub fn generate_csaf_2_0_vex_attestation(
         sbom_format,
         components,
         vex_statements,
+        coverage,
         attestation_blake3,
         ed25519_pubkey_hex: hex::encode(verifying_key.to_bytes()),
         ed25519_sig_hex: hex::encode(sig.to_bytes()),
@@ -257,6 +366,11 @@ impl CsafVexAttestation {
         let expected_hash = blake3::hash(material.as_bytes()).to_hex().to_string();
         if expected_hash != self.attestation_blake3 {
             return false;
+        }
+        if let Some(coverage) = &self.coverage {
+            if *coverage != sbom_coverage(&self.components) {
+                return false;
+            }
         }
         let Ok(pk_bytes) = hex::decode(&self.ed25519_pubkey_hex) else {
             return false;
@@ -458,5 +572,128 @@ version = "0.2.0"
         let cm = map_cwe_to_criteriameter_controls("CWE-798");
         assert_eq!(cm.domain, "secret_management");
         assert!(cm.owasp_asvs_5_0.contains("ASVS-V2.10.4"));
+    }
+
+    #[test]
+    fn test_unknown_versions_and_licences_are_preserved_and_reported() {
+        // package-lock.json: an entry with no version and an entry with no licence.
+        let pkg_lock = r#"{
+            "name": "fixture",
+            "packages": {
+                "node_modules/known": { "version": "1.2.3", "license": "MIT" },
+                "node_modules/no-version": { "license": "Apache-2.0" },
+                "node_modules/no-licence": { "version": "2.0.0" }
+            }
+        }"#;
+        let parsed = parse_lockfile_to_components(pkg_lock);
+        let no_version = parsed
+            .iter()
+            .find(|c| c.name == "no-version")
+            .expect("no-version component");
+        assert_eq!(no_version.version, UNKNOWN);
+        assert_eq!(no_version.purl, "pkg:npm/no-version");
+        assert_eq!(no_version.spdx_license, "Apache-2.0");
+        let no_licence = parsed
+            .iter()
+            .find(|c| c.name == "no-licence")
+            .expect("no-licence component");
+        assert_eq!(no_licence.version, "2.0.0");
+        assert_eq!(no_licence.spdx_license, UNKNOWN);
+        assert!(!parsed.iter().any(|c| c.version == "0.0.0"));
+        assert!(!parsed.iter().any(|c| c.spdx_license == "MIT" && c.name != "known"));
+
+        // Cargo.lock states no licence at all, and a package with no version is
+        // kept as unknown rather than dropped.
+        let cargo_lock = r#"
+[[package]]
+name = "serde"
+version = "1.0.203"
+
+[[package]]
+name = "unversioned"
+"#;
+        let cargo = parse_lockfile_to_components(cargo_lock);
+        assert_eq!(cargo.len(), 2);
+        let serde = cargo.iter().find(|c| c.name == "serde").unwrap();
+        assert_eq!(serde.spdx_license, UNKNOWN);
+        assert_eq!(serde.purl, "pkg:cargo/serde@1.0.203");
+        let unversioned = cargo.iter().find(|c| c.name == "unversioned").unwrap();
+        assert_eq!(unversioned.version, UNKNOWN);
+        assert_eq!(unversioned.purl, "pkg:cargo/unversioned");
+        assert_eq!(unversioned.spdx_license, UNKNOWN);
+
+        // CycloneDX and SPDX documents with no version and no licence.
+        let cdx = r#"{
+            "bomFormat": "CycloneDX",
+            "specVersion": "1.6",
+            "components": [
+                {"name": "no-facts"},
+                {"name": "stated", "version": "3.1.4", "purl": "pkg:npm/stated@3.1.4", "licenses": [{"license": {"id": "ISC"}}]}
+            ]
+        }"#;
+        let (_, cdx_components) = parse_sbom_document(cdx).unwrap();
+        let no_facts = cdx_components.iter().find(|c| c.name == "no-facts").unwrap();
+        assert_eq!(no_facts.version, UNKNOWN);
+        assert_eq!(no_facts.spdx_license, UNKNOWN);
+        assert_eq!(no_facts.purl, "pkg:generic/no-facts");
+        let stated_component = cdx_components.iter().find(|c| c.name == "stated").unwrap();
+        assert_eq!(stated_component.spdx_license, "ISC");
+
+        let spdx = r#"{
+            "spdxVersion": "SPDX-3.0",
+            "packages": [
+                {"name": "bare"},
+                {"name": "declared", "versionInfo": "0.9.0", "licenseDeclared": "NOASSERTION"}
+            ]
+        }"#;
+        let (_, spdx_components) = parse_sbom_document(spdx).unwrap();
+        let bare = spdx_components.iter().find(|c| c.name == "bare").unwrap();
+        assert_eq!(bare.version, UNKNOWN);
+        assert_eq!(bare.spdx_license, UNKNOWN);
+        let declared = spdx_components.iter().find(|c| c.name == "declared").unwrap();
+        assert_eq!(declared.version, "0.9.0");
+        assert_eq!(declared.spdx_license, UNKNOWN);
+
+        // Coverage names what is unknown, and the attestation carries it.
+        let coverage = sbom_coverage(&cdx_components);
+        assert_eq!(coverage.components_total, 2);
+        assert_eq!(coverage.components_with_unknown_version, 1);
+        assert_eq!(coverage.components_with_unknown_licence, 1);
+        assert_eq!(coverage.unknown_version_components, vec!["no-facts".to_string()]);
+        assert_eq!(coverage.unknown_licence_components, vec!["no-facts".to_string()]);
+        assert!(!coverage.complete);
+
+        let vex = vec![VexStatement {
+            vulnerability_id: "CVE-2026-1".into(),
+            cwe_id: "CWE-78".into(),
+            product_purl: "pkg:generic/no-facts".into(),
+            status: VexStatus::UnderInvestigation,
+            justification: None,
+            remediation_detail: String::new(),
+        }];
+        let attestation = generate_csaf_2_0_vex_attestation(
+            "fixture",
+            "0.1.0",
+            SbomDocumentFormat::CycloneDx1_6,
+            cdx_components,
+            vex,
+            "test-seed",
+        );
+        assert!(attestation.verify_signature());
+        assert_eq!(attestation.coverage.as_ref(), Some(&coverage));
+
+        // Tampering with the coverage fails verification.
+        let mut tampered = attestation.clone();
+        if let Some(cov) = tampered.coverage.as_mut() {
+            cov.complete = true;
+        }
+        assert!(!tampered.verify_signature());
+
+        // A document signed before coverage existed still verifies.
+        let mut legacy = serde_json::to_value(&attestation).unwrap();
+        legacy.as_object_mut().unwrap().remove("coverage");
+        let legacy: CsafVexAttestation = serde_json::from_value(legacy).unwrap();
+        assert!(legacy.coverage.is_none());
+        assert!(legacy.verify_signature());
     }
 }

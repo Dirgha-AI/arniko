@@ -63,7 +63,7 @@ const CASES: Expectation[] = [
   {
     fixture: 'go',
     ecosystem: 'golang',
-    root: { name: 'example.com/orders', version: '0.0.0' },
+    root: { name: 'example.com/orders', version: 'unknown' },
     packages: [
       { name: 'github.com/gin-gonic/gin', version: 'v1.9.1', purl: 'pkg:golang/github.com/gin-gonic/gin@v1.9.1', hash: 'SHA-256' },
       { name: 'golang.org/x/text', version: 'v0.14.0', purl: 'pkg:golang/golang.org/x/text@v0.14.0' },
@@ -94,7 +94,7 @@ const CASES: Expectation[] = [
   {
     fixture: 'ruby',
     ecosystem: 'gem',
-    root: { name: 'ruby', version: '0.0.0' },
+    root: { name: 'ruby', version: 'unknown' },
     packages: [
       { name: 'actionpack', version: '7.1.3', purl: 'pkg:gem/actionpack@7.1.3' },
       { name: 'rack', version: '3.0.9', purl: 'pkg:gem/rack@3.0.9' },
@@ -104,7 +104,7 @@ const CASES: Expectation[] = [
   {
     fixture: 'php',
     ecosystem: 'composer',
-    root: { name: 'php', version: '0.0.0' },
+    root: { name: 'php', version: 'unknown' },
     packages: [
       { name: 'monolog/monolog', version: '3.6.0', purl: 'pkg:composer/monolog/monolog@3.6.0', hash: 'SHA-1' },
       { name: 'psr/log', version: '3.0.0', purl: 'pkg:composer/psr/log@3.0.0' },
@@ -114,7 +114,7 @@ const CASES: Expectation[] = [
   {
     fixture: 'dotnet',
     ecosystem: 'nuget',
-    root: { name: 'dotnet', version: '0.0.0' },
+    root: { name: 'dotnet', version: 'unknown' },
     packages: [
       { name: 'Serilog', version: '3.1.1', purl: 'pkg:nuget/Serilog@3.1.1', hash: 'SHA-512' },
       { name: 'Serilog.Sinks.Console', version: '5.0.1', purl: 'pkg:nuget/Serilog.Sinks.Console@5.0.1' },
