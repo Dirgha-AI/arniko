@@ -145,8 +145,14 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * library code, and binds `new Runner(…).perform` to the repository's class.
  * 18 reads `next()` in an Express entry as the router (decision 0028), and
  * resolves a handler or factory named through a module, `security.isAuthorized`.
+ * 19 narrows the open sites: a call through a value that the repository's own
+ * assignments show can only hold library code — a C function-pointer field no
+ * assignment points at a repository function, a method on a value the
+ * repository never puts a function into — is external, not unknown. It also
+ * binds PHP's typed properties, return types and `new X` constructors, and
+ * follows an alias or a closure a call is made through before giving up.
  */
-const RESOLVER_VERSION = 18;
+const RESOLVER_VERSION = 19;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -187,8 +193,13 @@ const RESOLVER_VERSION = 18;
  * without a path, a factory called as a method, and `app.route(path)` chains;
  * marks the arrow an arrow returns, `() => (req, res) => …`; and keeps a
  * destructured parameter in its position, so later parameters keep theirs.
+ * 16 records PHP's parameter, return and property types (from type hints and
+ * `@var`/`@return` docblocks), and marks every assignment whose value holds a
+ * function literal or a named function, so the resolver can tell a call
+ * through a value that can only be library code from one that can reach the
+ * repository.
  */
-const PARSER_VERSION = 15;
+const PARSER_VERSION = 16;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -204,8 +215,12 @@ const PARSER_VERSION = 15;
  * happens to declare first. 7 adds `FuncRec.returnedBy` and
  * `RouteRec.handlerFactory`: without them a route registered as
  * `app.post('/x', login())` has no entry in any file nobody has touched.
+ * 8 adds `ParamRec.type`, `FuncRec.returnType`, `AssignRec.closureId` and
+ * `AssignRec.holdsClosure`, and `ParsedFile.fields` for PHP: without them a
+ * row written before it has no type for a receiver and no record of what a
+ * value was assigned.
  */
-const RECORD_VERSION = 7;
+const RECORD_VERSION = 8;
 
 interface Scanned {
   path: string;

@@ -1,5 +1,5 @@
 # pack: arniko-core-ruby
-# version: 2.0.0
+# version: 2.1.0
 #
 # The shared pack for Ruby, and for the Rails application that most Ruby
 # services are: the six classes every supported language carries, plus the two
@@ -260,10 +260,8 @@ rules:
     severity: WARNING
     pattern-either:
       - pattern: Digest::MD5.hexdigest(...)
-      - pattern: Digest::MD5.digest(...)
       - pattern: Digest::MD5.new
       - pattern: Digest::SHA1.hexdigest(...)
-      - pattern: Digest::SHA1.digest(...)
       - pattern: Digest::SHA1.new
       - pattern: OpenSSL::Digest::SHA1.new
       - pattern: OpenSSL::Digest::MD5.new
@@ -284,8 +282,10 @@ rules:
       arniko.limitation: >-
         The rule keys on the algorithm name where the API takes one, and on the
         digest class. A cipher chosen from configuration, or a name built with
-        interpolation, is not reported. `Digest::MD5` used for a cache key is
-        reported even though the weakness does not matter there.
+        interpolation, is not reported. `Digest::MD5.digest(...)` and
+        `Digest::SHA1.digest(...)` are not reported: they return raw bytes and
+        are the form used for binary identifiers such as hash-ring slots; the
+        `hexdigest` and `.new` forms are still reported.
       references: ['https://cwe.mitre.org/data/definitions/327.html']
 
   # ── Code injection (CWE-95) ───────────────────────────────────────────────

@@ -267,15 +267,16 @@ describe.skipIf(!HAS_SQLITE)('PHP in the graph', () => {
 });
 
 describe.skipIf(!HAS_SQLITE)('a receiver the file never types', () => {
-  it('answers unknown for a method called on an injected property', async () => {
+  it('follows a method called on a property the class declares a type for', async () => {
     fs.rmSync(root, { recursive: true, force: true });
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'arniko-php-di-'));
     copyTree(path.join(__dirname, '..', 'fixtures', 'graph', 'php-injected'), root);
     await index();
     const source = fs.readFileSync(path.join(root, 'src', 'Worker.php'), 'utf8');
     const result = tracer.trace({ file: 'src/Worker.php', line: lineIn(source, 'shell_exec'), cwe: 'CWE-78' });
-    expect(result.state).toBe('not_analysed');
-    expect(result.reason).toContain('this->worker->perform');
+    expect(result.state).toBe('exploitable');
+    const perform = [...graph.fns.values()].find((fn) => fn.file === 'src/Worker.php' && fn.name === 'perform');
+    expect(graph.callEdges.some((edge) => edge.callee === perform?.id)).toBe(true);
   });
 });
 

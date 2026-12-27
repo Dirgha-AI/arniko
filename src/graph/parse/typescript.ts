@@ -11,7 +11,7 @@
 
 import { createSinkMatcher, type SinkMatch } from '../sinks.js';
 import { isProcessSource, isSourceCall } from '../sources.js';
-import { getParser, hasErrorDeep, type TsNode } from '../languages.js';
+import { containsNodeType, getParser, hasErrorDeep, type TsNode } from '../languages.js';
 import type {
   AssignRec,
   CallRec,
@@ -28,6 +28,9 @@ import type {
   RouteRec,
   SinkRec,
 } from '../types.js';
+
+/** Node types that build a function value in TypeScript and JavaScript. */
+const CLOSURE_NODES: ReadonlySet<string> = new Set(['arrow_function', 'function_expression', 'function']);
 
 const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'del', 'all', 'use', 'options', 'head', 'any', 'route', 'on']);
 const ROUTERISH = new Set(['app', 'router', 'routes', 'api', 'server', 'fastify', 'hono', 'route', 'appApi']);
@@ -454,7 +457,19 @@ export class TsExtractor {
     }
     const target = chain ?? text(left);
     const owner = chain ? this.keyOwner(chain) : this.currentFunc();
-    const rec: AssignRec = { func: owner, target, value, line: line(node) };
+    const closure =
+      right.type === 'arrow_function' || right.type === 'function_expression' || right.type === 'function'
+        ? this.processFunction(right, {})
+        : null;
+    const holdsClosure = closure !== null || containsNodeType(right, CLOSURE_NODES);
+    const rec: AssignRec = {
+      func: owner,
+      target,
+      value,
+      line: line(node),
+      ...(closure ? { closureId: closure.id } : {}),
+      ...(holdsClosure ? { holdsClosure: true } : {}),
+    };
     this.out.assigns.push(rec);
   }
 

@@ -49,14 +49,16 @@ function run(args: string[], binDirectory: string) {
  * `--no-graph` on both cases: this file is about stream discipline, and the
  * fixture's `.env` path is one the code graph cannot analyse, so leaving the
  * analysis on would make these assertions depend on a state this file does not
- * own. `tests/graph/scan-contract.test.ts` covers the states with the graph on,
- * including the SARIF projection of a recorded route.
+ * own. `--include-tests` because the fixture lives under `tests/fixtures/` and
+ * is excluded by the test-path filter by default; this file is not about that
+ * filter. `tests/graph/scan-contract.test.ts` covers the states with the graph
+ * on, including the SARIF projection of a recorded route.
  */
 describe('the CLI keeps machine output on stdout and logs on stderr', () => {
   it('writes a contract document and nothing else to stdout for --format json', async () => {
     const bin = await fakeOpenGrep();
     const result = run(
-      ['scan', '--tools', 'opengrep', '--format', 'json', '--target', 'tests/fixtures/scan', '--no-graph'],
+      ['scan', '--tools', 'opengrep', '--format', 'json', '--target', 'tests/fixtures/scan', '--no-graph', '--include-tests'],
       bin,
     );
 
@@ -78,7 +80,7 @@ describe('the CLI keeps machine output on stdout and logs on stderr', () => {
   it('writes a SARIF document and nothing else to stdout for --format sarif', async () => {
     const bin = await fakeOpenGrep();
     const result = run(
-      ['scan', '--tools', 'opengrep', '--format', 'sarif', '--target', 'tests/fixtures/scan', '--no-graph'],
+      ['scan', '--tools', 'opengrep', '--format', 'sarif', '--target', 'tests/fixtures/scan', '--no-graph', '--include-tests'],
       bin,
     );
 

@@ -23,6 +23,7 @@ import type { ContractDocument } from '../contract/types.js';
 import type { Finding } from '../orchestrator.js';
 import type { PolicyRule } from '../detectors/ruleEngine.js';
 import { applyRulesForCi, type RuleApplication } from './rules.js';
+import { excludeTestPathFindings } from '../triage/testPaths.js';
 
 export interface ScanTreeOptions {
   /** Absolute path to the materialised tree. */
@@ -34,6 +35,8 @@ export interface ScanTreeOptions {
   rules: PolicyRule[];
   /** How long to wait for the scanners, in milliseconds. */
   timeoutMs?: number;
+  /** Judge findings in test and fixture paths instead of excluding them. */
+  includeTests?: boolean;
 }
 
 export interface ScanTreeResult {
@@ -103,10 +106,13 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
     state = orchestrator.getState();
   }
 
-  const { findings, applied } = applyRulesForCi(
+  const { findings: judged, applied } = applyRulesForCi(
     relativeFindings(state.findings as Finding[], options.target),
     options.rules,
   );
+  // A finding in a test or fixture path is excluded by default, as in `scan`:
+  // it stays in the document as `not_applicable` with the `test-path` rule.
+  const findings = excludeTestPathFindings(judged, options.includeTests);
 
   const document = await normaliseScan(
     {

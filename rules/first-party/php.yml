@@ -1,5 +1,5 @@
 # pack: arniko-core-php
-# version: 2.0.0
+# version: 2.1.0
 #
 # The shared pack for PHP: the six classes every supported language carries,
 # plus the two that PHP's own function set makes easy: an evaluated string and
@@ -213,7 +213,7 @@ rules:
           - pattern: const $NAME = $VALUE;
       - metavariable-regex:
           metavariable: $NAME
-          regex: (?i)^\$?'?(?:[A-Za-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[A-Za-z0-9_]*)'?$
+          regex: (?i)^\$?'?(?!.*(?:_URL|_URI|_REGEX|_HEADER|_ENV|_PATH|_PREFIX|_SUFFIX|_FILE|_DIR|_NAME|_HOST|_DOMAIN|_SCHEME|_FORMAT|_TEMPLATE|_PATTERN|_COUNT|_TYPE|_KIND|_MODE|_STATUS|_STATE|_LABEL|_TEXT|_MESSAGE|_MSG|_TITLE|_DESC|_DESCRIPTION|_SALT)(?:["']?)$)(?:[A-Za-z0-9_]*(?:password|passwd|secret|token|api_?key|access_?key|private_?key|client_?secret|auth_?key)[A-Za-z0-9_]*)'?$
       - metavariable-regex:
           metavariable: $VALUE
           regex: ^["'][^"'\s]{8,}["']$
@@ -222,7 +222,10 @@ rules:
           regex: (?i)^["'](?!.*(?:example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|redacted|fake|test[-_]?only)).*["']$
       - metavariable-regex:
           metavariable: $VALUE
-          regex: '^(?!["''][A-Z0-9_]+["'']$)(?!["''][Xx]-[A-Za-z-]+["'']$).*$'
+          regex: '^(?!["''](?:[0-9]+|[A-Z0-9]*_[A-Z0-9_]+)["'']$)(?!["''][Xx]-[A-Za-z-]+["'']$).*$'
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^["'](?![a-z]+(?:_[a-z]+)*["']$)(?![a-z]+[A-Z][A-Za-z0-9]*["']$)(?![A-Za-z]+(?:-[A-Za-z]+)+["']$)(?![a-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+["']$)(?!https?://)(?!/|\./|~/|[A-Za-z]:\\)(?!\{?\^)(?!\(\?).*["']$
     metadata:
       cwe: ['CWE-798']
       owasp: ['A07:2021 - Identification and Authentication Failures']
@@ -234,7 +237,11 @@ rules:
         Name and shape only: the variable or constant name must contain a
         credential word and the value must be a quoted literal of eight
         characters or more. A secret inside an array in a config file, or in a
-        `.env` file, is missed.
+        `.env` file, is missed. A value that is a URL, a path, a regex, a
+        camelCase identifier, a dotted or kebab-case name, or lowercase words
+        without digits is treated as a name or placeholder, and a name ending
+        in a non-secret suffix (`_URL`, `_REGEX`, `_HEADER`, `_PATH`,
+        `_PREFIX`, `_COUNT`, …) is not reported.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────

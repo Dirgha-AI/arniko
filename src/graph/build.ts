@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isCFamilyPath, langOf } from './languages.js';
+import { isTestPath } from '../triage/testPaths.js';
 import type {
   CallEdge,
   CallRec,
@@ -100,6 +101,39 @@ const STATIC_CS_CALLEE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\.\.\.\])?(?:\.(?:[A-Za-z_
 const STATIC_RS_CALLEE = /^[A-Za-z_][A-Za-z0-9_]*((?:::[A-Za-z_][A-Za-z0-9_]*)|(?:\.[A-Za-z_][A-Za-z0-9_]*))*$/;
 
 /**
+ * A Ruby call written as a name, a constant path or a method on a value:
+ * `connections.add?`, `File.exist?`, `options.merge!`, `@request.script_name`.
+ *
+ * Ruby method names end in `?`, `!` or `=`, which the dotted pattern above
+ * rejects. Reading every one of them as a call through a value turned
+ * `method_defined?` and `params.include?` into sites that could reach anything
+ * in the repository and made every absence claim in a Ruby tree undecidable.
+ */
+const STATIC_RB_CALLEE = /^(?:\$!|[@$]?[A-Za-z_][A-Za-z0-9_]*[?!]?)(?:\.[A-Za-z_][A-Za-z0-9_]*[?!]?)*$/;
+
+/**
+ * The method a non-static callee names, when it ends in one: `params[...].gsub`
+ * → `gsub`, `"".join` → `join`, `this->io->writeError` → `writeError`.
+ *
+ * A member call on a value can only run a method of that name. When the
+ * repository defines no function of that name, the call is library code and not
+ * a call through a value that could reach anything here.
+ */
+function trailingMethod(calleeText: string): string | null {
+  const match = /(?:\.|->|::)([A-Za-z_$][A-Za-z0-9_$]*[?!]?)$/.exec(calleeText);
+  return match?.[1] ?? null;
+}
+
+/** A callee written as a value expression: a name, a member, a subscript. */
+const VALUE_CALLEE = /^\$?[A-Za-z_][\w$]*(?:(?:->|\.)[A-Za-z_][\w$]*)?(?:\[(?:\.\.\.|'[^']*'|"[^"]*")\])*$/;
+
+/** The last field a member path names: `global_hooks.allocate` → `allocate`. */
+function lastFieldOf(path: string): string | null {
+  const match = /(?:->|\.)([A-Za-z_][A-Za-z0-9_]*)$/.exec(path);
+  return match?.[1] ?? null;
+}
+
+/**
  * True when a non-static callee is a function literal whose body the graph can
  * read, wrapped in any number of parentheses: `(() => x)()`, `(function(){})()`,
  * `(lambda x: x)()`.
@@ -157,6 +191,8 @@ export class Resolver {
   private readonly classesByFile = new Map<string, Map<string, ClassRec>>();
   private readonly importsByFile = new Map<string, ParsedFile['imports']>();
   private readonly ctorByVar = new Map<string, string>();
+  /** PHP property types: `<file>#<class>::<property>` → the class it holds. */
+  private readonly phpFieldTypes = new Map<string, string>();
   private readonly noExt = new Map<string, string>();
   private readonly suffix = new Map<string, string>();
   /** `<package>.<Type>` → file, from each JVM file's own declaration. */
@@ -266,6 +302,55 @@ export class Resolver {
    * the file, which is how a module-level alias is called from a function.
    */
   private readonly localNames = new Set<string>();
+  /**
+   * Assignment targets the repository ever puts a function into: a named
+   * function (`runner = install_from_ref`), a closure (`f = lambda x: x`), or a
+   * container literal holding one (`HANDLERS = {'install': lambda cmd: ...}`).
+   *
+   * A call through a value can only reach repository code when the value is one
+   * of these. A local that only ever holds a library method (`opt =
+   * parser.add_argument`) or a value read from a parameter cannot name a
+   * function here, so the call is library code and not an open site.
+   */
+  private readonly repoValueTargets = new Set<string>();
+  /** Assignment target → the function literal it holds, when it holds one. */
+  private readonly closureByTarget = new Map<string, string>();
+  /**
+   * C and C++ function-pointer fields: the field name → the names assigned to
+   * it, and the field names read on the right-hand side.
+   *
+   * A member call in C is a call through a function pointer, so the graph
+   * cannot bind it by name. What it can see is every assignment to that field
+   * in the repository: when none of them — directly or through another field —
+   * names a function the repository wrote, the call can only run library code
+   * and is not an open site.
+   */
+  private readonly fieldAliases = new Map<string, Set<string>>();
+  private readonly fieldFromFields = new Map<string, Set<string>>();
+  private readonly fieldHasClosure = new Set<string>();
+  /**
+   * Whether a value target holds a repository function, per defining scope.
+   *
+   * `$reject` in one method is not `$reject` in another: a closure assigned to
+   * the name in one function says nothing about a variable of the same name in
+   * the next. The key is `<function or class>::<target>`, with a file-level key
+   * for module-scope assignments only.
+   */
+  private readonly scopedValueTargets = new Map<string, boolean>();
+  /** PHP: `<root>::<last literal key>` of an assignment target → whether it holds a function. */
+  private readonly keyHoldsFunction = new Map<string, boolean>();
+  /** Scoped roots of assignments to a computed subscript that hold a repository function. */
+  private readonly dynamicKeyRoots = new Set<string>();
+  /** Calls through a parameter that reach more than one repository function. */
+  readonly extraBindings = new Map<string, FuncRec[]>();
+  /**
+   * `<function id>::<local>` → the local holds a value the repository received
+   * from library code: `file = Rack::Files.new(…)`, `result = file.serving(…)`.
+   * A method called on such a value is library code, whatever its name.
+   */
+  private readonly libraryLocals = new Set<string>();
+  /** PHP: classes and interfaces by the simple name of a base they extend or implement. */
+  private readonly classesByBase = new Map<string, Array<{ file: string; name: string }>>();
   readonly unresolved: Array<{ call: CallRec; candidates: string[] }> = [];
 
   constructor(
@@ -368,20 +453,29 @@ export class Resolver {
         list.push(fn);
         this.nameIndex.set(fn.name, list);
       }
+      const moduleFn = file.functions.find((fn) => fn.kind === 'module');
       for (const assign of file.assigns) {
         // A bare name a function assigns is a local. Calling it (`runner(ref)`
         // after `runner = install_from_ref`) is a call through a value, not a
         // function whose name the graph knows, so it is recorded as dynamic
-        // rather than dropped — see `isDynamic`.
+        // rather than dropped — see `isDynamic`. The file-wide key is only for
+        // a module-level assignment: a local named `callable` in one function
+        // must not make every `callable(...)` call in the file dynamic.
         if (!assign.target.includes('.')) {
           this.localNames.add(`${assign.func}::${assign.target}`);
-          this.localNames.add(`${file.path}::${assign.target}`);
+          if (moduleFn && assign.func === moduleFn.id) this.localNames.add(`${file.path}::${assign.target}`);
         }
         if (assign.alias) {
           const key = `${assign.func}::${assign.target}`;
           if (!this.aliases.has(key)) this.aliases.set(key, assign.alias);
           const fileKey = `${file.path}::${assign.target}`;
           if (!this.aliases.has(fileKey)) this.aliases.set(fileKey, assign.alias);
+        }
+        if (assign.closureId) {
+          const key = `${assign.func}::${assign.target}`;
+          if (!this.closureByTarget.has(key)) this.closureByTarget.set(key, assign.closureId);
+          const fileKey = `${file.path}::${assign.target}`;
+          if (!this.closureByTarget.has(fileKey)) this.closureByTarget.set(fileKey, assign.closureId);
         }
         if (!assign.ctor) continue;
         this.ctorByVar.set(`${assign.func}::${assign.target}`, assign.ctor);
@@ -392,7 +486,264 @@ export class Resolver {
         }
       }
     }
+    for (const file of this.files.values()) {
+      if (file.lang !== 'php') continue;
+      for (const field of file.fields ?? []) {
+        this.phpFieldTypes.set(`${file.path}#${field.className}::${field.name}`, field.type);
+      }
+    }
+    for (const file of this.files.values()) {
+      for (const cls of file.classes) {
+        for (const base of cls.bases) {
+          const simple = base.split(/::|\\/).pop() ?? base;
+          const list = this.classesByBase.get(simple) ?? [];
+          if (!list.some((entry) => entry.file === file.path && entry.name === cls.name)) {
+            list.push({ file: file.path, name: cls.name });
+          }
+          this.classesByBase.set(simple, list);
+        }
+      }
+    }
+    this.indexRepoValues();
+    this.indexLibraryLocals();
     this.indexRegistrationsByType();
+  }
+
+  /**
+   * Records which assignment targets the repository ever puts a function into.
+   *
+   * Runs after the name index is complete, because a target holding a named
+   * function is only recognisable once every function name is known.
+   */
+  private indexRepoValues(): void {
+    const direct = new Map<string, boolean>();
+    for (const file of this.files.values()) {
+      for (const assign of file.assigns) {
+        const refNames = assign.value.refs
+          .map((ref) => ref.slice(ref.lastIndexOf('::') + 2))
+          // A variable reference (`$reject`) is not a function reference even
+          // when the repository has a method of that name: `$reject` is the
+          // parameter, not `Promise::reject`.
+          .filter((path) => !path.startsWith('$') && !path.startsWith('this->'))
+          .map((path) => path.split(/[.[\]]/).filter(Boolean).pop() ?? '');
+        const holdsFunction =
+          assign.holdsClosure === true ||
+          assign.closureId !== undefined ||
+          (assign.alias !== undefined && this.nameIndex.has(assign.alias)) ||
+          refNames.some((name) => this.nameIndex.has(name));
+        direct.set(`${file.path}::${assign.func}::${assign.target}`, holdsFunction);
+        if (holdsFunction) this.repoValueTargets.add(assign.target);
+        if (!isCFamilyPath(file.path)) continue;
+        const field = lastFieldOf(assign.target);
+        if (!field) continue;
+        if (assign.closureId) this.fieldHasClosure.add(field);
+        if (assign.alias) {
+          const set = this.fieldAliases.get(field) ?? new Set<string>();
+          set.add(assign.alias);
+          this.fieldAliases.set(field, set);
+        }
+        for (const ref of assign.value.refs) {
+          const path = ref.slice(ref.lastIndexOf('::') + 2);
+          const source = lastFieldOf(path);
+          if (!source || source === field) continue;
+          const set = this.fieldFromFields.get(field) ?? new Set<string>();
+          set.add(source);
+          this.fieldFromFields.set(field, set);
+        }
+      }
+    }
+    // Second pass: a value that reads a target the repository puts a function
+    // into — `$handler = $handlers[kind]` — holds one too.
+    for (const file of this.files.values()) {
+      const moduleFn = file.functions.find((fn) => fn.kind === 'module');
+      for (const assign of file.assigns) {
+        const refsHold = assign.value.refs.some((ref) => {
+          const path = ref.slice(ref.lastIndexOf('::') + 2);
+          const root = path.split(/[.[\]]/)[0] ?? path;
+          // A self-reference (`$options = merge($options, …)`) says nothing
+          // about what the value holds.
+          if (path === assign.target || root === assign.target) return false;
+          // A plain variable holds a function only when the same function
+          // assigned one to it: `$url` in one method is not `$url` in another.
+          if (!path.includes('[') && !path.includes('->') && !path.includes('.')) {
+            return direct.get(`${file.path}::${assign.func}::${path}`) === true;
+          }
+          return this.repoValueTargets.has(path) || this.repoValueTargets.has(root);
+        });
+        const holds = (direct.get(`${file.path}::${assign.func}::${assign.target}`) ?? false) || refsHold;
+        const scopeKey = `${assign.func}::${assign.target}`;
+        this.scopedValueTargets.set(scopeKey, (this.scopedValueTargets.get(scopeKey) ?? false) || holds);
+        if (moduleFn && assign.func === moduleFn.id) {
+          const fileKey = `${file.path}::${assign.target}`;
+          this.scopedValueTargets.set(fileKey, (this.scopedValueTargets.get(fileKey) ?? false) || holds);
+        }
+        if (!file.path.endsWith('.php')) continue;
+        const root = assign.target.split(/[.[\]]/)[0] ?? assign.target;
+        const keyMatch = /\['([^']+)'\]$/.exec(assign.target);
+        const fieldMatch = /(?:->|\.)([A-Za-z_]\w*)$/.exec(assign.target);
+        const key = keyMatch?.[1] ?? fieldMatch?.[1];
+        if (key) {
+          const keyKey = `${root}::${key}`;
+          this.keyHoldsFunction.set(keyKey, (this.keyHoldsFunction.get(keyKey) ?? false) || holds);
+        } else if (assign.target.endsWith('[...]') && holds) {
+          this.dynamicKeyRoots.add(`${assign.func}::${root}`);
+          if (moduleFn && assign.func === moduleFn.id) this.dynamicKeyRoots.add(`${file.path}::${root}`);
+        }
+      }
+    }
+  }
+
+  /**
+   * Records the locals whose value comes from library code.
+   *
+   * `file = Rack::Files.new(…)` is a library object, and `result =
+   * file.serving(…)` is a value it returned. A method called on one of those —
+   * `result[1].each` — is library code even when the repository happens to
+   * define a method of the same name somewhere else. A local built from a
+   * repository call, a literal or a container is not marked: `inst =
+   * makeRunner()` may be a repository object.
+   */
+  private indexLibraryLocals(): void {
+    for (const file of this.files.values()) {
+      const moduleFn = file.functions.find((fn) => fn.kind === 'module');
+      const callsById = new Map(file.calls.map((call) => [call.id, call]));
+      const fnsById = new Map(file.functions.map((fn) => [fn.id, fn]));
+      for (let pass = 0; pass < 3; pass++) {
+        let changed = false;
+        for (const assign of file.assigns) {
+          if (assign.target.includes('.') || assign.target.includes('->') || assign.target.includes('[')) continue;
+          const key = `${assign.func}::${assign.target}`;
+          if (this.libraryLocals.has(key)) continue;
+          const caller = fnsById.get(assign.func);
+          if (!caller) continue;
+          let library = assign.ctor !== undefined && !this.ctorIsRepoClass(file.path, assign.ctor);
+          if (!library && assign.value.calls.length > 0) {
+            const call = callsById.get(assign.value.calls[0] as string);
+            if (call) library = this.callIsLibraryValue(file.path, call, caller);
+          }
+          if (!library && assign.value.refs.length > 0) {
+            const ref = assign.value.refs[0] as string;
+            const path = ref.slice(ref.lastIndexOf('::') + 2);
+            if (!path.includes('[') && !path.includes('.') && !path.includes('->')) {
+              library =
+                this.libraryLocals.has(`${caller.id}::${path}`) ||
+                this.libraryLocals.has(`${file.path}::${path}`);
+            }
+          }
+          if (!library) continue;
+          this.libraryLocals.add(key);
+          if (moduleFn && assign.func === moduleFn.id) this.libraryLocals.add(`${file.path}::${assign.target}`);
+          changed = true;
+        }
+        if (!changed) break;
+      }
+    }
+  }
+
+  /** True when a call's receiver is library code, so its result is too. */
+  private callIsLibraryValue(file: string, call: CallRec, caller: FuncRec): boolean {
+    if (this.resolveCall(call, caller)) return false;
+    return this.receiverRootIsLibrary(call, caller);
+  }
+
+  /**
+   * True when the receiver of a call is a value the repository only receives
+   * from library code: a library class instance, a library constant such as
+   * Ruby's `ENV`, or a local assigned from one of those.
+   */
+  private receiverRootIsLibrary(call: CallRec, caller: FuncRec): boolean {
+    const root = call.root;
+    if (!root) return false;
+    if (root === 'this' || root.startsWith('this->') || root === 'self' || root.startsWith('self.')) return false;
+    const head = root.split(/[.[\]]/)[0] ?? root;
+    if (!head) return false;
+    // A call's result or a constructed object is judged by `chainHeadIsLibrary`
+    // and the constructor rules, not by the name of the call.
+    if (head.includes('(…)') || head.startsWith('new ')) return false;
+    if (this.libraryLocals.has(`${caller.id}::${head}`) || this.libraryLocals.has(`${call.file}::${head}`)) return true;
+    if (caller.params.some((param) => param.name === head)) return false;
+    if (this.localNames.has(`${caller.id}::${head}`) || this.localNames.has(`${call.file}::${head}`)) return false;
+    if (this.nameIndex.has(head)) return false;
+    if (this.receiverIsRepoClass(call.file, head)) return false;
+    if (this.receiverImportIsRepo(call.file, head)) return false;
+    if (this.classesByFile.get(call.file)?.has(head)) return false;
+    if (this.ctorByVar.has(`${caller.id}::${head}`) || this.ctorByVar.has(`${call.file}::${head}`)) return false;
+    return true;
+  }
+
+  /**
+   * True when a C/C++ member call can only run library code: the field it
+   * calls is never assigned a function the repository wrote, directly or
+   * through another field.
+   */
+  private cFieldIsExternal(call: CallRec): boolean {
+    if (!isCFamilyPath(call.file) || !call.prop) return false;
+    // `zz::P::run(x)` names a qualified function, not a field: a missing
+    // definition there is a missing edge, not a library function pointer.
+    if (call.calleeText.includes('::')) return false;
+    const seen = new Set<string>();
+    const queue = [call.prop];
+    while (queue.length > 0) {
+      const field = queue.shift() as string;
+      if (seen.has(field)) continue;
+      seen.add(field);
+      if (this.fieldHasClosure.has(field)) return false;
+      for (const alias of this.fieldAliases.get(field) ?? []) {
+        if (this.nameIndex.has(alias)) return false;
+      }
+      for (const next of this.fieldFromFields.get(field) ?? []) queue.push(next);
+    }
+    return true;
+  }
+
+  /** Whether a value expression can hold a function the repository wrote. */
+  /** Whether a value target holds a repository function in the call's scope. */
+  private valueTargetHoldsFunction(target: string, call?: CallRec, caller?: FuncRec): boolean {
+    if (call && caller) {
+      const scoped =
+        this.scopedValueTargets.get(`${caller.id}::${target}`) ??
+        (caller.className
+          ? this.scopedValueTargets.get(`${call.file}#${caller.className}::${target}`)
+          : undefined) ??
+        this.scopedValueTargets.get(`${call.file}::${target}`);
+      if (scoped !== undefined) return scoped;
+      // A parameter's value comes from its callers, not from a same-named
+      // local in another function.
+      if (caller.params.some((param) => param.name === target)) return false;
+    }
+    return this.repoValueTargets.has(target);
+  }
+
+  private valueHoldsFunction(calleeText: string, call?: CallRec, caller?: FuncRec): boolean {
+    // A literal key: `$options['cb']`, `$this->jobs[...]['options']['cb']`.
+    // When no assignment in the repository ever writes a function into that
+    // key — and none writes one into a computed subscript — the value can only
+    // be library code.
+    const keyMatch = /\['([^']*)'\]$/.exec(calleeText);
+    if (keyMatch?.[1] !== undefined) {
+      const root = calleeText.split(/[.[\]]/)[0] ?? calleeText;
+      // The container itself may hold a function — an array literal with
+      // closures — in which case its elements may be functions too.
+      if (this.valueTargetHoldsFunction(root, call, caller)) return true;
+      if (call && caller) {
+        const owner = caller.className ? `${call.file}#${caller.className}` : null;
+        const dynamic =
+          this.dynamicKeyRoots.has(`${caller.id}::${root}`) ||
+          (owner ? this.dynamicKeyRoots.has(`${owner}::${root}`) : false) ||
+          this.dynamicKeyRoots.has(`${call.file}::${root}`);
+        if (dynamic) return true;
+      }
+      return this.keyHoldsFunction.get(`${root}::${keyMatch[1]}`) === true;
+    }
+    if (this.valueTargetHoldsFunction(calleeText, call, caller)) return true;
+    const root = calleeText.split(/\[/)[0] ?? calleeText;
+    if (root !== calleeText && this.valueTargetHoldsFunction(root, call, caller)) return true;
+    let prefix = '';
+    for (const part of calleeText.split(/(?=\[)/)) {
+      prefix += part;
+      if (this.valueTargetHoldsFunction(prefix, call, caller)) return true;
+    }
+    return false;
   }
 
   /**
@@ -512,6 +863,9 @@ export class Resolver {
             const candidates = (this.nameIndex.get(target) ?? []).map((f) => f.id).slice(0, 8);
             this.unresolved.push({ call, candidates });
           } else if (!callee && this.isDynamic(call, caller)) {
+            // A C function-pointer field that no assignment in the repository
+            // ever points at a function here can only run library code.
+            if (this.cFieldIsExternal(call)) continue;
             // No name in the repository matches, and the callee is a value
             // rather than a name: the site can reach any function here. It is
             // recorded with no candidate so the tracer answers "could not
@@ -530,7 +884,172 @@ export class Resolver {
         if (how === 'forced') this.forcedCalls += 1;
       }
     }
+    this.narrowParameterCalls(bound);
     return bound;
+  }
+
+  /**
+   * A call through a parameter is open only when some call site in the
+   * repository can hand it a function. `Silencer::call('chmod', …)` passes a
+   * builtin's name at every site, so `$callable(…)` runs library code; a site
+   * that passes a closure or names a repository function keeps the site open.
+   * A parameter no repository call site reaches stays open: the caller is
+   * outside the tree and the graph cannot see what it passes.
+   */
+  private narrowParameterCalls(bound: Map<string, FuncRec>): void {
+    if (this.unresolved.length === 0) return;
+    const callsByCallee = new Map<string, CallRec[]>();
+    for (const file of this.files.values()) {
+      for (const call of file.calls) {
+        const callee = bound.get(call.id);
+        if (!callee) continue;
+        const list = callsByCallee.get(callee.id) ?? [];
+        list.push(call);
+        callsByCallee.set(callee.id, list);
+      }
+    }
+    const kept: typeof this.unresolved = [];
+    for (const item of this.unresolved) {
+      const call = item.call;
+      if (call.prop || !call.calleeText.startsWith('$')) {
+        kept.push(item);
+        continue;
+      }
+      const caller = this.fnsById.get(call.caller);
+      const param = caller?.params.find((candidate) => candidate.name === call.calleeText);
+      if (!caller || !param) {
+        kept.push(item);
+        continue;
+      }
+      // A test is not part of the shipped program: a closure a test passes to
+      // a helper does not make the production call site reach it.
+      const sites = (callsByCallee.get(caller.id) ?? []).filter((site) => !isTestPath(site.file));
+      if (sites.length === 0) {
+        kept.push(item);
+        continue;
+      }
+      const targets: FuncRec[] = [];
+      let unknown = false;
+      for (const site of sites) {
+        const siteCaller = this.fnsById.get(site.caller);
+        const closure = (site.closureArgs ?? []).find((entry) => entry.index === param.index);
+        if (closure) {
+          const fn = this.fnsById.get(closure.id);
+          if (fn && !targets.some((t) => t.id === fn.id)) targets.push(fn);
+          continue;
+        }
+        const callable = (site.callableArgs ?? []).find((entry) => entry.index === param.index);
+        if (callable) {
+          const target = this.resolveCallableArgument(site.file, siteCaller, callable.object, callable.method);
+          if (!target) {
+            unknown = true;
+            break;
+          }
+          if (!targets.some((t) => t.id === target.id)) targets.push(target);
+          continue;
+        }
+        const stringArg = (site.stringArgs ?? []).find((entry) => entry.index === param.index);
+        if (stringArg) {
+          const resolved = this.resolveStringCallable(site.file, siteCaller, stringArg.value);
+          if (resolved === 'unknown') {
+            unknown = true;
+            break;
+          }
+          if (resolved && !targets.some((t) => t.id === resolved.id)) targets.push(resolved);
+          continue;
+        }
+        const arg = site.args[param.index];
+        if (!arg) continue;
+        if (arg.calls.length > 0) {
+          unknown = true;
+          break;
+        }
+        if (arg.refs.length > 0) {
+          const ref = arg.refs[0] as string;
+          const tail = ref.slice(ref.lastIndexOf('::') + 2).split(/[.[\]]/).filter(Boolean).pop() ?? '';
+          const candidates = (this.nameIndex.get(tail) ?? []).filter((fn) => fn.kind !== 'module');
+          if (candidates.length !== 1) {
+            unknown = true;
+            break;
+          }
+          const fn = candidates[0] as FuncRec;
+          if (!targets.some((t) => t.id === fn.id)) targets.push(fn);
+        }
+      }
+      if (unknown) {
+        kept.push(item);
+        continue;
+      }
+      if (targets.length === 0) continue;
+      if (targets.length === 1) {
+        bound.set(call.id, targets[0] as FuncRec);
+        continue;
+      }
+      this.extraBindings.set(call.id, targets);
+    }
+    this.unresolved.length = 0;
+    this.unresolved.push(...kept);
+  }
+
+  /**
+   * The function or method a PHP string callable names: `'perform'` is a
+   * function, `'Worker::perform'` a static method. A string that names nothing
+   * in the repository is a library function (`'trim'`, `'chmod'`), and a name
+   * the repository declares more than once is left open.
+   */
+  private resolveStringCallable(
+    file: string,
+    caller: FuncRec | undefined,
+    value: string,
+  ): FuncRec | 'unknown' | null {
+    const trimmed = value.trim();
+    if (trimmed === '') return null;
+    const separator = trimmed.indexOf('::');
+    if (separator >= 0) {
+      const className = trimmed.slice(0, separator).replace(/^\\/, '');
+      const method = trimmed.slice(separator + 2);
+      if (!/^[A-Za-z_]\w*$/.test(method)) return null;
+      if (className === 'self' || className === 'static') {
+        return caller?.className ? (this.methodAcross(file, caller.className, method) ?? 'unknown') : 'unknown';
+      }
+      if (className === 'parent') return 'unknown';
+      const classFile = this.classFile(file, className);
+      if (!classFile) return null;
+      return this.methodAcross(classFile, className.split('\\').pop() ?? className, method) ?? 'unknown';
+    }
+    if (!/^[A-Za-z_]\w*$/.test(trimmed)) return null;
+    const candidates = (this.nameIndex.get(trimmed) ?? []).filter((fn) => fn.kind !== 'module');
+    if (candidates.length === 0) return null;
+    if (candidates.length === 1) return candidates[0] as FuncRec;
+    return 'unknown';
+  }
+
+  /** The method an array callable `[$object, 'method']` names, when the type is declared. */
+  private resolveCallableArgument(
+    file: string,
+    caller: FuncRec | undefined,
+    object: string,
+    method: string,
+  ): FuncRec | null {
+    if (!caller) return null;
+    if (object === 'this') {
+      return caller.className ? this.methodAcross(file, caller.className, method) : null;
+    }
+    if (object.startsWith('this->')) {
+      const typed = this.phpChainType(file, caller, object);
+      if (!typed) return null;
+      const direct = this.methodAcross(typed.file, typed.type, method);
+      if (direct) return direct;
+      const implementers = this.phpInterfaceMethods(typed.file, typed.type, method);
+      return implementers.length === 1 ? (implementers[0] ?? null) : null;
+    }
+    if (object.startsWith('$')) {
+      const ctor = this.ctorByVar.get(`${caller.id}::${object}`) ?? this.ctorByVar.get(`${file}::${object}`);
+      return ctor ? this.methodAcross(file, ctor, method) : null;
+    }
+    const classFile = this.classFile(file, object);
+    if (!classFile) return null;
+    return this.methodAcross(classFile, object.split('\\').pop() ?? object, method);
   }
 
   /**
@@ -564,9 +1083,23 @@ export class Resolver {
    * and parsed like any other, so it reaches what it says it reaches.
    */
   private isDynamic(call: CallRec, caller: FuncRec): boolean {
+    // `$this->output->getStream()` where the class declares `$output` as a
+    // Symfony interface: the chain ends on a type the repository does not
+    // declare, so the method is library code. A chain the declared types do
+    // not place — an untyped property, or a method the declared repo type does
+    // not declare — stays open: the missing edge is the graph's, not an
+    // absence in the program.
+    if (call.file.endsWith('.php') && call.prop && call.root.startsWith('this->')) {
+      const typed = this.phpChainType(call.file, caller, call.root);
+      return typed?.external === true ? false : true;
+    }
     // A dispatch the language performs itself — Ruby's `send(name)` — names no
-    // function at the site however static the callee text looks.
-    if (call.dynamic) return true;
+    // function at the site however static the callee text looks. PHP marks
+    // every `$this->…` call this way because the property's class is not
+    // written at the call site; the resolver types the chain from declared
+    // property and return types, and when it cannot, the rules below decide
+    // whether the value can hold repository code.
+    if (call.dynamic && !(call.file.endsWith('.php') && call.root.startsWith('this->'))) return true;
     // A Swift member call on a type the repository declares, which the resolver
     // could not place. The method is in a protocol extension, a superclass or a
     // file this index does not have, so the site can reach code here and the
@@ -599,6 +1132,9 @@ export class Resolver {
     // would leave every absence claim in a C# repository undecidable, because a
     // reachable constructor sits in nearly every file of one.
     if (call.file.endsWith('.cs') && /^new\s+[A-Za-z_][A-Za-z0-9_.]*$/.test(call.calleeText)) return false;
+    // `new Config(...)` names a class, not a value: a constructor the graph
+    // cannot place is external code, never a site that could reach any function.
+    if (call.file.endsWith('.php') && /^new\s+[A-Za-z_\\][\w\\]*$/.test(call.calleeText)) return false;
     // `Request.Query["x"].ToString()` is a member chain ending in a name the
     // repository does not define, so it is a library call and not a call through
     // a value. Reading it as one made every absence claim in a C# tree
@@ -611,48 +1147,74 @@ export class Resolver {
       if (!this.nameIndex.has(target)) return false;
     }
     // `readFile(p).then(cb)` calls a method of whatever `readFile` returned,
-    // `table[k].indexOf(x)` one of an element. `.call` and `.apply` invoke that
-    // value itself, which is a call through a value by definition. Only the
-    // TypeScript parser writes these shapes; C# subscripts are decided above.
-    const chained = isTsPath(call.file) && !STATIC_CALLEE.test(call.calleeText) ? CHAINED_CALLEE.exec(call.calleeText) : null;
-    if (chained) {
-      const method = chained[1] ?? '';
-      if (method === 'call' || method === 'apply') return true;
-      // `rows(…).then(svc.onRow)` hands over a function the graph cannot bind,
-      // because `svc` has no type here. When the property names a function the
-      // repository defines, the call may run it, and the site stays open.
-      const handsOver = (call.fnArgs ?? []).some((arg) => {
-        if (!arg.name.includes('.') || this.resolveArgument(call.file, caller.id, arg.name)) return false;
-        return this.nameIndex.has(arg.name.slice(arg.name.lastIndexOf('.') + 1));
-      });
-      if (handsOver) return true;
-      // `[…].sort` is a method of the array the literal builds: Array code,
-      // whatever the repository calls its own functions.
-      if (/^\[…\]\.[A-Za-z_$][\w$]*$/.test(call.calleeText)) return false;
-      // The chain's first call decides what the value is. When that call is
-      // library code by the rule a plain call is judged by — `res.status(…)`
-      // on an untyped `res`, `readFile(…)` named nowhere here — its result is a
-      // library value, and a method on it is as external as `res.send`. When
-      // it could be repo code, `getRunner()`, the value may be a repo object:
-      // a method name the repository defines stays a site the graph cannot
-      // place, and one it does not define is still library code.
-      if (call.calleeText.includes('(…)') && this.chainHeadIsLibrary(call, caller)) return false;
-      // An element of a table, `WORKERS[kind].perform(x)`, may be any object the
-      // table holds: a method name the repository defines keeps it open, as
-      // `_workers[kind].Perform(x)` does in C#, and any other is library code.
-      return this.nameIndex.has(method);
-    }
-    if (
-      !STATIC_CALLEE.test(call.calleeText) &&
-      !STATIC_PHP_CALLEE.test(call.calleeText) &&
-      !STATIC_RS_CALLEE.test(call.calleeText)
-    ) {
-      return !isFunctionLiteral(call.calleeText);
+    // `table[k].indexOf(x)` one of an element, `"".join(xs)` a method of a
+    // string literal, `params[...].gsub` one of a subscript. `.call` and
+    // `.apply` invoke that value itself, which is a call through a value by
+    // definition. C# subscripts are decided above; C and C++ member calls are
+    // fields, not methods, and keep their own rule.
+    const staticCallee =
+      STATIC_CALLEE.test(call.calleeText) ||
+      STATIC_PHP_CALLEE.test(call.calleeText) ||
+      STATIC_RS_CALLEE.test(call.calleeText) ||
+      STATIC_RB_CALLEE.test(call.calleeText);
+    if (!isCFamilyPath(call.file) && !staticCallee) {
+      if (isFunctionLiteral(call.calleeText)) return false;
+      const method = trailingMethod(call.calleeText);
+      if (method !== null) {
+        if (method === 'call' || method === 'apply') return true;
+        // `rows(…).then(svc.onRow)` hands over a function the graph cannot bind,
+        // because `svc` has no type here. When the property names a function the
+        // repository defines, the call may run it, and the site stays open.
+        const handsOver = (call.fnArgs ?? []).some((arg) => {
+          if (!arg.name.includes('.') || this.resolveArgument(call.file, caller.id, arg.name)) return false;
+          return this.nameIndex.has(arg.name.slice(arg.name.lastIndexOf('.') + 1));
+        });
+        if (handsOver) return true;
+        // `[…].sort` is a method of the array the literal builds: Array code,
+        // whatever the repository calls its own functions.
+        if (/^\[…\]\.[A-Za-z_$][\w$]*$/.test(call.calleeText)) return false;
+        // The chain's first call decides what the value is. When that call is
+        // library code by the rule a plain call is judged by — `res.status(…)`
+        // on an untyped `res`, `readFile(…)` named nowhere here, `open(path)`
+        // in Python — its result is a library value, and a method on it is as
+        // external as `res.send`. When it could be repo code, `getRunner()`,
+        // the value may be a repo object: a method name the repository defines
+        // stays a site the graph cannot place, and one it does not define is
+        // still library code.
+        if (call.calleeText.includes('(…)') && this.chainHeadIsLibrary(call, caller)) return false;
+        // A method on a value the repository only receives from library code —
+        // `result[1].each` where `result = file.serving(…)` — is library code,
+        // whatever the method is called.
+        if (this.receiverRootIsLibrary(call, caller)) return false;
+        // An element of a table, `WORKERS[kind].perform(x)`, may be any object
+        // the table holds: a method name the repository defines keeps it open,
+        // as `_workers[kind].Perform(x)` does in C#, and any other is library
+        // code.
+        return this.nameIndex.has(method);
+      }
+      // A call through a value with no method name: `(handlers[kind] ??
+      // fallback)(x)`, `HANDLERS[kind](x)`, `$options['cb'](x)`, `cls(x)`.
+      // It stays open only when the repository puts a function into that
+      // value; a value that only ever holds library code cannot reach a
+      // function here.
+      if (VALUE_CALLEE.test(call.calleeText)) return this.valueHoldsFunction(call.calleeText, call, caller);
+      return true;
     }
     if (call.prop) return false;
     const name = call.calleeText;
+    // `cls(...)` in a classmethod builds an instance of the class itself, the
+    // way `Cache(...)` does: a constructor, not a call through a value.
+    if (
+      name === 'cls' &&
+      caller.decorators.some((decorator) => decorator.replace(/^@/, '') === 'classmethod')
+    ) {
+      return false;
+    }
     if (caller.params.some((param) => param.name === name)) return true;
-    return this.localNames.has(`${caller.id}::${name}`) || this.localNames.has(`${call.file}::${name}`);
+    if (this.localNames.has(`${caller.id}::${name}`) || this.localNames.has(`${call.file}::${name}`)) {
+      return this.valueHoldsFunction(name, call, caller);
+    }
+    return false;
   }
 
   /**
@@ -696,6 +1258,21 @@ export class Resolver {
     // on. If the resolver could not place it, matching a function of the same
     // name somewhere else in the repository is not the answer.
     if ((file.endsWith('.rb') || file.endsWith('.php') || file.endsWith('.swift')) && /^[A-Z\\]/.test(root)) return true;
+    return this.receiverImportIsRepo(file, root);
+  }
+
+  /**
+   * Whether an import makes a receiver repository code.
+   *
+   * Python and JavaScript/TypeScript import modules, and a module the
+   * repository does not define is a library: `import pickle` is the standard
+   * library's loader, not a class here that happens to define `load`. Java and
+   * the JVM languages import types, and an external type the repository does
+   * not define still names a method that could be one of ours, so the site
+   * stays unresolved rather than becoming an absence.
+   */
+  private receiverImportIsRepo(file: string, root: string): boolean {
+    if (file.endsWith('.py') || isTsPath(file)) return this.importedFrom(file, root) !== null;
     return this.importEntry(file, root) !== null;
   }
 
@@ -756,7 +1333,11 @@ export class Resolver {
     // Any receiver chain rooted at `this`/`self` is repo code by construction,
     // including nested fields like `this.helpers.st`.
     if (root === 'this' || root.startsWith('this.') || root === 'self' || root.startsWith('self.')) return true;
-    if (this.importEntry(file, root)) return true;
+    // An import only makes a receiver repository code when it resolves to a
+    // file here. `import pickle` is an import, and `pickle.load` is the
+    // standard library's loader, not a method of a class this repository
+    // defines that happens to be called `load`.
+    if (this.receiverImportIsRepo(file, root)) return true;
     if (this.classesByFile.get(file)?.has(root)) return true;
     const ctor = this.ctorByVar.get(`${call.caller}::${root}`) ?? this.ctorByVar.get(`${file}::${root}`);
     if (ctor && this.ctorIsRepoClass(file, ctor)) return true;
@@ -1027,6 +1608,14 @@ export class Resolver {
     }
 
     if (calleeText === 'super' || calleeText === 'require' || /^new /.test(calleeText)) return null;
+
+    // A local holding a function the repository wrote: `_debug = debug` and
+    // `json_loads = lambda s: ...`. The call runs that function, so it is an
+    // edge rather than a call through a value that could name anything.
+    const alias = this.aliasFor(call);
+    if (alias) return alias;
+    const closure = this.closureFor(call);
+    if (closure) return closure;
 
     const local = this.findTopLevel(file, calleeText);
     if (local) return local;
@@ -1566,9 +2155,93 @@ export class Resolver {
     return null;
   }
 
+  /** The declared class of a PHP property, walking the class's base chain. */
+  private phpFieldType(file: string, className: string, name: string): string | null {
+    for (const entry of this.classChainAcross(file, className)) {
+      const type = this.phpFieldTypes.get(`${entry.file}#${entry.name}::${name}`);
+      if (type) return type;
+    }
+    return null;
+  }
+
+  /**
+   * The class a `$this->a->b` chain ends on, read from declared types only:
+   * a property's `@var` or type hint, or a method's return type.
+   */
+  private phpChainType(
+    file: string,
+    caller: FuncRec,
+    root: string,
+  ): { type: string; file: string; external: boolean } | null {
+    const segments = root.split('->');
+    if (segments[0] !== 'this' || !caller.className) return null;
+    let currentFile = file;
+    let currentClass = caller.className;
+    let external = false;
+    for (const segment of segments.slice(1)) {
+      // Once a link is a type the repository does not declare, every later
+      // link is library code: the graph cannot read the external class's
+      // methods, and a repo class that happens to share its short name is not
+      // the type the chain is on.
+      if (external) return { type: currentClass, file: currentFile, external: true };
+      if (!/^[A-Za-z_]\w*$/.test(segment)) return null;
+      const fieldType = this.phpFieldType(currentFile, currentClass, segment);
+      if (fieldType) {
+        currentClass = fieldType;
+        const declared = this.classFile(currentFile, fieldType);
+        external = declared === null;
+        currentFile = declared ?? currentFile;
+        continue;
+      }
+      const method = this.methodAcross(currentFile, currentClass, segment);
+      if (method?.returnType) {
+        currentClass = method.returnType;
+        const declared = this.classFile(currentFile, method.returnType);
+        external = declared === null;
+        currentFile = declared ?? currentFile;
+        continue;
+      }
+      return null;
+    }
+    return { type: currentClass, file: currentFile, external };
+  }
+
+  /**
+   * A method the declared type does not declare itself, but classes
+   * implementing or extending it do: `$this->io->writeProgramStatus()` on an
+   * `IOInterface` field is `ConsoleIO::writeProgramStatus`. One implementation
+   * is one target; two implementations are two targets, and the call gets an
+   * edge to each because control can reach each of them.
+   */
+  private phpInterfaceMethods(file: string, type: string, method: string): FuncRec[] {
+    const home = this.classesByFile.get(file)?.has(type) ? file : this.classFile(file, type);
+    if (!home) return [];
+    const found: FuncRec[] = [];
+    const seen = new Set<string>();
+    const queue = [type];
+    while (queue.length > 0) {
+      const base = queue.shift() as string;
+      for (const impl of this.classesByBase.get(base) ?? []) {
+        const key = `${impl.file}#${impl.name}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        queue.push(impl.name);
+        const hit = this.methodAcross(impl.file, impl.name, method);
+        if (hit && !found.some((fn) => fn.id === hit.id)) found.push(hit);
+      }
+    }
+    return found;
+  }
+
   /** PHP's call shapes: a function, a method on `$this`, and a static call. */
   private phpCall(call: CallRec, caller: FuncRec): FuncRec | null {
     const { root, prop, calleeText, file } = call;
+    if (calleeText.startsWith('new ')) {
+      const name = calleeText.slice(4).trim();
+      const classFile = this.classFile(file, name);
+      if (!classFile) return null;
+      return this.methodAcross(classFile, name.split('\\').pop() ?? name, '__construct');
+    }
     if (!prop) {
       const local = this.findTopLevel(file, calleeText);
       if (local) return local;
@@ -1593,9 +2266,23 @@ export class Resolver {
     if (root.includes('->')) {
       const owner = caller.className ? `${file}#${caller.className}` : file;
       const ctor = this.ctorByVar.get(`${owner}::${root}`) ?? this.ctorByVar.get(`${file}::${root}`);
-      if (!ctor) return null;
-      const classFile = this.classFile(file, ctor);
-      return classFile ? this.methodAcross(classFile, ctor.split('\\').pop() ?? ctor, prop) : null;
+      if (ctor) {
+        const classFile = this.classFile(file, ctor);
+        const found = classFile ? this.methodAcross(classFile, ctor.split('\\').pop() ?? ctor, prop) : null;
+        if (found) return found;
+      }
+      // A property or method the class declares a type for: `$this->io->write()`
+      // with `@var IOInterface $io`, `$this->config->getSource()->getName()`
+      // with `getSource(): ConfigSourceInterface`. The chain is followed one
+      // declared type at a time; a link with no declared type stops it.
+      const typed = this.phpChainType(file, caller, root);
+      if (!typed) return null;
+      const direct = this.methodAcross(typed.file, typed.type, prop);
+      if (direct) return direct;
+      const implementers = this.phpInterfaceMethods(typed.file, typed.type, prop);
+      if (implementers.length === 0) return null;
+      if (implementers.length > 1) this.extraBindings.set(call.id, implementers);
+      return implementers[0] ?? null;
     }
     if (root.startsWith('$')) {
       const ctor = this.ctorByVar.get(`${call.caller}::${root}`) ?? this.ctorByVar.get(`${file}::${root}`);
@@ -1799,6 +2486,14 @@ export class Resolver {
     const candidates = (this.nameIndex.get(name) ?? []).filter((fn) => fn.kind !== 'module');
     if (candidates.length !== 1) return null;
     return candidates[0] ?? null;
+  }
+
+  /** The function literal a local was assigned, when it was assigned one. */
+  private closureFor(call: CallRec): FuncRec | null {
+    const target = call.prop ? `${call.root}.${call.prop}` : call.calleeText;
+    const id =
+      this.closureByTarget.get(`${call.caller}::${target}`) ?? this.closureByTarget.get(`${call.file}::${target}`);
+    return id ? (this.fnsById.get(id) ?? null) : null;
   }
 
   /**
@@ -2446,6 +3141,19 @@ export function assembleGraph(
       }
       const callee = callBinding.get(call.id);
       if (!callee) {
+        // A call through a parameter that reaches more than one repository
+        // function has no single binding: it gets an edge to each target.
+        const extras = resolver.extraBindings.get(call.id) ?? [];
+        if (extras.length > 0) {
+          for (const extra of extras) {
+            const extraEdge: CallEdge = { caller: call.caller, callee: extra.id, file: file.path, line: call.line };
+            callEdges.push(extraEdge);
+            const list = callEdgeByCaller.get(extraEdge.caller) ?? [];
+            list.push(extraEdge);
+            callEdgeByCaller.set(extraEdge.caller, list);
+          }
+          continue;
+        }
         // A call the graph does not place still runs what it is handed:
         // `rows.then(processRow)` and `items.forEach(this.check)` call the named
         // function from inside library code. A function literal in that place
@@ -2473,6 +3181,17 @@ export function assembleGraph(
       const list = callEdgeByCaller.get(edge.caller) ?? [];
       list.push(edge);
       callEdgeByCaller.set(edge.caller, list);
+      // A call through a parameter that reaches more than one repository
+      // function — `Silencer::call` receives a closure and a method callable —
+      // has an edge to each, because control reaches each of them.
+      for (const extra of resolver.extraBindings.get(call.id) ?? []) {
+        if (extra.id === callee.id) continue;
+        const extraEdge: CallEdge = { caller: call.caller, callee: extra.id, file: file.path, line: call.line };
+        callEdges.push(extraEdge);
+        const extras = callEdgeByCaller.get(extraEdge.caller) ?? [];
+        extras.push(extraEdge);
+        callEdgeByCaller.set(extraEdge.caller, extras);
+      }
       // A function passed as an argument is called by the callee through the
       // parameter it was passed to. The edge runs from the callee, because that
       // is where control reaches it, and it is not inferred: the name is the one

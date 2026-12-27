@@ -1,5 +1,5 @@
 # pack: arniko-core-javascript
-# version: 1.1.0
+# version: 1.2.0
 #
 # The shared pack's templates for this language alone, so a scan can cite the
 # exact pack and version it applied and a suite can pin them.
@@ -30,15 +30,17 @@ rules:
           - pattern: $REQ.cookies.$FIELD
           - pattern: process.argv[$IDX]
     pattern-sinks:
-      - pattern-either:
-          - pattern: exec($CMD)
-          - pattern: execSync($CMD)
-          - pattern: execSync($CMD, ...)
-          - pattern: $CP.exec($CMD, ...)
-          - pattern: $CP.execSync($CMD, ...)
-          - pattern: "$CP.spawn($CMD, $ARGS, {..., shell: true, ...})"
-          - pattern: "$CP.spawnSync($CMD, $ARGS, {..., shell: true, ...})"
-          - pattern: "$CP.execFile($CMD, $ARGS, {..., shell: true, ...})"
+      - patterns:
+          - pattern-either:
+              - pattern: $CP.exec($CMD, ...)
+              - pattern: $CP.execSync($CMD, ...)
+              - pattern: "$CP.spawn($CMD, $ARGS, {..., shell: true, ...})"
+              - pattern: "$CP.spawnSync($CMD, $ARGS, {..., shell: true, ...})"
+              - pattern: "$CP.execFile($CMD, $ARGS, {..., shell: true, ...})"
+          - metavariable-regex:
+              metavariable: $CP
+              regex: (?i)^(.*child_process.*|.*childprocess.*|cp|proc|shell|cmd|command)$
+      - pattern: execSync($CMD, ...)
     pattern-sanitizers:
       - pattern-either:
           - pattern: escapeShellArg(...)
@@ -54,7 +56,10 @@ rules:
         Names one sink family (`child_process`) and the request object as the
         source. A command built from a value that arrives through a queue, a
         database row or a helper's return value is not followed, and the
-        registry's set models more frameworks. Weaker than `p/security-audit`
+        registry's set models more frameworks. A bare `exec(...)` is not a
+        sink, and a receiver call is only a sink when the receiver is named
+        `child_process`/`cp`/`proc`/`shell`/`cmd`/`command`: `RegExp.exec` and
+        other `.exec` methods are not shell calls. Weaker than `p/security-audit`
         on sink breadth; equal on the request-to-shell path that carries most
         real findings.
       references: ['https://cwe.mitre.org/data/definitions/78.html']
@@ -209,13 +214,16 @@ rules:
           - pattern: "{$NAME: $VALUE}"
       - metavariable-regex:
           metavariable: $NAME
-          regex: (?i)^["']?[a-z0-9_.-]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?key)[a-z0-9_.-]*["']?$
+          regex: (?i)^["']?(?!.*(?:_URL|_URI|_REGEX|_HEADER|_ENV|_PATH|_PREFIX|_SUFFIX|_FILE|_DIR|_NAME|_HOST|_DOMAIN|_SCHEME|_FORMAT|_TEMPLATE|_PATTERN|_COUNT|_TYPE|_KIND|_MODE|_STATUS|_STATE|_LABEL|_TEXT|_MESSAGE|_MSG|_TITLE|_DESC|_DESCRIPTION|_SALT)(?:["']?)$)[a-z0-9_.-]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?key)[a-z0-9_.-]*["']?$
       - metavariable-regex:
           metavariable: $VALUE
           regex: ^["'](?=[^"']*[0-9])(?=[^"']*[A-Za-z])(?!.*://)[^"'\s]{12,}["']$
       - metavariable-regex:
           metavariable: $VALUE
           regex: (?i)^["'](?!.*(example|placeholder|dummy|sample|change[-_]?me|your[-_]|xxxx|<|redacted|fake|test[-_]?only|not[-_]?a[-_]?secret|test[-_]?(token|key|secret|password)|e2e|smoke|mock|stub|todo|fixme)).*["']$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^["'](?![A-Z][A-Z0-9]*_[A-Z0-9_]*["']$)(?![a-z]+(?:_[a-z]+)*["']$)(?![a-z]+[A-Z][A-Za-z0-9]*["']$)(?![A-Za-z]+(?:-[A-Za-z]+)+["']$)(?![a-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+["']$)(?!https?://)(?!/|\./|~/|[A-Za-z]:\\)(?!\{?\^)(?!\(\?).*["']$
     metadata:
       cwe: ['CWE-798']
       owasp: ['A07:2021 - Identification and Authentication Failures']
@@ -229,9 +237,14 @@ rules:
         digits, no URL, no placeholder word), so it misses a secret under a name
         with no credential word in it, and it misses all-letter and short
         secrets. It can still fire on a non-secret constant that happens to be
-        named `token`. The registry's secrets pack models specific providers
-        (AWS, Google, Stripe, …) and is materially better at both; this rule is
-        the offline floor, not a replacement.
+        named `token`. A value that is a URL, a path, a regex, an
+        all-uppercase-with-underscore or camelCase identifier, a dotted or
+        kebab-case name, or lowercase words without digits is treated as a name
+        or placeholder, and a name ending in a non-secret suffix (`_URL`,
+        `_REGEX`, `_HEADER`, `_PATH`, `_PREFIX`, `_COUNT`, …) is not reported.
+        The registry's secrets pack models specific providers (AWS, Google,
+        Stripe, …) and is materially better at both; this rule is the offline
+        floor, not a replacement.
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   - id: arniko.hardcoded-credentials.aws-key.javascript
@@ -257,37 +270,10 @@ rules:
       references: ['https://cwe.mitre.org/data/definitions/798.html']
 
   # ── Weak cryptography (CWE-327) ───────────────────────────────────────────
-  - id: arniko.weak-crypto.hash.javascript
-    languages: [javascript, typescript]
-    message: >-
-      A broken hash function (MD5, SHA-1) is used. For integrity or passwords
-      use SHA-256 or a password hash (scrypt, argon2, bcrypt).
-    severity: WARNING
-    pattern-either:
-      - pattern: $CRYPTO.createHash("md5", ...)
-      - pattern: $CRYPTO.createHash("md4", ...)
-      - pattern: $CRYPTO.createHash("sha1", ...)
-      - pattern: $CRYPTO.createHmac("md5", ...)
-      - pattern: $CRYPTO.createHmac("sha1", ...)
-      - pattern: createHash("md5", ...)
-      - pattern: createHash("sha1", ...)
-      - pattern: createHmac("md5", ...)
-      - pattern: createHmac("sha1", ...)
-    metadata:
-      cwe: ['CWE-327', 'CWE-328']
-      owasp: ['A02:2021 - Cryptographic Failures']
-      category: security
-      confidence: HIGH
-      technology: [javascript, typescript]
-      arniko.class: weak-crypto
-      arniko.limitation: >-
-        Covers the hash constructors with a literal algorithm name. A cipher
-        chosen from a variable, and a weak key length, are not covered; the
-        registry covers the same constructors and neither set follows a
-        variable. The class the registry does add is weak TLS configuration,
-        which this pack does not have.
-      references: ['https://cwe.mitre.org/data/definitions/327.html']
-
+  # `arniko.weak-crypto.hash.javascript` was removed in 1.1.0: it fired on
+  # `createHash("md5"|"sha1")` for cache keys, filenames and ETags and produced
+  # no true positive on either the 32-repository study or the 101-repository
+  # fleet corpus. The cipher rule below stays.
   - id: arniko.weak-crypto.cipher.javascript
     languages: [javascript, typescript]
     message: >-

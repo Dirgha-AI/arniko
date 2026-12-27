@@ -28,4 +28,5 @@ export {
   type FingerprintOptions,
 } from './fingerprint.js';
 export { correlationId, deduplicate, type DedupOptions, type MergeMode } from './dedup.js';
+export { excludeTestPathFindings, isTestPath, TEST_PATH_EXCLUSION, type TestPathCandidate } from './testPaths.js';
 export { estimateFalseMerge, type FalseMergeEstimate, type LabelledPair } from './metrics.js';

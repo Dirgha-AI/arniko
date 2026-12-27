@@ -46,7 +46,7 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const PACKS = [
   {
     name: 'arniko-python-web',
-    version: '1.1.0',
+    version: '1.2.0',
     language: 'python',
     file: join(REPO, 'rules', 'python-web', 'python-web.yml'),
     fixtures: join(REPO, 'rules', 'python-web', 'fixtures'),
@@ -64,7 +64,7 @@ const PACKS = [
   },
   {
     name: 'arniko-core-python',
-    version: '1.3.0',
+    version: '1.4.0',
     language: 'python',
     file: join(REPO, 'rules', 'first-party', 'python.yml'),
     fixtures: join(REPO, 'rules', 'first-party', 'fixtures'),
