@@ -221,6 +221,11 @@ rules:
               $LOADER = YAML(typ="unsafe")
               ...
           - pattern: $LOADER.load($S)
+      - patterns:
+          - pattern-inside: |
+              $LOADER = $MOD.YAML(typ="unsafe")
+              ...
+          - pattern: $LOADER.load($S)
       - pattern: dill.load($F)
       - pattern: dill.loads($B)
     metadata:

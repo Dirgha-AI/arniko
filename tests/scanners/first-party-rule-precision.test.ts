@@ -76,10 +76,13 @@ describe.skipIf(!hasOpengrep)('first-party rules on the shapes that flooded the 
         'def i(s):',
         '    loader = YAML(typ="unsafe")',
         '    return loader.load(s)',
+        'def j(s):',
+        '    loader = ruamel.yaml.YAML(typ="unsafe")',
+        '    return loader.load(s)',
       ].join('\n'),
     });
     const hits = results.filter((r) => ruleOf(r) === 'deserialization.python').map((r) => r.start.line);
-    expect(hits).toEqual([10, 11, 12, 13, 14, 17]);
+    expect(hits).toEqual([10, 11, 12, 13, 14, 17, 20]);
   });
 
   it('sql-injection.javascript ignores Map.get and Promise.all and still catches tainted query, get and all sinks', () => {

@@ -65,10 +65,10 @@
       "interprocedural": false
     },
     "rules": {
-      "digest": "sha256:4d0ce6ddc683fd2fc623664a2b8e353a02ae5f3b581b047773c28db51407aead",
+      "digest": "sha256:8c2ae28a92c0cd36dd8bcb9066558802cdfa657ffe6091e9719dc35c2f3e0c7d",
       "packs": [
         {
-          "digest": "sha256:30b22c671a57fb38bbcbc3c19df721f9596d0dadfe70c76a16ce90b296aed544",
+          "digest": "sha256:a421d90e75457077472dcce8ec0b9cc871aaecb1c1787e21cd2e05c0f188039a",
           "id": "arniko-core-python",
           "path": "rules/first-party/python.yml",
           "version": "1.3.0"
@@ -20968,7 +20968,7 @@
       "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-27T19:55:57.510Z",
+  "generatedAt": "2026-12-27T20:05:21.654Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -36736,7 +36736,7 @@
   "proof": {
     "attempted": 154,
     "boot": {
-      "seconds": 4.511,
+      "seconds": 4.633,
       "started": true
     },
     "capped": false,
