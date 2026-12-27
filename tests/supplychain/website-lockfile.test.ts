@@ -25,13 +25,15 @@ const FLOORS: Record<string, [number, number, number]> = {
 function resolvedVersions(name: string): string[] {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp(`^  ${escaped}@([0-9]+\\.[0-9]+\\.[0-9]+):$`, 'gm');
-  return [...lockfile.matchAll(pattern)].map((match) => match[1]);
+  return [...lockfile.matchAll(pattern)].map((match) => match[1] ?? '');
 }
 
 function atLeast(version: string, floor: [number, number, number]): boolean {
   const parts = version.split('.').map(Number);
   for (let i = 0; i < 3; i += 1) {
-    if (parts[i] !== floor[i]) return parts[i] > floor[i];
+    const part = parts[i] ?? 0;
+    const bound = floor[i] ?? 0;
+    if (part !== bound) return part > bound;
   }
   return true;
 }
