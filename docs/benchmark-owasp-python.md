@@ -7,10 +7,10 @@ deserialization receiver, SQL sinks); the figures did not move from the
 24 December 2026 run. `benchmark/results/owasp-python/shipped-default.json` was
 replaced with the fresh run. The three `descriptor-with-first-party-python*`
 configurations were re-run on 27 December 2026 as well, because they name
-`arniko-core-python`; their TPR/FPR figures did not move, while their finding
+`arniko-core-python`. Their TPR/FPR figures did not move, while their finding
 counts fell (the base descriptor from 2,118 to 2,009) because the rules are
-tighter, and their proof fields now populate because the current harness
-attempts proofs. `semgrep-rules` and
+tighter. Their proof fields now populate because the current harness attempts
+proofs. `semgrep-rules` and
 `p-security-audit` are the 24 November 2026 record runs (engine 0.3.0), kept as
 the record they are. The 22 December 2026 withdrawal of the old
 file-level table stands. This page prints only the CWE-matched convention. The
