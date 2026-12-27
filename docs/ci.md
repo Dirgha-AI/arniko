@@ -364,7 +364,7 @@ npm sees it. The URL comes from a variable the customer sets.
 | GitHub Actions | `github` | `origin/${{ github.base_ref }}` | SARIF upload, comment, `arniko-ci` artifact |
 | GitLab CI | `gitlab` | `origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `arniko.sarif` as a SAST report, `arniko-ci.json`, `comment.md` |
 | Bitbucket Pipelines | `bitbucket` | `origin/$BITBUCKET_PR_DESTINATION_BRANCH` | `arniko.sarif`, `arniko-ci.json`, `comment.md` |
-| Azure Pipelines | `azure` | `origin/$(System.PullRequest.TargetBranch)` | `arniko-ci` artifact |
+| Azure Pipelines | `azure` | `origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}` | `arniko-ci` artifact |
 | Jenkins | `jenkins` | `origin/${CHANGE_TARGET}` | `archiveArtifacts` |
 | CircleCI | `circleci` | `origin/<< pipeline.parameters.base >>` | `store_artifacts` |
 

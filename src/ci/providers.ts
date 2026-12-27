@@ -9,7 +9,7 @@
  * point at a release that does not exist yet.
  */
 
-import { RELEASE_SHA256, RELEASE_TARBALL, RELEASE_URL_EXAMPLE, RELEASE_VERSION } from './github-action.js';
+import { RELEASE_SHA256, RELEASE_TARBALL, RELEASE_URL_EXAMPLE, RELEASE_VERSION, shellWord } from './github-action.js';
 import type { GitHubActionOptions } from './github-action.js';
 
 export const CI_PROVIDERS = ['github', 'gitlab', 'bitbucket', 'azure', 'jenkins', 'circleci'] as const;
@@ -20,7 +20,7 @@ function failOnOf(options: GitHubActionOptions): string {
 }
 
 function toolsOf(options: GitHubActionOptions): string {
-  return options.tools && options.tools.length > 0 ? ` --tools ${options.tools.join(',')}` : '';
+  return options.tools && options.tools.length > 0 ? ` --tools ${shellWord(options.tools.join(','))}` : '';
 }
 
 /** The shell install every provider's job runs, with its own variable syntax. */
@@ -56,7 +56,7 @@ ${install}
             arniko ci \\
               --base origin/$BITBUCKET_PR_DESTINATION_BRANCH \\
               --head HEAD \\
-              --fail-on ${failOn}${tools} \\
+              --fail-on ${shellWord(failOn)}${tools} \\
               --sarif arniko.sarif \\
               --summary arniko-ci.json \\
               --output comment.md
@@ -81,10 +81,6 @@ export function generateAzurePipelines(options: GitHubActionOptions = {}): strin
     .map((line) => `          ${line}`)
     .join('\n');
   return `# ${RELEASE_URL_EXAMPLE} once the tag is published, or your own mirror.
-trigger:
-  branches:
-    include: [main]
-
 pr:
   branches:
     include: [main]
@@ -95,6 +91,7 @@ pool:
 variables:
   ARNIKO_TARBALL: ${RELEASE_TARBALL}
   ARNIKO_SHA256: ${RELEASE_SHA256}
+  ARNIKO_TARBALL_URL: ''
 
 steps:
   - checkout: self
@@ -106,13 +103,15 @@ ${install}
       ARNIKO_TARBALL_URL: $(ARNIKO_TARBALL_URL)
   - bash: |
       arniko ci \\
-        --base origin/$(System.PullRequest.TargetBranch) \\
+        --base "origin/\${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}" \\
         --head HEAD \\
-        --fail-on ${failOn}${tools} \\
+        --fail-on ${shellWord(failOn)}${tools} \\
         --sarif arniko.sarif \\
         --summary arniko-ci.json \\
         --output comment.md
     displayName: Arniko CI
+    env:
+      SYSTEM_PULLREQUEST_TARGETBRANCH: $(System.PullRequest.TargetBranch)
   - publish: $(System.DefaultWorkingDirectory)
     artifact: arniko-ci
     condition: always()
@@ -152,7 +151,7 @@ ${install}
           arniko ci \\
             --base origin/\${CHANGE_TARGET} \\
             --head HEAD \\
-            --fail-on ${failOn}${tools} \\
+            --fail-on ${shellWord(failOn)}${tools} \\
             --sarif arniko.sarif \\
             --summary arniko-ci.json \\
             --output comment.md
@@ -203,7 +202,7 @@ ${install}
             arniko ci \\
               --base origin/<< pipeline.parameters.base >> \\
               --head HEAD \\
-              --fail-on ${failOn}${tools} \\
+              --fail-on ${shellWord(failOn)}${tools} \\
               --sarif arniko.sarif \\
               --summary arniko-ci.json \\
               --output comment.md

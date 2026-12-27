@@ -8,7 +8,7 @@
 ## Context
 
 `arniko rules test` asks every rule for three fixture directories: `vulnerable`, `safe` and `negative` (`src/rules/fixtures.ts`).
-A rule set imported from a Semgrep or Opengrep repository carries its tests as comments in the source file instead.
+A rule set imported from an Opengrep repository carries its tests as comments in the source file instead.
 Those comments are `ruleid:`, `ok:`, `todoruleid:` and `todook:`, plus a `<name>.fixed.<ext>` file for a rule's own `fix:`.
 Rewriting those tests into fixture directories would lose the line each assertion applies to and the fix expectation.
 
@@ -23,7 +23,7 @@ Annotations are additive: a pack with fixtures runs both, and a pack with annota
 
 ## Consequences
 
-- A rule set written for Semgrep or Opengrep can be tested without rewriting its tests.
+- A rule set written for Opengrep can be tested without rewriting its tests.
 - A pack with annotations and no fixture directory no longer reports the missing directory as a fault.
 - A rule that no annotation names is `untested`, not `pass`.
 - A fix test compares the whole file, so a rule whose fix touches another line reports `mismatch` with the first differing line.

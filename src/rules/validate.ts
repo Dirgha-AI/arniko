@@ -63,7 +63,11 @@ function ruleProblems(file: string, rule: unknown, index: number): string[] {
       problems.push(`${where} has an empty '${key}' list.`);
     }
   }
-  if (String(entry['mode'] ?? '').toLowerCase() === 'taint') {
+  const isTaint =
+    String(entry['mode'] ?? '').toLowerCase() === 'taint' ||
+    entry['pattern-sources'] !== undefined ||
+    entry['pattern-sinks'] !== undefined;
+  if (isTaint) {
     if (entry['pattern-sources'] === undefined) problems.push(`${where} is a taint rule with no pattern-sources.`);
     if (entry['pattern-sinks'] === undefined) problems.push(`${where} is a taint rule with no pattern-sinks.`);
   }

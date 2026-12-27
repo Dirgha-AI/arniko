@@ -1,5 +1,5 @@
 /**
- * Semgrep-style inline rule tests.
+ * Inline rule tests written as annotations.
  *
  * A test file carries comments that name the rule expected on the next line:
  * `ruleid:` (must fire), `ok:` (must not fire), `todoruleid:` and `todook:`
@@ -7,7 +7,7 @@
  * the rule's own `fix:` must produce.
  *
  * The fixture directories in `verdict.ts` test a rule against three trees. This
- * module tests the same rule against the annotations a Semgrep or Opengrep rule
+ * module tests the same rule against the annotations an Opengrep rule
  * repository already ships, so an imported rule set can be tested without
  * rewriting its tests.
  */

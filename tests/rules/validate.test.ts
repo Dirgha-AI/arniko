@@ -111,6 +111,12 @@ rules:
     message: A taint rule.
     pattern-sources:
       - pattern: source()
+  - id: bad.taint-no-mode
+    languages: [python]
+    severity: WARNING
+    message: A taint rule without the mode line.
+    pattern-sources:
+      - pattern: source()
 `,
     });
     const report = validatePacks({ root });
@@ -120,6 +126,7 @@ rules:
     expect(problems).toContain("bad.no-message' has no message");
     expect(problems).toContain("bad.no-pattern' has no pattern");
     expect(problems).toContain("bad.taint' is a taint rule with no pattern-sinks");
+    expect(problems).toContain("bad.taint-no-mode' is a taint rule with no pattern-sinks");
   });
 
   it('accepts a plain rules file with no header when it is named directly', () => {

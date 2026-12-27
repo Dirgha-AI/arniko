@@ -74,7 +74,7 @@ interface OpenGrepRawResult {
     fingerprint?: string;
     /**
      * The rule's `fix:` with its metavariables substituted, and the lines that
-     * replacement produces. Semgrep and Opengrep put both on `extra`, not on
+     * replacement produces. Opengrep puts both on `extra`, not on
      * `extra.metadata`; a reader that looked only in metadata dropped every
      * rule-defined fix.
      */

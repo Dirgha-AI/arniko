@@ -11,8 +11,8 @@ The autofix engine existed in `src/autofix/` and was exported from the package.
 No command called it. `src/cli.ts` had no `--autofix` flag and no `fix`
 subcommand. A user could not apply a patch the engine could already build.
 
-The Opengrep adapter read a rule fix from `extra.metadata.fix`. Semgrep and
-Opengrep report it on `extra.fix`. The matched range is on `start` and `end`.
+The Opengrep adapter read a rule fix from `extra.metadata.fix`. Opengrep
+reports it on `extra.fix`. The matched range is on `start` and `end`.
 Measured with Opengrep 2.0.0 on 2026-12-27, `extra.fix` was `sys.exit(1)` and
 `extra.metadata` was empty. Every rule-defined fix was dropped before the
 engine saw it.

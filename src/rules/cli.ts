@@ -81,7 +81,7 @@ USAGE
 
 INLINE ANNOTATIONS
   A test file beside the pack (named after it, or under tests/) may carry
-  Semgrep-style comments: 'ruleid: <id>' must fire on the next line, 'ok: <id>'
+  Annotation comments: 'ruleid: <id>' must fire on the next line, 'ok: <id>'
   must not, and 'todoruleid:' / 'todook:' are tolerated either way. A
   '<name>.fixed.<ext>' file beside it holds the text the rule's fix: must
   produce. --annotations names a file or directory to read instead.

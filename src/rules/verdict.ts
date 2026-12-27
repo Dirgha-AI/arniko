@@ -53,7 +53,7 @@ export interface PackReport {
   rules: RuleVerdict[];
   problems: string[];
   coverage: { rules: number; passed: number; percent: number };
-  /** Semgrep-style inline annotation tests and fix tests, when the pack has them. */
+  /** Inline annotation tests and fix tests, when the pack has them. */
   annotations?: AnnotationReport;
 }
 
@@ -249,7 +249,7 @@ export interface TestOptions {
   runner?: EngineRunner;
   /** Parent directory for the copies the engine reads. Defaults to a temporary one. */
   scratchRoot?: string;
-  /** An explicit file or directory of Semgrep-style annotated test files. */
+  /** An explicit file or directory of annotated test files. */
   annotations?: string;
 }
 

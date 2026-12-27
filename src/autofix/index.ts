@@ -16,7 +16,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { ScanFinding } from '../types/index.js';
+import type { FixRange, ScanFinding } from '../types/index.js';
 import { unifiedDiff } from './diff.js';
 import { applyEdits, editsCollide, languageOfFile, parseSource, type ParseOutcome } from './source.js';
 import { deserializationRecipe } from './recipes/deserialization.js';
@@ -97,9 +97,28 @@ function lineColumnToIndex(text: string, line: number, column: number): number |
   return index + prefix.length;
 }
 
-function ruleFixEdit(finding: ScanFinding, text: string): { edit: Edit } | { reason: string } {
-  const range = finding.fixRange;
-  if (!range) return { reason: 'the rule defines a fix, but the finding carries no range to replace' };
+/** A fix range from an untrusted findings document, or null when its shape is wrong. */
+export function parseFixRange(value: unknown): FixRange | null {
+  if (!value || typeof value !== 'object') return null;
+  const record = value as Record<string, unknown>;
+  const point = (raw: unknown): { line: number; column: number; offset?: number } | null => {
+    if (!raw || typeof raw !== 'object') return null;
+    const entry = raw as Record<string, unknown>;
+    const line = entry['line'];
+    const column = entry['column'];
+    const offset = entry['offset'];
+    if (typeof line !== 'number' || !Number.isInteger(line) || line < 1) return null;
+    if (typeof column !== 'number' || !Number.isInteger(column) || column < 1) return null;
+    if (offset !== undefined && (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0)) return null;
+    return { line, column, ...(offset !== undefined ? { offset } : {}) };
+  };
+  const start = point(record['start']);
+  const end = point(record['end']);
+  if (!start || !end) return null;
+  return { start, end };
+}
+
+function ruleFixEdit(finding: ScanFinding, range: FixRange, text: string): { edit: Edit } | { reason: string } {
   const start =
     range.start.offset !== undefined
       ? byteOffsetToIndex(text, range.start.offset)
@@ -276,9 +295,12 @@ export async function autofixFindings(
     // it is applied before any recipe is consulted: the rule author's fix wins
     // over a generic recipe for the same class.
     if (typeof finding.fix === 'string') {
-      const range = finding.fixRange;
+      const range = parseFixRange(finding.fixRange);
       if (!range) {
-        answer(finding, 'rejected', RULE_DEFINED_FIX_ID, 'the rule defines a fix, but the finding carries no range to replace');
+        const reason = finding.fixRange
+          ? 'the rule defines a fix, but its range is malformed, so the replacement was not applied'
+          : 'the rule defines a fix, but the finding carries no range to replace';
+        answer(finding, 'rejected', RULE_DEFINED_FIX_ID, reason);
         continue;
       }
       const language = languageOfFile(file);
@@ -302,7 +324,7 @@ export async function autofixFindings(
         answer(finding, 'unparsed', RULE_DEFINED_FIX_ID, parsed.reason);
         continue;
       }
-      const built = ruleFixEdit(finding, state.text);
+      const built = ruleFixEdit(finding, range, state.text);
       if ('reason' in built) {
         answer(finding, 'rejected', RULE_DEFINED_FIX_ID, built.reason);
         continue;

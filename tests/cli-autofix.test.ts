@@ -230,6 +230,40 @@ describe('arniko fix --findings', () => {
     }
   });
 
+  it('rejects a malformed fix range instead of crashing', () => {
+    const root = scratchHash();
+    try {
+      writeFileSync(
+        join(root, 'findings.json'),
+        JSON.stringify({
+          findings: [
+            {
+              id: 'fnd_0000000000000003',
+              scanner: 'opengrep',
+              rule: 'custom.fix',
+              severity: 'low',
+              title: 'Rule fix',
+              message: 'Malformed range',
+              fix: 'safe()',
+              fixRange: { start: { line: 5, column: 1 }, end: null },
+              location: { file: 'hash.py', line: 5, column: 1 },
+            },
+          ],
+        }),
+      );
+      const run = runCli(
+        ['fix', '--findings', join(root, 'findings.json'), '--target', root, '--dryrun', '--format', 'json'],
+        root,
+      );
+      expect(run.status).toBe(1);
+      const report = JSON.parse(run.stdout) as { outcomes: Array<{ status: string; reason?: string }> };
+      expect(report.outcomes[0]?.status).toBe('rejected');
+      expect(report.outcomes[0]?.reason).toContain('range');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('refuses a missing --findings with a usage error', () => {
     const root = scratchHash();
     try {

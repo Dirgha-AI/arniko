@@ -16,7 +16,7 @@ import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutc
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
 import { SarifExporter } from './exporters/sarif.js';
-import { autofixFindings } from './autofix/index.js';
+import { autofixFindings, parseFixRange } from './autofix/index.js';
 import type { AutofixReport } from './autofix/types.js';
 import type { ScanFinding as EngineFinding } from './types/index.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
@@ -972,6 +972,14 @@ function parseArgs(): ParsedArgs {
       else throw error;
     }
   }
+  if (result.command === 'ci' && result.failOn.length > 0) {
+    try {
+      parseFailOn(result.failOn.join(','));
+    } catch (error) {
+      if (error instanceof CiUsageError) result.errors.push(error.message);
+      else throw error;
+    }
+  }
   if (result.config !== null && result.rules.length > 0) {
     result.errors.push('--config and --rules name two rule selections; give one');
   }
@@ -1705,6 +1713,7 @@ function engineFindingOf(raw: Record<string, unknown>, index: number): EngineFin
   const rule =
     typeof raw['ruleId'] === 'string' ? raw['ruleId'] : typeof raw['rule'] === 'string' ? raw['rule'] : undefined;
   const cwe = typeof raw['cwe'] === 'string' ? raw['cwe'] : undefined;
+  const fixRange = parseFixRange(raw['fixRange']);
   return {
     id: typeof raw['id'] === 'string' && raw['id'] !== '' ? raw['id'] : `finding-${index}`,
     tool: String(raw['tool'] ?? raw['scanner'] ?? 'arniko') as EngineFinding['tool'],
@@ -1714,7 +1723,7 @@ function engineFindingOf(raw: Record<string, unknown>, index: number): EngineFin
     ...(rule ? { ruleId: rule } : {}),
     ...(cwe ? { cwe } : {}),
     ...(typeof raw['fix'] === 'string' ? { fix: raw['fix'] } : {}),
-    ...(raw['fixRange'] ? { fixRange: raw['fixRange'] as EngineFinding['fixRange'] } : {}),
+    ...(fixRange ? { fixRange } : {}),
     ...(file
       ? {
           location: {
@@ -3759,9 +3768,11 @@ async function main(): Promise<void> {
   for (const [flag, given] of scanFilterFlags) {
     const allowed = flag === '--rules' || flag === '--config' ? ruleCommands : filterCommands;
     if (given && !allowed.has(args.command ?? '')) {
-      console.error(
-        `${COLORS.high}${flag} only applies to \`arniko scan\`, \`arniko ci\` and \`arniko pre-commit\`.${COLORS.reset}`
-      );
+      const where =
+        flag === '--rules' || flag === '--config'
+          ? '`arniko scan`, `arniko ci`, `arniko pre-commit`, `arniko benchmark` and `arniko bundle`'
+          : '`arniko scan`, `arniko ci`, `arniko pre-commit` and `arniko benchmark`';
+      console.error(`${COLORS.high}${flag} only applies to ${where}.${COLORS.reset}`);
       process.exit(SCAN_EXIT.usage);
     }
   }

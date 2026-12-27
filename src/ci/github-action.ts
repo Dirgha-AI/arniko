@@ -75,9 +75,15 @@ export interface GitHubActionOptions {
   schedule?: string;
 }
 
+/** A shell word for a generated pipeline: bare when safe, single-quoted otherwise. */
+export function shellWord(value: string): string {
+  if (/^[A-Za-z0-9._:@,/-]+$/.test(value)) return value;
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
 export function generateGitHubAction(options: GitHubActionOptions = {}): string {
   const failOn = options.failOn ?? 'exploitable:critical,reachable:critical';
-  const tools = options.tools && options.tools.length > 0 ? ` --tools ${options.tools.join(',')}` : '';
+  const tools = options.tools && options.tools.length > 0 ? ` --tools ${shellWord(options.tools.join(','))}` : '';
   const schedule = options.schedule ? `\n  schedule:\n    - cron: '${options.schedule}'` : '';
 
   return `name: Arniko
@@ -107,7 +113,7 @@ ${installStep()}
           arniko ci
           --base origin/\${{ github.base_ref }}
           --head HEAD
-          --fail-on ${failOn}${tools}
+          --fail-on ${shellWord(failOn)}${tools}
           --sarif arniko.sarif
           --summary arniko-ci.json
           --output comment.md
@@ -136,7 +142,7 @@ ${installStep()}
 
 export function generateGitLabCI(options: GitHubActionOptions = {}): string {
   const failOn = options.failOn ?? 'exploitable:critical,reachable:critical';
-  const tools = options.tools && options.tools.length > 0 ? ` --tools ${options.tools.join(',')}` : '';
+  const tools = options.tools && options.tools.length > 0 ? ` --tools ${shellWord(options.tools.join(','))}` : '';
   const schedule = options.schedule ? `schedule:\n  - cron: "${options.schedule}"\n` : '';
 
   return `${schedule}stages: [check]
@@ -153,7 +159,7 @@ ${installBeforeScript()}
       arniko ci \\
         --base origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME \\
         --head HEAD \\
-        --fail-on ${failOn}${tools} \\
+        --fail-on ${shellWord(failOn)}${tools} \\
         --sarif arniko.sarif \\
         --summary arniko-ci.json \\
         --output comment.md

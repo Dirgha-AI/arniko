@@ -73,6 +73,12 @@ describe('the CI templates', () => {
     });
   }
 
+  it('quotes a fail policy or tool list that is not a bare shell word', () => {
+    const template = generateAzurePipelines({ tools: ['opengrep; rm -rf /'], failOn: 'reachable:high; echo x' });
+    expect(template).toContain("--fail-on 'reachable:high; echo x'");
+    expect(template).toContain("--tools 'opengrep; rm -rf /'");
+  });
+
   it('parses as YAML for the providers whose config is YAML', () => {
     for (const template of [generateBitbucketPipelines(), generateAzurePipelines(), generateCircleCIConfig()]) {
       expect(() => parse(template)).not.toThrow();
@@ -88,8 +94,12 @@ describe('the CI templates', () => {
 
   it('uses each provider own base ref and artifact mechanism', () => {
     expect(generateBitbucketPipelines()).toContain('origin/$BITBUCKET_PR_DESTINATION_BRANCH');
-    expect(generateAzurePipelines()).toContain('origin/$(System.PullRequest.TargetBranch)');
-    expect(generateAzurePipelines()).toContain('publish:');
+    const azure = generateAzurePipelines();
+    expect(azure).toContain('SYSTEM_PULLREQUEST_TARGETBRANCH: $(System.PullRequest.TargetBranch)');
+    expect(azure).toContain('origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}');
+    expect(azure).toContain('publish:');
+    expect(azure).not.toContain('\ntrigger:');
+    expect(azure).toContain("ARNIKO_TARBALL_URL: ''");
     expect(generateCircleCIConfig()).toContain('origin/<< pipeline.parameters.base >>');
     expect(generateCircleCIConfig()).toContain('store_artifacts:');
   });
@@ -104,6 +114,14 @@ describe('arniko ci --template', () => {
       expect(run.stdout).toContain('--base');
     }
   }, 120_000);
+
+  it('refuses an invalid --fail-on policy before printing a template', () => {
+    const run = spawnSync(process.execPath, [cli, 'ci', '--template', 'github', '--fail-on', 'bogus'], {
+      encoding: 'utf8',
+    });
+    expect(run.status).toBe(3);
+    expect(`${run.stdout}${run.stderr}`).toContain('is not a finding state');
+  });
 
   it('passes --tools and --fail-on through to the template', () => {
     const run = spawnSync(

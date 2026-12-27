@@ -1,5 +1,5 @@
 /**
- * Semgrep-style inline rule tests: `ruleid:`, `ok:`, `todoruleid:`, `todook:`
+ * Inline rule tests written as annotations: `ruleid:`, `ok:`, `todoruleid:`, `todook:`
  * annotations and `<name>.fixed.<ext>` expected-output files.
  *
  * The parser is tested on the comment shapes a rule repository uses. The verdict
