@@ -1261,6 +1261,7 @@ ${COLORS.bold}DASHBOARD OPTIONS:${COLORS.reset}
 
 ${COLORS.bold}RULES OPTIONS:${COLORS.reset}
   arniko rules test [path] [--format table|json] [--engine <path>] [--timeout <s>]
+  arniko rules validate [path] [--format table|json]
                          Runs every rule in every pack under <path> against its
                          own fixtures. A pack is a YAML ruleset declaring
                          '# pack: <id>' and '# version: <x.y.z>'; each rule needs

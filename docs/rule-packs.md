@@ -96,6 +96,29 @@ The run reports annotation totals in the table and in JSON:
 Annotations: 3 of 4 checks passed, 1 failed, 0 todo; 1 of 1 fix tests matched.
 ```
 
+## Validating rule files
+
+`arniko rules validate [path]` checks rule files without running the engine. It
+checks the YAML, the pack header when one is present, the rule ids, and the
+fields every rule needs: languages, a message, a severity and at least one
+pattern (or both taint sources and sinks for a taint rule).
+
+```bash
+arniko rules validate rules/agentic
+arniko rules validate rules/my-pack.yml --format json
+```
+
+A plain ruleset with no `# pack:` header is valid on its own; the header is what
+makes a pack citable, not what makes a rule file readable. A directory is
+searched for packs and plain rulesets. The JSON report carries the schema
+`arniko.rules-validate/1`, the status, the packs and the totals.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Every rule file is valid |
+| 1 | A rule file has a problem, named in the output |
+| 2 | No rule file was found |
+
 ## What a rule's verdict means
 
 The command runs Opengrep once per pack over a copy of the fixture tree. A copy,

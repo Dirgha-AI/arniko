@@ -147,7 +147,7 @@ describe('the command a pipeline reads', () => {
 
     const unknown = await run(['lint']);
     expect(unknown.code).toBe(2);
-    expect(unknown.err).toContain("The only command is 'test'");
+    expect(unknown.err).toContain("The commands are 'test' and 'validate'");
   });
 });
 

@@ -15,6 +15,7 @@
 
 import { basename, dirname, resolve } from 'node:path';
 import { testPacks, type RulesReport } from './verdict.js';
+import { validatePacks, type ValidationReport } from './validate.js';
 
 interface Flags {
   [key: string]: string | boolean | string[];
@@ -68,10 +69,12 @@ function str(value: string | boolean | string[] | undefined): string | undefined
 const STATES = ['never-fires', 'false-positive', 'not-read', 'untested', 'unmeasured'] as const;
 
 const HELP = `arniko rules test — run every rule in a pack against its fixtures
+arniko rules validate — check rule files without running the engine
 
 USAGE
   arniko rules test [path] [--format table|json] [--engine <path>] [--timeout <seconds>]
                     [--annotations <file-or-dir>]
+  arniko rules validate [path] [--format table|json]
 
   [path] is a directory to search, or a pack file. Default: the working
   directory. Every YAML file under it that declares '# pack: <id>' is a pack.
@@ -95,10 +98,15 @@ WHAT A PACK DECLARES
     safe/        the same code with the weakness removed, which it must not
     negative/    code that looks wrong and is not, which nothing may report
 
+VALIDATE
+  Checks the YAML, the pack header when one is present, the rule ids, and the
+  fields every rule needs: languages, message, severity and at least one pattern
+  (or both taint sources and sinks). It does not need the engine.
+
 EXIT CODES
-  0  every rule fired where it should and nowhere else
-  1  a rule failed its fixtures, or a pack has a fault
-  2  nothing was measured: no pack, no engine, or no report from the engine
+  0  every rule fired where it should and nowhere else (test); every rule file is valid (validate)
+  1  a rule failed its fixtures, or a pack has a fault (test); a rule file has a problem (validate)
+  2  nothing was measured: no pack, no engine, or no report from the engine (test); no rule file found (validate)
 `;
 
 function pad(text: string, width: number): string {
@@ -208,6 +216,39 @@ function table(report: RulesReport): string {
   return lines.join('\n');
 }
 
+function validationTable(report: ValidationReport): string {
+  if (report.packs.length === 0) {
+    return `No rule file was found.${report.problems.length > 0 ? `\n${report.problems.join('\n')}` : ''}`;
+  }
+  const lines: string[] = [];
+  const headings = ['pack', 'version', 'rules', 'problems', 'file'];
+  const rows = report.packs.map((pack) => [
+    pack.id === '' ? '(no id)' : pack.id,
+    pack.version === '' ? '(none)' : pack.version,
+    String(pack.rules),
+    String(pack.problems.length),
+    pack.file,
+  ]);
+  const widths = headings.map((heading, index) =>
+    Math.max(heading.length, ...rows.map((row) => (row[index] ?? '').length))
+  );
+  lines.push(headings.map((heading, index) => pad(heading, widths[index] ?? heading.length)).join('  ').trimEnd());
+  for (const row of rows) {
+    lines.push(row.map((cell, index) => pad(cell, widths[index] ?? cell.length)).join('  ').trimEnd());
+  }
+  for (const problem of report.problems) lines.push('', problem);
+  for (const pack of report.packs) {
+    for (const problem of pack.problems) lines.push('', problem);
+  }
+  lines.push('');
+  lines.push(
+    report.status === 'valid'
+      ? `${report.totals.rules} rule${report.totals.rules === 1 ? '' : 's'} in ${report.totals.packs} rule file${report.totals.packs === 1 ? '' : 's'} valid.`
+      : `${report.totals.problems} problem${report.totals.problems === 1 ? '' : 's'} in ${report.totals.packs} rule file${report.totals.packs === 1 ? '' : 's'}.`
+  );
+  return lines.join('\n');
+}
+
 export async function handleRulesCommand(argv: string[]): Promise<number> {
   const { positional, flags, unknown } = parseFlags(argv);
   const sub = positional[0];
@@ -221,8 +262,8 @@ export async function handleRulesCommand(argv: string[]): Promise<number> {
     console.log(HELP);
     return 0;
   }
-  if (sub !== 'test') {
-    console.error(`Unknown rules command: ${sub}. The only command is 'test'.`);
+  if (sub !== 'test' && sub !== 'validate') {
+    console.error(`Unknown rules command: ${sub}. The commands are 'test' and 'validate'.`);
     return 2;
   }
 
@@ -230,6 +271,23 @@ export async function handleRulesCommand(argv: string[]): Promise<number> {
   if (format !== 'table' && format !== 'json') {
     console.error(`--format must be 'table' or 'json', got '${format}'.`);
     return 2;
+  }
+
+  if (sub === 'validate') {
+    const target = resolve(positional[1] ?? '.');
+    const single = /\.ya?ml$/.test(basename(target));
+    let report: ValidationReport;
+    try {
+      report = validatePacks({
+        root: single ? dirname(target) : target,
+        ...(single ? { packs: [target] } : {}),
+      });
+    } catch (error) {
+      console.error(`arniko rules validate could not run: ${error instanceof Error ? error.message : String(error)}`);
+      return 2;
+    }
+    console.log(format === 'json' ? JSON.stringify(report, null, 2) : validationTable(report));
+    return report.status === 'valid' ? 0 : report.status === 'invalid' ? 1 : 2;
   }
 
   const target = resolve(positional[1] ?? '.');
