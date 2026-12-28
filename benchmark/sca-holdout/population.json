@@ -1,0 +1,13 @@
+{
+  "schema": "arniko.sca-holdout-population/1",
+  "source": "SANC-384 corpus scan: 249 public repositories at pinned commits, 8,275 findings across 127 repositories",
+  "total": 8275,
+  "by_ecosystem": {
+    "crates.io": 1016,
+    "Go": 166,
+    "Maven": 21,
+    "npm": 5424,
+    "PyPI": 1645,
+    "RubyGems": 3
+  }
+}

@@ -120,7 +120,8 @@ independent reviewer against `benchmark/sca-holdout/CODEBOOK.md`: 209 true
 positives, 35 false positives and 6 abstain. Precision is TP / (TP + FP) with
 abstain excluded: 209/244 = 85.7%, Wilson 95% CI 80.7–89.5%. The
 abstain-inclusive rate is 209/250 = 83.6%, and the design-weighted estimate is
-85.9% with no binomial interval.
+85.8% with no binomial interval. The script computes it from the corpus counts
+in `benchmark/sca-holdout/population.json`.
 
 The 35 residual false positives split three ways. 25 are lockfiles in sample,
 tutorial, website, demo, template, spike or paper-reproduction directories the

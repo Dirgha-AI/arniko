@@ -11,7 +11,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -176,4 +176,86 @@ describe('SANC-406 bundled snapshot fallback', () => {
     });
     expect(contractIssues(document as never)).toEqual([]);
   });
+});
+
+describe.skipIf(!existsSync(join(repoRoot, 'dist', 'cli.js')))('SANC-406 packed install', () => {
+  it(
+    'installs from the packed tarball and answers from the bundled snapshot outside the repository',
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), 'arniko-scafix-packed-'));
+      try {
+        const packDir = join(root, 'pack');
+        const installDir = join(root, 'install');
+        const workDir = join(root, 'work');
+        const packedHome = join(root, 'home');
+        for (const dir of [packDir, installDir, workDir, packedHome]) mkdirSync(dir, { recursive: true });
+
+        const pack = spawnSync('npm', ['pack', '--ignore-scripts', '--pack-destination', packDir], {
+          cwd: repoRoot,
+          encoding: 'utf8',
+          timeout: 180_000,
+        });
+        expect(pack.status, `${pack.stdout}${pack.stderr}`).toBe(0);
+        const tarball = readdirSync(packDir).find((name) => name.endsWith('.tgz'));
+        expect(tarball).toBeTruthy();
+
+        const install = spawnSync(
+          'npm',
+          ['install', '--prefix', installDir, '--no-audit', '--no-fund', join(packDir, tarball as string)],
+          { cwd: root, encoding: 'utf8', timeout: 240_000 },
+        );
+        expect(install.status, `${install.stdout}${install.stderr}`).toBe(0);
+
+        const installed = join(installDir, 'node_modules', '@dirgha', 'arniko');
+        const installedCli = join(installed, 'dist', 'cli.js');
+        expect(existsSync(installedCli)).toBe(true);
+        expect(existsSync(join(installed, 'data', 'advisories', 'arniko-advisories.sqlite.br'))).toBe(true);
+
+        const env: NodeJS.ProcessEnv = {
+          ...process.env,
+          HOME: packedHome,
+          USERPROFILE: packedHome,
+          HTTP_PROXY: 'http://127.0.0.1:9',
+          HTTPS_PROXY: 'http://127.0.0.1:9',
+          ALL_PROXY: 'http://127.0.0.1:9',
+          NO_PROXY: '',
+        };
+        delete env['ARNIKO_ADVISORY_DB'];
+        const scan = spawnSync(
+          process.execPath,
+          [installedCli, 'scan', '--target', tree, '--tools', 'dependencies', '--format', 'json', '--fail-on', 'high'],
+          { cwd: workDir, encoding: 'utf8', env, timeout: 120_000 },
+        );
+        expect(scan.status, `${scan.stdout}${scan.stderr}`).toBe(1);
+        const document = JSON.parse(scan.stdout.slice(scan.stdout.indexOf('{'))) as {
+          schema: string;
+          scanners: Array<{ id: string; status: string }>;
+          findings: Array<{
+            scanner: string;
+            rule: string | null;
+            state: string;
+            stateSupport: { kind: string };
+            category: string | null;
+            location: { file: string } | null;
+          }>;
+        };
+        expect(document.schema).toBe('arniko.findings/2');
+        expect(document.scanners).toHaveLength(1);
+        expect(document.scanners[0]).toMatchObject({ id: 'dependencies', status: 'completed' });
+        const finding = document.findings.find((entry) => entry.rule === 'CVE-2021-23337');
+        expect(finding).toMatchObject({
+          scanner: 'dependencies',
+          state: 'present',
+          stateSupport: { kind: 'presence_without_location' },
+          category: 'dependency_vulnerability',
+          location: { file: 'package-lock.json' },
+        });
+        expect(contractIssues(document as never)).toEqual([]);
+        expect(existsSync(join(packedHome, '.arniko', BUNDLED_CACHE_FILE))).toBe(true);
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+    300_000,
+  );
 });

@@ -119,4 +119,59 @@ describe('SANC-406 SCA holdout record', () => {
     expect(parsed.abstain_inclusive.p).toBeCloseTo(0.836, 12);
     expect(parsed.stable_key_digest).toBe('417c6729553dd0463ef4019490091d3c76cc02fe11b8ef74fd60048cd4d892e2');
   });
+
+  it('commits the labelling dossiers and the pinned corpus revisions', async () => {
+    const dossiers = (await readFile(join(holdout, 'dossiers.jsonl'), 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { item_id: string; error?: string; context?: Record<string, unknown> });
+    expect(dossiers).toHaveLength(250);
+    expect(new Set(dossiers.map((dossier) => dossier.item_id))).toEqual(new Set(sample.map((item) => item.item_id)));
+    const withContext = dossiers.filter((dossier) => dossier.context);
+    expect(withContext).toHaveLength(249);
+    for (const dossier of withContext) {
+      expect(Object.keys(dossier.context ?? {})).toEqual(
+        expect.arrayContaining(['top_level', 'manifest_files', 'lockfile_dir_manifest', 'readme_head']),
+      );
+    }
+    const failed = dossiers.filter((dossier) => dossier.error);
+    expect(failed.map((dossier) => dossier.item_id)).toEqual(['SANC384-05007']);
+    expect(failed[0]?.error).not.toContain('/data/');
+
+    const corpus = (await readFile(join(holdout, 'corpus.jsonl'), 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { repo_id: string; full_name: string; commit: string });
+    expect(corpus).toHaveLength(249);
+    expect(new Set(corpus.map((entry) => entry.repo_id)).size).toBe(249);
+    for (const entry of corpus) expect(entry.commit).toMatch(/^[0-9a-f]{40}$/);
+    const corpusIds = new Set(corpus.map((entry) => entry.repo_id));
+    for (const item of sample) expect(corpusIds.has(item.repo_id)).toBe(true);
+  });
+
+  it('computes the design-weighted estimate from the committed corpus counts', async () => {
+    const population = JSON.parse(await readFile(join(holdout, 'population.json'), 'utf8')) as {
+      total: number;
+      by_ecosystem: Record<string, number>;
+    };
+    expect(population.total).toBe(8275);
+    expect(Object.values(population.by_ecosystem).reduce((sum, n) => sum + n, 0)).toBe(population.total);
+
+    const parsed = JSON.parse(await readFile(join(holdout, 'precision.json'), 'utf8')) as {
+      design_weighted: {
+        population_total: number;
+        tp_est: number;
+        fp_est: number;
+        abstain_est: number;
+        precision: number;
+        interval: null;
+      };
+    };
+    expect(parsed.design_weighted.population_total).toBe(8275);
+    expect(parsed.design_weighted.tp_est).toBeCloseTo(6927, 6);
+    expect(parsed.design_weighted.fp_est).toBeCloseTo(1141.9444444444443, 6);
+    expect(parsed.design_weighted.abstain_est).toBeCloseTo(206.05555555555554, 6);
+    expect(parsed.design_weighted.precision).toBeCloseTo(0.8584766009597841, 12);
+    expect(parsed.design_weighted.interval).toBeNull();
+  });
 });

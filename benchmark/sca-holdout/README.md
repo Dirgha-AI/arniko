@@ -13,8 +13,11 @@ labels, and a Wilson 95% interval on the labelled sample.
 | --- | --- |
 | `sample.jsonl` | The 250 sampled findings: repository, lockfile, package, installed version, ecosystem, advisory id, fixed version, scope and origin. |
 | `labels.jsonl` | The 250 labels: `true_positive`, `false_positive` or `abstain`, with confidence and a short reason. |
+| `dossiers.jsonl` | The labelling input for the 250 findings: repository metadata, top-level layout, manifest files, the manifest beside the lockfile and the README head. |
+| `corpus.jsonl` | The 249-repository corpus with the pinned commit for each repository. |
 | `CODEBOOK.md` | Labelling codebook v1.0: threat model, label definitions and how to read the context. |
-| `scripts/compute-precision.mjs` | Recomputes the counts, the Wilson intervals, the per-ecosystem split and the stable-key digest. |
+| `population.json` | The corpus counts per ecosystem from the SANC-384 scan (8,275 findings), the weights for the design-weighted estimate. |
+| `scripts/compute-precision.mjs` | Recomputes the counts, the Wilson intervals, the per-ecosystem split, the design-weighted estimate and the stable-key digest. |
 | `precision.json` | The output of that script. |
 
 ## Identity
@@ -27,24 +30,29 @@ SHA-256 is
 
 ## Method
 
-- **Corpus and scan.** 249 public repositories at pinned commits, scanned at
-  `dec3ad1` with the bundled seven-ecosystem OSV snapshot: 8,275 findings across
-  127 repositories, 122,950 packages checked, 4,589 development-only findings
-  excluded, 13,672 unresolved declarations, 0 unchecked.
+- **Corpus and scan.** 249 public repositories at pinned commits
+  (`corpus.jsonl`), scanned with the SANC-384 build (PR #78, merged as
+  `f2dc565`) and the bundled seven-ecosystem OSV snapshot: 8,275 findings
+  across 127 repositories, 122,950 packages checked, 4,589 development-only
+  findings excluded, 13,672 unresolved declarations, 0 unchecked.
 - **Sample.** 250 findings drawn once, stratified by ecosystem (seed 384), from
   the 8,275 findings. This is the one sampled world; earlier draws are not
   reused and no paired improvement across draws is claimed.
 - **Labels.** One independent reviewer (Kimi K3.1-Pro) labelled all 250 against
-  `CODEBOOK.md` v1.0: 209 true positives, 35 false positives, 6 abstain.
+  `CODEBOOK.md` v1.0 and the dossiers in `dossiers.jsonl`: 209 true positives,
+  35 false positives, 6 abstain. One dossier (`SANC384-05007`) failed to build
+  and was labelled abstain from the error alone.
 - **Precision.** TP / (TP + FP) with abstain excluded from the denominator:
   209 / 244 = 85.7%.
 - **Interval.** Wilson score 95% (z = 1.959963984540054) on the unweighted
   labelled sample: 80.7%–89.5%.
 - **Abstain-inclusive rate.** TP / (TP + FP + abstain): 209 / 250 = 83.6%
   (Wilson 95% 78.5%–87.7%). No abstain is promoted to a true positive.
-- **Weighting.** The design-weighted estimate is 85.9%. It describes the
-  stratified design and carries no binomial interval; the interval above is the
-  unweighted sample interval.
+- **Weighting.** The design-weighted estimate is 85.8% (6,927 estimated true
+  positives and 1,142 estimated false positives over the 8,275-finding corpus),
+  computed from `population.json` by weighting each ecosystem stratum by its
+  share of the corpus. It describes the stratified design and carries no
+  binomial interval; the interval above is the unweighted sample interval.
 
 ## Result
 

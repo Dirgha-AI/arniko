@@ -36,7 +36,43 @@ function countsOf(records) {
   return { tp, fp, abstain, total: records.length };
 }
 
-export function computePrecision(sample, labels) {
+/**
+ * Design-weighted estimate for the stratified draw: each ecosystem stratum is
+ * weighted by its share of the corpus, so the minimum-per-stratum allocation
+ * does not bias the estimate toward small ecosystems. It carries no binomial
+ * interval; the interval belongs to the unweighted labelled sample.
+ */
+export function designWeighted(byEcosystem, population) {
+  const total = population.total;
+  let pTp = 0;
+  let pFp = 0;
+  let pAbstain = 0;
+  const strata = {};
+  for (const [ecosystem, size] of Object.entries(population.by_ecosystem).sort(([a], [b]) => a.localeCompare(b))) {
+    const bucket = byEcosystem[ecosystem] ?? { tp: 0, fp: 0, abstain: 0, total: 0 };
+    if (bucket.total === 0) throw new Error(`population stratum ${ecosystem} has no sampled findings`);
+    const weight = size / total;
+    pTp += weight * (bucket.tp / bucket.total);
+    pFp += weight * (bucket.fp / bucket.total);
+    pAbstain += weight * (bucket.abstain / bucket.total);
+    strata[ecosystem] = { population: size, weight, sample: bucket.total };
+  }
+  const tpEst = total * pTp;
+  const fpEst = total * pFp;
+  const abstainEst = total * pAbstain;
+  return {
+    population_total: total,
+    strata,
+    tp_est: tpEst,
+    fp_est: fpEst,
+    abstain_est: abstainEst,
+    precision: tpEst / (tpEst + fpEst),
+    interval: null,
+    note: 'stratified by ecosystem; each stratum weighted by its share of the corpus; no binomial interval',
+  };
+}
+
+export function computePrecision(sample, labels, population) {
   const byId = new Map(sample.map((item) => [item.item_id, item]));
   const seen = new Set();
   const errors = [];
@@ -72,7 +108,7 @@ export function computePrecision(sample, labels) {
       precision: 'TP / (TP + FP); abstain excluded from the denominator',
       interval: 'Wilson score 95% (z = 1.959963984540054) on the unweighted labelled sample',
       abstain_inclusive: 'TP / (TP + FP + abstain), Wilson score 95%',
-      weighting: 'none; the design-weighted estimate is reported separately and carries no binomial interval',
+      weighting: 'the interval is unweighted; the design-weighted estimate is computed from population.json and carries no binomial interval',
     },
     sample_n: sample.length,
     stable_key_digest: stableKeyDigest(sample),
@@ -87,6 +123,7 @@ export function computePrecision(sample, labels) {
           { ...bucket, precision: wilson(bucket.tp, bucket.tp + bucket.fp) },
         ]),
     ),
+    design_weighted: designWeighted(byEcosystem, population),
   };
 }
 
@@ -95,10 +132,12 @@ function main() {
   for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
   const samplePath = args.sample ?? join(ROOT, 'sample.jsonl');
   const labelsPath = args.labels ?? join(ROOT, 'labels.jsonl');
+  const populationPath = args.population ?? join(ROOT, 'population.json');
   const outPath = args.out ?? join(ROOT, 'precision.json');
   const sample = readFileSync(samplePath, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const labels = readFileSync(labelsPath, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  const result = computePrecision(sample, labels);
+  const population = JSON.parse(readFileSync(populationPath, 'utf8'));
+  const result = computePrecision(sample, labels, population);
   writeFileSync(outPath, `${JSON.stringify(result, null, 2)}\n`);
   console.log(
     JSON.stringify(
