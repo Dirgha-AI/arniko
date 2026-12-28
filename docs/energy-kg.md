@@ -139,9 +139,8 @@ git show HEAD:<LICENSE>               # licence text, classified and hashed
 git grep -l -I -i -E '<token set>'    # standards
 ```
 
-The generator scripts live in the crew drive at
-`handoffs/energy-kg/build/`. They are reproducible against any commit: the
-corpus commit is the recipe.
+The generator scripts are kept in internal research notes. They are
+reproducible against any commit: the corpus commit is the recipe.
 
 Two candidates were dropped rather than recorded as thin: `LBNL-ETA/Radiance`
 holds five files and `foxbms/foxbms` eight, which makes them pointers to the real
@@ -165,8 +164,8 @@ trees rather than trees. `foxbms/foxbms-2` replaces the latter.
 ## Using it
 
 ```bash
-arniko energy records --graph handoffs/energy-kg/repos
-arniko energy annotate --scan scan.json --graph handoffs/energy-kg/repos --target ./checkout
+arniko energy records --graph <graph-dir>
+arniko energy annotate --scan scan.json --graph <graph-dir> --target ./checkout
 ```
 
 The 121-record corpus ships inside the package at `data/energy-graph`, so the

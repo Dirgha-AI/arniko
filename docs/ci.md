@@ -1,4 +1,4 @@
-# arniko ci
+# Arniko CI
 
 A differential check. `arniko ci` scans two trees, compares the findings, and writes
 a comment that leads with what the change introduced. It exits with an outcome a

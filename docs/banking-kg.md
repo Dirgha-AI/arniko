@@ -212,7 +212,7 @@ git show HEAD:<LICENSE>               # licence text, classified and hashed
 git grep -H -o -i -E '<token set>'    # standards, counted per file
 ```
 
-The generator scripts live in the crew drive at `handoffs/banking-kg/build/`.
+The generator scripts are kept in internal research notes.
 The corpus commit is the recipe: a re-clone at that commit reproduces the licence
 hash, the file census and the token counts.
 
@@ -233,8 +233,8 @@ hash, the file census and the token counts.
 ## Using it
 
 ```bash
-arniko banking records  --graph handoffs/banking-kg/repos
-arniko banking annotate --scan scan.json --graph handoffs/banking-kg/repos --target ./checkout
+arniko banking records  --graph <graph-dir>
+arniko banking annotate --scan scan.json --graph <graph-dir> --target ./checkout
 ```
 
 The 114-record corpus ships inside the package at `data/banking-graph`, so the
