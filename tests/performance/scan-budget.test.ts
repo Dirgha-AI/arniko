@@ -71,6 +71,11 @@ const TOOLS = 'indirect-injection,agentic-security,arniko-secrets,rebuff,tool-at
  * still clear the additive class: 600 ms of extra work is ~25 units at a
  * 24 ms unit, which takes startup from 10-13 units to 35-38.
  *
+ * `--version` was raised from 18 to 24 on 2026-12-28 after the same node 22
+ * runner measured 20.2 units for `arniko --version` (500 ms against a 445 ms
+ * budget at a 24.7 ms unit) on the docs-only merge 673f8e4, whose node 24 run
+ * passed the same file.
+ *
  * Aggregation is the one stage that does not scale with process spawn, because
  * it is CPU work after boot. Its multiples are set from its spread on a fast box
  * (0.4-1.15 units) with room for the scheduler, not from its best run: at 1.2
@@ -87,7 +92,7 @@ const TOOLS = 'indirect-injection,agentic-security,arniko-secrets,rebuff,tool-at
  */
 const BUDGET_MULTIPLE = {
   /** Node boot, the module graph, argument parsing, printing a version. */
-  version: 18,
+  version: 24,
   /** Becoming able to scan: the same work, then the scan's own setup. */
   startup: 24,
   /** Assembling and validating the contract document. */
