@@ -26,7 +26,35 @@
         "--taint-intrafile",
         "--enable-interfile",
         "--config",
-        "<repo>rules/first-party",
+        "<repo>rules/first-party/c.yml",
+        "--config",
+        "<repo>rules/first-party/csharp.yml",
+        "--config",
+        "<repo>rules/first-party/go.yml",
+        "--config",
+        "<repo>rules/first-party/html.yml",
+        "--config",
+        "<repo>rules/first-party/java.yml",
+        "--config",
+        "<repo>rules/first-party/javascript-gap.yml",
+        "--config",
+        "<repo>rules/first-party/javascript.yml",
+        "--config",
+        "<repo>rules/first-party/kotlin.yml",
+        "--config",
+        "<repo>rules/first-party/php.yml",
+        "--config",
+        "<repo>rules/first-party/python-gap.yml",
+        "--config",
+        "<repo>rules/first-party/python.yml",
+        "--config",
+        "<repo>rules/first-party/ruby.yml",
+        "--config",
+        "<repo>rules/first-party/scala.yml",
+        "--config",
+        "<repo>rules/first-party/swift.yml",
+        "--config",
+        "<repo>rules/first-party/yaml.yml",
         "<target>"
       ],
       [
@@ -37,7 +65,7 @@
         "--taint-intrafile",
         "--enable-interfile",
         "--config",
-        "<repo>rules/python-web",
+        "<repo>rules/python-web/python-web.yml",
         "<target>"
       ],
       [
@@ -48,7 +76,7 @@
         "--taint-intrafile",
         "--enable-interfile",
         "--config",
-        "<repo>rules/java-web",
+        "<repo>rules/java-web/java-web.yml",
         "<target>"
       ]
     ],
@@ -184,8 +212,8 @@
   ],
   "scannerVersion": "2.0.0",
   "code": {
-    "head": "a465f42e4e2b03dadf7036a367ed9137adc665f3",
+    "head": "fb368b1ff7eebb46d420dd33160dbca9fbd962bc",
     "dirty": false
   },
-  "generatedAt": "2026-12-28T12:35:30.936Z"
+  "generatedAt": "2026-12-28T17:10:20.716Z"
 }
