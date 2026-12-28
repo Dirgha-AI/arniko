@@ -16,6 +16,7 @@
     "node_modules",
     "dist",
     "tests/e2e/fixtures",
-    "tests/fixtures/rules"
+    "tests/fixtures/rules",
+    "tests/fixtures/secrets"
   ]
 }

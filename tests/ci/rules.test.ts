@@ -13,6 +13,7 @@ import type { PolicyRule } from '../../src/detectors/ruleEngine.js';
 import { normaliseScan } from '../../src/contract/normalise.js';
 import { JudgementProtocol } from '../../src/judge/protocol.js';
 import type { Finding } from '../../src/orchestrator.js';
+import { excludePublicClientKeyFindings } from '../../src/triage/publicClientKeys.js';
 
 function finding(overrides: Partial<Finding> = {}): Finding {
   return {
@@ -83,5 +84,48 @@ describe('applying policy rules to a comparison', () => {
     );
     expect(applied.map((entry) => entry.ruleId)).toEqual(['fixtures-are-not-secrets']);
     expect(findings[0]?.severity).toBe('low');
+  });
+
+  it('marks an escalated finding and keeps it out of the exclusion set', () => {
+    const { findings } = applyRulesForCi([finding({ severity: 'low' })], [INJECTION_IS_CRITICAL]);
+    expect(findings[0]?.metadata).toEqual({ policyEscalated: true });
+    expect(findings[0]?.exclusion).toBeUndefined();
+  });
+
+  it('keeps an escalated public client key reported through the triage filter', () => {
+    const source = `export const firebaseConfig = { apiKey: 'AIza${'SyntheticKey0123456789AbCdEfGhIjKlm'}' };`;
+    const readSource = (file: string): string | null => (file === 'src/firebase.ts' ? source : null);
+    const { findings } = applyRulesForCi(
+      [finding({ file: 'src/firebase.ts', line: 1, rule: 'arniko.secret.gcp-api-key', ruleId: 'arniko.secret.gcp-api-key', severity: 'low' })],
+      [
+        {
+          id: 'client-keys-are-secrets',
+          action: 'escalate',
+          severity: 'critical',
+          match: [{ field: 'rule', operator: 'contains', value: 'gcp-api-key' }],
+        },
+      ],
+    );
+    const out = excludePublicClientKeyFindings(findings, readSource);
+    expect(out[0]?.severity).toBe('critical');
+    expect(out[0]?.metadata).toEqual({ policyEscalated: true });
+    expect(out[0]?.exclusion).toBeUndefined();
+  });
+
+  it('keeps a policy-suppressed public client key excluded by the policy rule', () => {
+    const source = `export const firebaseConfig = { apiKey: 'AIza${'SyntheticKey0123456789AbCdEfGhIjKlm'}' };`;
+    const readSource = (file: string): string | null => (file === 'src/firebase.ts' ? source : null);
+    const { findings } = applyRulesForCi(
+      [finding({ file: 'src/firebase.ts', line: 1, rule: 'arniko.secret.gcp-api-key', ruleId: 'arniko.secret.gcp-api-key' })],
+      [
+        {
+          id: 'no-client-keys',
+          action: 'suppress',
+          match: [{ field: 'rule', operator: 'contains', value: 'gcp-api-key' }],
+        },
+      ],
+    );
+    const out = excludePublicClientKeyFindings(findings, readSource);
+    expect(out[0]?.exclusion).toEqual({ kind: 'exclusion_rule', ref: 'policy:no-client-keys' });
   });
 });

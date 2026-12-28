@@ -105,6 +105,7 @@ export interface PolicyInput {
   file?: string;
   rule?: string;
   severity: ScanSeverity | string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface RuleApplication {
@@ -159,6 +160,16 @@ export function loadRuleSet(filePath: string): PolicyRule[] {
 }
 
 /**
+ * Marks a finding a policy rule escalated, preserving unrelated metadata.
+ * Shared by the scan engine and the pull-request check so both surfaces agree
+ * on what an escalated finding carries.
+ */
+export function markPolicyEscalated<T extends { metadata?: Record<string, unknown> }>(finding: T): T {
+  finding.metadata = { ...(finding.metadata ?? {}), policyEscalated: true };
+  return finding;
+}
+
+/**
  * Applies rules in order. Findings are returned in their original order;
  * ordering is the risk model's job, not the policy's.
  */
@@ -188,6 +199,7 @@ export function applyRules<T extends PolicyInput>(
       if (severityRank(target) > severityRank(normaliseSeverity(finding.severity))) {
         finding.severity = target;
       }
+      markPolicyEscalated(finding);
     }
   }
 

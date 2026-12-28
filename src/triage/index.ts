@@ -42,3 +42,15 @@ export {
   type CryptoRoleVerdict,
   type CryptoSourceContext,
 } from './cryptoRole.js';
+export {
+  FIREBASE_CLIENT_SIGNALS,
+  PUBLIC_CLIENT_KEY_EXCLUSION,
+  classifyPublicClientKey,
+  excludePublicClientKeyFindings,
+  isPublicClientKeyFinding,
+  type PublicClientKeyCandidate,
+  type PublicClientKeyKind,
+  type PublicClientKeyRole,
+  type PublicClientKeySourceContext,
+  type PublicClientKeyVerdict,
+} from './publicClientKeys.js';

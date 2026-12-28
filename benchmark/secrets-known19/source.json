@@ -1,0 +1,290 @@
+{
+  "schema": "arniko.secrets-known19.source/1",
+  "rows": [
+    {
+      "index": 0,
+      "item_id": "FLEET-R0008-GL-0091",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 34,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.867,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 1,
+      "item_id": "FLEET-R0008-GL-0183",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 46,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.867,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 2,
+      "item_id": "FLEET-R0008-GL-0044",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 25,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.562,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 3,
+      "item_id": "SANC287-R0024-GL-0127",
+      "repo": "sickn33/agentic-awesome-skills",
+      "commit": "c7653760d6f391bbca379131ddd414360d3a27c9",
+      "subtype": "linkedin-client-id",
+      "path": "data/aas-v1/skill-content.v1.ndjson",
+      "line": 1371,
+      "secret_features": {
+        "literal_len": 14,
+        "entropy": 3.182,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 4,
+      "item_id": "SANC287-R0564-GL-0924",
+      "repo": "PostHog/posthog",
+      "commit": "91bf421c3992a75773e7b2a5194978f76b57fa22",
+      "subtype": "travisci-access-token",
+      "path": "products/warehouse_sources/sources/travis_ci/travis_ci.py",
+      "line": 16,
+      "secret_features": {
+        "literal_len": 22,
+        "entropy": 3.845,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 5,
+      "item_id": "FLEET-R0008-GL-0084",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 34,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.562,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 6,
+      "item_id": "SANC287-R0524-GL-0019",
+      "repo": "zhuyansen/agent-skills-hub",
+      "commit": "eb06d2716d05bebf9bc93b2dfc097377f563069a",
+      "subtype": "jwt",
+      "path": "frontend/public/blog/securing-43k-ai-tools/index.html",
+      "line": 516,
+      "secret_features": {
+        "literal_len": 208,
+        "entropy": 5.461,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 7,
+      "item_id": "SANC287-R0524-GL-0022",
+      "repo": "zhuyansen/agent-skills-hub",
+      "commit": "eb06d2716d05bebf9bc93b2dfc097377f563069a",
+      "subtype": "jwt",
+      "path": "frontend/scripts/generate-comparison-pages.mjs",
+      "line": 120,
+      "secret_features": {
+        "literal_len": 208,
+        "entropy": 5.461,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 8,
+      "item_id": "FLEET-R0008-GL-0013",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 6,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.562,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 9,
+      "item_id": "SANC287-R0444-GL-0013",
+      "repo": "lobehub/lobehub",
+      "commit": "94e90e5758514515c491768d4769e6800d298c3f",
+      "subtype": "generic-api-key",
+      "path": ".github/workflows/pr-build-desktop.yml",
+      "line": 229,
+      "secret_features": {
+        "literal_len": 44,
+        "entropy": 5.016,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 10,
+      "item_id": "FLEET-R0008-GL-0132",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "core/workflow/extensions/fastapi/lifespan/bootstrap_credentials.py",
+      "line": 17,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.562,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 11,
+      "item_id": "FLEET-R0034-GL-0034",
+      "repo": "decolua/9router",
+      "commit": "e6214d74f5830fb8f2301cdf449d471031f0e154",
+      "subtype": "generic-api-key",
+      "path": "open-sse/providers/registry/iflow.js",
+      "line": 42,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 4.688,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 12,
+      "item_id": "FLEET-R0008-GL-0157",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 46,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.867,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 13,
+      "item_id": "SANC287-R0444-GL-0111",
+      "repo": "lobehub/lobehub",
+      "commit": "94e90e5758514515c491768d4769e6800d298c3f",
+      "subtype": "generic-api-key",
+      "path": "docker-compose/production/grafana/searxng-settings.yml",
+      "line": 98,
+      "secret_features": {
+        "literal_len": 64,
+        "entropy": 3.86,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 14,
+      "item_id": "FLEET-R0008-GL-0002",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 3,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.867,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 15,
+      "item_id": "FLEET-R0008-GL-0175",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 46,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.867,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 16,
+      "item_id": "FLEET-R0008-GL-0021",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 9,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.562,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 17,
+      "item_id": "FLEET-R0008-GL-0217",
+      "repo": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "subtype": "generic-api-key",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 55,
+      "secret_features": {
+        "literal_len": 32,
+        "entropy": 3.867,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    },
+    {
+      "index": 18,
+      "item_id": "SANC287-R0444-GL-0126",
+      "repo": "lobehub/lobehub",
+      "commit": "94e90e5758514515c491768d4769e6800d298c3f",
+      "subtype": "private-key",
+      "path": "docker-compose/production/grafana/init_data.json",
+      "line": 592,
+      "secret_features": {
+        "literal_len": 3292,
+        "entropy": 6.025,
+        "has_placeholder_kw": false,
+        "is_short": false
+      }
+    }
+  ]
+}

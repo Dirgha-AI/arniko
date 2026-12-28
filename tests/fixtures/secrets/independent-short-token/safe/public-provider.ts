@@ -1,0 +1,2 @@
+export const stripeApiKey = "pk_live_51Q7mZ1pX5tR9wY2nC6vJ4hL8sT2bD0fG3kM6qW9e";
+export const supabaseAnonToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFiY2RlZmdoaWprbG1ub3AiLCJyb2xlIjoiYW5vbiJ9.Q7mZ1pX5tR9wY2nC6vJ4hL8sT2bD0fG3kM6qW9eR1uI5oP8";

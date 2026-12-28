@@ -25,6 +25,7 @@ import type { PolicyRule } from '../detectors/ruleEngine.js';
 import { applyRulesForCi, type RuleApplication } from './rules.js';
 import { excludeTestPathFindings } from '../triage/testPaths.js';
 import { excludeNonSecurityCryptoFindings, targetSourceReader } from '../triage/cryptoRole.js';
+import { excludePublicClientKeyFindings } from '../triage/publicClientKeys.js';
 import { excludeDevDependencyFindings } from '../dependencies/findings.js';
 
 export interface ScanTreeOptions {
@@ -122,10 +123,16 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
   // A weak-crypto finding in a demonstrably non-security role is excluded by
   // the `crypto-role` rule, as in `scan`: it stays in the document as
   // `not_applicable` with the exclusion named.
+  // A public client key is excluded by the `public-client-key` rule, as in
+  // `scan`: it stays in the document as `not_applicable` with the exclusion named.
+  const readSource = targetSourceReader(options.target, 'path');
   const findings = excludeDevDependencyFindings(
-    excludeNonSecurityCryptoFindings(
-      excludeTestPathFindings(judged, options.includeTests),
-      targetSourceReader(options.target, 'path'),
+    excludePublicClientKeyFindings(
+      excludeNonSecurityCryptoFindings(
+        excludeTestPathFindings(judged, options.includeTests),
+        readSource,
+      ),
+      readSource,
     ),
     options.includeDev === true,
   );

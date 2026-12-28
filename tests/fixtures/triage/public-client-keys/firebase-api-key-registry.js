@@ -1,0 +1,8 @@
+export const provider = {
+  id: 'windsurf',
+  oauth: {
+    clientId: 'windsurf-desktop',
+    firebaseApiKey: 'AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q',
+    firebaseSignInUrl: 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',
+  },
+};

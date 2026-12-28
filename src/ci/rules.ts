@@ -14,7 +14,7 @@
  */
 
 import { normaliseSeverity, severityRank } from '../scanners/contract.js';
-import { ruleMatches, type PolicyRule } from '../detectors/ruleEngine.js';
+import { markPolicyEscalated, ruleMatches, type PolicyRule } from '../detectors/ruleEngine.js';
 import type { Finding } from '../orchestrator.js';
 import type { Citation } from '../contract/types.js';
 import type { ContractFindingInput } from '../contract/normalise.js';
@@ -65,6 +65,7 @@ export function applyRulesForCi(findings: Finding[], rules: PolicyRule[]): Appli
       if (severityRank(target) > severityRank(normaliseSeverity(finding.severity))) {
         finding.severity = target;
       }
+      markPolicyEscalated(finding);
     }
   }
 

@@ -10,12 +10,17 @@
  * The rule reads the path, not the content:
  *
  * - a directory named `test`, `tests`, `__tests__`, `spec`, `specs`,
- *   `testdata`, `fixtures`, `testing`, `test_old` or `test-ca`, or one with a
- *   test word as a hyphen/underscore/dot-separated part (`httpclient5-testing`,
+ *   `testdata`, `fixtures`, `__fixtures__`, `__mocks__`, `mocks`,
+ *   `__snapshots__`, `testing`, `test_old` or `test-ca`, or one with a test
+ *   word as a hyphen/underscore/dot-separated part (`httpclient5-testing`,
  *   `test-CA`, `test_old`, `_fixture`);
- * - a file named `test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`, or
- *   `*Test.java` / `*Test.php` / `*Test.rb` / `*Test.py` / `*Test.cs` and the
- *   other modelled languages' test suffixes.
+ * - a file named `test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`,
+ *   `*.fixture.*`, `*.fixtures.*`, `*.mock.*`, `*.mocks.*`, `*.stub.*`,
+ *   `*.stubs.*`, `*.snap`, or `*Test.java` / `*Test.php` / `*Test.rb` /
+ *   `*Test.py` / `*Test.cs` and the other modelled languages' test suffixes.
+ *
+ * The fixture, mock, stub and snapshot forms are the rubric v1.1 test-fixture
+ * rule: a test that checks a key is stripped from a bundle is test code too.
  *
  * It is deliberately conservative — a directory called `test` anywhere in the
  * path — and a repository that keeps production code in one can turn it off
@@ -36,6 +41,9 @@ const TEST_DIRS = new Set([
   'test-data',
   'fixtures',
   '__fixtures__',
+  '__mocks__',
+  'mocks',
+  '__snapshots__',
   'testing',
   'test_old',
   'test-ca',
@@ -46,6 +54,8 @@ const TEST_DIR_PART = /(?:^|[-_.])(?:test|tests|spec|specs|fixtures?|testing)(?:
 const TEST_FILE_EXT = '(?:java|php|rb|py|js|jsx|ts|tsx|go|cs|kt|scala|swift|rs|c|cc|cpp|h)';
 const TEST_FILE_BOUNDARY = new RegExp(`(?:^|[._-])(?:test|tests|spec|specs)\\.${TEST_FILE_EXT}$`);
 const TEST_FILE_CAMEL = new RegExp(`(?:^|[A-Za-z0-9])(?:Test|Tests|Spec|Specs)\\.${TEST_FILE_EXT}$`);
+const FIXTURE_FILE = /\.(?:fixtures?|mocks?|stubs?)\.[^.]+$/i;
+const SNAPSHOT_FILE = /\.snap$/i;
 
 /** A finding that carries a file path and may already be excluded. */
 export interface TestPathCandidate {
@@ -84,6 +94,8 @@ export function isTestPath(file: string): boolean {
   if (lowerName.startsWith('test_') || lowerName.startsWith('test-')) return true;
   if (/_(?:test|spec)s?\.[^.]+$/.test(lowerName)) return true;
   if (/\.(?:test|spec)s?\.[^.]+$/.test(lowerName)) return true;
+  if (FIXTURE_FILE.test(lowerName)) return true;
+  if (SNAPSHOT_FILE.test(lowerName)) return true;
   if (TEST_FILE_BOUNDARY.test(lowerName)) return true;
   const camelName = name.replace(/\.[^.]+$/, (ext) => ext.toLowerCase());
   if (TEST_FILE_CAMEL.test(camelName)) return true;

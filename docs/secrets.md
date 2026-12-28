@@ -86,6 +86,32 @@ secret and the AWS SigV4 test-suite vectors (`AKIDEXAMPLE/…` and the published
 session token). The Edge TTS trusted client token is a public constant and is
 on the denylist too.
 
+## Rubric v1.1 filters
+
+Two context filters follow the spot-check rubric v1.1 (28 December 2026). A
+public client-side key is not a secret. `src/triage/publicClientKeys.ts`
+excludes a Google API key in a Firebase web or Android config, a
+`google-services.json` or `GoogleService-Info.plist` file, a public maps,
+analytics or CrUX bundle, or a client-side env name. It excludes a Google OAuth
+client secret in an installed-app client secret JSON or an installed-app,
+desktop or CLI OAuth client config. It excludes a Supabase anon JWT whose
+payload names the Supabase issuer and the `anon` role.
+
+A service-account JSON, a web OAuth client and a server-side API key stay
+reported. Signals are read from the alert line and the object literal or script
+block that encloses it, never a window of unrelated lines. An alert line with
+more than one candidate value stays reported. The finding is `not_applicable`
+with the `public-client-key` exclusion named.
+
+A finding a policy rule escalated stays reported. `arniko scan` and `arniko ci`
+mark an escalated finding with `metadata.policyEscalated`, and the filter keeps
+it.
+
+The test-path filter also excludes fixture, mock, stub and snapshot files
+(`*.fixture.*`, `*.mock.*`, `*.stub.*`, `*.snap`, `__mocks__/`, `mocks/`,
+`__snapshots__/`). A test that checks a key is stripped from a bundle is test
+code too.
+
 | Family | Examples |
 | --- | --- |
 | Cloud and infrastructure | AWS key ids, GCP OAuth secrets, Azure SAS, Tencent, Akamai, Exoscale, Backblaze, Linode, Fly.io |
@@ -293,6 +319,25 @@ for the raw value. `tests/secrets/real-repo-allowlists.test.ts` and
 `tests/secrets/live-twin.test.ts` name the suppression each quiet case expects
 and pair it with a live-looking twin in application source that must still
 report.
+
+`tests/fixtures/secrets/independent-{generic,pem,uri,short-token,cloud,header}/`
+holds six credential families outside the rule-by-rule corpus. Each family has
+`vulnerable/`, `safe/` and `negative/` files and a `labels.json` naming the rule
+ids that must report and the filter ids that must suppress. The test reads the
+fixtures from disk and judges each at a virtual `src/` path, so the test-path
+allowlist does not mask the rule under test.
+
+`benchmark/secrets-known19/` holds the redacted ledger of the 19 sampled
+external true positives, recomputed by `scripts/secrets-known19.ts`. The ledger
+records 19 rows over 16 unique locations, 7 exact, 18 file hits and 16
+value-covered, adjudicated 15 true positive, 2 contested and 2 public-client-key
+false positives. It carries no secret literal, matched substring, excerpt or
+context line.
+
+`benchmark/secrets-fleet101/` holds the 101-repository baseline and final join,
+recomputed by `scripts/secrets-fleet101-join.ts`. The baseline has 102 findings: 82 not
+applicable and 20 judged (12 true positive, 4 false positive, 4 new). The final
+run has 11 findings, with 6 baseline true positives preserved exactly and 5 new.
 
 ## Adding a rule
 

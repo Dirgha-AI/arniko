@@ -9,6 +9,9 @@
  * in the letters `test` (`contest.ts`, `latest.ts`) must not be.
  */
 
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   excludeTestPathFindings,
@@ -16,6 +19,19 @@ import {
   TEST_PATH_EXCLUSION,
   type TestPathCandidate,
 } from '../../src/triage/index.js';
+
+const FIXTURE_ROOT = fileURLToPath(new URL('../fixtures/triage/test-fixtures/', import.meta.url));
+
+function fixtureFiles(dir: string, prefix = ''): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    const rel = prefix ? `${prefix}/${entry}` : entry;
+    if (statSync(path).isDirectory()) out.push(...fixtureFiles(path, rel));
+    else out.push(rel);
+  }
+  return out;
+}
 
 describe('isTestPath', () => {
   const TEST_PATHS = [
@@ -43,6 +59,14 @@ describe('isTestPath', () => {
     ['test_helpers.py', 'a test_* file'],
     ['test-helper.js', 'a test-* file'],
     ['src/test.ts', 'a file named test.ts'],
+    ['src/user.fixture.ts', 'a *.fixture.ts file'],
+    ['src/user.fixtures.json', 'a *.fixtures.json file'],
+    ['src/api.mock.ts', 'a *.mock.ts file'],
+    ['src/api.stub.js', 'a *.stub.js file'],
+    ['src/__mocks__/api.ts', 'a __mocks__/ directory'],
+    ['mocks/server.ts', 'a mocks/ directory'],
+    ['src/__snapshots__/app.test.ts.snap', 'a __snapshots__/ directory'],
+    ['src/app.test.ts.snap', 'a *.snap snapshot file'],
   ] as const;
 
   it.each(TEST_PATHS)('matches %s (%s)', (file) => {
@@ -63,6 +87,11 @@ describe('isTestPath', () => {
     'lib/redis/hash_ring.rb',
     'src/Composer/Util/TlsHelper.php',
     'src/main/java/org/apache/hc/client5/http/impl/auth/NTLMEngineImpl.java',
+    'src/mock.ts',
+    'src/fixture.ts',
+    'src/fixtures.ts',
+    'src/snapshot.ts',
+    'src/mockingbird.ts',
   ] as const;
 
   it.each(PRODUCTION_PATHS)('does not match %s', (file) => {
@@ -73,6 +102,12 @@ describe('isTestPath', () => {
     expect(isTestPath('tests\\unit\\app.test.ts')).toBe(true);
     expect(isTestPath('./src/app.ts')).toBe(false);
   });
+
+  it('matches every file in the test-fixtures corpus', () => {
+    const files = fixtureFiles(FIXTURE_ROOT);
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) expect(isTestPath(file), file).toBe(true);
+  });
 });
 
 describe('excludeTestPathFindings', () => {
@@ -80,6 +115,7 @@ describe('excludeTestPathFindings', () => {
     { file: 'src/app.ts', rule: 'arniko.secret.github-token' },
     { file: 'tests/fixtures/token.env', rule: 'arniko.secret.github-token' },
     { file: 'src/main/java/com/example/AppTest.java', rule: 'arniko.weak-random.java' },
+    { file: 'src/user.fixture.ts', rule: 'arniko.secret.gcp-api-key' },
   ];
 
   it('marks a test-path finding as excluded by the test-path rule', () => {
@@ -87,6 +123,7 @@ describe('excludeTestPathFindings', () => {
     expect(out[0]).not.toHaveProperty('exclusion');
     expect(out[1]?.exclusion).toEqual({ kind: 'exclusion_rule', ref: TEST_PATH_EXCLUSION });
     expect(out[2]?.exclusion).toEqual({ kind: 'exclusion_rule', ref: TEST_PATH_EXCLUSION });
+    expect(out[3]?.exclusion).toEqual({ kind: 'exclusion_rule', ref: TEST_PATH_EXCLUSION });
   });
 
   it('does not mutate the findings it was given', () => {
