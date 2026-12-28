@@ -546,7 +546,7 @@ describe('the index of published figures is held to the documents', () => {
       expect(cells[1]).toContain(`${tpr} TPR`);
       if (isHeld(fpr)) {
         expect(cells[1], `the held FPR for ${document.configuration.id}`).toContain('FPR withheld');
-        expect(quotes(cells[1], fpr), `the held FPR for ${document.configuration.id}`).toBe(false);
+        expect(quotes(cells[1]!, fpr), `the held FPR for ${document.configuration.id}`).toBe(false);
       } else {
         expect(cells[1]).toContain(`${tpr} TPR / ${fpr} FPR`);
       }
