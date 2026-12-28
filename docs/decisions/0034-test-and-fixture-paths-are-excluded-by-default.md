@@ -48,9 +48,10 @@ to a helper does not make the production call site reach it.
   On the 32-repository study, with `arniko-secrets` 2.3.0's allowlists
   suppressing the 61 credential alerts (59 of them test-path alerts), the
   filter removes 9 of the 60 matched alerts, all 9 false positives. Precision
-  on the remaining 51 alerts is 40.0% (20 TP, 30 FP, 1 abstain) against 14.8%
-  on all 136; the rule pruning and tightening in the same change remove 15
-  more false positives.
+  on the remaining 51 alerts is 40.0% (20 TP, 30 FP, 1 abstain). The pre-sprint
+  baseline was 14.8% on all 136 alerts (default install, 32-repository study);
+  the rule pruning and tightening in the same change remove 15 more false
+  positives.
 - A repository that keeps production code under a directory named `test` loses
   those findings unless it passes `--include-tests`. The summary line names the
   flag.

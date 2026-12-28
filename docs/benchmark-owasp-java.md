@@ -34,19 +34,27 @@ The default-install line is **61.3% TPR at 8.5% FPR**, CWE-matched, for
 `arniko-python-web` and `arniko-java-web`. Every other row is a configuration an
 operator has to opt into.
 
+The pinned `semgrep-rules` pack alone is **84.6% TPR**, CWE-matched, from the
+24 December 2026 run. Its false-positive rate is withheld pending a maintainer
+ruling. The opt-in crypto pack with interprocedural taint off is **90.1% TPR at
+38.6% FPR**, a triage aid and not a gate.
+
 | Configuration | What ran | Who gets it | TPR (CWE) | FPR (CWE) |
 | --- | --- | --- | --- | --- |
 | `shipped-default` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web` | every install | 61.3% | 8.5% |
-| `semgrep-rules` | the pinned `semgrep-rules` security subdirectories alone | opt-in | 84.6% | 23.2% |
-| `semgrep-rules-with-benchmark-crypto` | the pinned `semgrep-rules` subdirectories plus the crypto pack in `benchmark/rules/crypto-java.yml` | opt-in | 93.8% | 23.2% |
-| `semgrep-rules-with-benchmark-crypto-fast` | the same descriptor with interprocedural taint off | opt-in | 90.1% | 38.6% |
-| `p-security-audit` | Semgrep `p/security-audit` from the registry, not pinned | opt-in | 83.7% | 17.3% |
+| `semgrep-rules` | the pinned `semgrep-rules` security subdirectories alone | opt-in | 84.6% | withheld |
+| `semgrep-rules-with-benchmark-crypto` | the pinned `semgrep-rules` subdirectories plus the crypto pack in `benchmark/rules/crypto-java.yml` | opt-in | withheld | withheld |
+| `semgrep-rules-with-benchmark-crypto-fast` | the same descriptor with interprocedural taint off | opt-in — triage aid, not a gate | 90.1% | 38.6% |
+| `p-security-audit` | Semgrep `p/security-audit` from the registry, not pinned | opt-in | not published | not published |
 
 `TPR (CWE)` is the suite's own scoring rule: a case is flagged only when a
 detection lands in it with the CWE the suite labels. The index rows in
 [`benchmarks.md`](benchmarks.md) name the corpus, rule configuration, command,
-date and engine version for each citable figure. The result documents hold the
-full per-class breakdown and the file-only convention as the record they are.
+date and engine version for each citable figure. The
+`semgrep-rules-with-benchmark-crypto` row is a committed record run; its figures
+are withheld pending a maintainer ruling, and it is not in the citable set.
+`p-security-audit` is not published. The result documents hold the full
+per-class breakdown and the file-only convention as the record they are.
 
 ## How the page comes back
 

@@ -54,8 +54,9 @@ The default-install OWASP Java 1.2 and Python 0.1 rows were re-run on engine
 name the packs that ran (`sha256:e0f8c5aa…`). The three
 `descriptor-with-first-party-python*` rows were re-run between
 2026-12-27T21:12:10Z and 2026-12-27T21:14:04Z (`sha256:948e6957…`). Neither
-published figure moved (61.3% TPR / 8.5% FPR on Java, 56.6% TPR / 12.2% FPR on
-Python, CWE-matched).
+figure moved: the default install is 61.3% TPR / 8.5% FPR on Java and 56.6%
+TPR / 12.2% FPR on Python, CWE-matched. The Java line is in the citable set;
+the Python line is a record run, not in the citable set.
 
 ## Consequences
 

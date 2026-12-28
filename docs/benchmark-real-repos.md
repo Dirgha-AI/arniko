@@ -1,5 +1,14 @@
 # Real-repository precision study — the default install on 32 public repositories
 
+> **Status, 28 December 2026.** This page is the pre-sprint baseline: the
+> default install on 32 public repositories, 136 non-informational alerts,
+> precision 14.8% (Wilson 95% CI 9.8–21.8%). After the reachability sprint and
+> rule tightening (arniko#66), the same 32-repository study reports 64 alerts:
+> 51 judged (20 TP, 30 FP, 1 abstain) at 40.0% precision, with reachability
+> resolved for 35.3% of the kept alerts (up from 5.1%). The baseline figures
+> remain the citable real-repository row; the after-sprint figures are recorded
+> in `CHANGELOG.md` and ADR 0034.
+
 Generated on 2026-12-24 by `benchmark/real-repos/scripts/render-report.mjs`.
 Sources: `scan-summary.json`, `alerts.jsonl`, `annotation-items.jsonl`, `annotations-*.jsonl` and `precision.json` under `benchmark/real-repos/`.
 
