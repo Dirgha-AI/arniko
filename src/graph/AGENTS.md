@@ -80,8 +80,7 @@ or explicitly unable to answer.
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the
   same job for the contract's provenance record.
 - **`node:sqlite` is loaded lazily.** Commands that never touch the graph do not
-  load the builtin, and a missing one exits with a clear message instead of a
-  stack trace.
+  load it; a missing builtin exits with a clear message, not a stack trace.
 - **The scan asks the graph; the graph never asks the scan.** One seam,
   `provider.ts`, implementing `ReachabilityProvider`.
 
