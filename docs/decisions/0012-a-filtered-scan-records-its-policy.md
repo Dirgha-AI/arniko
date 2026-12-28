@@ -47,7 +47,8 @@ count", and they answer different questions. Merging them would lose the one
 distinction a reader needs.
 
 - `policy` records what the **engine** decided. A rule matched, the orchestrator
-  removed the finding, and the finding is now `not_applicable`. It is machine
+  kept the finding in `suppressed`, and the document carries it as
+  `not_applicable` with the rule id as its `stateSupport.ref`. It is machine
   reasoning, and it belongs to the rule pack.
 - `suppression` records what a **person** decided. Somebody accepted this finding
   on a date, for a reason, with their name on it. It is human accountability, and

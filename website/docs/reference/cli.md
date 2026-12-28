@@ -197,8 +197,8 @@ arniko graph stats
 unresolved calls, and `--bindings <file>` reads proposed edges as data. Both are
 described on [reachability](/concepts/reachability).
 
-Graph commands need Node 22.5 or later, because the store is `node:sqlite`. On
-Node 20 they exit with a message and every other command still works.
+Graph commands use `node:sqlite`, which ships with Node 22.5 and later. Arniko
+requires Node 22.13 or newer, so every supported install has it.
 
 ## `mcp`
 

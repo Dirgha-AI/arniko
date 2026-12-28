@@ -79,8 +79,9 @@ or explicitly unable to answer.
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the
   same job for the contract's provenance record.
-- **`node:sqlite` is loaded lazily.** On Node 20 the rest of the product works
-  and `arniko graph` exits with a clear message instead of a stack trace.
+- **`node:sqlite` is loaded lazily.** Commands that never touch the graph do not
+  load the builtin, and a missing one exits with a clear message instead of a
+  stack trace.
 - **The scan asks the graph; the graph never asks the scan.** One seam,
   `provider.ts`, implementing `ReachabilityProvider`.
 
@@ -96,7 +97,7 @@ pnpm vitest run tests/graph tests/e2e/graph.test.ts tests/graph/scan-contract.te
 `tests/graph/reachability.test.ts` covers the four states in both languages,
 cross-file parameter flow, callbacks, framework entries, incremental indexing
 including a deleted file, and the `not_analysed` path when a repository has no
-entry points. Tests skip on Node 20 where `node:sqlite` is absent.
+entry points. Tests skip when `node:sqlite` is absent.
 
 **There is no coverage floor for this directory yet.** The figure has to come
 from the runner, not a local run; `vitest.config.ts` records that as a comment.

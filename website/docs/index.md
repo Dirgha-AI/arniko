@@ -75,7 +75,7 @@ that decided it.
 ## Start here
 
 If you have not run a scan, the [quickstart](/quickstart) takes about five
-minutes from a fresh clone. It needs Node 20 or newer, pnpm, and one scanner
+minutes from a fresh clone. It needs Node 22.13 or newer, pnpm, and one scanner
 binary.
 
 If you are integrating, read the [findings contract](/reference/findings-contract)
@@ -88,6 +88,6 @@ approximate.
 
 ## Version
 
-The package is `@dirgha/arniko` at 0.3.0. It is not published to npm. Install it
-from the repository, as the quickstart does. The contract version it emits is
-`arniko.findings/2`.
+The package is `@dirgha/arniko` at 0.3.1. Install the published release with
+`npm install -g @dirgha/arniko`, or install 0.3.1 from the repository as the
+quickstart does. The contract version it emits is `arniko.findings/2`.

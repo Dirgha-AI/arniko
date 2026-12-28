@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           TAG="${GITHUB_REF#refs/tags/}"
           gh release create "$TAG" dist-pkg/dirgha-arniko-*.tgz dist-pkg/sbom.cdx.json dist-pkg/SHA256SUMS \
-            --title "Arniko $TAG" --notes-file RELEASE-NOTES-v0.3.0.md
+            --title "Arniko $TAG" --notes-file "RELEASE-NOTES-${TAG}.md"
 
   publish-npm:
     name: Publish @dirgha/arniko to npm

@@ -7,7 +7,7 @@
 # When the two disagree, act is right.
 #
 #   ./scripts/act-ci.sh                     every job act can run here
-#   ./scripts/act-ci.sh node                the node job, all three matrix legs
+#   ./scripts/act-ci.sh node                the node job, both matrix legs
 #   ./scripts/act-ci.sh node --matrix node:22
 #   ./scripts/act-ci.sh rust | native | testbed-scope
 #   ./scripts/act-ci.sh docker | testbed    prints why it cannot run here
@@ -147,7 +147,7 @@ skip_job() { # <job> <reason>
 
 run_node_matrix() {
   local leg
-  for leg in 20 22 24; do
+  for leg in 22 24; do
     run_job "node (matrix node:$leg)" -j node --matrix "node:$leg"
   done
 }

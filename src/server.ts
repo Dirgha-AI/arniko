@@ -9,7 +9,7 @@ import { serve, type ServerType } from '@hono/node-server';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 
-// Load .env if present using built-in Node 20.6+/22 API or zero-dependency parser (fixes Issue #2)
+// Load .env if present using the built-in loadEnvFile API or a zero-dependency parser (fixes Issue #2)
 try {
   const envPath = path.resolve(process.cwd(), '.env');
   if (fs.existsSync(envPath)) {
