@@ -36,34 +36,35 @@ in [`benchmarks.md`](benchmarks.md) carry the citable figures.
 
 ## What is citable from this suite
 
-Two figures, both CWE-matched.
+One figure is in the citable set, CWE-matched: the pinned upstream pack alone
+is **15.7% TPR at 9.4% FPR** for `semgrep-rules`, from the 24 November 2026
+run. That is somebody else's rules — LGPL-2.1 with Commons Clause, opt-in and
+never bundled — with none of this package's rules in the run, and it says
+nothing about what a default install finds.
 
 The default-install line is **56.6% TPR at 12.2% FPR** for `shipped-default`,
 the fresh run on engine 0.3.0. That is the pack a default install runs:
-`arniko-core`, `arniko-python-web` and `arniko-java-web`. Every other row is a
-configuration an operator has to opt into.
-
-The pinned upstream pack alone is **15.7% TPR at 9.4% FPR** for `semgrep-rules`,
-from the 24 November 2026 run. That is somebody else's rules — LGPL-2.1 with
-Commons Clause, opt-in and never bundled — with none of this package's rules in
-the run, and it says nothing about what a default install finds.
+`arniko-core`, `arniko-python-web` and `arniko-java-web`. It is a committed
+record run and is not in the citable set.
 
 | Configuration | What ran | Who gets it | TPR (CWE) | FPR (CWE) |
 | --- | --- | --- | --- | --- |
-| `shipped-default` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web` | every install | 56.6% | 12.2% |
-| `semgrep-rules` | the pinned `semgrep-rules` security subdirectories alone | opt-in | 15.7% | 9.4% |
+| `shipped-default` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web` | every install — record run, not in the citable set | 56.6% | 12.2% |
+| `semgrep-rules` | the pinned `semgrep-rules` security subdirectories alone | opt-in — citable baseline | 15.7% | 9.4% |
 | `descriptor-with-first-party-python` | the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.4.0 and `arniko-python-web` 1.2.0 | opt-in | not published | not published |
 | `descriptor-with-first-party-python-fast` | the same descriptor with interprocedural taint off | opt-in | not published | not published |
 | `descriptor-with-first-party-python-first-tag` | the same descriptor with the CWE tag compared as `first` | opt-in | not published | not published |
 | `p-security-audit` | Semgrep `p/security-audit` from the registry, not pinned | opt-in | not published | not published |
 
 `TPR (CWE)` is the suite's own scoring rule: a case is flagged only when a
-detection lands in it with the CWE the suite labels. The index rows in
-[`benchmarks.md`](benchmarks.md) name the corpus, rule configuration, command,
-date and engine version for each citable figure. The result documents hold the
-full per-class breakdown and the file-only convention as the record they are;
-the opt-in rows above are not published, and `semgrep-rules` and
-`p-security-audit` are the 24 November 2026 record runs.
+detection lands in it with the CWE the suite labels. The index row in
+[`benchmarks.md`](benchmarks.md) names the corpus, rule configuration, command,
+date and engine version for the citable figure. The default-install run is
+recorded in `benchmark/results/owasp-python/shipped-default.json` and is not a
+citable row. The result documents hold the full per-class breakdown and the
+file-only convention as the record they are; the opt-in rows above are not
+published, and `semgrep-rules` and `p-security-audit` are the 24 November 2026
+record runs.
 
 ## How the page comes back
 

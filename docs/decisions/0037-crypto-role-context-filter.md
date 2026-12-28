@@ -11,7 +11,7 @@ A weak primitive is a CWE-327 weakness only in a security-relevant role. MD5, SH
 
 The first-party weak-crypto rules match the call site. They cannot tell a password derivation from a cache filename. They also cannot tell a WebSocket Accept identifier from a keyed HMAC or a protocol checksum.
 
-The 220-site clean gold set has 29 decisive CWE-327 sites. The Kimi audit labelled 14 true positives and 15 false positives. The 15 false positives split into six groups. WebSocket Accept identifiers account for 6.
+The 220-site clean silver set (3-pass Kimi consensus) has 29 decisive CWE-327 sites. The Kimi audit labelled 14 true positives and 15 false positives. The 15 false positives split into six groups. WebSocket Accept identifiers account for 6.
 
 Keyed HMAC-SHA1 accounts for 3. S3 `Content-MD5` and `rawfilemd5` checksums account for 3.
 
@@ -23,7 +23,7 @@ Request signing and integrity comparisons account for 4. A security-decision cac
 
 `arniko.weak-crypto.hash.javascript` also matched `createHmac("sha1"|"md5")`. A keyed MAC is not broken by bare-hash collision attacks. Pruning the rule (SANC-342) removes 10 of the 15 false positives. It also removes 4 verified true positives: request-sign MD5, `oauth_body_hash` SHA-1, the security-decision cache key and PII pseudonymisation MD5.
 
-The 32- and 101-repository corpora had no true positive for the rule. The gold-set rubric puts construction and role before primitive name. The role, not the primitive, is the decision.
+The 32- and 101-repository corpora had no true positive for the rule. The silver-set rubric puts construction and role before primitive name. The role, not the primitive, is the decision.
 
 ## Decision
 

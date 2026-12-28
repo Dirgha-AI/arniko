@@ -74,6 +74,21 @@ const WITHDRAWN = [
 ];
 
 /**
+ * Figures the maintainer has not ruled on (28 December 2026).
+ *
+ * They stay off published copy even where a fresh committed run reproduces
+ * them: the OWASP Java 1.2 `semgrep-rules` false-positive rate and the
+ * `semgrep-rules-with-benchmark-crypto` pair. A row that would print one
+ * publishes its true-positive rate only and says the false-positive rate is
+ * withheld.
+ */
+const HELD = ['93.8', '23.2'];
+
+function isHeld(figure: string): boolean {
+  return HELD.includes(figure.replace('%', ''));
+}
+
+/**
  * A run committed after the withdrawal is a fresh measurement with its own
  * provenance. A figure it reproduces is no longer only a withdrawn number: it
  * is a number a committed run produced, and the index and the suite page may
@@ -315,14 +330,18 @@ describe('the suite page states what is citable and what is withdrawn', () => {
         const renderedRow = page
           .split('\n')
           .find((line) => line.startsWith('|') && line.includes(`\`${configurationId}\``) && line.includes('|'));
-        if (renderedRow) {
-          expect(renderedRow, `${configurationId} row on the page`).toContain(tpr);
-          expect(renderedRow, `${configurationId} row on the page`).toContain(fpr);
+        // A missing row fails: a prose fallback could force a held FPR into print.
+        expect(renderedRow, `${configurationId} row on the page`).toBeDefined();
+        expect(renderedRow!, `${configurationId} row on the page`).toContain(tpr);
+        if (isHeld(fpr)) {
+          expect(renderedRow!, `${configurationId} row on the page`).toContain('withheld');
+          expect(quotes(renderedRow!, fpr), `${configurationId} row states the held FPR`).toBe(false);
         } else {
-          expect(page).toContain(`${tpr} TPR at ${fpr} FPR`);
+          expect(renderedRow!, `${configurationId} row on the page`).toContain(fpr);
         }
       }
       for (const figure of STILL_WITHDRAWN) expect(quotes(page, figure), `the page states ${figure}%`).toBe(false);
+      for (const figure of HELD) expect(quotes(page, figure), `the page states ${figure}%`).toBe(false);
     });
 
     it(`${id} publishes no file-level pair from any committed run`, () => {
@@ -354,6 +373,10 @@ describe('the README points at the index instead of tabulating figures', () => {
 
   it('quotes no figure from the withdrawn set', () => {
     for (const figure of WITHDRAWN) {
+      expect(quotes(readme, figure), `README states ${figure}%`).toBe(false);
+      expect(quotes(rules, figure), `rules.md states ${figure}%`).toBe(false);
+    }
+    for (const figure of HELD) {
       expect(quotes(readme, figure), `README states ${figure}%`).toBe(false);
       expect(quotes(rules, figure), `rules.md states ${figure}%`).toBe(false);
     }
@@ -396,6 +419,9 @@ describe('the documents that carried the table quote none of it', () => {
     it(`${file} carries no figure from the withdrawn set`, () => {
       const text = readFileSync(join(REPO, file), 'utf8');
       for (const figure of WITHDRAWN) {
+        expect(quotes(text, figure), `${file} states ${figure}%`).toBe(false);
+      }
+      for (const figure of HELD) {
         expect(quotes(text, figure), `${file} states ${figure}%`).toBe(false);
       }
     });
@@ -481,6 +507,7 @@ describe('the index of published figures is held to the documents', () => {
 
   it('publishes no figure from the withdrawn set, except one a fresh committed run reproduces', () => {
     for (const figure of STILL_WITHDRAWN) expect(quotes(ledger, figure), `the index states ${figure}%`).toBe(false);
+    for (const figure of HELD) expect(quotes(ledger, figure), `the index states ${figure}%`).toBe(false);
     for (const figure of WITHDRAWN) {
       if (!quotes(ledger, figure)) continue;
       const backed = rows
@@ -510,8 +537,17 @@ describe('the index of published figures is held to the documents', () => {
       expect(path, `an output path in the row: ${cells[1]}`).toBeDefined();
       const document = JSON.parse(readFileSync(join(REPO, path!), 'utf8')) as SuiteResult;
       // A published figure is the CWE-matched one, beside the words that name
-      // the convention it was measured under.
-      expect(cells[1]).toContain(`${percent(document.standard.tpr)} TPR / ${percent(document.standard.fpr)} FPR`);
+      // the convention it was measured under. A held false-positive rate is
+      // withheld, never printed.
+      const tpr = percent(document.standard.tpr);
+      const fpr = percent(document.standard.fpr);
+      expect(cells[1]).toContain(`${tpr} TPR`);
+      if (isHeld(fpr)) {
+        expect(cells[1], `the held FPR for ${document.configuration.id}`).toContain('FPR withheld');
+        expect(quotes(cells[1]!, fpr), `the held FPR for ${document.configuration.id}`).toBe(false);
+      } else {
+        expect(cells[1]).toContain(`${tpr} TPR / ${fpr} FPR`);
+      }
       expect(cells[1]).toContain('CWE-matched');
       expect(cells[4]).toContain(`--configuration ${document.configuration.id}`);
       expect(cells[5]).toBe(at(document));
