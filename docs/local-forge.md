@@ -64,7 +64,7 @@ docker exec -u git arniko-forgejo forgejo admin user change-password --username 
 
 ## The gate
 
-`scripts/local-gate.sh` runs the checks `.github/workflows/ci.yml` runs, on this
+`scripts/local-gate.sh` runs the checks `.github/workflows/ci-heavy.yml` runs, on this
 machine, and posts the verdict to the forge as a commit status in the
 `local-gate` context.
 
@@ -121,7 +121,7 @@ it. It cannot be run for you, and it cannot be skipped quietly.
 
 `scripts/act-ci.sh` and `.actrc` are the older, alternative path: nektos/act
 executes the workflow YAML itself in Docker. It is not installed here. Use it
-when you have changed `ci.yml` and want the YAML's own verdict.
+when you have changed `ci-heavy.yml` and want the YAML's own verdict.
 
 ### When the mirror stops answering git
 
