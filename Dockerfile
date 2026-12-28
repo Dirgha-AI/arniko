@@ -59,6 +59,13 @@ COPY schema ./schema
 # an air-gapped image must carry it: without it every scan skips opengrep with
 # "rules not found", which reads as a scanner that ran and found nothing.
 COPY rules ./rules
+# The bundled advisory snapshot is the default dependency database: without it
+# the image has no advisory data and every dependency scan reports incomplete
+# coverage. The licence and notice travel with it because the snapshot
+# redistributes the OSV feeds.
+COPY data/advisories ./data/advisories
+COPY DATA-LICENCE.md ./DATA-LICENCE.md
+COPY NOTICE ./NOTICE
 
 USER arniko
 EXPOSE 3010

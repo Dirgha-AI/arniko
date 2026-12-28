@@ -102,7 +102,8 @@ at two different versions is two packages.
 - **Development-only dependencies are excluded by default.** A package that is
   only a development tool is not part of the runtime artifact. Its finding stays
   in the document as `not_applicable` with the `dev-dependency` exclusion, and
-  `--include-dev` judges it like any other finding. `arniko scan` prints
+  `--include-dev` judges it like any other finding (the MCP `arniko_scan_path`
+  tool takes `include_dev`). `arniko scan` prints
   `Dev dependencies: N finding(s) excluded (--include-dev to judge them).`
 - **Test, example, documentation and fixture directories are not scanned** by
   default, as described above.
@@ -113,10 +114,10 @@ at two different versions is two packages.
 - **Every finding carries the fixed version** when the advisory records one.
 
 On the 249-repository public corpus (pinned commits, 122,950 packages checked)
-the scanner reported 8,078 findings across 127 repositories and excluded 4,786
+the scanner reported 8,275 findings across 127 repositories and excluded 4,589
 development-only findings. A stratified random sample of 250 findings, labelled
-by an independent reviewer, puts precision at 80.0% (95% CI 79.1–80.8%; model
-stratum 74.6–84.5%). The remaining false positives are mostly lockfiles in
+by an independent reviewer, puts precision at 85.9% (95% CI 85.1–86.6%; model
+stratum 80.7–89.5%). The remaining false positives are mostly lockfiles in
 sample, tutorial and website directories the path policy does not name, and
 build-tooling transitive dependencies a lockfile does not mark as development.
 

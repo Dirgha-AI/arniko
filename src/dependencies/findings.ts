@@ -36,7 +36,18 @@ export function excludeDevDependencyFindings<T extends { metadata?: Record<strin
   findings: T[],
   includeDev = false,
 ): T[] {
-  if (includeDev) return findings;
+  if (includeDev) {
+    // `--include-dev` judges development-only findings: the exclusion this rule
+    // added is lifted, while an exclusion another rule recorded stays.
+    return findings.map((finding) => {
+      const exclusion = finding.exclusion as { kind?: string; ref?: string } | undefined;
+      if (exclusion?.kind === 'exclusion_rule' && exclusion.ref === DEV_DEPENDENCY_EXCLUSION) {
+        const { exclusion: _lifted, ...rest } = finding;
+        return rest as T;
+      }
+      return finding;
+    });
+  }
   return findings.map((finding) =>
     finding.exclusion || finding.metadata?.['devOnly'] !== true
       ? finding

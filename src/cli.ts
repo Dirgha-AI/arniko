@@ -3,7 +3,6 @@
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs';
 import { isAbsolute, resolve, relative, dirname, join } from 'path';
-import { homedir } from 'os';
 import { fileURLToPath } from 'url';
 import { ScanOrchestrator } from './orchestrator.js';
 import { scanners } from './scanners/index.js';
@@ -25,7 +24,7 @@ import { handleFeedsCommand } from './cliFeeds.js';
 import { handlePoolCommand } from './pool/cli.js';
 import { scanDependencies } from './dependencies/scan.js';
 import { updateAdvisoryDatabase } from './dependencies/database/update.js';
-import { resolveAdvisoryDatabasePath } from './dependencies/database/locate.js';
+import { defaultDatabasePath, resolveAdvisoryDatabasePath } from './dependencies/database/locate.js';
 import { excludeDevDependencyFindings, DEV_DEPENDENCY_EXCLUSION } from './dependencies/findings.js';
 import { ECOSYSTEMS } from './dependencies/ecosystems.js';
 import { handleBankingCommand } from './knowledge/banking-cli.js';
@@ -2978,7 +2977,7 @@ const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bu
 // runs one then the other needs no flag, and an air-gapped operator who copies a
 // file in names it once with --db or ARNIKO_ADVISORY_DB.
 function defaultAdvisoryDatabase(): string {
-  return process.env.ARNIKO_ADVISORY_DB || join(homedir(), '.arniko', 'advisories.sqlite');
+  return defaultDatabasePath();
 }
 
 interface DepsArgs {
@@ -3153,11 +3152,17 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
     );
     return 1;
   }
-  const reported = args.includeDev
-    ? result.findings
-    : result.findings.filter((finding) => finding.scope !== 'development');
-  const devExcluded = result.findings.length - reported.length;
-  const failing = reported.filter(
+  // A development-only finding stays in the document as excluded evidence:
+  // dropping it would make it indistinguishable from a package that never
+  // matched. `--include-dev` judges it like any other finding.
+  const reported = result.findings.map((finding) =>
+    !args.includeDev && finding.scope === 'development'
+      ? { ...finding, exclusion: { kind: 'exclusion_rule' as const, ref: DEV_DEPENDENCY_EXCLUSION } }
+      : finding,
+  );
+  const active = reported.filter((finding) => finding.exclusion === undefined);
+  const devExcluded = reported.length - active.length;
+  const failing = active.filter(
     (finding) => SEVERITY_ORDER.indexOf(finding.severity) >= threshold,
   );
 
@@ -3165,11 +3170,11 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
     process.stdout.write(`${JSON.stringify({ ...result, findings: reported }, null, 2)}\n`);
   } else {
     const lines: string[] = [];
-    if (reported.length === 0) {
+    if (active.length === 0) {
       lines.push(`${COLORS.bold}No dependency findings in the packages that were checked${COLORS.reset}`);
     } else {
-      lines.push(`${COLORS.bold}${reported.length} dependency findings${COLORS.reset}`);
-      const rows = reported.map((finding) => [
+      lines.push(`${COLORS.bold}${active.length} dependency findings${COLORS.reset}`);
+      const rows = active.map((finding) => [
         finding.severity,
         `${finding.package.name}@${finding.package.version}`,
         finding.id,
@@ -3185,7 +3190,7 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
       lines.push(format(header));
       lines.push(widths.map((width) => '-'.repeat(width)).join('  '));
       for (const row of rows) lines.push(format(row));
-      for (const finding of reported) {
+      for (const finding of active) {
         if (!finding.fix) continue;
         lines.push(
           `${COLORS.dim}  fix ${finding.package.name}@${finding.package.version} (${finding.id}): ${finding.fix.remediation} Accept with justification: ${finding.fix.acceptanceReference}${COLORS.reset}`,

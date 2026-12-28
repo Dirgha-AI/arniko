@@ -118,6 +118,15 @@ describe('Composer version ordering', () => {
     expect(compareVersions('Packagist', '6.5.8', '6.5.8')).toBe(0);
   });
 
+  it('parses stability suffixes with more than one number', () => {
+    expect(parseComposerVersion('v7.0.0_rc6.1')).not.toBeNull();
+    expect(parseComposerVersion('0.1.0-beta.7.1')).not.toBeNull();
+    expect(orderComposer('7.0.0_rc6', 'v7.0.0_rc6.1')).toBe(-1);
+    expect(orderComposer('v7.0.0_rc6.1', '7.0.0')).toBe(-1);
+    expect(orderComposer('0.1.0-beta.7', '0.1.0-beta.7.1')).toBe(-1);
+    expect(orderComposer('0.1.0-beta.7.1', '0.1.0-beta.8')).toBe(-1);
+  });
+
   it('refuses a branch alias rather than guessing at it', () => {
     expect(parseComposerVersion('dev-main')).toBeNull();
     expect(parseComposerVersion('1.x-dev')).toBeNull();

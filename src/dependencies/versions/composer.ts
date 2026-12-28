@@ -14,7 +14,8 @@ export interface ComposerVersion {
   release: number[];
   /** Stability rank: dev 0, alpha 1, beta 2, rc 3, stable 4, patch 5. */
   stability: number;
-  stabilityNumber: number;
+  /** The stability suffix's numbers, e.g. `[7, 1]` for `beta.7.1`; `[0]` when absent. */
+  stabilityNumbers: number[];
 }
 
 const STABILITY: Record<string, number> = {
@@ -31,7 +32,7 @@ const STABILITY: Record<string, number> = {
 };
 
 const PATTERN =
-  /^v?(\d+(?:\.\d+)*)(?:[._-]?(dev|alpha|a|beta|b|rc|stable|patch|pl|p)[._-]?(\d+)?)?(?:[._-]?(dev))?$/i;
+  /^v?(\d+(?:\.\d+)*)(?:[._-]?(dev|alpha|a|beta|b|rc|stable|patch|pl|p)((?:[._-]?\d+)*))?(?:[._-]?(dev))?$/i;
 
 /** Parses a Composer version, or returns null for a branch alias or non-version. */
 export function parseComposerVersion(raw: string): ComposerVersion | null {
@@ -44,9 +45,13 @@ export function parseComposerVersion(raw: string): ComposerVersion | null {
   const label = (match[2] ?? match[4] ?? 'stable').toLowerCase();
   const stability = STABILITY[label];
   if (stability === undefined) return null;
-  const stabilityNumber = match[3] === undefined ? 0 : Number(match[3]);
-  if (!Number.isSafeInteger(stabilityNumber)) return null;
-  return { raw, release, stability, stabilityNumber };
+  const stabilityNumbers = (match[3] ?? '')
+    .split(/[._-]/)
+    .filter((part) => part !== '')
+    .map(Number);
+  if (stabilityNumbers.some((part) => !Number.isSafeInteger(part))) return null;
+  if (stabilityNumbers.length === 0) stabilityNumbers.push(0);
+  return { raw, release, stability, stabilityNumbers };
 }
 
 /** −1, 0 or 1. Both sides must already have parsed. */
@@ -58,6 +63,11 @@ export function compareParsedComposerVersion(a: ComposerVersion, b: ComposerVers
     if (left !== right) return left < right ? -1 : 1;
   }
   if (a.stability !== b.stability) return a.stability < b.stability ? -1 : 1;
-  if (a.stabilityNumber !== b.stabilityNumber) return a.stabilityNumber < b.stabilityNumber ? -1 : 1;
+  const parts = Math.max(a.stabilityNumbers.length, b.stabilityNumbers.length);
+  for (let index = 0; index < parts; index += 1) {
+    const left = a.stabilityNumbers[index] ?? 0;
+    const right = b.stabilityNumbers[index] ?? 0;
+    if (left !== right) return left < right ? -1 : 1;
+  }
   return 0;
 }

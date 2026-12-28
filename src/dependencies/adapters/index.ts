@@ -247,7 +247,7 @@ export async function readManifests(
   const packages: PackageRef[] = [];
   const unresolved: UnresolvedDependency[] = [];
   const reports: AdapterReport[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const unresolvedSeen = new Set<string>();
 
   for (const ecosystem of ecosystems) {
@@ -270,9 +270,19 @@ export async function readManifests(
       for (const file of output.report.files) merged.files.push(`${prefix}${file}`);
       for (const pkg of output.packages) {
         const key = `${pkg.ecosystem}\u0000${pkg.name}\u0000${pkg.version ?? ''}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        packages.push({ ...pkg, origin: { ...pkg.origin, file: `${prefix}${pkg.origin.file}` } });
+        const located = { ...pkg, origin: { ...pkg.origin, file: `${prefix}${pkg.origin.file}` } };
+        const existing = seen.get(key);
+        if (existing !== undefined) {
+          // The same package version can sit in a development-only lockfile and
+          // in a shipped one. The first occurrence must not hide the runtime
+          // one: a runtime appearance keeps the package judged.
+          if (packages[existing]?.scope === 'development' && located.scope !== 'development') {
+            packages[existing] = located;
+          }
+          continue;
+        }
+        seen.set(key, packages.length);
+        packages.push(located);
       }
       for (const entry of output.unresolved) {
         const origin = { ...entry.origin, file: `${prefix}${entry.origin.file}` };

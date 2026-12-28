@@ -126,7 +126,7 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
   const packages: PackageRef[] = [];
   const unresolved: UnresolvedDependency[] = [];
   const files: string[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const directMap = await directDeclarations(root);
 
   const add = (
@@ -138,12 +138,12 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
     isDirect = false,
   ): void => {
     const key = `${name}@${version}`;
-    if (seen.has(key)) return;
-    seen.add(key);
     const declaration = directMap.get(name);
     const direct = isDirect || declaration !== undefined;
-    const resolvedScope = direct && declaration ? declaration.scope : scope;
-    packages.push({
+    // A runtime or optional appearance outranks a development one: a package
+    // that ships through any path is not a development-only tool.
+    const resolvedScope = scope === 'development' ? (declaration?.scope ?? 'development') : scope;
+    const entry: PackageRef = {
       ecosystem: 'npm',
       name,
       version,
@@ -152,7 +152,16 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
       origin: { file, locator },
       ...(direct ? { direct: true } : {}),
       ...(direct && declaration ? { declaredRange: declaration.range } : {}),
-    });
+    };
+    const existing = seen.get(key);
+    if (existing !== undefined) {
+      if (packages[existing]?.scope === 'development' && resolvedScope !== 'development') {
+        packages[existing] = entry;
+      }
+      return;
+    }
+    seen.set(key, packages.length);
+    packages.push(entry);
   };
 
   for (const lockName of ['package-lock.json', 'npm-shrinkwrap.json']) {
@@ -284,7 +293,7 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
         origin: { file: 'pnpm-lock.yaml', locator: 'lockfileVersion' },
       });
     } else {
-      const devOnly = pnpmDevOnly(lock);
+      const { devOnly, runtimeReach } = pnpmDevOnly(lock);
       const keys = new Set<string>([
         ...Object.keys(lock.snapshots ?? {}),
         ...Object.keys(lock.packages ?? {}),
@@ -304,8 +313,16 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
           continue;
         }
         const declaration = directMap.get(parsed.name);
-        const scope =
-          declaration?.scope ?? (devOnly.has(key) || devOnly.has(`${parsed.name}@${parsed.version}`) ? 'development' : 'runtime');
+        const id = `${parsed.name}@${parsed.version}`;
+        const explicit = (lock.packages?.[key] ?? lock.snapshots?.[key])?.dev;
+        let scope: PackageRef['scope'];
+        if (declaration?.scope === 'runtime' || explicit === false || runtimeReach.has(key) || runtimeReach.has(id)) {
+          scope = 'runtime';
+        } else if (devOnly.has(key) || devOnly.has(id) || declaration?.scope === 'development') {
+          scope = 'development';
+        } else {
+          scope = declaration?.scope ?? 'runtime';
+        }
         add(parsed.name, parsed.version, 'pnpm-lock.yaml', key, scope, declaration !== undefined);
       }
     }
@@ -315,7 +332,7 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
   if (yarnText !== null) {
     files.push('yarn.lock');
     const entries = parseYarnLock(yarnText);
-    const devOnly = yarnDevOnly(entries, directMap);
+    const { devOnly, runtimeReach } = yarnDevOnly(entries, directMap);
     for (const entry of entries) {
       if (nonRegistryReason(entry.version)) {
         unresolved.push({
@@ -329,7 +346,15 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
         continue;
       }
       const declaration = directMap.get(entry.name);
-      const scope = declaration?.scope ?? (devOnly.has(`${entry.name}@${entry.version}`) ? 'development' : 'runtime');
+      const id = `${entry.name}@${entry.version}`;
+      let scope: PackageRef['scope'];
+      if (declaration?.scope === 'runtime' || runtimeReach.has(id)) {
+        scope = 'runtime';
+      } else if (devOnly.has(id) || declaration?.scope === 'development') {
+        scope = 'development';
+      } else {
+        scope = declaration?.scope ?? 'runtime';
+      }
       add(entry.name, entry.version, 'yarn.lock', entry.locator, scope, declaration !== undefined);
     }
   }
@@ -523,7 +548,10 @@ export function parseYarnLock(text: string): YarnEntry[] {
  * package.json names the roots — so a walk from the runtime roots and one from
  * the dev roots decides it.
  */
-function yarnDevOnly(entries: YarnEntry[], directMap: Map<string, DirectDeclaration>): Set<string> {
+function yarnDevOnly(
+  entries: YarnEntry[],
+  directMap: Map<string, DirectDeclaration>,
+): { devOnly: Set<string>; runtimeReach: Set<string> } {
   const byDescriptor = new Map<string, YarnEntry>();
   let berry = false;
   for (const entry of entries) {
@@ -580,10 +608,12 @@ function yarnDevOnly(entries: YarnEntry[], directMap: Map<string, DirectDeclarat
   const runtime = reach(runtimeRoots);
   const dev = reach(devRoots);
   const devOnly = new Set<string>();
+  const runtimeReach = new Set<string>();
+  for (const entry of runtime) runtimeReach.add(`${entry.name}@${entry.version}`);
   for (const entry of dev) {
     if (!runtime.has(entry)) devOnly.add(`${entry.name}@${entry.version}`);
   }
-  return devOnly;
+  return { devOnly, runtimeReach };
 }
 
 function pnpmRefVersion(ref: PnpmRef | string | undefined): string | null {
@@ -601,7 +631,7 @@ function pnpmRefVersion(ref: PnpmRef | string | undefined): string | null {
  * the roots, and `snapshots`/`packages` name each package's own dependencies —
  * so a walk from the runtime roots and one from the dev roots decides it.
  */
-function pnpmDevOnly(lock: PnpmLock): Set<string> {
+function pnpmDevOnly(lock: PnpmLock): { devOnly: Set<string>; runtimeReach: Set<string> } {
   const entries = new Map<string, PnpmPackageEntry>();
   for (const [key, entry] of Object.entries(lock.packages ?? {})) {
     if (entry && typeof entry === 'object') entries.set(key, entry);
@@ -644,12 +674,27 @@ function pnpmDevOnly(lock: PnpmLock): Set<string> {
   }
   runtimeRoots.push(...roots(lock.dependencies), ...roots(lock.optionalDependencies));
   devRoots.push(...roots(lock.devDependencies));
-  const reach = (start: Array<[string, string]>): Set<string> => {
+  // pnpm 5 and 6 record an explicit `dev` flag on each package entry. It is
+  // the lockfile's own answer and outranks the graph walk, which can miss a
+  // root whose specifier it cannot resolve.
+  const explicitRuntime: string[] = [];
+  const explicitDev: string[] = [];
+  for (const [key, entry] of entries) {
+    if (entry.dev === false) explicitRuntime.push(key);
+    else if (entry.dev === true) explicitDev.push(key);
+  }
+  const reach = (start: Array<[string, string]>, seeds: string[]): Set<string> => {
     const seen = new Set<string>();
     const queue: string[] = [];
     for (const [name, version] of start) {
       const key = resolveKey(name, version);
       if (key && !seen.has(key)) {
+        seen.add(key);
+        queue.push(key);
+      }
+    }
+    for (const key of seeds) {
+      if (!seen.has(key)) {
         seen.add(key);
         queue.push(key);
       }
@@ -671,16 +716,22 @@ function pnpmDevOnly(lock: PnpmLock): Set<string> {
     }
     return seen;
   };
-  const runtime = reach(runtimeRoots);
-  const dev = reach(devRoots);
+  const runtime = reach(runtimeRoots, explicitRuntime);
+  const dev = reach(devRoots, explicitDev);
   const devOnly = new Set<string>();
+  const runtimeReach = new Set<string>();
+  for (const key of runtime) {
+    runtimeReach.add(key);
+    const parsed = parsePnpmKey(key);
+    if (parsed) runtimeReach.add(`${parsed.name}@${parsed.version}`);
+  }
   for (const key of dev) {
     if (runtime.has(key)) continue;
     devOnly.add(key);
     const parsed = parsePnpmKey(key);
     if (parsed) devOnly.add(`${parsed.name}@${parsed.version}`);
   }
-  return devOnly;
+  return { devOnly, runtimeReach };
 }
 
 /** `name@1.2.3(peer@1.0.0)`, and pnpm 5's `/@scope/name/1.2.3`. */

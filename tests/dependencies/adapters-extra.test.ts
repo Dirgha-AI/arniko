@@ -383,6 +383,213 @@ describe('the pnpm lockfile graph', () => {
   });
 });
 
+describe('runtime scope outranks development scope', () => {
+  it('keeps a package judged when a runtime lockfile and a dev lockfile share a version', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-mixed-dirs-'));
+    try {
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({ name: 'root', version: '1.0.0', devDependencies: { lodash: '4.17.15' } }),
+      );
+      await writeFile(
+        join(root, 'package-lock.json'),
+        JSON.stringify({
+          lockfileVersion: 3,
+          packages: { 'node_modules/lodash': { version: '4.17.15', dev: true } },
+        }),
+      );
+      await mkdir(join(root, 'app'), { recursive: true });
+      await writeFile(
+        join(root, 'app', 'package.json'),
+        JSON.stringify({ name: 'app', version: '1.0.0', dependencies: { lodash: '4.17.15' } }),
+      );
+      await writeFile(
+        join(root, 'app', 'package-lock.json'),
+        JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/lodash': { version: '4.17.15' } } }),
+      );
+
+      const result = await readManifests(root, ['npm']);
+      const lodash = result.packages.filter((pkg) => pkg.name === 'lodash');
+      expect(lodash).toHaveLength(1);
+      expect(lodash[0]).toMatchObject({ scope: 'runtime', origin: { file: 'app/package-lock.json' } });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a package judged when one lockfile holds it as dev and as runtime', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-mixed-lock-'));
+    try {
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({ name: 'mixed', version: '1.0.0', devDependencies: { lodash: '4.17.15' } }),
+      );
+      await writeFile(
+        join(root, 'package-lock.json'),
+        JSON.stringify({
+          lockfileVersion: 3,
+          packages: {
+            'node_modules/lodash': { version: '4.17.15', dev: true },
+            'node_modules/app/node_modules/lodash': { version: '4.17.15' },
+          },
+        }),
+      );
+
+      const output = await readNpm(root);
+      const lodash = output.packages.filter((pkg) => pkg.name === 'lodash');
+      expect(lodash).toHaveLength(1);
+      expect(lodash[0]?.scope).toBe('runtime');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('honours an explicit dev: false in a pnpm v5 lockfile over the graph walk', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-pnpm5-devflag-'));
+    try {
+      await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'pnpm5', version: '1.0.0' }));
+      await writeFile(
+        join(root, 'pnpm-lock.yaml'),
+        [
+          'lockfileVersion: 5.4',
+          'specifiers:',
+          '  devtool: 1.0.0',
+          'devDependencies:',
+          '  devtool: 1.0.0',
+          'packages:',
+          '  /devtool/1.0.0:',
+          '    resolution: {integrity: sha512-x}',
+          '    dev: false',
+          '',
+        ].join('\n'),
+      );
+
+      const output = await readNpm(root);
+      expect(output.packages.find((pkg) => pkg.name === 'devtool')?.scope).toBe('runtime');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('honours an explicit dev: true in a pnpm v5 lockfile', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-pnpm5-devtrue-'));
+    try {
+      await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'pnpm5', version: '1.0.0' }));
+      await writeFile(
+        join(root, 'pnpm-lock.yaml'),
+        [
+          'lockfileVersion: 5.4',
+          'packages:',
+          '  /tool/1.0.0:',
+          '    resolution: {integrity: sha512-x}',
+          '    dev: true',
+          '',
+        ].join('\n'),
+      );
+
+      const output = await readNpm(root);
+      expect(output.packages.find((pkg) => pkg.name === 'tool')?.scope).toBe('development');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a pnpm v9 package runtime when a runtime root and a dev root both reach it', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-pnpm9-mixed-'));
+    try {
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({
+          name: 'pnpm9',
+          version: '1.0.0',
+          dependencies: { 'app-lib': '1.0.0' },
+          devDependencies: { eslint: '8.0.0' },
+        }),
+      );
+      await writeFile(
+        join(root, 'pnpm-lock.yaml'),
+        [
+          "lockfileVersion: '9.0'",
+          'importers:',
+          '  .:',
+          '    dependencies:',
+          '      app-lib:',
+          '        specifier: 1.0.0',
+          '        version: 1.0.0',
+          '    devDependencies:',
+          '      eslint:',
+          '        specifier: 8.0.0',
+          '        version: 8.0.0',
+          'packages:',
+          '  app-lib@1.0.0:',
+          '    resolution: {integrity: sha512-a}',
+          '  eslint@8.0.0:',
+          '    resolution: {integrity: sha512-b}',
+          '  shared@1.0.0:',
+          '    resolution: {integrity: sha512-c}',
+          '  dev-only@1.0.0:',
+          '    resolution: {integrity: sha512-d}',
+          'snapshots:',
+          '  app-lib@1.0.0:',
+          '    dependencies:',
+          '      shared: 1.0.0',
+          '  eslint@8.0.0:',
+          '    dependencies:',
+          '      shared: 1.0.0',
+          '      dev-only: 1.0.0',
+          '  shared@1.0.0: {}',
+          '  dev-only@1.0.0: {}',
+          '',
+        ].join('\n'),
+      );
+
+      const output = await readNpm(root);
+      const byName = new Map(output.packages.map((pkg) => [pkg.name, pkg]));
+      expect(byName.get('app-lib')?.scope).toBe('runtime');
+      expect(byName.get('shared')?.scope).toBe('runtime');
+      expect(byName.get('eslint')?.scope).toBe('development');
+      expect(byName.get('dev-only')?.scope).toBe('development');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a yarn package runtime when a runtime dependency also pulls it in', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-yarn-mixed-'));
+    try {
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({
+          name: 'yarn-mixed',
+          version: '1.0.0',
+          dependencies: { 'app-lib': '^1.0.0' },
+          devDependencies: { minimist: '^1.2.5' },
+        }),
+      );
+      await writeFile(
+        join(root, 'yarn.lock'),
+        [
+          '# yarn lockfile v1',
+          '',
+          'app-lib@^1.0.0:',
+          '  version "1.0.0"',
+          '  dependencies:',
+          '    minimist "^1.2.5"',
+          '',
+          'minimist@^1.2.5:',
+          '  version "1.2.5"',
+          '',
+        ].join('\n'),
+      );
+
+      const output = await readNpm(root);
+      expect(output.packages.find((pkg) => pkg.name === 'minimist')?.scope).toBe('runtime');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('requirements files named for development tooling', () => {
   it('marks a requirements-dev.txt pin as development scope', async () => {
     const root = await mkdtemp(join(tmpdir(), 'arniko-deps-reqdev-'));

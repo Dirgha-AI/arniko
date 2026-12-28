@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ArnikoOrchestrator, type ScanResult } from '../orchestrator.js';
 import { scanners } from '../scanners/index.js';
+import { excludeDevDependencyFindings } from '../dependencies/findings.js';
 import { SecurityShield } from '../middleware/arnikoMiddleware.js';
 import { analysisCoverage } from '../graph/coverage.js';
 import { buildScanReport, type ScanReport } from '../exporters/findings.js';
@@ -81,7 +82,7 @@ export interface ToolContext {
    * that ran without the graph has to read back the same way it was reported,
    * whatever another scan of the same directory asked for.
    */
-  scans: Map<string, { orchestrator: ArnikoOrchestrator; path: string; graph: GraphReachabilityProvider | null }>;
+  scans: Map<string, { orchestrator: ArnikoOrchestrator; path: string; graph: GraphReachabilityProvider | null; includeDev?: boolean }>;
   shield: SecurityShield | null;
 }
 
@@ -140,6 +141,11 @@ export const TOOLS: ToolDefinition[] = [
           type: 'boolean',
           description:
             "Analyse reachability with the code graph. Defaults to on when an index can be built. Each finding then carries a state and, when the value path is proven, the route: arniko_get_scan and arniko_scan_findings report the same states and paths the CLI does. The index lives in the user's cache directory, never in the scanned path; a target that contains that cache is reported as present with the graph unavailable, rather than written into. Pass false to report scanner output alone.",
+        },
+        include_dev: {
+          type: 'boolean',
+          description:
+            'Judge development-only dependency findings instead of excluding them. By default a development-only dependency finding stays in the result as not_applicable with the dev-dependency exclusion, as in the CLI and CI.',
         },
       },
       required: ['path'],
@@ -279,6 +285,7 @@ async function scanPath(args: Record<string, unknown>, ctx: ToolContext): Promis
   }
   const tools = readTools(args);
   const graph = graphFor(target, args['graph']);
+  const includeDev = args['include_dev'] === true;
 
   const orchestrator = new ArnikoOrchestrator({
     tools,
@@ -287,7 +294,7 @@ async function scanPath(args: Record<string, unknown>, ctx: ToolContext): Promis
     ...(graph ? { graph } : {}),
   });
   const scanId = await orchestrator.startScan('mcp', 'repository', target, tools);
-  ctx.scans.set(scanId, { orchestrator, path: target, graph });
+  ctx.scans.set(scanId, { orchestrator, path: target, graph, includeDev });
 
   const details = await waitForScan(orchestrator, scanId);
   if (!details) {
@@ -299,6 +306,7 @@ async function scanPath(args: Record<string, unknown>, ctx: ToolContext): Promis
     };
   }
 
+  if (includeDev) details.findings = excludeDevDependencyFindings(details.findings, true);
   const report = await reportFor(scanId, details, target, graph);
   return report.status === 'failed' ? failure(scanId, report) : textResult(report);
 }
@@ -320,6 +328,7 @@ async function readScan(
   }
   const details = await ref.orchestrator.getScanDetails(scanId);
   if (!details) throw new ToolInputError(`unknown scan id: ${scanId}`);
+  if (ref.includeDev) details.findings = excludeDevDependencyFindings(details.findings, true);
   return { details, path: ref.path, graph: ref.graph };
 }
 

@@ -3,6 +3,7 @@ import { checkedNothing } from './cliOutcome.js';
 import type { DatabaseClient, DatabaseSchema, Persistence } from './db/persistence.js';
 import { normaliseSeverity, type ScannerOutcome } from './scanners/contract.js';
 import { parseCvss } from './triage/cvss.js';
+import { excludeDevDependencyFindings } from './dependencies/findings.js';
 import { GarakScanner } from './scanners/garak.js';
 import { OpenGrepScanner } from './scanners/opengrep.js';
 import { BearerScanner } from './scanners/bearer.js';
@@ -1153,7 +1154,8 @@ export class ArnikoOrchestrator {
     // them to the post-policy set is the difference between "the API applies my
     // rules" and "the program applied my rules": every read path reads these
     // rows.
-    if (store && this.policyRulesFile && !postScanError) {
+    const hasExclusions = findings.some((finding) => finding.exclusion !== undefined);
+    if (store && (this.policyRulesFile || hasExclusions) && !postScanError) {
       try {
         // One transaction: the delete removes rows the workers already
         // committed, so a failed re-insert has to roll back to those rows
@@ -1331,6 +1333,12 @@ export class ArnikoOrchestrator {
       }
     }
 
+    // A development-only dependency finding is excluded by default on every
+    // surface, not only in the CLI: the package is not part of the runtime
+    // artifact. It stays in the scan as `not_applicable` with the
+    // `dev-dependency` exclusion, and `--include-dev` lifts it.
+    findings.splice(0, findings.length, ...excludeDevDependencyFindings(findings));
+
     // The exploit feeds are joined before ranking, because the exploitability
     // factor is one of the five the order depends on. A scan that was not given a
     // catalog reads the install's own snapshot; a machine without one scores
@@ -1501,10 +1509,11 @@ export class ArnikoOrchestrator {
       // path rebuilds the finding's rule identity from here, and a rule id that
       // disappears on the way to the database is a different question to the
       // graph than the one the scan asked.
-      metadata:
-        finding.ruleId !== undefined
-          ? { ...(finding.metadata ?? {}), ruleId: finding.ruleId }
-          : (finding.metadata ?? {}),
+      metadata: {
+        ...(finding.metadata ?? {}),
+        ...(finding.ruleId !== undefined ? { ruleId: finding.ruleId } : {}),
+        ...(finding.exclusion !== undefined ? { exclusion: finding.exclusion } : {}),
+      },
     };
   }
 
@@ -1687,6 +1696,16 @@ export class ArnikoOrchestrator {
   private withStates(findings: Finding[], snapshot: ReachabilitySnapshot | undefined): Finding[] {
     const analysed = snapshot !== undefined;
     return findings.map((finding) => {
+      const exclusion = finding.exclusion as { kind?: string; ref?: string } | undefined;
+      if (exclusion?.kind === 'exclusion_rule') {
+        // An excluded finding is not judged on its merits: the rule that
+        // removed it is the verdict, and it travels with the finding.
+        return {
+          ...finding,
+          state: 'not_applicable',
+          stateSupport: { kind: 'exclusion_rule', ref: exclusion.ref ?? 'exclusion' },
+        };
+      }
       const located = typeof finding.file === 'string' && finding.file.length > 0 && typeof finding.line === 'number';
       const key = located ? reachabilityKey(finding.file, finding.line, finding.ruleId ?? finding.rule) : null;
       const answer = key ? snapshot?.[key] : undefined;
@@ -1785,6 +1804,9 @@ export class ArnikoOrchestrator {
     // table has no column for it; preferring it here keeps a finding's ruleId
     // the same whether it was read from memory or from the database.
     const ruleId = (f.metadata?.['ruleId'] as string | undefined) ?? f.cwe ?? undefined;
+    const metadata = f.metadata ? { ...f.metadata } : undefined;
+    const exclusion = metadata?.['exclusion'];
+    if (metadata) delete metadata['exclusion'];
     const finding: Finding = {
       tool: f.tool,
       severity: normaliseSeverity(f.severity),
@@ -1799,7 +1821,8 @@ export class ArnikoOrchestrator {
       owasp: f.owasp ?? undefined,
       remediation: f.remediation ?? undefined,
       evidence: f.evidence ?? undefined,
-      metadata: f.metadata ?? undefined,
+      metadata,
+      ...(exclusion !== undefined ? { exclusion } : {}),
     };
     return { ...finding, risk: findingRisk(finding, options) };
   }

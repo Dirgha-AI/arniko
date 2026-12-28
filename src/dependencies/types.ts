@@ -171,6 +171,12 @@ export interface DependencyFinding {
   reachability?: 'exploitable' | 'reachable' | 'present' | 'unreachable' | 'not_applicable' | 'unknown';
   /** Data-only fix suggestion attached by the scan. Never executed. */
   fix?: FindingFix;
+  /**
+   * The exclusion rule that removed this finding from the default report, when
+   * one did. The finding stays in the document so the exclusion is visible and
+   * re-derivable instead of absent.
+   */
+  exclusion?: { kind: 'exclusion_rule'; ref: string };
 }
 
 /**
