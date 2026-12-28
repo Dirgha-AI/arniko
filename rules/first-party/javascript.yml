@@ -353,12 +353,16 @@ rules:
       it with `escapeRegExp` or match it against a fixed pattern.
     severity: WARNING
     pattern-sources:
-      - pattern-either:
-          - pattern: $REQ.query.$FIELD
-          - pattern: $REQ.body.$FIELD
-          - pattern: $REQ.params.$FIELD
-          - pattern: $REQ.headers.$FIELD
-          - pattern: $REQ.cookies.$FIELD
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query.$FIELD
+              - pattern: $REQ.body.$FIELD
+              - pattern: $REQ.params.$FIELD
+              - pattern: $REQ.headers.$FIELD
+              - pattern: $REQ.cookies.$FIELD
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^([a-z0-9_$]+\.)?(req|request|ctx|httprequest|http_request|expressrequest|fastifyrequest|koarequest|honorequest|incomingmessage)$
     pattern-sinks:
       - pattern-either:
           - pattern: new RegExp($X, ...)
@@ -381,13 +385,17 @@ rules:
       arniko.class: regex-injection
       arniko.limitation: >-
         Follows request data in the same file to `new RegExp` and `RegExp`.
-        `escapeRegExp`, `escapeStringRegexp`, `escapeRegex`, `escape`,
-        `sanitize`, `RegExp.escape` and `.replace(...)` are treated as
-        sanitisers. A pattern built from a function parameter or a constant is
-        not reported, and a value that crosses a module boundary is missed. The
-        registry's rule reports every non-literal `RegExp` argument, which on
-        the corpus is mostly dynamic regexes built from constants and loop
-        variables.
+        Sources are `.query`, `.body`, `.params`, `.headers` and `.cookies`
+        on a receiver named `req`, `request`, `ctx` or a framework request
+        type (`httpRequest`, `expressRequest`, `fastifyRequest`, `koaRequest`,
+        `honoRequest`, `incomingMessage`), so a `.body` or `.params` property
+        on another object is not treated as request data. `escapeRegExp`,
+        `escapeStringRegexp`, `escapeRegex`, `escape`, `sanitize`,
+        `RegExp.escape` and `.replace(...)` are treated as sanitisers. A
+        pattern built from a function parameter or a constant is not reported,
+        and a value that crosses a module boundary is missed. The registry's
+        rule reports every non-literal `RegExp` argument, which on the corpus
+        is mostly dynamic regexes built from constants and loop variables.
       references: ['https://cwe.mitre.org/data/definitions/1333.html']
 
   # ── Format string (CWE-134) ───────────────────────────────────────────────
@@ -404,12 +412,16 @@ rules:
       format string (`console.log("%s", value)`).
     severity: INFO
     pattern-sources:
-      - pattern-either:
-          - pattern: $REQ.query.$FIELD
-          - pattern: $REQ.body.$FIELD
-          - pattern: $REQ.params.$FIELD
-          - pattern: $REQ.headers.$FIELD
-          - pattern: $REQ.cookies.$FIELD
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query.$FIELD
+              - pattern: $REQ.body.$FIELD
+              - pattern: $REQ.params.$FIELD
+              - pattern: $REQ.headers.$FIELD
+              - pattern: $REQ.cookies.$FIELD
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^([a-z0-9_$]+\.)?(req|request|ctx|httprequest|http_request|expressrequest|fastifyrequest|koarequest|honorequest|incomingmessage)$
     pattern-sinks:
       - patterns:
           - pattern-either:
@@ -425,11 +437,16 @@ rules:
       arniko.class: unsafe-formatstring
       arniko.limitation: >-
         Fires when request data reaches the format-string argument of a
-        `console` call or `util.format` that also has a following argument. A
-        template literal built from local variables, a constant format string
-        and a call with no following argument are not reported; the registry's
-        rule reports every template literal or concatenation, which is mostly
-        log messages on the corpus.
+        `console` call or `util.format` that also has a following argument.
+        Sources are `.query`, `.body`, `.params`, `.headers` and `.cookies`
+        on a receiver named `req`, `request`, `ctx` or a framework request
+        type (`httpRequest`, `expressRequest`, `fastifyRequest`, `koaRequest`,
+        `honoRequest`, `incomingMessage`), so a `.body` or `.params` property
+        on another object is not treated as request data. A template literal
+        built from local variables, a constant format string and a call with
+        no following argument are not reported; the registry's rule reports
+        every template literal or concatenation, which is mostly log messages
+        on the corpus.
       references: ['https://cwe.mitre.org/data/definitions/134.html']
 
   # ── Insecure WebSocket (CWE-319) ──────────────────────────────────────────

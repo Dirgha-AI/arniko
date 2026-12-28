@@ -65,10 +65,10 @@
       "cweTagMode": "first"
     },
     "rules": {
-      "digest": "sha256:6148eab465ebfbb85c807df49539aad37d269edbb013ccece7a1d7aa4c2ed033",
+      "digest": "sha256:c666dde7ac2deafa7ddbc6fc68b1aa896a464a111db2e6ae1579af6041234dde",
       "packs": [
         {
-          "digest": "sha256:cb1daf89f13277d858b30fe2e702de1b2bee7be53ee856d710049e040963b6a8",
+          "digest": "sha256:38339940bfa6a1c055ec90f19381c51e91df0992af59d7ac084e595b788dec86",
           "id": "arniko-core-python",
           "path": "rules/first-party/python.yml",
           "version": "1.5.0"
@@ -1365,7 +1365,7 @@
     }
   ],
   "findingsOmitted": 2009,
-  "generatedAt": "2026-12-28T01:58:25.878Z",
+  "generatedAt": "2026-12-28T02:41:33.646Z",
   "matching": {
     "cweTagMode": "first",
     "rule": "owasp-cwe"
@@ -16848,7 +16848,7 @@
   "proof": {
     "attempted": 154,
     "boot": {
-      "seconds": 2.978,
+      "seconds": 3.122,
       "started": true
     },
     "capped": false,

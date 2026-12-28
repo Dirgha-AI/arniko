@@ -342,7 +342,7 @@ rules:
           - pattern: $CONN.exec_driver_sql($SQL, ...)
       - metavariable-regex:
           metavariable: $CONN
-          regex: (?i)^[a-z0-9_.]*(conn|connection|db|session|engine|database|sql|bind|tx|trx|stmt|statement|pool)[a-z0-9_.]*$
+          regex: (?i)^([a-z0-9_$]+\.)?(conn|connection|db|session|engine|database|sql|bind|tx|trx|stmt|statement|pool|[a-z0-9_$]*(_conn|_connection|_db|_session|_engine|_database|_sql|_bind|_tx|_trx|_stmt|_statement|_pool))$
       - metavariable-pattern:
           metavariable: $SQL
           language: generic
@@ -399,16 +399,16 @@ rules:
       arniko.limitation: >-
         Fires when a SQL statement is built with an f-string, `.format`, `%` or
         `+` and passed to `execute`, `executemany` or `exec_driver_sql` on a
-        connection-like receiver (`conn`, `session`, `engine`, `db`, …). A
-        plain DB-API `cursor.execute` is left to the sql-injection rule. A
-        value wrapped in `int`/`float` or a `sql.Identifier`/`quote_ident` call
-        is treated as safe. The exclusion matches the call, so a statement that
-        mixes a safe interpolation with an unsafe one is treated as safe. A
-        statement built in one statement and executed in another is not
-        followed, and a constant interpolated from a module-level name or a
-        loop over a literal tuple is still reported. The registry's rule
-        reports every dynamic `execute` regardless of the receiver or the SQL
-        keyword.
+        connection-like receiver (`conn`, `session`, `engine`, `db`, or a name
+        ending in `_conn`, `_db`, `_session`, `_engine`, …). A plain DB-API
+        `cursor.execute` is left to the sql-injection rule. A value wrapped in
+        `int`/`float` or a `sql.Identifier`/`quote_ident` call is treated as
+        safe. The exclusion matches the call, so a statement that mixes a safe
+        interpolation with an unsafe one is treated as safe. A statement built
+        in one statement and executed in another is not followed, and a
+        constant interpolated from a module-level name or a loop over a literal
+        tuple is still reported. The registry's rule reports every dynamic
+        `execute` regardless of the receiver or the SQL keyword.
       references: ['https://cwe.mitre.org/data/definitions/89.html']
 
   - id: arniko.sqlalchemy-text.python
@@ -566,7 +566,7 @@ rules:
           regex: ^(debug|info|warn|warning|error|exception|critical)$
       - metavariable-regex:
           metavariable: $ARG
-          regex: (?i)^(?!.*(len\(|sanitize|redact|mask|hash|sha256|md5|tokenize|tokenizer|max_tokens|token_count|token_counts|token_id|token_name|token_type|token_url|token_uri|token_path|token_file|token_env|token_prefix|token_suffix|token_length|token_ttl|token_expiry|token_expires|token_header|token_field|token_label|token_source|token_provider|token_manager|token_store|token_service|token_client|token_config|token_policy|token_format|token_pattern|token_regex|token_rule|token_check|token_status|token_state|token_mode|token_flag|token_enabled|token_required|token_present|token_valid|token_set|token_list|token_map|token_dict|token_cache|token_dir|token_folder|token_bucket|token_table|token_column|token_index|token_ref|token_handle|token_object|token_hash|token_hint|_id\b|_name\b|_count\b|_counts\b|_tokens\b|_file\b|password_check|_type\b|_kind\b|_path\b|_url\b|_uri\b|_env\b|_ttl\b|_expiry\b|_expires\b|_length\b|_prefix\b|_suffix\b|_header\b|_field\b|_label\b|_source\b|_provider\b|_manager\b|_store\b|_service\b|_client\b|_config\b|_policy\b|_format\b|_pattern\b|_regex\b|_rule\b|_check\b|_status\b|_state\b|_mode\b|_flag\b|_enabled\b|_required\b|_present\b|_valid\b|_set\b|_list\b|_map\b|_dict\b|_cache\b|_dir\b|_folder\b|_bucket\b|_table\b|_column\b|_index\b|_ref\b|_handle\b|_object\b|_hash\b|_hint\b|\.id\b|\.name\b|\.count\b|\.counts\b|\.type\b|\.kind\b|\.path\b|\.url\b|\.uri\b|\.env\b|\.ttl\b|\.expiry\b|\.expires\b|\.length\b|\.prefix\b|\.suffix\b|\.header\b|\.field\b|\.label\b|\.source\b|\.provider\b|\.manager\b|\.store\b|\.service\b|\.client\b|\.config\b|\.policy\b|\.format\b|\.pattern\b|\.regex\b|\.rule\b|\.check\b|\.status\b|\.state\b|\.mode\b|\.flag\b|\.enabled\b|\.required\b|\.present\b|\.valid\b|\.set\b|\.list\b|\.map\b|\.dict\b|\.cache\b|\.dir\b|\.folder\b|\.bucket\b|\.table\b|\.column\b|\.index\b|\.ref\b|\.handle\b|\.object\b|\.hash\b|\.hint\b))[a-z0-9_.]*(password|passwd|pwd|secret|token|api_?key|apikey|access_key|private_key|credential|authorization|bearer|client_secret|signing_key|encryption_key)[a-z0-9_.]*$
+          regex: (?i)^(?!.*(tokens$|tokens_|token_use|token_scopes|token_endpoint|token_limit|token_limits|token_len|token_max|token_budget|token_class|token_shape|token_cancel|token_session|token_holder|token_gen|token_body|token_issuer|token_audience|token_claims|token_alg|token_kid|token_jwks|token_sub|token_aud|token_exp|token_iat|token_nbf|token_jti|token_typ|token_iss|pagination_token|page_token|next_page_token|lock_token|idx_token|index_token|choice_token|pad_token|eos_token|bos_token|unk_token|sep_token|cls_token|mask_token|min_token|max_output_token|embedding_token|thinking_token|speech_token|batch_size_token|count_tokens|messages_token|change_token|idempotency_token|_exc\b|_exception\b|_error\b|_err\b|_endpoint\b|\.endpoint\b|len\(|sanitize|redact|mask|hash|sha256|md5|tokenize|tokenizer|max_tokens|token_count|token_counts|token_id|token_name|token_type|token_url|token_uri|token_path|token_file|token_env|token_prefix|token_suffix|token_length|token_ttl|token_expiry|token_expires|token_header|token_field|token_label|token_source|token_provider|token_manager|token_store|token_service|token_client|token_config|token_policy|token_format|token_pattern|token_regex|token_rule|token_check|token_status|token_state|token_mode|token_flag|token_enabled|token_required|token_present|token_valid|token_set|token_list|token_map|token_dict|token_cache|token_dir|token_folder|token_bucket|token_table|token_column|token_index|token_ref|token_handle|token_object|token_hash|token_hint|_id\b|_name\b|_count\b|_counts\b|_tokens\b|_file\b|password_check|_type\b|_kind\b|_path\b|_url\b|_uri\b|_env\b|_ttl\b|_expiry\b|_expires\b|_length\b|_prefix\b|_suffix\b|_header\b|_field\b|_label\b|_source\b|_provider\b|_manager\b|_store\b|_service\b|_client\b|_config\b|_policy\b|_format\b|_pattern\b|_regex\b|_rule\b|_check\b|_status\b|_state\b|_mode\b|_flag\b|_enabled\b|_required\b|_present\b|_valid\b|_set\b|_list\b|_map\b|_dict\b|_cache\b|_dir\b|_folder\b|_bucket\b|_table\b|_column\b|_index\b|_ref\b|_handle\b|_object\b|_hash\b|_hint\b|\.id\b|\.name\b|\.count\b|\.counts\b|\.type\b|\.kind\b|\.path\b|\.url\b|\.uri\b|\.env\b|\.ttl\b|\.expiry\b|\.expires\b|\.length\b|\.prefix\b|\.suffix\b|\.header\b|\.field\b|\.label\b|\.source\b|\.provider\b|\.manager\b|\.store\b|\.service\b|\.client\b|\.config\b|\.policy\b|\.format\b|\.pattern\b|\.regex\b|\.rule\b|\.check\b|\.status\b|\.state\b|\.mode\b|\.flag\b|\.enabled\b|\.required\b|\.present\b|\.valid\b|\.set\b|\.list\b|\.map\b|\.dict\b|\.cache\b|\.dir\b|\.folder\b|\.bucket\b|\.table\b|\.column\b|\.index\b|\.ref\b|\.handle\b|\.object\b|\.hash\b|\.hint\b))[a-z0-9_.]*(password|passwd|pwd|secret|token|api_?key|apikey|access_key|private_key|credential|authorization|bearer|client_secret|signing_key|encryption_key)[a-z0-9_.]*$
     metadata:
       cwe: ['CWE-532']
       owasp: ['A09:2021 - Security Logging and Monitoring Failures']
@@ -579,7 +579,11 @@ rules:
         its first four arguments or interpolates it in an f-string. A value
         passed through `len`, a redact/sanitize/mask/hash call, or a name ending
         in a non-secret suffix (`_id`, `_name`, `_count`, `_tokens`, `_url`,
-        `_path`, `_ttl`, …) is not reported. A secret under an innocuous
+        `_path`, `_ttl`, …) is not reported. Token counts, limits and protocol
+        fields are excluded by name (`tokens`, `token_count`, `token_limit`,
+        `token_use`, `token_scopes`, `token_endpoint`, `token_class`,
+        `pagination_token`, `pad_token`, `eos_token`, …), as are exception
+        names (`_exc`, `_error`) and endpoint names. A secret under an innocuous
         variable name, a dictionary key such as `payload["token"]`, an argument
         after the fourth, and a logger reached through another name are missed.
         The registry's rule matches the format string text instead, so

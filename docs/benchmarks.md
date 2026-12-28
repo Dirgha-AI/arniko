@@ -26,8 +26,8 @@ figure moved: 56.6% TPR at 12.2% FPR on Python and 61.3% TPR at 8.5% FPR on
 Java, CWE-matched.
 
 All six OWASP Python 0.1 configurations were re-run on engine 0.3.0. The runs
-are between 2026-12-28T01:56:30Z and 2026-12-28T01:58:41Z. The OWASP Java 1.2
-`shipped-default` configuration was re-run at 2026-12-28T01:59:21Z. Every
+are between 2026-12-28T02:39:15Z and 2026-12-28T02:41:47Z. The OWASP Java 1.2
+`shipped-default` configuration was re-run at 2026-12-28T02:42:20Z. Every
 committed document names the rules that ran. The Python default-install
 finding count stayed at 476. The base descriptor's count stayed at 2,009. The
 other Java configurations keep their 24 December 2026 runs.
@@ -154,8 +154,8 @@ figures.
 
 | figure | corpus | rule configuration | command | date | engine | record |
 | --- | --- | --- | --- | --- | --- | --- |
-| 15.7% TPR / 9.4% FPR, CWE-matched | OWASP Python 0.1, 1,230 labelled cases, `gitsha:f1291485808b`, `sha256:6ae082aa…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-python --configuration semgrep-rules --verify --output benchmark/results/owasp-python/semgrep-rules.json` | 2026-12-28T01:56:54Z | 0.3.0 | [owasp-python/semgrep-rules.json](../benchmark/results/owasp-python/semgrep-rules.json) |
-| 61.3% TPR / 8.5% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, bundled under Apache-2.0 OR MPL-2.0, no network — **what a default install gets** | `arniko benchmark --suite owasp-java --configuration shipped-default --verify --output benchmark/results/owasp-java/shipped-default.json` | 2026-12-28T01:59:21Z | 0.3.0 | [owasp-java/shipped-default.json](../benchmark/results/owasp-java/shipped-default.json) |
+| 15.7% TPR / 9.4% FPR, CWE-matched | OWASP Python 0.1, 1,230 labelled cases, `gitsha:f1291485808b`, `sha256:6ae082aa…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-python --configuration semgrep-rules --verify --output benchmark/results/owasp-python/semgrep-rules.json` | 2026-12-28T02:39:42Z | 0.3.0 | [owasp-python/semgrep-rules.json](../benchmark/results/owasp-python/semgrep-rules.json) |
+| 61.3% TPR / 8.5% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, bundled under Apache-2.0 OR MPL-2.0, no network — **what a default install gets** | `arniko benchmark --suite owasp-java --configuration shipped-default --verify --output benchmark/results/owasp-java/shipped-default.json` | 2026-12-28T02:42:20Z | 0.3.0 | [owasp-java/shipped-default.json](../benchmark/results/owasp-java/shipped-default.json) |
 | 84.6% TPR (FPR withheld), CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules@a5ad171` alone, `sha256:f24beea…` — opt-in, somebody else's rules, LGPL-2.1 with Commons Clause, never bundled | `arniko benchmark --suite owasp-java --configuration semgrep-rules --verify --output benchmark/results/owasp-java/semgrep-rules.json` | 2026-12-24T20:43:33Z | 0.2.2 | [owasp-java/semgrep-rules.json](../benchmark/results/owasp-java/semgrep-rules.json) |
 | 90.1% TPR / 38.6% FPR, CWE-matched | OWASP Java 1.2, 2,740 labelled cases, `gitsha:10dfcc54ad02`, `sha256:15080b79…` | pinned `semgrep-rules` plus `arniko-crypto-java@1.0.0` (`sha256:3f2ae33…`), interprocedural taint off — opt-in, a triage aid and not a gate | `arniko benchmark --suite owasp-java --configuration semgrep-rules-with-benchmark-crypto-fast --verify --output benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json` | 2026-12-24T20:45:04Z | 0.2.2 | [owasp-java/semgrep-rules-with-benchmark-crypto-fast.json](../benchmark/results/owasp-java/semgrep-rules-with-benchmark-crypto-fast.json) |
 
@@ -177,7 +177,7 @@ figures.
 
 - **OWASP Python 0.1 `shipped-default`** — the default install (`arniko-core`,
   `arniko-python-web` and `arniko-java-web`): 56.6% TPR / 12.2% FPR, CWE-matched.
-  Run 2026-12-28T01:56:30Z on engine 0.3.0; record
+  Run 2026-12-28T02:39:15Z on engine 0.3.0; record
   `benchmark/results/owasp-python/shipped-default.json`. Not in the citable set.
 - **OWASP Java 1.2 `semgrep-rules-with-benchmark-crypto`** — pinned
   `semgrep-rules` plus the crypto pack in `benchmark/rules/crypto-java.yml`,

@@ -2049,7 +2049,7 @@
     }
   ],
   "findingsOmitted": 408,
-  "generatedAt": "2026-12-28T01:58:41.327Z",
+  "generatedAt": "2026-12-28T02:41:47.360Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -16352,7 +16352,7 @@
   "proof": {
     "attempted": 77,
     "boot": {
-      "seconds": 3.099,
+      "seconds": 2.681,
       "started": true
     },
     "capped": false,

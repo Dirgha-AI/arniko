@@ -1,7 +1,7 @@
 # OWASP Benchmark Python 0.1 — all configurations re-run 28 December 2026
 
 All six configurations of the OWASP Python 0.1 suite were re-run on 28 December
-2026 between 2026-12-28T01:56:30Z and 2026-12-28T01:58:41Z, on engine 0.3.0,
+2026 between 2026-12-28T02:39:15Z and 2026-12-28T02:41:47Z, on engine 0.3.0,
 code graph on. `arniko-core-python` moved to 1.5.0 and `arniko-core-javascript`
 to 1.4.0, and two packs joined `rules/first-party/`: `arniko-core-yaml` 1.0.0
 and `arniko-core-html` 1.0.0. The new rules cover GitHub Actions pinning,
@@ -22,8 +22,8 @@ citable figures.
 - **corpus:** OWASP Benchmark Python 0.1, 1,230 labelled cases, pinned at
   `gitsha:f1291485808b66e20ddb6b01b10dc71b3df8c8ba`,
   `sha256:6ae082aacf3ab83d8d3772171a86e8b3dffcf7c6a623da90fe610f3a77c96d94`;
-- **runs:** all six configurations on 2026-12-28 between 01:56:30Z and
-  01:58:41Z; engine 0.3.0, code graph on;
+- **runs:** all six configurations on 2026-12-28 between 02:39:15Z and
+  02:41:47Z; engine 0.3.0, code graph on;
 - **result documents:** `benchmark/results/owasp-python/<configuration>.json`,
   one per configuration: `shipped-default`, `semgrep-rules`,
   `descriptor-with-first-party-python`,
