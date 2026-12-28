@@ -1,20 +1,33 @@
-# Temporary: uses @salikshah until @dirghaai/maintainers team is created on GitHub.
-# When teams exist, sed -i 's#@salikshah#@dirghaai/maintainers#' then commit.
+# Code owners for Arniko.
+#
+# Founder-gate paths are owned by @salikshah: a pull request that touches one
+# never auto-merges (see docs/auto-merge.md and scripts/auto-merge-guard.mjs).
+# Routine paths are owned by the autonomous pipeline and do not request a human
+# review. When the @dirghaai/maintainers team exists, replace @salikshah.
 
-# Code owners for Arniko
-# GitHub uses this to auto-request reviews on PRs.
-# Order matters: later patterns override earlier ones for overlapping paths.
+# Release, publish and the CI merge-gate workflows themselves
+/.github/workflows/publish*          @salikshah
+/.github/workflows/ci-fast.yml       @salikshah
+/.github/workflows/ci-heavy.yml      @salikshah
+/.github/workflows/auto-merge.yml    @salikshah
+/.github/workflows/drift-gate.yml    @salikshah
+/.github/workflows/sign-release*     @salikshah
+/.github/CODEOWNERS                  @salikshah
+/scripts/auto-merge-guard.mjs        @salikshah
+/scripts/secret-scan.mjs             @salikshah
+/scripts/setup-auto-merge.sh         @salikshah
+/scripts/post-merge-heavy.sh         @salikshah
 
-# Default owner — everything not explicitly matched below
-*                               @salikshah
+# Core security, fail-closed contract, auth and crypto code
+/src/auth/                           @salikshah
+/src/security/                       @salikshah
+/src/contract/                       @salikshah
+/src/scanners/execution.ts           @salikshah
+/src/vex/                            @salikshah
+/src/policy/                         @salikshah
+/crates/                             @salikshah
+/packaging/                          @salikshah
+/RELEASE-NOTES*                      @salikshah
 
-# CI and release
-/.github/workflows/             @salikshah
-/package.json                   @salikshah
-/pnpm-lock.yaml                 @salikshah
-/package-lock.json              @salikshah
-
-# Docs are lower barrier — drive-by fixes welcome
-/README.md                      @salikshah
-/CONTRIBUTING.md                @salikshah
-/docs/                          @salikshah
+# Public copy
+/website/                            @salikshah
