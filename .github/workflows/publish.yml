@@ -93,10 +93,14 @@ jobs:
         with:
           version: 12.11.2
 
+      # No registry-url: setup-node would write an .npmrc with
+      # `_authToken=${NODE_AUTH_TOKEN}`, which is unset under trusted publishing,
+      # and pnpm prints the unresolved-variable warning to stderr, which the
+      # gate's e2e test reads. npm's default registry is registry.npmjs.org and
+      # the OIDC exchange needs no token placeholder.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           cache: pnpm
 
       - name: Use npm 11 (trusted publishing and the lock file need it)
