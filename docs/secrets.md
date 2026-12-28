@@ -40,31 +40,41 @@ The four new rules are `arniko.secret.generic-api-key`,
 `arniko.secret.aws-bedrock-api-key`, `arniko.secret.age-secret-key` and
 `arniko.secret.sourcegraph-access-token`. The generic rule reports a
 high-entropy value assigned to a credential-named key. It has low severity, so
-a provider rule wins when both explain the same value.
+a provider rule wins when both explain the same value. The Bedrock rule accepts
+a key before any non-base64 delimiter, including comma, brace, bracket and
+parenthesis, and covers the 132-character long-lived shape.
 
 Its allowlists suppress code expressions (`++state.nextToken`,
-`env.S3_SECRET_KEY`, `workspace_items.lease_token+1`), hyphenated and dotted
-identifiers (`astron-bootstrap-managed-v1`, `deepseek-r1-distill-qwen`,
+`env.S3_SECRET_KEY`, `workspace_items.lease_token+1`), dotted property
+accesses (`cfg.datadogRumClientToken`, `window.__WB_TOKEN__`), hyphenated and
+dotted identifiers (`astron-bootstrap-managed-v1`, `deepseek-r1-distill-qwen`,
 `AgileBits.1Password`) and truncated examples (`eyJ…`). They also suppress
-client-side tokens (Mixpanel project tokens, Datadog RUM client tokens),
-Secrets Manager ARNs and `${VAR:-default}` template defaults. UUID-shaped values
-are not treated as identifiers, so a UUID API key still reports. 113 rules are
-eligible inside an encoded value.
+client-side tokens (Mixpanel project tokens, Datadog RUM client tokens) and
+`${VAR:-default}` template defaults. The allowlists are match-scoped: they test
+the text the rule matched, so a benign construct on a line does not silence a
+different credential on the same line. UUID-shaped values and high-entropy
+values with separators still report. 113 rules are eligible inside an encoded
+value.
 
-`arniko.secret.private-key-block` now requires a PEM body of at least 40 base64
-characters. A header named in a regex, a comment or a string concatenation is
-not reported.
+`arniko.secret.private-key-block` now requires a line break after the header and
+a PEM body of at least 40 base64 characters; an indented body in a YAML block
+still reports. A header named in a regex, a comment, a string concatenation or
+a same-line string is not reported.
 
 `arniko.secret.database-uri-password` covers more URI schemes (CockroachDB,
 ClickHouse, Neo4j, NATS, Kafka, LDAP, SFTP, FTP, SMTP, IMAP, Elasticsearch,
-OpenSearch, Cassandra, InfluxDB) and suppresses example and loopback hosts.
+OpenSearch, Cassandra, InfluxDB) and suppresses example and loopback hosts. A
+captured password that ends in a `${…}` template variable is a template, while
+a literal password beside a template-variable user still reports.
 `arniko.secret.jdbc-password` and `arniko.secret.basic-auth-url-password`
 suppress example hosts and masked or placeholder passwords.
 
 The denylist adds `placeholder-value` for masked values, placeholder words and
 leetspeak stand-ins such as `***`, `pass-word-12`, `pa$$word` and
 `your-api-key-here`. It adds `file-path-value` for a filesystem path or file
-name.
+name. `letters-only-placeholder` now matches only name-shaped values (segments
+of one to three camelCase or PascalCase words), so a dotted value with a
+credential's entropy still reports.
 
 `environment-interpolation` now covers template variables such as `${{…}}`,
 `{{…}}`, `${…}`, `$VAR`, `%VAR%`, `%(var)s`, `{var}`, `#{var}` and `$(VAR)`.
@@ -201,9 +211,11 @@ A pack carries `[[rules]]` entries with these fields:
 | `allowlist` or `allowlists` | path, regex and stopword suppressions |
 
 Allowlists support `condition = "OR"` (the default) or `"AND"`, `paths`,
-`regexes`, `stopwords` (and the `stops` alias) and `regexTarget`. A top-level
-`[allowlist]` or `[[allowlists]]` applies to every rule. A rule with an explicit
-`path` is skipped on files outside it.
+`regexes`, `stopwords` (and the `stops` alias) and `regexTarget`. `regexTarget`
+selects what an allowlist regex tests: `secret` (the captured value, the
+default), `match` (the text the rule's expression matched) or `line` (the whole
+line). A top-level `[allowlist]` or `[[allowlists]]` applies to every rule. A
+rule with an explicit `path` is skipped on files outside it.
 
 The loader refuses a malformed pack instead of dropping rules. It rejects a
 missing id, description or regex, duplicate ids, invalid regex or path syntax,
@@ -278,8 +290,9 @@ loader against its committed fixture. `tests/secrets/baseline.test.ts` covers
 fingerprint baselines. `tests/secrets/added-lines.test.ts` covers the fixture
 repository history mode. `tests/secrets/redaction.test.ts` checks every output
 for the raw value. `tests/secrets/real-repo-allowlists.test.ts` and
-`tests/secrets/live-twin.test.ts` pin each suppression beside a live-looking
-twin in application source that must still report.
+`tests/secrets/live-twin.test.ts` name the suppression each quiet case expects
+and pair it with a live-looking twin in application source that must still
+report.
 
 ## Adding a rule
 
