@@ -11,7 +11,16 @@ export { updateAdvisoryDatabase, UpdateError, crc32c, type UpdateOptions, type U
 export { buildAdvisoryDatabase, type BuildOptions, type BuildResult, type BuildSource } from './database/build.js';
 export { openAdvisoryDatabase, AdvisoryDatabase, type OpenOutcome } from './database/open.js';
 export { DEPENDENCY_DB_SCHEMA_VERSION, DEPENDENCY_DB_FILE_NAME, sqliteAvailable } from './database/schema.js';
-export { readManifests, ADAPTERS, type ManifestReadResult } from './adapters/index.js';
+export {
+  resolveAdvisoryDatabasePath,
+  defaultDatabasePath,
+  bundledSnapshotPath,
+  UPDATED_DATABASE_FILE,
+  BUNDLED_SNAPSHOT_FILE,
+  BUNDLED_CACHE_FILE,
+  type DatabaseLocation,
+} from './database/locate.js';
+export { readManifests, ADAPTERS, type ManifestReadResult, type ManifestDiscoveryOptions } from './adapters/index.js';
 export { matchPackages, type MatchContext, type MatchResult } from './match.js';
 export {
   resolveFindingFix,
@@ -35,7 +44,9 @@ export {
   uncheckedFindings,
   unresolvedFindings,
   toContractFindings,
+  excludeDevDependencyFindings,
   DEPENDENCY_SCANNER_ID,
+  DEV_DEPENDENCY_EXCLUSION,
 } from './findings.js';
 export {
   ECOSYSTEMS,

@@ -16,11 +16,15 @@ import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite';
  * Bump whenever a build-time derivation changes: name normalisation, severity
  * precedence, which parts of a record become rows, or what a source row records
  * about its own reliability (v2 added the contributed-advisory count and the
- * provenance of the read date). A rebuild test in
- * `tests/dependencies/database.test.ts` asserts that a version bump rejects an
- * already-built file.
+ * provenance of the read date; v3 added Maven, RubyGems and Packagist, folded
+ * crates.io `_` into `-` and accepted OSV ecosystem suffixes; v4 dropped the
+ * columns the matcher never reads — `name_raw`, `purl`, `ecosystem_specific` —
+ * and the advisory index, so the bundled snapshot carries only what a scan
+ * uses, and stopped ingesting RustSec's informational maintenance notices). A
+ * rebuild test in `tests/dependencies/database.test.ts` asserts that a version
+ * bump rejects an already-built file.
  */
-export const DEPENDENCY_DB_SCHEMA_VERSION = 2;
+export const DEPENDENCY_DB_SCHEMA_VERSION = 4;
 
 export const DEPENDENCY_DB_FILE_NAME = 'arniko-advisories.sqlite';
 
@@ -57,15 +61,11 @@ CREATE TABLE IF NOT EXISTS advisory (
 CREATE TABLE IF NOT EXISTS affected (
   advisory_id TEXT NOT NULL,
   ecosystem TEXT NOT NULL,
-  name_raw TEXT NOT NULL,
   name_norm TEXT NOT NULL,
   ranges TEXT NOT NULL,
-  versions TEXT NOT NULL,
-  purl TEXT,
-  ecosystem_specific TEXT
+  versions TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_affected_lookup ON affected(ecosystem, name_norm);
-CREATE INDEX IF NOT EXISTS idx_affected_advisory ON affected(advisory_id);
 `;
 
 const nodeRequire = createRequire(import.meta.url);

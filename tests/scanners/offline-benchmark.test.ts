@@ -42,7 +42,7 @@ describe('the offline corpus is pinned', () => {
     expect(corpus.digest).toBe(corpus.manifest.pinned);
     expect(offlineCorpusDigest()).toBe(corpus.manifest.pinned);
     expect(corpus.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(corpus.cases.length).toBe(18);
+    expect(corpus.cases.length).toBe(21);
     expect(corpus.manifest.limitations.length).toBeGreaterThanOrEqual(5);
     const classes = new Set(corpus.cases.map((entry) => entry.class));
     expect([...classes].sort()).toEqual(['dependencies', 'iac', 'sast', 'secrets']);
@@ -82,7 +82,7 @@ describe('the offline benchmark result', () => {
         expect(result.schema).toBe(OFFLINE_RESULT_SCHEMA);
         expect(result.network).toEqual({ mode: 'offline', secretValidation: 'off' });
         expect(result.corpus.digest).toBe(COMMITTED.corpus.digest);
-        expect(result.corpus.cases).toBe(18);
+        expect(result.corpus.cases).toBe(21);
         expect(result.limitations).toEqual(COMMITTED.limitations);
 
         for (const klass of ['secrets', 'iac', 'dependencies'] as const) {

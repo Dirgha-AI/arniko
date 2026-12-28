@@ -25,6 +25,8 @@ import { handleFeedsCommand } from './cliFeeds.js';
 import { handlePoolCommand } from './pool/cli.js';
 import { scanDependencies } from './dependencies/scan.js';
 import { updateAdvisoryDatabase } from './dependencies/database/update.js';
+import { resolveAdvisoryDatabasePath } from './dependencies/database/locate.js';
+import { excludeDevDependencyFindings, DEV_DEPENDENCY_EXCLUSION } from './dependencies/findings.js';
 import { ECOSYSTEMS } from './dependencies/ecosystems.js';
 import { handleBankingCommand } from './knowledge/banking-cli.js';
 import { handleEnergyCommand } from './knowledge/cli.js';
@@ -73,7 +75,7 @@ import type { ContractDocument } from './contract/types.js';
 const SBOM_FORMATS = ['cyclonedx-json', 'spdx-json'] as const;
 type SbomFormat = (typeof SBOM_FORMATS)[number];
 
-const DEFAULT_SCAN_TOOLS = ['opengrep', 'arniko-secrets', 'trufflehog', 'trivy', 'arniko-iac', 'indirect-injection', 'agentic-security'];
+const DEFAULT_SCAN_TOOLS = ['opengrep', 'arniko-secrets', 'trufflehog', 'trivy', 'arniko-iac', 'dependencies', 'indirect-injection', 'agentic-security'];
 
 /**
  * The rule packs this run applies, with the version each declares.
@@ -222,6 +224,8 @@ interface ParsedArgs {
   noInline: boolean;
   /** `--include-tests`: judge findings in test and fixture paths instead of excluding them. */
   includeTests: boolean;
+  /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
+  includeDev: boolean;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -401,6 +405,7 @@ function parseArgs(): ParsedArgs {
     failOnNew: false,
     noInline: false,
     includeTests: false,
+    includeDev: false,
     errors: [],
     base: null,
     head: null,
@@ -641,6 +646,9 @@ function parseArgs(): ParsedArgs {
         break;
       case '--include-tests':
         result.includeTests = true;
+        break;
+      case '--include-dev':
+        result.includeDev = true;
         break;
       case '--fast':
         result.fast = true;
@@ -910,6 +918,10 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          default: those files hold deliberately broken samples,
                          and a finding in one is excluded as not-applicable with
                          the 'test-path' rule
+  --include-dev          Judge development-only dependency findings too. Off by
+                         default: a development tool is not part of the runtime
+                         artifact, and its finding is excluded as not-applicable
+                         with the 'dev-dependency' rule
   --fast                 Skip interprocedural taint: faster, and a value that
                          crosses a call is no longer followed
   --validate-secrets     Ask each credential's provider whether it is live. Off
@@ -1030,6 +1042,7 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
                          confirmation (see scan --all)
   --graph / --no-graph   Reachability analysis, as for scan
   --include-tests        Judge findings in test and fixture paths too, as for scan
+  --include-dev          Judge development-only dependency findings too, as for scan
 
 ${COLORS.bold}SCAN EXIT CODES:${COLORS.reset}
   0  the scan completed and no finding crossed the --fail-on gate
@@ -1162,6 +1175,7 @@ async function contractFor(
   graph: GraphReachabilityProvider | null,
   targetDigest?: string | null,
   includeTests = false,
+  includeDev = false,
 ): Promise<ContractDocument> {
   const rawFindings = [...(state.findings ?? []), ...suppressedFindings(state)];
   // A finding in a test or fixture path is excluded by default: the file is
@@ -1172,9 +1186,15 @@ async function contractFor(
   // the `crypto-role` rule: it stays in the document as `not_applicable` with
   // the exclusion named, so the count is visible and a role the context does
   // not decide stays reported.
-  const findings = excludeNonSecurityCryptoFindings(
-    excludeTestPathFindings(rawFindings, includeTests),
-    targetSourceReader(target, targetKind),
+  // A development-only dependency finding is excluded by the `dev-dependency`
+  // rule: the package is not part of the runtime artifact. It stays in the
+  // document as `not_applicable`, and `--include-dev` judges it.
+  const findings = excludeDevDependencyFindings(
+    excludeNonSecurityCryptoFindings(
+      excludeTestPathFindings(rawFindings, includeTests),
+      targetSourceReader(target, targetKind),
+    ),
+    includeDev,
   );
   return normaliseScan({
     scanId: state.scanId ?? 'cli',
@@ -1302,6 +1322,23 @@ function testPathSummary(document: ContractDocument): string | null {
   ).length;
   if (excluded === 0) return null;
   return `${COLORS.dim}Test paths: ${count(excluded, 'finding')} excluded (--include-tests to judge them).${COLORS.reset}`;
+}
+
+/**
+ * How many development-only dependency findings the `dev-dependency` rule
+ * excluded, when any. Printed beside the test-path line so a reader can tell a
+ * runtime dependency from a development tool and knows the flag that judges it.
+ */
+function devDependencySummary(document: ContractDocument): string | null {
+  const excluded = document.findings.filter(
+    (finding) =>
+      finding.state === 'not_applicable' &&
+      finding.judgement.evidence.some(
+        (citation) => citation.kind === 'exclusion_rule' && citation.ref === DEV_DEPENDENCY_EXCLUSION,
+      ),
+  ).length;
+  if (excluded === 0) return null;
+  return `${COLORS.dim}Dev dependencies: ${count(excluded, 'finding')} excluded (--include-dev to judge them).${COLORS.reset}`;
 }
 
 function imageAccounting(scanners: ScannerReport[]): ImageAccounting[] {
@@ -1554,10 +1591,14 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.secretsRules ||
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
+    args.includeTests ||
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
             ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
+            ...(args.includeTests
+              ? { dependencies: { enabled: true, config: { includeTests: true } } }
+              : {}),
             ...(args.validateSecrets ||
             args.history ||
             args.secretsRules ||
@@ -1675,12 +1716,15 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       graph,
       images[0]?.digest ?? null,
       args.includeTests,
+      args.includeDev,
     )
   );
   if (images.length > 0) log(`${imageLines(images)}\n`);
   log(`${graphSummary(graph, document, graphReason)}\n`);
   const testPaths = testPathSummary(document);
   if (testPaths) log(`${testPaths}\n`);
+  const devDependencies = devDependencySummary(document);
+  if (devDependencies) log(`${devDependencies}\n`);
   // Printed even when nothing ran, because a source that was refused is the
   // reason a scan found nothing: the refusal belongs beside "Scan did not run",
   // not only in the JSON. Only for the table, which has no stderr stream of its
@@ -2886,6 +2930,7 @@ async function runCiInRepository(
         scanId: `ci-${side}:${id.slice(0, 12)}`,
         rules,
         includeTests: args.includeTests,
+        includeDev: args.includeDev,
       })
   );
 
@@ -2918,6 +2963,8 @@ async function runCiInRepository(
   log(`${COLORS.dim}${fileCoverage(result)}${COLORS.reset}`);
   const testPaths = testPathSummary(result.head.document);
   if (testPaths) log(testPaths);
+  const devDependencies = devDependencySummary(result.head.document);
+  if (devDependencies) log(devDependencies);
 
   return result.gate.exitCode;
 }
@@ -2937,6 +2984,8 @@ function defaultAdvisoryDatabase(): string {
 interface DepsArgs {
   subcommand: string | null;
   database: string;
+  /** True when `--db` named the database, so the default resolution is skipped. */
+  databaseGiven: boolean;
   target: string;
   ecosystems: string[];
   from: Array<[string, string]>;
@@ -2945,6 +2994,10 @@ interface DepsArgs {
   maxAgeDays: number | null;
   failOn: string;
   format: 'json' | 'table';
+  /** Judge development-only dependency findings instead of excluding them. */
+  includeDev: boolean;
+  /** Walk into test, example, documentation, fixture and non-shipping tooling directories too. */
+  includeTests: boolean;
   help: boolean;
 }
 
@@ -2952,6 +3005,7 @@ function parseDepsArgs(argv: string[]): DepsArgs {
   const parsed: DepsArgs = {
     subcommand: null,
     database: defaultAdvisoryDatabase(),
+    databaseGiven: false,
     target: '.',
     ecosystems: [],
     from: [],
@@ -2960,6 +3014,8 @@ function parseDepsArgs(argv: string[]): DepsArgs {
     maxAgeDays: null,
     failOn: 'high',
     format: 'table',
+    includeDev: false,
+    includeTests: false,
     help: false,
   };
 
@@ -2974,6 +3030,13 @@ function parseDepsArgs(argv: string[]): DepsArgs {
     switch (arg) {
       case '--db':
         parsed.database = next();
+        parsed.databaseGiven = true;
+        break;
+      case '--include-dev':
+        parsed.includeDev = true;
+        break;
+      case '--include-tests':
+        parsed.includeTests = true;
         break;
       case '--target':
         parsed.target = next();
@@ -3072,11 +3135,15 @@ async function handleDepsUpdate(args: DepsArgs): Promise<number> {
  */
 async function handleDepsScan(args: DepsArgs): Promise<number> {
   const { scanDependencies } = await import('./dependencies/scan.js');
+  const databasePath = args.databaseGiven
+    ? resolve(args.database)
+    : resolveAdvisoryDatabasePath(undefined).path;
   const result = await scanDependencies({
     projectPath: resolve(args.target),
-    databasePath: resolve(args.database),
+    databasePath,
     maxAgeDays: args.maxAgeDays ?? undefined,
     ecosystems: args.ecosystems.length > 0 ? (args.ecosystems as never) : undefined,
+    includeTests: args.includeTests,
   });
 
   const threshold = SEVERITY_ORDER.indexOf(args.failOn);
@@ -3086,19 +3153,23 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
     );
     return 1;
   }
-  const failing = result.findings.filter(
+  const reported = args.includeDev
+    ? result.findings
+    : result.findings.filter((finding) => finding.scope !== 'development');
+  const devExcluded = result.findings.length - reported.length;
+  const failing = reported.filter(
     (finding) => SEVERITY_ORDER.indexOf(finding.severity) >= threshold,
   );
 
   if (args.format === 'json') {
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ ...result, findings: reported }, null, 2)}\n`);
   } else {
     const lines: string[] = [];
-    if (result.findings.length === 0) {
+    if (reported.length === 0) {
       lines.push(`${COLORS.bold}No dependency findings in the packages that were checked${COLORS.reset}`);
     } else {
-      lines.push(`${COLORS.bold}${result.findings.length} dependency findings${COLORS.reset}`);
-      const rows = result.findings.map((finding) => [
+      lines.push(`${COLORS.bold}${reported.length} dependency findings${COLORS.reset}`);
+      const rows = reported.map((finding) => [
         finding.severity,
         `${finding.package.name}@${finding.package.version}`,
         finding.id,
@@ -3114,12 +3185,17 @@ async function handleDepsScan(args: DepsArgs): Promise<number> {
       lines.push(format(header));
       lines.push(widths.map((width) => '-'.repeat(width)).join('  '));
       for (const row of rows) lines.push(format(row));
-      for (const finding of result.findings) {
+      for (const finding of reported) {
         if (!finding.fix) continue;
         lines.push(
           `${COLORS.dim}  fix ${finding.package.name}@${finding.package.version} (${finding.id}): ${finding.fix.remediation} Accept with justification: ${finding.fix.acceptanceReference}${COLORS.reset}`,
         );
       }
+    }
+    if (devExcluded > 0) {
+      lines.push(
+        `${COLORS.dim}Dev dependencies: ${devExcluded} finding${devExcluded === 1 ? '' : 's'} excluded (--include-dev to include them).${COLORS.reset}`,
+      );
     }
 
     lines.push(

@@ -1,0 +1,7 @@
+{
+  "content-hash": "synthetic",
+  "packages": [
+    { "name": "arniko-demo/php", "version": "2.0.0" }
+  ],
+  "packages-dev": []
+}

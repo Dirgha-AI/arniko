@@ -1,0 +1,12 @@
+{
+  "name": "depsfx-js",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "lodash": "4.17.15",
+    "minimist": "^1.2.8"
+  },
+  "devDependencies": {
+    "lodash.pick": "4.4.0"
+  }
+}

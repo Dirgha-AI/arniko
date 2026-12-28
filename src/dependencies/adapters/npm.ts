@@ -41,11 +41,31 @@ interface PackageLock {
   dependencies?: Record<string, LockV1Entry>;
 }
 
+interface PnpmRef {
+  specifier?: string;
+  version?: string;
+}
+
+interface PnpmPackageEntry {
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  dev?: boolean;
+}
+
+interface PnpmImporter {
+  dependencies?: Record<string, PnpmRef>;
+  devDependencies?: Record<string, PnpmRef>;
+  optionalDependencies?: Record<string, PnpmRef>;
+}
+
 interface PnpmLock {
   lockfileVersion?: number | string;
-  importers?: Record<string, unknown>;
-  packages?: Record<string, unknown>;
-  snapshots?: Record<string, unknown>;
+  importers?: Record<string, PnpmImporter>;
+  dependencies?: Record<string, PnpmRef>;
+  devDependencies?: Record<string, PnpmRef>;
+  optionalDependencies?: Record<string, PnpmRef>;
+  packages?: Record<string, PnpmPackageEntry>;
+  snapshots?: Record<string, PnpmPackageEntry>;
 }
 
 /** The package name a `node_modules/...` path addresses, or null for a non-package path. */
@@ -264,6 +284,7 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
         origin: { file: 'pnpm-lock.yaml', locator: 'lockfileVersion' },
       });
     } else {
+      const devOnly = pnpmDevOnly(lock);
       const keys = new Set<string>([
         ...Object.keys(lock.snapshots ?? {}),
         ...Object.keys(lock.packages ?? {}),
@@ -282,7 +303,94 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
           });
           continue;
         }
-        add(parsed.name, parsed.version, 'pnpm-lock.yaml', key, 'runtime', directMap.has(parsed.name));
+        const declaration = directMap.get(parsed.name);
+        const scope =
+          declaration?.scope ?? (devOnly.has(key) || devOnly.has(`${parsed.name}@${parsed.version}`) ? 'development' : 'runtime');
+        add(parsed.name, parsed.version, 'pnpm-lock.yaml', key, scope, declaration !== undefined);
+      }
+    }
+  }
+
+  const yarnText = await readOptional(`${root}/yarn.lock`);
+  if (yarnText !== null) {
+    files.push('yarn.lock');
+    const entries = parseYarnLock(yarnText);
+    const devOnly = yarnDevOnly(entries, directMap);
+    for (const entry of entries) {
+      if (nonRegistryReason(entry.version)) {
+        unresolved.push({
+          ecosystem: 'npm',
+          name: entry.name,
+          declaration: `${entry.name}@${entry.version}`,
+          reason: 'non_registry_source',
+          detail: `${entry.name} resolves to ${entry.version}, which is not a registry version`,
+          origin: { file: 'yarn.lock', locator: entry.locator },
+        });
+        continue;
+      }
+      const declaration = directMap.get(entry.name);
+      const scope = declaration?.scope ?? (devOnly.has(`${entry.name}@${entry.version}`) ? 'development' : 'runtime');
+      add(entry.name, entry.version, 'yarn.lock', entry.locator, scope, declaration !== undefined);
+    }
+  }
+
+  // With no lockfile beside it, package.json is still a manifest: an exact pin
+  // names an installed version, while a range does not and is reported as
+  // unresolved rather than guessed at.
+  if (files.length === 0) {
+    const manifestText = await readOptional(`${root}/package.json`);
+    if (manifestText !== null) {
+      files.push('package.json');
+      let manifest: PackageManifest;
+      try {
+        manifest = JSON.parse(manifestText) as PackageManifest;
+      } catch (error) {
+        unresolved.push({
+          ecosystem: 'npm',
+          name: null,
+          declaration: 'package.json',
+          reason: 'unreadable_lockfile',
+          detail: `package.json is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+          origin: { file: 'package.json', locator: 'package.json' },
+        });
+        manifest = {};
+      }
+      const sections: Array<[Record<string, string> | undefined, PackageRef['scope'], string]> = [
+        [manifest.dependencies, 'runtime', 'dependencies'],
+        [manifest.optionalDependencies, 'optional', 'optionalDependencies'],
+        [manifest.devDependencies, 'development', 'devDependencies'],
+      ];
+      for (const [section, scope, sectionName] of sections) {
+        if (!section || typeof section !== 'object') continue;
+        for (const [name, range] of Object.entries(section)) {
+          if (typeof range !== 'string') continue;
+          const locator = `${sectionName}.${name}`;
+          const nonRegistry = nonRegistryReason(range);
+          if (nonRegistry) {
+            unresolved.push({
+              ecosystem: 'npm',
+              name,
+              declaration: `${name}@${range}`,
+              reason: 'non_registry_source',
+              detail: `${name} resolves to ${range}, which is not a registry version`,
+              origin: { file: 'package.json', locator },
+            });
+            continue;
+          }
+          const exact = exactVersion(range);
+          if (exact) {
+            add(name, exact, 'package.json', locator, scope, true);
+            continue;
+          }
+          unresolved.push({
+            ecosystem: 'npm',
+            name,
+            declaration: `${name}@${range}`,
+            reason: 'missing_version',
+            detail: `${name} is declared as "${range}" in package.json with no lockfile beside it, so the installed version is unknown`,
+            origin: { file: 'package.json', locator },
+          });
+        }
       }
     }
   }
@@ -297,10 +405,282 @@ export async function readNpm(root: string): Promise<AdapterOutput> {
       unresolved: unresolved.length,
       reason:
         files.length === 0
-          ? 'no package-lock.json, npm-shrinkwrap.json or pnpm-lock.yaml in the scanned directory'
+          ? 'no package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock or package.json in the scanned directory'
           : null,
     },
   };
+}
+
+/** `1.2.3`, `=1.2.3` and `v1.2.3` name one installed version; `^1.2.3` and `1.x` do not. */
+function exactVersion(range: string): string | null {
+  const match = /^=?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/.exec(range.trim());
+  return match?.[1] ?? null;
+}
+
+/** The package name a yarn descriptor (`name@range`, `name@npm:range`) addresses. */
+function yarnDescriptorName(descriptor: string): string | null {
+  if (descriptor === '') return null;
+  const berry = descriptor.indexOf('@npm:');
+  if (berry > 0) {
+    const name = descriptor.slice(0, berry);
+    return PACKAGE_NAME.test(name) ? name : null;
+  }
+  const at = descriptor.indexOf('@', descriptor.startsWith('@') ? 1 : 0);
+  if (at <= 0) return null;
+  const name = descriptor.slice(0, at);
+  return PACKAGE_NAME.test(name) ? name : null;
+}
+
+export interface YarnEntry {
+  name: string;
+  version: string;
+  locator: string;
+  /** Every descriptor the block answers, e.g. `lodash@^4.17.15` or `lodash@npm:^4.17.15`. */
+  descriptors: string[];
+  /** Descriptors of the block's own dependencies, in the same spelling. */
+  dependencies: string[];
+}
+
+/**
+ * A yarn.lock entry: a block header naming one or more descriptors, then an
+ * indented `version` line and an optional `dependencies` block. Yarn v1 writes
+ * `version "1.2.3"` and `name "range"`; Berry writes `version: 1.2.3`,
+ * `name@npm:^1.0.0` descriptors and `name: "npm:^1.0.0"` dependencies.
+ */
+export function parseYarnLock(text: string): YarnEntry[] {
+  const entries: YarnEntry[] = [];
+  let header: string[] | null = null;
+  let current: YarnEntry | null = null;
+  let section: 'dependencies' | 'optionalDependencies' | null = null;
+  let berry = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const indent = raw.length - raw.trimStart().length;
+    if (indent === 0) {
+      section = null;
+      current = null;
+      header = null;
+      if (!line.endsWith(':')) continue;
+      const head = line.slice(0, -1).trim();
+      if (head === '__metadata') {
+        berry = true;
+        continue;
+      }
+      header = head
+        .split(',')
+        .map((part) => part.trim().replace(/^"|"$/g, ''))
+        .filter((part) => part !== '');
+      continue;
+    }
+    if (header === null) continue;
+    if (indent === 2) {
+      if (/^(dependencies|optionalDependencies):$/.test(line)) {
+        section = line.startsWith('optional') ? 'optionalDependencies' : 'dependencies';
+        continue;
+      }
+      section = null;
+      const versionMatch = /^version(?::\s*|\s+)"?([^"\s]+)"?$/.exec(line);
+      if (versionMatch?.[1] && current === null) {
+        const first = header[0] ?? '';
+        const name = yarnDescriptorName(first);
+        if (!name) {
+          header = null;
+          continue;
+        }
+        if (first.includes('@npm:')) berry = true;
+        current = { name, version: versionMatch[1], locator: header.join(', '), descriptors: header, dependencies: [] };
+        entries.push(current);
+      }
+      continue;
+    }
+    if (indent >= 4 && current !== null && section !== null) {
+      const berryLine = /^("[^"]+"|@?[^\s:]+):\s*"?([^"]+)"?$/.exec(line);
+      const v1Line = /^("[^"]+"|@?[^\s:]+)\s+"([^"]+)"$/.exec(line);
+      let name: string | null = null;
+      let range: string | null = null;
+      if (berryLine?.[1] && berryLine[2]) {
+        name = berryLine[1].replace(/^"|"$/g, '');
+        range = berryLine[2].trim();
+      } else if (v1Line?.[1] && v1Line[2]) {
+        name = v1Line[1].replace(/^"|"$/g, '');
+        range = v1Line[2].trim();
+      }
+      if (!name || !range) continue;
+      const protocol = /^(npm|workspace|patch|portal|link|file):/.test(range);
+      current.dependencies.push(protocol ? `${name}@${range}` : `${name}@${berry ? 'npm:' : ''}${range}`);
+    }
+  }
+  return entries;
+}
+
+/**
+ * The packages reachable only from devDependencies in a yarn.lock.
+ *
+ * Neither yarn v1 nor Berry records a `dev` flag on a lockfile entry: whether a
+ * package is a development tool is a property of the dependency graph. The
+ * lockfile carries that graph — each block names its own dependencies, and
+ * package.json names the roots — so a walk from the runtime roots and one from
+ * the dev roots decides it.
+ */
+function yarnDevOnly(entries: YarnEntry[], directMap: Map<string, DirectDeclaration>): Set<string> {
+  const byDescriptor = new Map<string, YarnEntry>();
+  let berry = false;
+  for (const entry of entries) {
+    for (const descriptor of entry.descriptors) {
+      if (!byDescriptor.has(descriptor)) byDescriptor.set(descriptor, entry);
+      if (descriptor.includes('@npm:')) berry = true;
+    }
+  }
+  const lookup = (descriptor: string): YarnEntry | null => {
+    const direct = byDescriptor.get(descriptor);
+    if (direct) return direct;
+    const at = descriptor.indexOf('@', descriptor.startsWith('@') ? 1 : 0);
+    if (at <= 0) return null;
+    const name = descriptor.slice(0, at);
+    const range = descriptor.slice(at + 1);
+    const alternate = range.startsWith('npm:') ? `${name}@${range.slice(4)}` : `${name}@npm:${range}`;
+    return byDescriptor.get(alternate) ?? null;
+  };
+  const rootDescriptor = (name: string, range: string): string => {
+    if (range.startsWith('npm:') || range.startsWith('workspace:') || range.startsWith('patch:') || range.startsWith('portal:') || range.startsWith('link:') || range.startsWith('file:')) {
+      return `${name}@${range}`;
+    }
+    return berry ? `${name}@npm:${range}` : `${name}@${range}`;
+  };
+  const runtimeRoots: string[] = [];
+  const devRoots: string[] = [];
+  for (const [name, declaration] of directMap) {
+    const descriptor = rootDescriptor(name, declaration.range);
+    if (declaration.scope === 'development') devRoots.push(descriptor);
+    else runtimeRoots.push(descriptor);
+  }
+  const reach = (roots: string[]): Set<YarnEntry> => {
+    const seen = new Set<YarnEntry>();
+    const queue: YarnEntry[] = [];
+    for (const root of roots) {
+      const entry = lookup(root);
+      if (entry && !seen.has(entry)) {
+        seen.add(entry);
+        queue.push(entry);
+      }
+    }
+    while (queue.length > 0) {
+      const entry = queue.shift() as YarnEntry;
+      for (const dependency of entry.dependencies) {
+        const next = lookup(dependency);
+        if (next && !seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return seen;
+  };
+  const runtime = reach(runtimeRoots);
+  const dev = reach(devRoots);
+  const devOnly = new Set<string>();
+  for (const entry of dev) {
+    if (!runtime.has(entry)) devOnly.add(`${entry.name}@${entry.version}`);
+  }
+  return devOnly;
+}
+
+function pnpmRefVersion(ref: PnpmRef | string | undefined): string | null {
+  if (typeof ref === 'string') return ref;
+  if (ref && typeof ref === 'object' && typeof ref.version === 'string') return ref.version;
+  return null;
+}
+
+/**
+ * The packages reachable only from devDependencies in a pnpm lockfile.
+ *
+ * pnpm records no `dev` flag on a package entry: whether a package is a
+ * development tool is a property of the dependency graph. The lockfile carries
+ * that graph — `importers` (v9) or the top-level dependency maps (v5/v6) name
+ * the roots, and `snapshots`/`packages` name each package's own dependencies —
+ * so a walk from the runtime roots and one from the dev roots decides it.
+ */
+function pnpmDevOnly(lock: PnpmLock): Set<string> {
+  const entries = new Map<string, PnpmPackageEntry>();
+  for (const [key, entry] of Object.entries(lock.packages ?? {})) {
+    if (entry && typeof entry === 'object') entries.set(key, entry);
+  }
+  for (const [key, entry] of Object.entries(lock.snapshots ?? {})) {
+    if (entry && typeof entry === 'object') entries.set(key, entry);
+  }
+  const index = new Map<string, string>();
+  const indexKey = (key: string): void => {
+    const parsed = parsePnpmKey(key);
+    if (!parsed) return;
+    const id = `${parsed.name}@${parsed.version}`;
+    if (!index.has(id)) index.set(id, key);
+  };
+  // pnpm 9 keeps the dependency graph in `snapshots` and only metadata in
+  // `packages`; index the snapshots first so a bare `name@version` resolves to
+  // the entry that carries the dependencies.
+  for (const key of Object.keys(lock.snapshots ?? {})) indexKey(key);
+  for (const key of Object.keys(lock.packages ?? {})) indexKey(key);
+  const resolveKey = (name: string, version: string): string | null => {
+    const exact = index.get(`${name}@${version}`);
+    if (exact) return exact;
+    const bare = version.split('(')[0] ?? version;
+    return index.get(`${name}@${bare}`) ?? null;
+  };
+  const roots = (section: Record<string, PnpmRef> | undefined): Array<[string, string]> => {
+    const out: Array<[string, string]> = [];
+    for (const [name, ref] of Object.entries(section ?? {})) {
+      const version = pnpmRefVersion(ref);
+      if (version !== null && version !== '') out.push([name, version]);
+    }
+    return out;
+  };
+  const runtimeRoots: Array<[string, string]> = [];
+  const devRoots: Array<[string, string]> = [];
+  for (const importer of Object.values(lock.importers ?? {})) {
+    if (!importer || typeof importer !== 'object') continue;
+    runtimeRoots.push(...roots(importer.dependencies), ...roots(importer.optionalDependencies));
+    devRoots.push(...roots(importer.devDependencies));
+  }
+  runtimeRoots.push(...roots(lock.dependencies), ...roots(lock.optionalDependencies));
+  devRoots.push(...roots(lock.devDependencies));
+  const reach = (start: Array<[string, string]>): Set<string> => {
+    const seen = new Set<string>();
+    const queue: string[] = [];
+    for (const [name, version] of start) {
+      const key = resolveKey(name, version);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        queue.push(key);
+      }
+    }
+    while (queue.length > 0) {
+      const key = queue.shift() as string;
+      const entry = entries.get(key);
+      if (!entry) continue;
+      for (const section of [entry.dependencies, entry.optionalDependencies]) {
+        for (const [name, version] of Object.entries(section ?? {})) {
+          if (typeof version !== 'string') continue;
+          const next = resolveKey(name, version);
+          if (next && !seen.has(next)) {
+            seen.add(next);
+            queue.push(next);
+          }
+        }
+      }
+    }
+    return seen;
+  };
+  const runtime = reach(runtimeRoots);
+  const dev = reach(devRoots);
+  const devOnly = new Set<string>();
+  for (const key of dev) {
+    if (runtime.has(key)) continue;
+    devOnly.add(key);
+    const parsed = parsePnpmKey(key);
+    if (parsed) devOnly.add(`${parsed.name}@${parsed.version}`);
+  }
+  return devOnly;
 }
 
 /** `name@1.2.3(peer@1.0.0)`, and pnpm 5's `/@scope/name/1.2.3`. */
@@ -309,10 +689,19 @@ export function parsePnpmKey(key: string): { name: string; version: string } | n
   if (trimmed === '') return null;
 
   if (trimmed.startsWith('/')) {
-    const lastSlash = trimmed.lastIndexOf('/');
+    const body = trimmed.slice(1);
+    // pnpm 6: `/name@version` or `/@scope/name@version` (with an optional peer suffix).
+    const at = body.indexOf('@', body.startsWith('@') ? 1 : 0);
+    if (at > 0) {
+      const name = body.slice(0, at);
+      const version = body.slice(at + 1).split('(')[0] ?? '';
+      if (PACKAGE_NAME.test(name) && VERSION_LIKE.test(version)) return { name, version };
+    }
+    // pnpm 5: `/name/version` or `/@scope/name/version`.
+    const lastSlash = body.lastIndexOf('/');
     if (lastSlash <= 0) return null;
-    const name = trimmed.slice(1, lastSlash);
-    const version = trimmed.slice(lastSlash + 1);
+    const name = body.slice(0, lastSlash);
+    const version = body.slice(lastSlash + 1);
     return PACKAGE_NAME.test(name) && VERSION_LIKE.test(version) ? { name, version } : null;
   }
 

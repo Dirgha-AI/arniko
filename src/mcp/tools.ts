@@ -31,7 +31,7 @@ import {
 } from '../graph/scan.js';
 
 /** Scanners run when the caller names none, matching the CLI's default set. */
-const DEFAULT_TOOLS = ['opengrep', 'trufflehog', 'trivy'];
+const DEFAULT_TOOLS = ['opengrep', 'trufflehog', 'trivy', 'dependencies'];
 
 /**
  * Scanner that writes outside its scan, so it is not offered here. `codeql`

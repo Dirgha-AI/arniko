@@ -8,7 +8,7 @@
  * whose rejected count is invisible is a database that silently lost advisories.
  */
 
-import { normaliseName, purlFor, type Ecosystem } from '../ecosystems.js';
+import { normaliseName, type Ecosystem } from '../ecosystems.js';
 import type { OsvEvent, OsvRange } from '../ranges.js';
 import { scoreCvssV3, severityFromScore, type CvssV3Result } from './cvss.js';
 
@@ -18,12 +18,9 @@ export type SeveritySource = 'source_label' | 'cvss_v3' | 'alias' | 'none';
 
 export interface AffectedRow {
   ecosystem: Ecosystem;
-  nameRaw: string;
   nameNorm: string;
   ranges: OsvRange[];
   versions: string[];
-  purl: string | null;
-  ecosystemSpecific: unknown;
 }
 
 export interface ParsedAdvisory {
@@ -62,6 +59,7 @@ interface RawAffected {
   ranges?: unknown;
   versions?: unknown;
   ecosystem_specific?: unknown;
+  database_specific?: unknown;
 }
 
 function asString(value: unknown): string | null {
@@ -156,6 +154,7 @@ export function parseOsvRecord(json: unknown, supported: ReadonlySet<Ecosystem>)
   const dropped: string[] = [];
   const affected: AffectedRow[] = [];
   let outOfScope = 0;
+  let informational = 0;
   for (const entry of rawAffected) {
     if (!entry || typeof entry !== 'object') {
       dropped.push('affected entry is not an object');
@@ -167,14 +166,27 @@ export function parseOsvRecord(json: unknown, supported: ReadonlySet<Ecosystem>)
       dropped.push('affected entry names no package');
       continue;
     }
-    if (!supported.has(ecosystemName as Ecosystem)) {
+    // OSV allows an ecosystem suffix after a colon (`Packagist:https://packages.drupal.org/8`).
+    // The suffix narrows where a package came from; the package identity and
+    // its version ranges are still the base ecosystem's.
+    const baseEcosystem = ecosystemName.split(':')[0] ?? ecosystemName;
+    if (!supported.has(baseEcosystem as Ecosystem)) {
       // A record in one archive can describe packages from another ecosystem.
       // That is not a defect in the record, so it is not reported as a reject;
       // it matters only when it leaves nothing in scope, which is handled below.
       outOfScope += 1;
       continue;
     }
-    const ecosystem = ecosystemName as Ecosystem;
+    // RustSec publishes maintenance notices ("unmaintained", "notice") in the
+    // same feed as its advisories. They name no vulnerability, so they are not
+    // ingested: a package whose only record is a notice is not reported as
+    // affected. "unsound" advisories are real soundness bugs and stay.
+    const notice = (entry.database_specific as { informational?: unknown } | undefined)?.informational;
+    if (notice === 'unmaintained' || notice === 'notice') {
+      informational += 1;
+      continue;
+    }
+    const ecosystem = baseEcosystem as Ecosystem;
     const versions = asStringArray(entry.versions);
     const ranges = parseRanges(entry.ranges);
     if (versions.length === 0 && ranges.length === 0) {
@@ -183,12 +195,9 @@ export function parseOsvRecord(json: unknown, supported: ReadonlySet<Ecosystem>)
     }
     affected.push({
       ecosystem,
-      nameRaw: name,
       nameNorm: normaliseName(ecosystem, name),
       ranges,
       versions,
-      purl: asString(entry.package?.purl) ?? purlFor(ecosystem, name, ''),
-      ecosystemSpecific: entry.ecosystem_specific ?? null,
     });
   }
 
@@ -196,7 +205,9 @@ export function parseOsvRecord(json: unknown, supported: ReadonlySet<Ecosystem>)
     return {
       kind: 'rejected',
       id,
-      reason: dropped[0] ?? `no affected entry for ${[...supported].join(', ')}${outOfScope > 0 ? ` (${outOfScope} for other ecosystems)` : ''}`,
+      reason:
+        dropped[0] ??
+        `no affected entry for ${[...supported].join(', ')}${outOfScope > 0 ? ` (${outOfScope} for other ecosystems)` : ''}${informational > 0 ? ` (${informational} informational notices skipped)` : ''}`,
     };
   }
 

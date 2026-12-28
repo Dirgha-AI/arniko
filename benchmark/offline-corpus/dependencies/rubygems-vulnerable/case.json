@@ -1,0 +1,10 @@
+{
+  "class": "dependencies",
+  "description": "A Gemfile.lock pins a gem inside a synthetic advisory range.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO-SYNTH-0006"
+    ]
+  },
+  "id": "rubygems-vulnerable"
+}

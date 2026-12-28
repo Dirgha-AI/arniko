@@ -1,0 +1,10 @@
+[project]
+name = "depsfx-py"
+version = "1.0.0"
+dependencies = ["requests==2.19.0", "django>=4.2"]
+
+[project.optional-dependencies]
+yaml = ["pyyaml==6.0.2"]
+
+[dependency-groups]
+dev = ["pytest==7.4.0"]

@@ -42,7 +42,6 @@ export interface AffectedMatch {
   references: string[];
   ranges: OsvRange[];
   versions: string[];
-  nameRaw: string;
 }
 
 export type OpenOutcome =
@@ -62,7 +61,6 @@ interface AdvisoryJoinRow {
   reference_urls: string;
   ranges: string;
   versions: string;
-  name_raw: string;
 }
 
 export class AdvisoryDatabase {
@@ -86,7 +84,7 @@ export class AdvisoryDatabase {
       .prepare(
         `SELECT a.id AS advisory_id, a.summary, a.severity, a.severity_source, a.severity_basis,
                 a.published, a.modified, a.withdrawn, a.aliases, a.reference_urls,
-                f.ranges, f.versions, f.name_raw
+                f.ranges, f.versions
          FROM affected f JOIN advisory a ON a.id = f.advisory_id
          WHERE f.ecosystem = ? AND f.name_norm = ?`,
       )
@@ -105,7 +103,6 @@ export class AdvisoryDatabase {
       references: JSON.parse(row.reference_urls) as string[],
       ranges: JSON.parse(row.ranges) as OsvRange[],
       versions: JSON.parse(row.versions) as string[],
-      nameRaw: row.name_raw,
     }));
   }
 

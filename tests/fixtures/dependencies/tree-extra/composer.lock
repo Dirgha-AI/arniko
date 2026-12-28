@@ -1,0 +1,10 @@
+{
+  "content-hash": "depsfx",
+  "packages": [
+    { "name": "guzzlehttp/guzzle", "version": "6.5.7", "require": { "php": ">=7.2" } },
+    { "name": "psr/http-message", "version": "1.0.1" }
+  ],
+  "packages-dev": [
+    { "name": "phpunit/phpunit", "version": "9.5.0" }
+  ]
+}

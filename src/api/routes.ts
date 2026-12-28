@@ -77,7 +77,7 @@ const TARGET_TYPES: Record<string, 'repository' | 'container' | 'llm' | 'infrast
   iac: 'infrastructure',
 };
 
-const DEFAULT_TOOLS = ['opengrep', 'trufflehog', 'trivy', 'bandit', 'betterleaks'];
+const DEFAULT_TOOLS = ['opengrep', 'trufflehog', 'trivy', 'bandit', 'betterleaks', 'dependencies'];
 
 function requestMetadata(c: Context) {
   return {

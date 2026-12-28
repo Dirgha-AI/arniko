@@ -108,6 +108,22 @@ describe('arniko deps', () => {
     expect(result.output).toContain('Accept with justification');
   });
 
+  it('resolves an exact pin in package.json when no lockfile is present', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-pin-'));
+    try {
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({ name: 'pin', version: '1.0.0', dependencies: { lodash: '4.17.15' } }),
+      );
+      const result = runDeps(['scan', '--db', database, '--target', root, '--ecosystem', 'npm']);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toContain('lodash');
+      expect(result.output).toContain('4.17.15');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('exits 2 when part of the tree was not checked', () => {
     const result = runDeps([
       'scan',
@@ -137,12 +153,12 @@ describe('arniko deps', () => {
 });
 
 describe('arniko deps scan, on a tree it could not enumerate', () => {
-  it('exits 2 for a manifest with no lockfile, and says nothing was checked', async () => {
+  it('exits 2 for a manifest with no lockfile and only a range, and says nothing was checked', async () => {
     const root = await mkdtemp(join(tmpdir(), 'arniko-deps-nolock-'));
     try {
       await writeFile(
         join(root, 'package.json'),
-        JSON.stringify({ name: 'nolock', version: '1.0.0', dependencies: { lodash: '4.17.15' } }),
+        JSON.stringify({ name: 'nolock', version: '1.0.0', dependencies: { lodash: '^4.17.15' } }),
       );
       const result = runDeps(['scan', '--db', database, '--target', root, '--ecosystem', 'npm']);
       expect(result.status, result.output).toBe(2);

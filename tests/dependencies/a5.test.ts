@@ -120,11 +120,11 @@ describe('matching agreement on the fixture corpus', () => {
     expect(agreementRate).toBe(1);
   });
 
-  it('covers every dependency adapter with the corpus ecosystems', () => {
+  it('covers every dependency adapter across all seven ecosystems', () => {
     for (const ecosystem of ECOSYSTEMS) {
       expect(typeof ADAPTERS[ecosystem]).toBe('function');
     }
-    expect([...ECOSYSTEMS].sort()).toEqual(['Go', 'PyPI', 'crates.io', 'npm']);
+    expect([...ECOSYSTEMS].sort()).toEqual(['Go', 'Maven', 'Packagist', 'PyPI', 'RubyGems', 'crates.io', 'npm']);
   });
 });
 
@@ -149,7 +149,7 @@ describe('local database bundle: format, timestamp, schema version and injectabl
     try {
       expect(outcome.db.schemaVersion).toBe(DEPENDENCY_DB_SCHEMA_VERSION);
       expect(Number.isNaN(Date.parse(outcome.db.builtAt ?? ''))).toBe(false);
-      expect(outcome.db.sources).toHaveLength(4);
+      expect(outcome.db.sources).toHaveLength(7);
       for (const source of outcome.db.sources) expect(source.readAt).toBe(FRESH.toISOString());
     } finally {
       outcome.db.close();

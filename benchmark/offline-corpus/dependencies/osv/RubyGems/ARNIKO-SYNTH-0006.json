@@ -1,0 +1,28 @@
+{
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "RubyGems",
+        "name": "arniko-demo-gem"
+      },
+      "ranges": [
+        {
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "2.0.0"
+            }
+          ],
+          "type": "ECOSYSTEM"
+        }
+      ]
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH"
+  },
+  "id": "ARNIKO-SYNTH-0006",
+  "summary": "Synthetic RubyGems advisory used only by the offline benchmark corpus."
+}

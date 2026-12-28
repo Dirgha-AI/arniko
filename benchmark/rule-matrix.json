@@ -63,7 +63,9 @@
           "inputs": [
             "package-lock.json",
             "npm-shrinkwrap.json",
-            "pnpm-lock.yaml"
+            "pnpm-lock.yaml",
+            "yarn.lock",
+            "package.json"
           ]
         },
         {
@@ -73,7 +75,8 @@
           "inputs": [
             "poetry.lock",
             "Pipfile.lock",
-            "requirements*.txt"
+            "requirements*.txt",
+            "pyproject.toml"
           ]
         },
         {
@@ -92,6 +95,31 @@
           "inputs": [
             "Cargo.lock",
             "rust-toolchain.toml"
+          ]
+        },
+        {
+          "id": "Maven",
+          "versionFormat": "maven",
+          "licence": "CC-BY-4.0 AND Apache-2.0",
+          "inputs": [
+            "pom.xml",
+            "gradle.lockfile"
+          ]
+        },
+        {
+          "id": "RubyGems",
+          "versionFormat": "rubygems",
+          "licence": "CC-BY-4.0 AND Apache-2.0",
+          "inputs": [
+            "Gemfile.lock"
+          ]
+        },
+        {
+          "id": "Packagist",
+          "versionFormat": "composer",
+          "licence": "CC-BY-4.0 AND MIT AND Apache-2.0",
+          "inputs": [
+            "composer.lock"
           ]
         }
       ],

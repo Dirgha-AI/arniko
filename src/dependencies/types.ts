@@ -239,6 +239,8 @@ export interface DependencyScanOptions {
   now?: Date;
   /** Restricts the scan to these ecosystems; all supported ones otherwise. */
   ecosystems?: Ecosystem[];
+  /** Walk into test, example, documentation, fixture and non-shipping tooling directories too. */
+  includeTests?: boolean;
   /**
    * Offline list of available versions per package, for intermediate upgrade
    * hops. Keys are `ecosystem:name` or `name`. Absent means the path is the
@@ -257,6 +259,8 @@ export interface DependencyScanResult {
   findings: DependencyFinding[];
   resolutions: PackageResolution[];
   unresolved: UnresolvedDependency[];
+  /** Directories holding a manifest that were skipped by the path policy. */
+  skipped: string[];
   coverage: DependencyCoverage;
   /** Facts a reader must know before trusting the absence of findings. */
   warnings: string[];

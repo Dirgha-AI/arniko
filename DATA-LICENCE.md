@@ -1,13 +1,29 @@
 # Data licences
 
-Arniko ships two knowledge graphs as data. Both are separate works from the
-program, both are published under **CC0-1.0**, and neither is covered by the
-`Apache-2.0 OR MPL-2.0` licence that governs the code.
+Arniko ships two knowledge graphs and one advisory snapshot as data. All three
+are separate works from the program and none is covered by the
+`Apache-2.0 OR MPL-2.0` licence that governs the code. The graphs are published
+under **CC0-1.0**; the advisory snapshot is a redistribution of third-party
+records under their own licences.
 
 | Directory | Contents | Licence | Provenance |
 |---|---|---|---|
 | `data/banking-graph/` | 114 repository records, `arniko.banking-repo/1` | CC0-1.0 | `handoffs/banking-kg/PROVENANCE.md` on the crew drive |
 | `data/energy-graph/` | 121 repository records, `arniko.energy-repo/1` | CC0-1.0 | `handoffs/energy-kg/PROVENANCE.md` on the crew drive |
+| `data/advisories/` | OSV advisory snapshot, `arniko-advisories.sqlite.br` | CC-BY-4.0, CC0-1.0, Apache-2.0 and MIT per feed | OSV per-ecosystem archives; `NOTICE` lists each feed |
+
+## The advisory snapshot
+
+`data/advisories/arniko-advisories.sqlite.br` is a Brotli-compressed SQLite
+database built by `scripts/build-advisory-snapshot.ts` from the OSV archives of
+seven ecosystems: npm, PyPI, Go, crates.io, Maven, RubyGems and Packagist. The
+records are not Arniko's work. Each feed's licence and attribution is recorded
+in the database's `source` table and in `NOTICE`.
+
+The snapshot carries advisory identifiers, summaries, severities, affected
+ranges and version lists, aliases and reference URLs. It carries no personal
+data. Anyone redistributing the snapshot or a database built from the same
+feeds carries the attribution obligations listed in `NOTICE`.
 
 ## Why data and code are licensed apart
 

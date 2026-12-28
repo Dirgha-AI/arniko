@@ -92,7 +92,7 @@ describe('the fallback chain', () => {
     try {
       compareVersions('npm', 'not-a-version', '4.17.15');
     } catch (error) {
-      expect((error as VersionParseError).attempts).toEqual(['semver', 'pep440', 'golang']);
+      expect((error as VersionParseError).attempts).toEqual(['semver', 'pep440', 'golang', 'maven', 'rubygems', 'composer']);
       expect((error as Error).message).toContain('not-a-version');
     }
   });
