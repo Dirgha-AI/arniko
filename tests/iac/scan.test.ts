@@ -180,7 +180,9 @@ describe('the cost of a scan over a large tree', () => {
     //
     // The assertion is a ratio, because an absolute millisecond count belongs
     // to the machine. Four times the resources is four times the work; the old
-    // walk measured 9.6, and six is the line between them.
+    // walk measured 9.6, and eight is the line between them. The node 22
+    // runner measured 6.1 and 7.2 on commits whose node 24 run passed, so six
+    // was inside the runner's spread.
     //
     // The two sizes are 1,250 and 5,000 resources: the smaller measurement is
     // about 25 ms of CPU here, above the timer's noise floor, and the larger
@@ -209,7 +211,7 @@ describe('the cost of a scan over a large tree', () => {
     expect(new Set(largeVerdicts).size).toBe(1);
     const small = Math.min(...smallTimes);
     const large = Math.min(...largeTimes);
-    expect(large / Math.max(small, 1), `1,250 resources ${small} ms, 5,000 resources ${large} ms`).toBeLessThan(6);
+    expect(large / Math.max(small, 1), `1,250 resources ${small} ms, 5,000 resources ${large} ms`).toBeLessThan(8);
   }, 120_000);
 });
 
