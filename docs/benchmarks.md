@@ -227,8 +227,6 @@ quote names the corpus and the rule configuration:
 - `docs/java-first-party-recall.md`, which re-derives the Java default-install
   figures from the committed run;
 - `docs/rules.md`, where a rule-pack decision is discussed;
-- `docs/competitive-analysis.md`, where placing Arniko against a peer needs a
-  number;
 - `RELEASE-NOTES-v0.3.0.md`, which quotes only the citable set with its
   configuration labels;
 - a `CHANGELOG.md` entry, as a record of what was claimed on its date.

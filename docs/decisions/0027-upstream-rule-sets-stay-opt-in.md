@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Governs:** `benchmark/suites/`, `rules/`, `docs/competitive-analysis.md`, `docs/rules.md`
+- **Governs:** `benchmark/suites/`, `rules/`, `docs/rules.md`
 - **Decision owner:** Department 1 — Scanners and adapters
 
 ## Context
@@ -27,9 +27,9 @@ The repository already took this decision once for registry sets. `p/security-au
 the same licence, recorded in `CHANGELOG.md:113` and governed by
 [0007](0007-licence-gates-the-run.md).
 
-What was missing is the consequence. `docs/competitive-analysis.md` proposed
-closing the Python gap by promoting that row to the shipped default, which
-cannot be done without a licence nobody holds.
+What was missing is the consequence. An earlier roadmap proposed closing the
+Python gap by promoting that row to the shipped default, which cannot be done
+without a licence nobody holds.
 
 ## Decision
 
@@ -53,6 +53,7 @@ product number.
 - **Disclosure:** `docs/rules.md` states the per-class shipped figures,
   including SQL injection at 0 of 5, so the gap is published rather than
   discovered.
-- **Reversal:** a commercial redistribution licence from Semgrep Inc. covering
-  the pinned commit. That makes bundling lawful without touching the default
-  install's offline property, and it is a purchase, not an engineering task.
+- **Reversal:** a commercial redistribution licence from the upstream vendor
+  covering the pinned commit. That makes bundling lawful without touching the
+  default install's offline property, and it is a purchase, not an engineering
+  task.

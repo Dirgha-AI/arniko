@@ -395,13 +395,12 @@ describe('the README points at the index instead of tabulating figures', () => {
 });
 
 describe('the documents that carried the table quote none of it', () => {
-  // The release notes, the handoff and the two analyses each published a row of
+  // The release notes, the handoff and the analysis each published a row of
   // the withdrawn table. They are the pages a reader reaches from a README or a
   // funder's link, so the withdrawal has to hold there too, not only on the index.
   const files = [
     'RELEASE-NOTES-v0.3.0.md',
     'HANDOFF.md',
-    'docs/competitive-analysis.md',
     'docs/java-first-party-recall.md',
     // The rest of the pages a reader or a funder reaches without an account.
     // This list is hand-written: a page added under docs/ is only guarded once

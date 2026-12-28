@@ -148,8 +148,8 @@ are different, and both matter.
 Calling a fix a fix on no evidence hides a live defect. Calling a pre-existing
 finding new sends a reviewer to code nobody changed.
 
-Semgrep's diff-aware mode calls a finding new when the baseline scan did not report
-it. CodeQL's diff-informed analysis reports the alerts whose lines are inside the
+A diff-aware peer scanner calls a finding new when the baseline scan did not report
+it. A diff-informed analysis reports the alerts whose lines are inside the
 pull request diff. Both treat the two scans as equally able to see, and neither
 says what each one could not read. `Not proven introduced` is that sentence.
 

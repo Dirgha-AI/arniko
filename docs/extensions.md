@@ -174,7 +174,7 @@ examples:
     expect: []
 ```
 
-Two rules to know, because they differ from Checkov:
+Two rules to know, because they differ from the attributed policy format:
 
 - **The definition states what compliance looks like.** A resource fails when the
   definition does not hold. To catch a violation, write the secure condition, or
@@ -359,22 +359,23 @@ named. Arniko does not run half a policy and present it as the whole of it.
 
 The infrastructure pack format is Arniko's own engine, already at `src/iac`, and
 this SDK reuses it rather than copying it. Its condition vocabulary follows
-Checkov's YAML custom policies: `cond_type`, `resource_types` and the operator
-names. Checkov is Apache-2.0 (`bridgecrewio/checkov`), so the vocabulary is
-adopted with attribution in `NOTICE`. One deliberate difference: Checkov's
-definition states the failing condition, and this one states the compliant one.
+the Apache-2.0 YAML policy format attributed in `NOTICE`: `cond_type`,
+`resource_types` and the operator names. The vocabulary is adopted with that
+attribution. One deliberate difference: that format's definition states the
+failing condition, and this one states the compliant one.
 
-The text-condition shape follows Semgrep's rule documents: `id`, `message`,
-`severity`, `languages` and `patterns`. Semgrep's community rules are under the
-Semgrep Rules License v1.0, which is source-available rather than permissive, and
-the engine is LGPL-2.1. Arniko therefore adopts the shape as behaviour and
-reimplements it; no Semgrep rule text or code is copied. Arniko already invokes
-opengrep as a separate process, which is how that licence is honoured.
+The text-condition shape follows a peer rule format (attributed in `NOTICE`):
+`id`, `message`, `severity`, `languages` and `patterns`. That format's community
+rules are under a source-available licence rather than a permissive one, and the
+engine is LGPL-2.1. Arniko therefore adopts the shape as behaviour and
+reimplements it; no upstream rule text or code is copied. Arniko already invokes
+the compatible engine as a separate process, which is how that licence is
+honoured.
 
 ## Limits, stated plainly
 
-- A text check has no AST matcher, so it cannot ask about data flow. Semgrep or
-  bearer remains the tool for that.
+- A text check has no AST matcher, so it cannot ask about data flow. A peer SAST
+  engine remains the tool for that.
 - An infrastructure check reaches the resources the readers in `src/iac` parse.
   Anything outside them is matched as text.
 - A file past 4 MiB, or a target past 50,000 files, stops the check with an error.
