@@ -1,13 +1,12 @@
 # Releases and tags
 
 **Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.1 is
-prepared and the tag is not created yet.
+published on npm.
 
 A release tag names the version in `package.json` at the commit it points at.
-`v0.3.1` is the current release line. The tag is not created yet. Pushing a
-`v*` tag runs `.github/workflows/publish.yml`: it checks the tag against
-`package.json`, runs the gate, builds the tarball and publishes with npm
-provenance.
+`v0.3.1` is the current release line. Pushing a `v*` tag runs
+`.github/workflows/publish.yml`: it checks the tag against `package.json`, runs
+the gate, builds the tarball and publishes with npm provenance.
 
 ## Tag history
 
@@ -18,7 +17,7 @@ provenance.
 | `v0.2.2` | `d69f6c0d` | 0.2.2 | GitHub release published 2026-12-27 from the 2026-12-04 release branch |
 | `v0.2.3` | `35b53377` | 0.2.3 | removed 2026-12-27; never merged to main or released |
 | `v0.3.0` | `5b33884b` | 0.3.0 | GitHub release and npm publish, 2026-12-28 |
-| `v0.3.1` | — | 0.3.1 | prepared; tag not created yet |
+| `v0.3.1` | `fb368b1f` | 0.3.1 | GitHub release and npm publish, 2026-12-28 |
 
 The `v0.2.2` and `v0.2.3` tags were cut from the `release/2026-12-04/arniko`
 branch, not from `main`. The `v0.2.3` tag named a version newer than the 0.2.2

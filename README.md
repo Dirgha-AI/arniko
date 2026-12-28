@@ -8,7 +8,7 @@
 
 Dirgha Scan is the scanning module of Dirgha. Every agent action gets a rule, an owner, and a receipt. Dirgha is security, control and payment infrastructure for enterprise agents and robots.
 
-**Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.1 is prepared and the tag is not created yet.
+**Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.1 is published on npm.
 
 This repository is the module's source. It installs as `arniko`, and Dirgha calls it as the module `scan`.
 
@@ -65,7 +65,7 @@ npm install -g @dirgha/arniko
 arniko scan .
 ```
 
-`@dirgha/arniko` 0.3.0 is published on npm; 0.3.1 is prepared and its tag is not created yet. Install the published release with `npm install -g @dirgha/arniko`, or use the source install below for 0.3.1.
+`@dirgha/arniko` 0.3.1 is published on npm. Install it with `npm install -g @dirgha/arniko`, or use the source install below.
 
 Inside Dirgha:
 

@@ -39,9 +39,9 @@ The published figures are indexed in [`docs/benchmarks.md`](docs/benchmarks.md).
 
 ## Release status
 
-`@dirgha/arniko@0.3.1` is prepared for publication. The tag is not created yet.
-The prepared package is `dirgha-arniko-0.3.1.tgz` (21,367,979 bytes, 1,412 files), sha256 `3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a`.
-That digest is from the prepared pack; the published tarball digest is recorded from the tag build.
+`@dirgha/arniko@0.3.1` is published on npm: https://www.npmjs.com/package/@dirgha/arniko/v/0.3.1
+The release tarball is `dirgha-arniko-0.3.1.tgz` (21,351,386 bytes, 1,418 files), sha256 `6e432398fddf32350130aefcf42494fedd7f24effab1adc06e05f0aead5a1053` — the digest in `SHA256SUMS` and the tarball the npm registry serves (npm integrity `sha512-jN+FF2rSDQsV9lBvSS30BePSQt+dnVfNjdZBVGabYl7kyKJ2U4QCh883ZiuVXhQ1rxPDhr4emCXbJdh01MAESw==`).
+The tag `v0.3.1` points at commit `fb368b1ff7eebb46d420dd33160dbca9fbd962bc`; the publish workflow ran the gate on the tag, built the tarball, SBOM and checksums, and published to npm with provenance.
 
 ## Known limitations
 
