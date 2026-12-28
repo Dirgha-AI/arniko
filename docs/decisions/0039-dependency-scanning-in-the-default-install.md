@@ -1,4 +1,4 @@
-# 0038. Dependency scanning is part of the default install, against a bundled OSV snapshot
+# 0039. Dependency scanning is part of the default install, against a bundled OSV snapshot
 
 - **Status:** Accepted
 - **Date:** 2026-12-28

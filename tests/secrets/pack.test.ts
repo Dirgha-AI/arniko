@@ -191,6 +191,39 @@ describe('the denylist', () => {
   });
 });
 
+describe('a match-scoped allowlist', () => {
+  const scoped = compilePack(
+    comments('arniko-secrets', '1.0.0') +
+      `
+rules:
+  - id: arniko.secret.one
+    provider: one
+    description: d
+    severity: high
+    confidence: high
+    keywords: ['https://']
+    regex: '(https?://[^\\s]+)'
+    secretGroup: 1
+    needsValidation: 'a pack written for one assertion'
+    allowlists:
+      - id: example-only
+        description: A URL whose match names example.com is a sample.
+        regexTarget: match
+        regexes:
+          - 'example\\.com'
+`
+  );
+
+  it('tests the text the rule matched, not the whole line', () => {
+    const line = 'a=https://user:s3cr3tP4ss@example.com/app b=https://user:s3cr3tP4ss@db.internal/app\n';
+    const found = detectText(line, 'src/config.ts', scoped);
+    expect(found.filter((entry) => entry.suppressed !== null).map((entry) => entry.suppressed!.id)).toEqual(['example-only']);
+    expect(found.filter((entry) => entry.suppressed === null).map((entry) => entry.match.secret)).toEqual([
+      'https://user:s3cr3tP4ss@db.internal/app',
+    ]);
+  });
+});
+
 describe('the validation path', () => {
   it('only ever talks to a fixed https endpoint', () => {
     // The property is that nothing in a URL can come from a finding: no

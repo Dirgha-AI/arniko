@@ -1,5 +1,5 @@
 # pack: arniko-core-javascript
-# version: 1.3.0
+# version: 1.4.0
 #
 # The shared pack's templates for this language alone, so a scan can cite the
 # exact pack and version it applied and a suite can pin them.
@@ -339,3 +339,152 @@ rules:
         a hardcoded IV) is out of scope for this rule and for the registry's
         hash rules alike.
       references: ['https://cwe.mitre.org/data/definitions/327.html']
+
+  # ── Regex injection (CWE-1333) ────────────────────────────────────────────
+  - id: arniko.regex-injection.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is passed to `RegExp` as the pattern. A value containing
+      regex metacharacters can change the pattern or make it backtrack. Escape
+      it with `escapeRegExp` or match it against a fixed pattern.
+    severity: WARNING
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query.$FIELD
+              - pattern: $REQ.body.$FIELD
+              - pattern: $REQ.params.$FIELD
+              - pattern: $REQ.headers.$FIELD
+              - pattern: $REQ.cookies.$FIELD
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^([a-z0-9_$]+\.)?(req|request|ctx|httprequest|http_request|expressrequest|fastifyrequest|koarequest|honorequest|incomingmessage)$
+    pattern-sinks:
+      - pattern-either:
+          - pattern: new RegExp($X, ...)
+          - pattern: RegExp($X, ...)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: escapeRegExp(...)
+          - pattern: escapeStringRegexp(...)
+          - pattern: escapeRegex(...)
+          - pattern: escape(...)
+          - pattern: sanitize(...)
+          - pattern: RegExp.escape(...)
+          - pattern: $X.replace(...)
+    metadata:
+      cwe: ['CWE-1333']
+      owasp: ['A05:2021 - Security Misconfiguration']
+      category: security
+      confidence: MEDIUM
+      technology: [javascript, typescript]
+      arniko.class: regex-injection
+      arniko.limitation: >-
+        Follows request data in the same file to `new RegExp` and `RegExp`.
+        Sources are `.query`, `.body`, `.params`, `.headers` and `.cookies`
+        on a receiver named `req`, `request`, `ctx` or a framework request
+        type (`httpRequest`, `expressRequest`, `fastifyRequest`, `koaRequest`,
+        `honoRequest`, `incomingMessage`), so a `.body` or `.params` property
+        on another object is not treated as request data. `escapeRegExp`,
+        `escapeStringRegexp`, `escapeRegex`, `escape`, `sanitize`,
+        `RegExp.escape` and `.replace(...)` are treated as sanitisers. A
+        pattern built from a function parameter or a constant is not reported,
+        and a value that crosses a module boundary is missed. The registry's
+        rule reports every non-literal `RegExp` argument, which on the corpus
+        is mostly dynamic regexes built from constants and loop variables.
+      references: ['https://cwe.mitre.org/data/definitions/1333.html']
+
+  # ── Format string (CWE-134) ───────────────────────────────────────────────
+  - id: arniko.unsafe-formatstring.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is used as the format string of `console` or `util.format`.
+      A value containing `%s` or `%d` consumes the following arguments and
+      forges the log line. Pass the request value as an argument to a literal
+      format string (`console.log("%s", value)`).
+    severity: INFO
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query.$FIELD
+              - pattern: $REQ.body.$FIELD
+              - pattern: $REQ.params.$FIELD
+              - pattern: $REQ.headers.$FIELD
+              - pattern: $REQ.cookies.$FIELD
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: (?i)^([a-z0-9_$]+\.)?(req|request|ctx|httprequest|http_request|expressrequest|fastifyrequest|koarequest|honorequest|incomingmessage)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: console.$LOG($FMT, $ARG, ...)
+              - pattern: util.format($FMT, $ARG, ...)
+          - focus-metavariable: $FMT
+    metadata:
+      cwe: ['CWE-134']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [javascript, typescript]
+      arniko.class: unsafe-formatstring
+      arniko.limitation: >-
+        Fires when request data reaches the format-string argument of a
+        `console` call or `util.format` that also has a following argument.
+        Sources are `.query`, `.body`, `.params`, `.headers` and `.cookies`
+        on a receiver named `req`, `request`, `ctx` or a framework request
+        type (`httpRequest`, `expressRequest`, `fastifyRequest`, `koaRequest`,
+        `honoRequest`, `incomingMessage`), so a `.body` or `.params` property
+        on another object is not treated as request data. A template literal
+        built from local variables, a constant format string and a call with
+        no following argument are not reported; the registry's rule reports
+        every template literal or concatenation, which is mostly log messages
+        on the corpus.
+      references: ['https://cwe.mitre.org/data/definitions/134.html']
+
+  # ── Insecure WebSocket (CWE-319) ──────────────────────────────────────────
+  - id: arniko.insecure-websocket.javascript
+    languages: [javascript, typescript]
+    message: >-
+      A WebSocket connects over `ws://` instead of `wss://`. The handshake and
+      every frame travel in cleartext. Use `wss://` with a verified
+      certificate.
+    severity: ERROR
+    pattern-either:
+      - patterns:
+          - pattern: new WebSocket($URL, ...)
+          - metavariable-regex:
+              metavariable: $URL
+              regex: (?i)^["']ws://(?!localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])[^"']*["']$
+      - patterns:
+          - pattern-either:
+              - pattern: new WebSocket(`ws://${$X}...`, ...)
+              - pattern: new WebSocket(`ws://${$X}`, ...)
+              - pattern: new WebSocket("ws://" + $X, ...)
+              - pattern: new WebSocket(`ws://` + $X, ...)
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?!.*(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])).*$
+    metadata:
+      cwe: ['CWE-319']
+      owasp: ['A02:2021 - Cryptographic Failures']
+      category: security
+      confidence: HIGH
+      technology: [javascript, typescript]
+      arniko.class: insecure-websocket
+      arniko.limitation: >-
+        Fires when `new WebSocket` receives a literal or template URL that
+        starts with `ws://` and is not a loopback host. A URL held in a
+        variable or built by a helper is not reported, and a `ws://` string in
+        a comment, a log line or a non-WebSocket API is not a connect call. A
+        template literal whose host comes from configuration is reported,
+        because the literal starts with `ws://`. The registry's rule is a regex
+        over every file and reports comments, docs and other languages.
+      references: ['https://cwe.mitre.org/data/definitions/319.html']

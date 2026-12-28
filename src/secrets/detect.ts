@@ -176,7 +176,8 @@ function allowlistMatches(
   allowlist: CompiledAllowlist,
   secret: string,
   file: string,
-  context: string
+  context: string,
+  matched = context
 ): boolean {
   const hits: boolean[] = [];
   if (allowlist.paths.length > 0) {
@@ -190,7 +191,7 @@ function allowlistMatches(
   }
   if (allowlist.regexes.length > 0) {
     const target =
-      allowlist.regexTarget === 'line' ? context : allowlist.regexTarget === 'match' ? context : secret;
+      allowlist.regexTarget === 'line' ? context : allowlist.regexTarget === 'match' ? matched : secret;
     hits.push(
       allowlist.regexes.some((pattern) => {
         pattern.lastIndex = 0;
@@ -219,15 +220,16 @@ export function denied(
   secret: string,
   context: string,
   file = '',
-  rule?: CompiledRule
+  rule?: CompiledRule,
+  matched = context
 ): { id: string; reason: string } | null {
   for (const allowlist of rule?.allowlists ?? []) {
-    if (allowlistMatches(allowlist, secret, file, context)) {
+    if (allowlistMatches(allowlist, secret, file, context, matched)) {
       return { id: allowlist.id, reason: allowlist.description };
     }
   }
   for (const allowlist of pack.allowlists ?? []) {
-    if (allowlistMatches(allowlist, secret, file, context)) {
+    if (allowlistMatches(allowlist, secret, file, context, matched)) {
       return { id: allowlist.id, reason: allowlist.description };
     }
   }
@@ -300,7 +302,7 @@ function matchRule(rule: CompiledRule, view: FileView, file: string, gate = true
         continue;
       }
       const line = text.slice(0, match.index).split('\n').length;
-      found.push({ rule, file, line, column: 1, secret, context: lines[line - 1] ?? '' });
+      found.push({ rule, file, line, column: 1, secret, context: lines[line - 1] ?? '', matched: match[0] });
       if (match[0].length === 0) rule.pattern.lastIndex += 1;
     }
     return found;
@@ -312,7 +314,7 @@ function matchRule(rule: CompiledRule, view: FileView, file: string, gate = true
     while ((match = rule.pattern.exec(line)) !== null) {
       const secret = capturedSecret(rule, match);
       if (secret !== undefined && secret !== '' && (rule.entropy === undefined || entropy(secret) >= rule.entropy)) {
-        found.push({ rule, file, line: index + 1, column: (match.index ?? 0) + 1, secret, context: line });
+        found.push({ rule, file, line: index + 1, column: (match.index ?? 0) + 1, secret, context: line, matched: match[0] });
       }
       if (match[0].length === 0) rule.pattern.lastIndex += 1;
     }
@@ -396,14 +398,15 @@ function pairMatches(pack: CompiledPack, matches: SecretMatch[]): PairedMatch[] 
 
   for (const entry of paired) {
     const context = `${entry.match.context}\n${entry.component?.context ?? ''}`;
-    const head = denied(pack, entry.match.secret, context, entry.match.file, entry.match.rule as CompiledRule);
+    const head = denied(pack, entry.match.secret, context, entry.match.file, entry.match.rule as CompiledRule, entry.match.matched);
     const partner = entry.component
       ? denied(
           pack,
           entry.component.secret,
           context,
           entry.component.file,
-          entry.component.rule as CompiledRule
+          entry.component.rule as CompiledRule,
+          entry.component.matched
         )
       : null;
     if (head !== null && partner === null && entry.component !== null) {

@@ -1,0 +1,57 @@
+# pack: arniko-core-yaml
+# version: 1.0.0
+#
+# The shared pack's rules for YAML, for the workflow files a repository ships.
+# A workflow runs with the repository's token, so a remote action pinned to a
+# tag is a supply-chain dependency that can change without a commit here.
+rules:
+  # ── GitHub Actions pinning (CWE-1357, CWE-353) ────────────────────────────
+  - id: arniko.github-actions-pinning.yaml
+    languages: [yaml]
+    message: >-
+      A GitHub Actions workflow uses a remote action pinned to a mutable tag or
+      branch (`uses: owner/action@v4`). The action owner can move the tag to new
+      code without a change here. Pin the reference to a full 40-character
+      commit SHA (`uses: owner/action@<sha>`).
+    severity: WARNING
+    pattern-either:
+      - patterns:
+          - pattern-inside: |
+              jobs:
+                ...
+          - pattern-inside: |
+              steps:
+                ...
+          - pattern: |
+              uses: $ACTION
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!\./)(?!docker://)(?!.*@[0-9a-fA-F]{40}$).+@.+$
+      - patterns:
+          - pattern-inside: |
+              jobs:
+                ...
+          - pattern-not-inside: |
+              steps:
+                ...
+          - pattern: |
+              uses: $ACTION
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!\./)(?!docker://)(?!.*@[0-9a-fA-F]{40}$).+@.+$
+    metadata:
+      cwe: ['CWE-1357', 'CWE-353']
+      owasp: ['A08:2021 - Software and Data Integrity Failures']
+      category: security
+      confidence: HIGH
+      technology: [github-actions]
+      arniko.class: github-actions-pinning
+      arniko.limitation: >-
+        Covers step-level `uses:` references under `jobs:` and `steps:` and
+        job-level reusable workflow references under `jobs:`. A local action
+        (`./path`) and a container action (`docker://`) are not remote action
+        tags, and a reference already pinned to a 40-character hex commit SHA
+        is not reported. The rule does not check whether the workflow is active
+        or whether the action is GitHub-owned, so `actions/*` tags are reported
+        with third-party ones.
+      references: ['https://docs.github.com/en/actions/security-guides/security-hardening-for-github-actions#using-third-party-actions']

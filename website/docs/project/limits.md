@@ -111,8 +111,8 @@ Those labels are written by this project, so the figure measures Arniko against
 its own definition of a vulnerability as much as against its detection. The figure
 is not comparable with an external suite.
 
-No run compares Arniko's findings with Semgrep's
-or with any other engine's on the same cases, and none is claimed. What the
+No run compares Arniko's findings with any other engine's
+on the same cases, and none is claimed. What the
 product claims is that its output states what it did and did not examine.
 
 **No compliance certification.** Control mappings from a finding to SOC 2, ISO

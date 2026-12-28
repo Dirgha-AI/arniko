@@ -74,7 +74,7 @@ export function renderCounts(checks) {
   const withCounterpart = checks.filter((check) => CHECKOV_TOTAL[check.framework] !== null);
 
   const lines = [
-    '| Framework | Checkov | Arniko | Share |',
+    '| Framework | Peer | Arniko | Share |',
     '|---|---|---|---|',
     ...ORDER.map((framework) => {
       const theirs = CHECKOV_TOTAL[framework];
@@ -94,7 +94,7 @@ export function renderChecks(checks) {
     return byFramework !== 0 ? byFramework : a.id.localeCompare(b.id);
   });
   const lines = [
-    '| Check | Checkov | Framework | Severity | Category | Resource types |',
+    '| Check | Peer check | Framework | Severity | Category | Resource types |',
     '|---|---|---|---|---|---|',
     ...sorted.map(
       (check) =>

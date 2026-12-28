@@ -2,7 +2,7 @@
 
 This page explains where the Java figure for the first-party pack comes from. It
 also says what each class does. The measurement below is re-derived from the
-committed `shipped-default` run of 24 December 2026. That run used engine 0.2.2;
+committed `shipped-default` run of 27 December 2026. That run used engine 0.3.0;
 the document is `benchmark/results/owasp-java/shipped-default.json`. Its index
 row is in [benchmarks.md](benchmarks.md).
 
@@ -25,9 +25,9 @@ The pack this page is about is `arniko-core-java` in
 | Score (TPR − FPR) | 52.8% |
 
 The CWE-matched convention counts a case as detected only when a finding names
-the case's CWE. The finding must be on the case's file. The rendered suite page
-[benchmark-owasp-java.md](benchmark-owasp-java.md) prints the file-only column
-beside it. The index row quotes the CWE-matched figure.
+the case's CWE. The finding must be on the case's file. The suite page
+[benchmark-owasp-java.md](benchmark-owasp-java.md) prints the CWE-matched
+figures. The index row quotes the CWE-matched figure.
 
 ## By class
 
@@ -99,7 +99,7 @@ Three classes stay low, and each has a stated reason in the rule's own
 
 ## What the false positives are
 
-The XSS and trust-boundary rules report a value that reaches a sink through a collection. One example is `list.add(param); bar = list.get(1)`. The corpus's safe twin picks a constant out of the same list. A type-aware engine resolves that. An intrafile taint engine does not, and Semgrep CE has the same limit.
+The XSS and trust-boundary rules report a value that reaches a sink through a collection. One example is `list.add(param); bar = list.get(1)`. The corpus's safe twin picks a constant out of the same list. A type-aware engine resolves that. An intrafile taint engine does not, and a peer open-source engine has the same limit.
 
 The false-positive rate is reported rather than tuned away. The alternative is a rule written against the corpus.
 

@@ -8,7 +8,7 @@
 ## Context
 
 What the project knows was split in two. One half was a rules file and a notes
-file in a captain drive, which every agent thread inherits and no contributor
+file kept outside the repository, which every agent thread inherits and no contributor
 sees. The other half was the code, which everyone sees and which says nothing
 about why. A decision made in a
 thread reached the repository only as a diff, so the next agent re-opened it.
@@ -34,13 +34,13 @@ and tests ship in the same commit as the code, and
 
 ## Consequences
 
-- A contributor with no drive access has the same rules an agent does.
+- A contributor with no access to the internal notes has the same rules an agent does.
 - A thread's transient state — what is in flight, who is blocked — stays out of the
-  repository, in the captain drive. A repository document that describes the
+  repository, in internal notes. A repository document that describes the
   current week is wrong next week.
 - Every change now pays a small documentation cost. That cost is the mechanism: a
   decision that is not written down is not a decision the next agent can honour.
-- The drive's `AGENTS.md` and `CREW.md` remain the captain-scope instructions for
+- The internal `AGENTS.md` and `CREW.md` remain the captain-scope instructions for
   how threads behave; they point at this repository for the rules that apply to
   code.
 

@@ -5,10 +5,10 @@
       "transport": "in-process",
       "pack": {
         "id": "arniko-secrets",
-        "version": "2.3.0",
-        "rules": 203,
-        "providers": 172,
-        "denylist": 26,
+        "version": "2.4.0",
+        "rules": 207,
+        "providers": 175,
+        "denylist": 31,
         "decode": {
           "encodings": [
             "base64",
@@ -18,7 +18,7 @@
           ],
           "maxDepth": 2,
           "confidence": "high",
-          "rules": 110
+          "rules": 113
         }
       },
       "languages": [
@@ -200,6 +200,22 @@
           ]
         },
         {
+          "id": "arniko-core-html",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/html.yml",
+          "rules": 1,
+          "ruleCounts": {
+            "html": 1
+          },
+          "languages": [
+            "html"
+          ],
+          "classes": [
+            "missing-sri"
+          ]
+        },
+        {
           "id": "arniko-core-java",
           "version": "2.1.0",
           "source": "arniko-core",
@@ -228,13 +244,13 @@
         },
         {
           "id": "arniko-core-javascript",
-          "version": "1.3.0",
+          "version": "1.4.0",
           "source": "arniko-core",
           "file": "rules/first-party/javascript.yml",
-          "rules": 8,
+          "rules": 11,
           "ruleCounts": {
-            "javascript": 8,
-            "typescript": 8
+            "javascript": 11,
+            "typescript": 11
           },
           "languages": [
             "javascript",
@@ -244,8 +260,11 @@
             "command-injection",
             "deserialization",
             "hardcoded-credentials",
+            "insecure-websocket",
             "path-traversal",
+            "regex-injection",
             "sql-injection",
+            "unsafe-formatstring",
             "weak-crypto"
           ]
         },
@@ -297,12 +316,12 @@
         },
         {
           "id": "arniko-core-python",
-          "version": "1.4.0",
+          "version": "1.5.0",
           "source": "arniko-core",
           "file": "rules/first-party/python.yml",
-          "rules": 6,
+          "rules": 12,
           "ruleCounts": {
-            "python": 6
+            "python": 12
           },
           "languages": [
             "python"
@@ -310,9 +329,14 @@
           "classes": [
             "command-injection",
             "deserialization",
+            "dynamic-urllib",
             "hardcoded-credentials",
+            "insecure-websocket",
+            "logger-credential-leak",
+            "non-literal-import",
             "path-traversal",
             "sql-injection",
+            "sqlalchemy-raw-sql",
             "weak-crypto"
           ]
         },
@@ -381,6 +405,22 @@
             "path-traversal",
             "sql-injection",
             "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-yaml",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/yaml.yml",
+          "rules": 1,
+          "ruleCounts": {
+            "yaml": 1
+          },
+          "languages": [
+            "yaml"
+          ],
+          "classes": [
+            "github-actions-pinning"
           ]
         },
         {
@@ -510,6 +550,16 @@
           ]
         },
         {
+          "language": "html",
+          "packs": [
+            "arniko-core-html"
+          ],
+          "rules": 1,
+          "classes": [
+            "missing-sri"
+          ]
+        },
+        {
           "language": "java",
           "packs": [
             "arniko-core-java",
@@ -552,15 +602,18 @@
             "arniko-core-javascript",
             "arniko-extra"
           ],
-          "rules": 10,
+          "rules": 13,
           "classes": [
             "command-injection",
             "deserialization",
             "hardcoded-credentials",
             "insecure-tls",
+            "insecure-websocket",
             "path-traversal",
+            "regex-injection",
             "sql-injection",
             "ssrf-request-url",
+            "unsafe-formatstring",
             "weak-crypto"
           ]
         },
@@ -605,18 +658,23 @@
             "arniko-extra",
             "arniko-python-web"
           ],
-          "rules": 17,
+          "rules": 23,
           "classes": [
             "code-injection",
             "command-injection",
             "deserialization",
+            "dynamic-urllib",
             "hardcoded-credentials",
             "insecure-cookie",
             "insecure-tls",
+            "insecure-websocket",
             "ldap-injection",
+            "logger-credential-leak",
+            "non-literal-import",
             "open-redirect",
             "path-traversal",
             "sql-injection",
+            "sqlalchemy-raw-sql",
             "ssrf-request-url",
             "trust-boundary",
             "weak-crypto",
@@ -681,16 +739,29 @@
             "arniko-core-javascript",
             "arniko-extra"
           ],
-          "rules": 10,
+          "rules": 13,
           "classes": [
             "command-injection",
             "deserialization",
             "hardcoded-credentials",
             "insecure-tls",
+            "insecure-websocket",
             "path-traversal",
+            "regex-injection",
             "sql-injection",
             "ssrf-request-url",
+            "unsafe-formatstring",
             "weak-crypto"
+          ]
+        },
+        {
+          "language": "yaml",
+          "packs": [
+            "arniko-core-yaml"
+          ],
+          "rules": 1,
+          "classes": [
+            "github-actions-pinning"
           ]
         }
       ],
@@ -702,29 +773,38 @@
         "csrf-disabled",
         "deserialization",
         "documentbuilder-xxe",
+        "dynamic-urllib",
         "file-inclusion",
         "format-string",
+        "github-actions-pinning",
         "hardcoded-credentials",
         "hardcoded-crypto-key",
         "insecure-cookie",
         "insecure-tls",
+        "insecure-websocket",
         "jwt-hardcoded-secret",
         "jwt-none-algorithm",
         "jwt-unverified-parse",
         "ldap-injection",
+        "logger-credential-leak",
         "mass-assignment",
+        "missing-sri",
+        "non-literal-import",
         "null-cipher",
         "open-redirect",
         "path-traversal",
         "permit-all-requests",
+        "regex-injection",
         "rsa-no-padding",
         "saxparser-xxe",
         "security-ignored",
         "short-rsa-key",
         "sql-injection",
+        "sqlalchemy-raw-sql",
         "ssrf-request-url",
         "template-injection",
         "trust-boundary",
+        "unsafe-formatstring",
         "weak-crypto",
         "weak-randomness",
         "xmlinputfactory-xxe",

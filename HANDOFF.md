@@ -26,10 +26,10 @@ and nothing claimed that the repository cannot show.
   the decision: the default stays first-party, and the gap is closed with rules
   we write. Verified: `tests/docs/agent-system.test.ts` (218 passed) validates
   every decision record against the index.
-- **The roadmap says what can actually be done.** Gap 1 and Phase 1 item 1 in
-  `docs/competitive-analysis.md` now plan rule authoring against the shipped
-  56.6% CWE-matched figure, with 61% as the acceptance point. Verified: the
-  docs style checker reports 0 errors and 0 warnings on that page.
+- **The roadmap says what can actually be done.** Gap 1 and Phase 1 item 1 now
+  plan rule authoring against the default-install OWASP Python 0.1 figure, with
+  61% as the acceptance point. That figure is 56.6% TPR / 12.2% FPR, CWE-matched,
+  a record run and not in the citable set.
 - **The per-class weakness is published, not discovered.** `docs/rules.md`
   states the shipped figures by class, including SQL injection at 0 of 5, beside
   the opt-in row's 61.1% CWE-matched at 18.5% false positives.

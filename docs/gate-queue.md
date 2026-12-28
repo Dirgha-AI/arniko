@@ -24,7 +24,7 @@ node scripts/gate-queue.mjs enqueue --sha <commit> --branch <name> --requester <
 The commit must be pushed to the remote the queue reads. A branch name is refused,
 because a branch moves and a verdict does not.
 
-The request lands in `handoffs/gate-queue/requests/` on the captain drive. Any
+The request lands in a shared queue directory. Any
 thread on any machine can submit, and none of them needs access to the gate
 machine's disk.
 
@@ -37,7 +37,7 @@ queue, is not queued twice.
 node scripts/gate-queue.mjs wait --sha <commit> --timeout 3600
 ```
 
-`wait` polls `handoffs/gate-queue/<commit>.json` on the captain drive. The thread
+`wait` polls `<commit>.json` in the shared queue directory. The thread
 holds no machine while it waits, and it can stop at any time without the gate
 noticing.
 
@@ -75,8 +75,8 @@ pass.
 
 ## The mirror it reads
 
-The queue fetches from the bare mirror on the captain drive. That mirror loses its
-`refs/` directory whenever the drive syncs without empty directories, and git then
+The queue fetches from a bare mirror outside the repository. That mirror loses its
+`refs/` directory whenever the shared drive syncs without empty directories, and git then
 reports "does not appear to be a git repository".
 
 `scripts/mirror-guard.sh <path>` repairs it. It recreates the directories, packs the
@@ -84,7 +84,7 @@ refs so the next sync keeps them, and exits 1 rather than claiming success when 
 repository holds no refs at all.
 
 ```
-scripts/mirror-guard.sh $HOME/.capy/drive/captain-arniko/repo/arniko-v5.git
+scripts/mirror-guard.sh <mirror-path>
 ```
 
 Run it after pushing a branch. A branch pushed since the last pack lives in
@@ -144,7 +144,7 @@ every run on that machine shares it.
 A cold run:
 
 ```
-rm -rf ~/.capy/work/gate-queue
+rm -rf <state-dir>
 docker builder prune -af && docker image prune -af
 pnpm store prune
 ```
@@ -154,7 +154,7 @@ check are one operation rather than two.
 
 ## Why a verdict file is never half written
 
-A verdict is written to a temporary file in the same directory and renamed over the target. A reader sees the previous document or the new one, never a partial one. That claim was measured on the captain drive rather than assumed. A second process parsed a 60 KB document 5,595 times while 1,322 replacements landed, with no parse failure.
+A verdict is written to a temporary file in the same directory and renamed over the target. A reader sees the previous document or the new one, never a partial one. That claim was measured on a shared drive rather than assumed. A second process parsed a 60 KB document 5,595 times while 1,322 replacements landed, with no parse failure.
 
 The same writer without the rename gave 74 torn reads in 36,300.
 

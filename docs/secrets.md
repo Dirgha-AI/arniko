@@ -13,7 +13,7 @@ is set explicitly. Arniko copies no detector code from it.
 
 ## What the pack holds
 
-Pack `arniko-secrets` version `2.3.0` holds 203 rules over 172 providers, and 26
+Pack `arniko-secrets` version `2.4.0` holds 207 rules over 175 providers, and 31
 denylist entries. It started at 50 rules. Version 2.1.0 added the decode policy
 below, so the 200 rules from that version also run inside an encoded value where
 they declare high confidence. Version 2.2.0 adds three rules: Stripe webhook
@@ -27,6 +27,65 @@ real-repository study. Documentation and text files (`.md`, `.mdx`, `.rst`,
 `.txt`) are excluded for those six rules because they are placeholder-heavy; a
 live credential pasted into a README is not reported by them.
 
+Version 2.4.0 adds a pack-wide context allowlist and four rules. The allowlist
+`test-fixture-example-doc-path` applies to every rule. A credential-shaped value
+in a test, fixture, example, demo, cookbook, tutorial, playground, sandbox,
+template or documentation path is sample data, not a deployed credential.
+
+The paths include `.md`, `.mdx`, `.rst`, `.adoc`, README, CHANGELOG,
+`.env.example`, `*.example`, `*.test.*`, `*_test.*` and `*Test.*`. A
+live-looking value in application source still reports.
+
+The four new rules are `arniko.secret.generic-api-key`,
+`arniko.secret.aws-bedrock-api-key`, `arniko.secret.age-secret-key` and
+`arniko.secret.sourcegraph-access-token`. The generic rule reports a
+high-entropy value assigned to a credential-named key. It has low severity, so
+a provider rule wins when both explain the same value. The Bedrock rule accepts
+a key before any non-base64 delimiter, including comma, brace, bracket and
+parenthesis, and covers the 132-character long-lived shape.
+
+Its allowlists suppress code expressions (`++state.nextToken`,
+`env.S3_SECRET_KEY`, `workspace_items.lease_token+1`), dotted property
+accesses (`cfg.datadogRumClientToken`, `window.__WB_TOKEN__`), hyphenated and
+dotted identifiers (`astron-bootstrap-managed-v1`, `deepseek-r1-distill-qwen`,
+`AgileBits.1Password`) and truncated examples (`eyJ…`). They also suppress
+client-side tokens (Mixpanel project tokens, Datadog RUM client tokens) and
+`${VAR:-default}` template defaults. The allowlists are match-scoped: they test
+the text the rule matched, so a benign construct on a line does not silence a
+different credential on the same line. UUID-shaped values and high-entropy
+values with separators still report. 113 rules are eligible inside an encoded
+value.
+
+`arniko.secret.private-key-block` now requires a line break after the header and
+a PEM body of at least 40 base64 characters; an indented body in a YAML block
+still reports. A header named in a regex, a comment, a string concatenation or
+a same-line string is not reported.
+
+`arniko.secret.database-uri-password` covers more URI schemes (CockroachDB,
+ClickHouse, Neo4j, NATS, Kafka, LDAP, SFTP, FTP, SMTP, IMAP, Elasticsearch,
+OpenSearch, Cassandra, InfluxDB) and suppresses example and loopback hosts. A
+captured password that ends in a `${…}` template variable is a template, while
+a literal password beside a template-variable user still reports.
+`arniko.secret.jdbc-password` and `arniko.secret.basic-auth-url-password`
+suppress example hosts and masked or placeholder passwords.
+
+The denylist adds `placeholder-value` for masked values, placeholder words and
+leetspeak stand-ins such as `***`, `pass-word-12`, `pa$$word` and
+`your-api-key-here`. It adds `file-path-value` for a filesystem path or file
+name. `letters-only-placeholder` now matches only name-shaped values (segments
+of one to three camelCase or PascalCase words), so a dotted value with a
+credential's entropy still reports.
+
+`environment-interpolation` now covers template variables such as `${{…}}`,
+`{{…}}`, `${…}`, `$VAR`, `%VAR%`, `%(var)s`, `{var}`, `#{var}` and `$(VAR)`.
+It also covers `env:`, `vault:`, `ssm:`, `op:`, `secret:`, `keyring:`, `file:`,
+`arn:…:secretsmanager:…`, `process.env`, `os.environ`, `os.getenv`,
+`import.meta.env`, `Deno.env`, `System.getenv`, `ENV[`, `secrets.` and
+`config.`. The documented AWS example key covers the `+` variant of the example
+secret and the AWS SigV4 test-suite vectors (`AKIDEXAMPLE/…` and the published
+session token). The Edge TTS trusted client token is a public constant and is
+on the denylist too.
+
 | Family | Examples |
 | --- | --- |
 | Cloud and infrastructure | AWS key ids, GCP OAuth secrets, Azure SAS, Tencent, Akamai, Exoscale, Backblaze, Linode, Fly.io |
@@ -39,13 +98,13 @@ live credential pasted into a README is not reported by them.
 | Data platforms | Databricks, PlanetScale, Neon, InfluxDB, MongoDB Atlas, Upstash |
 | Developer tools | Notion, Figma, Linear, Airtable, Asana, Atlassian, ClickUp, Postman, Snyk |
 
-Betterleaks v1.10.1 ships 480 rules. Arniko is at 42% of that count and does not claim parity. The difference is deliberate. A rule here carries fixtures that hold it to firing on a leak and staying quiet on a safe twin.
+Betterleaks v1.10.1 ships 480 rules. Arniko is at 43% of that count and does not claim parity. The difference is deliberate. A rule here carries fixtures that hold it to firing on a leak and staying quiet on a safe twin.
 
 The pack refuses to load with a rule that has neither.
 
 ## Validation and its gaps
 
-The count is 170 rules marked `needs_validation` and 30 that a credentialed scan
+The count is 177 rules marked `needs_validation` and 30 that a credentialed scan
 can ask about.
 
 Validation is off by default. `arniko scan --validate-secrets` turns it on, and
@@ -77,12 +136,17 @@ than twice. Half a pair is not reported: an id with no secret is a shape.
 
 The denylist holds values that are safe to publish, each with the reason. It
 covers Stripe publishable keys, Supabase anon keys, captcha site keys, Sentry
-DSNs, environment-variable references, and AWS's own documented example key.
+DSNs, environment-variable references, template variables, placeholder and
+masked values (`placeholder-value`) and filesystem paths (`file-path-value`).
+It also covers AWS's own documented example key.
 
 One entry covers placeholder phrasing rather than a format. A value made only of
 letters and digits that contains `YOUR`, `REPLACE` or `CHANGE` is an instruction
 to the reader. An entropy floor does not catch those: a sentence written at a
 real key's length measures about 4 bits per character, which is a plausible key.
+`placeholder-value` covers the same idea across separators and leetspeak:
+`your-api-key-here`, `pass-word-12`, `pa$$word`, `p@ssword`, `s3cr3t`, `***`
+and `...` are not literal credentials.
 
 Two behaviours are tested for every pairing rule. Two adjacent credential pairs
 must keep their own secret, so a falling window cannot cross the wires. A
@@ -115,7 +179,7 @@ rewritten-away commit held is not walked, and this scan makes no claim about it.
 
 The pack also declares a decode policy. A credential inside a Kubernetes `Secret` data field is a credential. So is one inside a base64 pipeline variable or a percent-encoded query. A scan that reads only the literal text misses all three, and they are the same leak as a key written in plain sight.
 
-The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 110 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
+The detector unwraps `base64`, `base64url`, `hex` and percent encoding, up to two levels, and tries the 113 rules that declare `high` confidence inside the result. The confidence gate replaces the keyword prefilter, which has nothing to match once the provider name is no longer in the text.
 
 Three limits hold the false-positive rate down. A candidate is decoded only when
 re-encoding the bytes reproduces it exactly, so a base64-shaped run is not
@@ -147,9 +211,11 @@ A pack carries `[[rules]]` entries with these fields:
 | `allowlist` or `allowlists` | path, regex and stopword suppressions |
 
 Allowlists support `condition = "OR"` (the default) or `"AND"`, `paths`,
-`regexes`, `stopwords` (and the `stops` alias) and `regexTarget`. A top-level
-`[allowlist]` or `[[allowlists]]` applies to every rule. A rule with an explicit
-`path` is skipped on files outside it.
+`regexes`, `stopwords` (and the `stops` alias) and `regexTarget`. `regexTarget`
+selects what an allowlist regex tests: `secret` (the captured value, the
+default), `match` (the text the rule's expression matched) or `line` (the whole
+line). A top-level `[allowlist]` or `[[allowlists]]` applies to every rule. A
+rule with an explicit `path` is skipped on files outside it.
 
 The loader refuses a malformed pack instead of dropping rules. It rejects a
 missing id, description or regex, duplicate ids, invalid regex or path syntax,
@@ -223,7 +289,10 @@ live credential. `tests/secrets/toml-rules.test.ts` covers the compatible TOML
 loader against its committed fixture. `tests/secrets/baseline.test.ts` covers
 fingerprint baselines. `tests/secrets/added-lines.test.ts` covers the fixture
 repository history mode. `tests/secrets/redaction.test.ts` checks every output
-for the raw value.
+for the raw value. `tests/secrets/real-repo-allowlists.test.ts` and
+`tests/secrets/live-twin.test.ts` name the suppression each quiet case expects
+and pair it with a live-looking twin in application source that must still
+report.
 
 ## Adding a rule
 

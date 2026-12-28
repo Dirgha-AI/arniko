@@ -7,12 +7,11 @@ tables below are generated from the pack by `scripts/iac-coverage.mjs`, and
 
 ## Counts per framework
 
-Checkov's figures are the measured file counts from the Checkov source study at
-commit `deeca7d`, on the captain drive under `handoffs/peer-study/`. Ours are the
-checks in the pack today.
+The peer figures are the measured file counts from the peer scanner's source
+study at commit `deeca7d`. Ours are the checks in the pack today.
 
 <!-- coverage:counts:start -->
-| Framework | Checkov | Arniko | Share |
+| Framework | Peer | Arniko | Share |
 |---|---|---|---|
 | ARM template and Azure export | — | 14 | — |
 | CloudFormation | 159 | 54 | 34% |
@@ -24,7 +23,7 @@ checks in the pack today.
 | **Total** | **1318** | **451** | **31%** |
 <!-- coverage:counts:end -->
 
-Check-level share is not the same as coverage. Checkov counts every rule it
+Check-level share is not the same as coverage. The peer counts every rule it
 ships, including `CKV2_*` graph checks and properties this reader does not
 evaluate. A row here means a check exists, fires on a violation, and passes on a
 compliant twin. Nothing more.
@@ -56,7 +55,7 @@ Everything a new check needs exists. That is the 28 operators, the AND/OR/NOT
 tree, connection leaves, the three-valued evaluation and the derived facts for
 the correlated cases. It also includes the fixture trees that show a check fires
 on a violation and not on a compliant twin. Adding checks is authoring YAML
-against Checkov's published check ids, at roughly ten lines each.
+against the peer's published check ids, at roughly ten lines each.
 
 ## What a check may assume about what it read
 
@@ -134,7 +133,7 @@ the suite, so no check gets to leave the question unasked.
 ## What is covered
 
 <!-- coverage:checks:start -->
-| Check | Checkov | Framework | Severity | Category | Resource types |
+| Check | Peer check | Framework | Severity | Category | Resource types |
 |---|---|---|---|---|---|
 | `ARNIKO_ARM_ACR_ADMIN_USER` | — | arm | medium | IAM | `microsoft.containerregistry/registries` |
 | `ARNIKO_ARM_ACR_PUBLIC_NETWORK` | — | arm | medium | NETWORKING | `microsoft.containerregistry/registries` |
@@ -592,15 +591,15 @@ the suite, so no check gets to leave the question unasked.
 ## What is not covered
 
 - **Terraform, AWS**: ECS task definitions, API Gateway beyond a stage, ELB
-  listeners without Terraform, and the service-specific checks Checkov writes for
-  hundreds of resource types this pack does not name. The 1,021 Terraform checks
-  in Checkov include many that overlap; we do not claim their count.
-- **Terraform, Azure and GCP**: a first set per provider. Checkov has several
+  listeners without Terraform, and service-specific checks the peer writes for
+  hundreds of resource types this pack does not name. The 1,021 Terraform
+  checks in the peer include many that overlap; we do not claim their count.
+- **Terraform, Azure and GCP**: a first set per provider. The peer has several
   hundred between them.
 - **Terraform, graph checks (`CKV2_*`)**: the connection leaf supports them, but
   only a few `CKV2` checks are authored.
 - **Terraform plan files**: this reader parses HCL, not `terraform plan` JSON.
-  Checkov's plan path is 570 lines of merging three plan sections.
+  The peer's plan path is 570 lines of merging three plan sections.
 - **Kubernetes**: the kubelet and API-server command-line checks (`CKV_K8S_68`
   onward) describe control-plane process flags that a manifest does not carry.
   Helm templates that have not been rendered are named in `excluded`, not judged.
@@ -618,7 +617,7 @@ the suite, so no check gets to leave the question unasked.
   judged. The `data` field is the provider's own resource JSON, so a field the
   API omits is treated as absent rather than as the default it implies.
 - **Other frameworks**: Bicep, Ansible, Helm, Kustomize, Serverless, OpenAPI, and
-  the CI-pipeline frameworks Checkov also covers.
+  the CI-pipeline frameworks the peer also covers.
 - **A module boundary**: a connection leaf between a resource and one a child
   module declares inside that module answers `failed`, because the edge is not in
   the graph. The honest state there is `unknown`, and it stays `failed` until a
@@ -667,15 +666,14 @@ way, and the two are the same kind of statement: this scan did not answer.
 
 ## Provenance
 
-A check names the Checkov check it reimplements in `checkov:` only when its
-condition really is that check. The ids were read from Checkov's published policy
-index (`checkov.io/5.Policy Index`) on 24 November 2026, not from memory. The
-list is on the captain drive under `handoffs/SAL-160/`; it is not in this repo. A check with no single
-Checkov counterpart leaves the field out rather than pointing at a check it does
-not implement.
+A check names the peer check it reimplements in `checkov:` only when its
+condition really is that check. The ids were read from the peer's published
+policy index on 24 November 2026, not from memory. The list is internal and not
+in this repo. A check with no single peer counterpart leaves the field out
+rather than pointing at a check it does not implement.
 
 The conditions are written against the attribute shape `src/iac/parse.ts`
-produces, which is Checkov's own shape — an attribute map where a repeated block
-is a list. Two conditions cannot be correlated across a repeated block otherwise.
-No Checkov source file was copied. The source study on the captain drive records
+produces, which is the peer's own shape — an attribute map where a repeated
+block is a list. Two conditions cannot be correlated across a repeated block
+otherwise. No peer source file was copied. The internal source study records
 what was read from it.

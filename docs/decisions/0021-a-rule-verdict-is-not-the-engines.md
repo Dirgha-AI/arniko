@@ -9,8 +9,8 @@
 
 `arniko rules test` answers one question per rule: did it fire on the file it must
 report, and stay silent on the file it must not. Opengrep ships a `test`
-subcommand for exactly this, inherited from Semgrep, and delegating to it would
-have meant less code to own.
+subcommand for exactly this, inherited from its upstream project, and delegating
+to it would have meant less code to own.
 
 The measurement ruled it out. Opengrep 2.0.0 over a pack with one taint rule and
 a `vulnerable/`, a `safe/` and a `negative/` fixture, with the pack's directory as
@@ -18,7 +18,7 @@ the config:
 
 ```
 $ opengrep test --config cfg fixtures
-No unit tests found. See https://semgrep.dev/docs/writing-rules/testing-rules
+No unit tests found. See <documentation URL elided>
 No tests for fixes found.
 EXIT=0
 ```

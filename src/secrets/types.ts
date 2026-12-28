@@ -82,6 +82,8 @@ export interface SecretMatch {
   secret: string;
   /** The line the match sits on, for the denylist's context test. */
   context: string;
+  /** The text the rule's expression matched, for a match-scoped allowlist. */
+  matched?: string;
 }
 
 /**

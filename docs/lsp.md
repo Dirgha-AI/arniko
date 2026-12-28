@@ -5,7 +5,7 @@ stdin and stdout. It runs one analysis and projects the contract document into
 diagnostics. Nothing about a finding is decided here: the state, the evidence and
 the coverage all come from the document the scan wrote.
 
-One server serves every editor. Semgrep does the same, and its docs give the
+One server serves every editor. Peer language servers do the same, for the same
 reason: one codebase for every IDE. `editors/vscode/` is a manifest and a thin
 client; `editors/neovim/` is one Lua module. Neither holds a second opinion about
 what a finding means.
@@ -71,7 +71,7 @@ This is the part to read before trusting a gutter icon.
 
 **The coverage sentence is one diagnostic, not a panel.** A run that completed
 three of seven scanners says so on every open file. There is no denominator in the
-margin next to a finding. Trivy's extension offers a minimum-severity filter and a "fixed only" filter.
+margin next to a finding. A peer scanner's extension offers a minimum-severity filter and a "fixed only" filter.
 
 Arniko offers neither. A filter in the view removes a finding as surely as a filter
 in an adapter, and the count on screen would stop matching the count that was
