@@ -330,16 +330,14 @@ describe('the suite page states what is citable and what is withdrawn', () => {
         const renderedRow = page
           .split('\n')
           .find((line) => line.startsWith('|') && line.includes(`\`${configurationId}\``) && line.includes('|'));
-        if (renderedRow) {
-          expect(renderedRow, `${configurationId} row on the page`).toContain(tpr);
-          if (isHeld(fpr)) {
-            expect(renderedRow, `${configurationId} row on the page`).toContain('withheld');
-            expect(quotes(renderedRow, fpr), `${configurationId} row states the held FPR`).toBe(false);
-          } else {
-            expect(renderedRow, `${configurationId} row on the page`).toContain(fpr);
-          }
+        // A missing row fails: a prose fallback could force a held FPR into print.
+        expect(renderedRow, `${configurationId} row on the page`).toBeDefined();
+        expect(renderedRow!, `${configurationId} row on the page`).toContain(tpr);
+        if (isHeld(fpr)) {
+          expect(renderedRow!, `${configurationId} row on the page`).toContain('withheld');
+          expect(quotes(renderedRow!, fpr), `${configurationId} row states the held FPR`).toBe(false);
         } else {
-          expect(page).toContain(`${tpr} TPR at ${fpr} FPR`);
+          expect(renderedRow!, `${configurationId} row on the page`).toContain(fpr);
         }
       }
       for (const figure of STILL_WITHDRAWN) expect(quotes(page, figure), `the page states ${figure}%`).toBe(false);
