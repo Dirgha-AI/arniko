@@ -33,6 +33,21 @@ findings are one. Pure and offline; no scanner runs here.
   boundary, email Content-ID, upload metadata checksum, documented
   content-change detection, cipher-enumeration tool). A security role and an
   undecided context both stay reported; unreadable source keeps the finding.
+- **A public client key is excluded only on positive evidence of a client
+  context.** `publicClientKeys.ts` reads the source around a credential finding
+  and marks it `not_applicable` with the `public-client-key` exclusion only for
+  a Firebase web or Android client key, a Google installed-app or desktop OAuth
+  client secret, a public analytics, maps or CrUX key, or a Supabase anon JWT
+  whose payload names the Supabase issuer and the `anon` role. Signals are read
+  from the alert line and the object literal or script block that encloses it,
+  never a window of unrelated lines; an alert line with more than one candidate
+  value stays reported. A service-account JSON, a web OAuth client, a
+  server-side key and an undecided context stay reported; unreadable source
+  keeps the finding. A finding a policy rule escalated (`metadata.policyEscalated`,
+  set by both `applyRules` and `applyRulesForCi`) stays reported.
+- **Fixture, mock, stub and snapshot files are test paths.** `testPaths.ts`
+  covers `*.fixture.*`, `*.mock.*`, `*.stub.*`, `*.snap`, `__mocks__/`,
+  `mocks/` and `__snapshots__/` beside the test directories and test file names.
 
 ## Tests
 
@@ -40,7 +55,9 @@ findings are one. Pure and offline; no scanner runs here.
 reference calculator), severity precedence, fingerprint stability and
 permutation invariance, merge/correlate behaviour, pinned metrics and the
 false-merge estimate with a planted fault; the crypto-role classifier and
-exclusion on non-security and security snippets.
+exclusion on non-security and security snippets; the public-client-key
+classifier and exclusion on client and server fixtures; the test-path filter
+on the fixture corpus.
 
 ## Owner
 

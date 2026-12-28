@@ -1,0 +1,139 @@
+{
+  "schema": "arniko.secrets-known19.adjudications/1",
+  "note": "Per-row adjudication of the 19 sampled external true positives. Rows 3 and 4 stay contested; rows 6 and 7 are rubric v1.1 public-client-key false positives that the filter keeps because the alert line holds two JWTs.",
+  "rows": [
+    {
+      "index": 0,
+      "item_id": "FLEET-R0008-GL-0091",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 1,
+      "item_id": "FLEET-R0008-GL-0183",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 2,
+      "item_id": "FLEET-R0008-GL-0044",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 3,
+      "item_id": "SANC287-R0024-GL-0127",
+      "adjudication": "contested",
+      "reason": "Reported subtype linkedin-client-id is a public client identifier; the engine reports no finding at the sampled line or value (the file has unrelated basic-auth-url-password, jwt and generic-api-key findings on other lines).",
+      "note": "Not silently relabelled false positive or kept true positive; preserve the FP-versus-public-identifier question."
+    },
+    {
+      "index": 4,
+      "item_id": "SANC287-R0564-GL-0924",
+      "adjudication": "contested",
+      "reason": "Reported subtype travisci-access-token is a Python import identifier; the engine reports no finding in the file.",
+      "note": "Not silently relabelled false positive or kept true positive; preserve the adjudication."
+    },
+    {
+      "index": 5,
+      "item_id": "FLEET-R0008-GL-0084",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 6,
+      "item_id": "SANC287-R0524-GL-0019",
+      "adjudication": "false_positive",
+      "reason": "Supabase anon JWT (iss supabase, role anon) repeated twice on the alert line; rubric v1.1 treats a public client key as a false positive, but the public-client-key filter returns unknown because the line does not hold exactly one JWT, so the finding stays reported.",
+      "note": "Policy dependent: the filter keeps an alert line with more than one candidate value."
+    },
+    {
+      "index": 7,
+      "item_id": "SANC287-R0524-GL-0022",
+      "adjudication": "false_positive",
+      "reason": "Supabase anon JWT (iss supabase, role anon) repeated twice on the alert line; rubric v1.1 treats a public client key as a false positive, but the public-client-key filter returns unknown because the line does not hold exactly one JWT, so the finding stays reported.",
+      "note": "Policy dependent: the filter keeps an alert line with more than one candidate value."
+    },
+    {
+      "index": 8,
+      "item_id": "FLEET-R0008-GL-0013",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 9,
+      "item_id": "SANC287-R0444-GL-0013",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded KEY_VAULTS_SECRET value in a GitHub Actions workflow; the adjacent comment says a default encryption secret is added.",
+      "note": "Treated as a committed credential."
+    },
+    {
+      "index": 10,
+      "item_id": "FLEET-R0008-GL-0132",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded legacy tenant key; the engine reports the sibling LEGACY_TENANT_SECRET on line 18 as generic-api-key but not this value.",
+      "note": "exact=false and value_covered=false: the sampled value is not covered by the reported match."
+    },
+    {
+      "index": 11,
+      "item_id": "FLEET-R0034-GL-0034",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded clientSecret in a provider registry module.",
+      "note": ""
+    },
+    {
+      "index": 12,
+      "item_id": "FLEET-R0008-GL-0157",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 13,
+      "item_id": "SANC287-R0444-GL-0111",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded secret_key in a SearXNG settings file; the adjacent comment says it is overwritten by ${SEARXNG_SECRET}.",
+      "note": "Treated as a committed credential."
+    },
+    {
+      "index": 14,
+      "item_id": "FLEET-R0008-GL-0002",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line is the reported line 3."
+    },
+    {
+      "index": 15,
+      "item_id": "FLEET-R0008-GL-0175",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 16,
+      "item_id": "FLEET-R0008-GL-0021",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 17,
+      "item_id": "FLEET-R0008-GL-0217",
+      "adjudication": "true_positive",
+      "reason": "Hardcoded apiKey/apiSecret values inside the workflow JSON of the SQL seed; the engine reports generic-api-key at line 3 of the file and the sampled line carries the same value.",
+      "note": "Sampled line differs from the reported line 3; the value is covered by the reported match."
+    },
+    {
+      "index": 18,
+      "item_id": "SANC287-R0444-GL-0126",
+      "adjudication": "true_positive",
+      "reason": "Complete RSA private key embedded in Grafana provisioning JSON.",
+      "note": "Multi-line shape; no content emitted."
+    }
+  ]
+}

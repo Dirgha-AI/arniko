@@ -14,6 +14,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { ArnikoOrchestrator } from '../src/orchestrator.js';
 import type { ArnikoConfig } from '../src/orchestrator.js';
+import { excludePublicClientKeyFindings } from '../src/triage/publicClientKeys.js';
 
 interface StubFinding {
   id: string;
@@ -22,6 +23,7 @@ interface StubFinding {
   title: string;
   description?: string;
   location?: { file: string; line: number };
+  ruleId?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -358,6 +360,45 @@ describe('policy rules in the scan result', () => {
     const escalated = details.findings.filter((f) => f.severity === 'critical');
     expect(escalated.map((f) => f.title)).toEqual(['Command injection']);
     expect(details.risk?.counts.critical).toBe(1);
+  });
+
+  it('keeps a policy-escalated public client key reported through the triage filter', async () => {
+    const file = rulesFile({
+      version: 1,
+      rules: [
+        {
+          id: 'client-keys-are-secrets',
+          action: 'escalate',
+          severity: 'critical',
+          match: [{ field: 'rule', operator: 'contains', value: 'gcp-api-key' }],
+        },
+      ],
+    });
+    const source = `export const firebaseConfig = { apiKey: 'AIza${'SyntheticKey0123456789AbCdEfGhIjKlm'}' };`;
+    const { details } = await runStubbed(
+      {
+        betterleaks: stub([
+          {
+            id: 'g-2',
+            tool: 'betterleaks',
+            severity: 'medium',
+            title: 'Google API key',
+            ruleId: 'arniko.secret.gcp-api-key',
+            location: { file: '/repo/src/firebase.ts', line: 1 },
+          },
+        ]),
+      },
+      { rulesFile: file },
+    );
+
+    const escalated = details.findings.find((f) => f.ruleId === 'arniko.secret.gcp-api-key');
+    expect(escalated?.severity).toBe('critical');
+    expect(escalated?.metadata?.['policyEscalated']).toBe(true);
+
+    const out = excludePublicClientKeyFindings(details.findings, (path) =>
+      path.endsWith('src/firebase.ts') ? source : null,
+    );
+    expect(out.find((f) => f.ruleId === 'arniko.secret.gcp-api-key')?.exclusion).toBeUndefined();
   });
 
   it('reads the rules file named by ARNIKO_POLICY_RULES', async () => {

@@ -1,0 +1,17 @@
+{
+  "project_info": {
+    "project_number": "123456789012",
+    "project_id": "demo-app",
+    "storage_bucket": "demo-app.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:123456789012:android:abcdef1234567890",
+        "android_client_info": { "package_name": "com.example.demo" }
+      },
+      "api_key": [ { "current_key": "AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ]
+}

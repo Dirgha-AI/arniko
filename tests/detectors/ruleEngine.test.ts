@@ -20,6 +20,7 @@ interface TestFinding {
   file: string;
   rule: string;
   severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
+  metadata?: Record<string, unknown>;
 }
 
 function finding(overrides: Partial<TestFinding> = {}): TestFinding {
@@ -173,6 +174,17 @@ describe('applyRules', () => {
 
     expect(outcome.findings.map((f) => f.severity)).toEqual(['critical', 'critical']);
     expect(outcome.applied).toEqual([{ ruleId: 'all-high', action: 'escalate', matched: 2 }]);
+  });
+
+  it('marks an escalated finding with policyEscalated and preserves its metadata', () => {
+    const findings = [finding({ severity: 'medium', metadata: { source: 'test' } })];
+
+    const outcome = applyRules(findings, rules({
+      version: 1,
+      rules: [{ id: 'all-high', action: 'escalate', severity: 'critical', match: [{ field: 'rule', operator: 'contains', value: 'injection' }] }],
+    }));
+
+    expect(outcome.findings[0]?.metadata).toEqual({ source: 'test', policyEscalated: true });
   });
 
   it('never lowers severity when an escalate rule names a lower level', () => {

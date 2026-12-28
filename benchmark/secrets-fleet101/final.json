@@ -1,0 +1,116 @@
+{
+  "schema": "arniko.secrets-fleet101.final/1",
+  "note": "Final arniko-secrets findings on the same 101 repositories at the same pinned commits after arniko-secrets 2.4.0 and the rubric v1.1 filters (SANC-407 branch). No secret value is retained.",
+  "rows": [
+    {
+      "repo_id": "FLEET-R0008",
+      "full_name": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "rule": "arniko.secret.generic-api-key",
+      "state": "unknown",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 3,
+      "exclusion": "inconclusive:unknown: file was not indexed by the graph (unsupported language, skipped directory, or parse target mismatch)"
+    },
+    {
+      "repo_id": "FLEET-R0008",
+      "full_name": "iflytek/astron-agent",
+      "commit": "bbaa5df09731f597efc6369cb2c335646b2b7dab",
+      "rule": "arniko.secret.generic-api-key",
+      "state": "unknown",
+      "path": "console/backend/legacy_sql/V1.16__insert_workflow_data.sql",
+      "line": 3,
+      "exclusion": "inconclusive:unknown: file was not indexed by the graph (unsupported language, skipped directory, or parse target mismatch)"
+    },
+    {
+      "repo_id": "FLEET-R0031",
+      "full_name": "mims-harvard/ToolUniverse",
+      "commit": "1f37682150018a9afb49db7ee3e93072fec962a4",
+      "rule": "arniko.secret.generic-api-key",
+      "state": "present",
+      "path": "src/tooluniverse/bioportal_tool.py",
+      "line": 22,
+      "exclusion": "arniko-secrets"
+    },
+    {
+      "repo_id": "FLEET-R0034",
+      "full_name": "decolua/9router",
+      "commit": "e6214d74f5830fb8f2301cdf449d471031f0e154",
+      "rule": "arniko.secret.gcp-api-key",
+      "state": "present",
+      "path": "open-sse/providers/registry/windsurf.js",
+      "line": 40,
+      "exclusion": "arniko-secrets"
+    },
+    {
+      "repo_id": "FLEET-R0034",
+      "full_name": "decolua/9router",
+      "commit": "e6214d74f5830fb8f2301cdf449d471031f0e154",
+      "rule": "arniko.secret.gcp-oauth-client-secret",
+      "state": "present",
+      "path": "open-sse/providers/registry/antigravity.js",
+      "line": 55,
+      "exclusion": "arniko-secrets"
+    },
+    {
+      "repo_id": "FLEET-R0034",
+      "full_name": "decolua/9router",
+      "commit": "e6214d74f5830fb8f2301cdf449d471031f0e154",
+      "rule": "arniko.secret.gcp-oauth-client-secret",
+      "state": "present",
+      "path": "open-sse/providers/registry/gemini-cli.js",
+      "line": 33,
+      "exclusion": "arniko-secrets"
+    },
+    {
+      "repo_id": "FLEET-R0034",
+      "full_name": "decolua/9router",
+      "commit": "e6214d74f5830fb8f2301cdf449d471031f0e154",
+      "rule": "arniko.secret.gcp-oauth-client-secret",
+      "state": "present",
+      "path": "open-sse/providers/registry/google-ai-plan.js",
+      "line": 56,
+      "exclusion": "arniko-secrets"
+    },
+    {
+      "repo_id": "FLEET-R0034",
+      "full_name": "decolua/9router",
+      "commit": "e6214d74f5830fb8f2301cdf449d471031f0e154",
+      "rule": "arniko.secret.generic-api-key",
+      "state": "present",
+      "path": "open-sse/providers/registry/iflow.js",
+      "line": 42,
+      "exclusion": "arniko-secrets"
+    },
+    {
+      "repo_id": "FLEET-R0035",
+      "full_name": "grab/cursor-talk-to-figma-mcp",
+      "commit": "ddd90f3a6d454ea0b2fc29f1b084f50fd062b880",
+      "rule": "arniko.secret.generic-api-key",
+      "state": "unknown",
+      "path": "src/cursor_mcp_plugin/ui.html",
+      "line": 397,
+      "exclusion": "inconclusive:unknown: file was not indexed by the graph (unsupported language, skipped directory, or parse target mismatch)"
+    },
+    {
+      "repo_id": "FLEET-R0051",
+      "full_name": "modelscope/FunASR",
+      "commit": "a39b103e9362801af2d291a47d1cec81c2b13f34",
+      "rule": "arniko.secret.private-key-block",
+      "state": "unknown",
+      "path": "runtime/ssl_key/server.key",
+      "line": 1,
+      "exclusion": "graph_failed:graph_index_failed:Provided value cannot be bound to SQLite parameter 5. (set ARNIKO_GRAPH_INDEX to a writable directory)"
+    },
+    {
+      "repo_id": "FLEET-R0094",
+      "full_name": "codexu/note-gen",
+      "commit": "3f041d6c273bca2bddabd81ff329d4ed65dcdfb1",
+      "rule": "arniko.secret.openai-key",
+      "state": "present",
+      "path": "src/app/model-config.ts",
+      "line": 16,
+      "exclusion": "arniko-secrets"
+    }
+  ]
+}

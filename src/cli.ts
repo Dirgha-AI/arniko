@@ -35,6 +35,7 @@ import { analysisCoverage } from './graph/coverage.js';
 import { normaliseScan } from './contract/normalise.js';
 import { excludeTestPathFindings, TEST_PATH_EXCLUSION } from './triage/testPaths.js';
 import { excludeNonSecurityCryptoFindings, targetSourceReader } from './triage/cryptoRole.js';
+import { excludePublicClientKeyFindings } from './triage/publicClientKeys.js';
 import { parseBaseline, serializeBaseline, writeBaseline } from './contract/baseline.js';
 import { applySuppressions } from './contract/suppress.js';
 import { readVexDocument } from './vex/consume.js';
@@ -1189,10 +1190,17 @@ async function contractFor(
   // A development-only dependency finding is excluded by the `dev-dependency`
   // rule: the package is not part of the runtime artifact. It stays in the
   // document as `not_applicable`, and `--include-dev` judges it.
+  // A public client key is excluded by the `public-client-key` rule: it stays
+  // in the document as `not_applicable` with the exclusion named, so the count
+  // is visible and a server-side or undecided context stays reported.
+  const readSource = targetSourceReader(target, targetKind);
   const findings = excludeDevDependencyFindings(
-    excludeNonSecurityCryptoFindings(
-      excludeTestPathFindings(rawFindings, includeTests),
-      targetSourceReader(target, targetKind),
+    excludePublicClientKeyFindings(
+      excludeNonSecurityCryptoFindings(
+        excludeTestPathFindings(rawFindings, includeTests),
+        readSource,
+      ),
+      readSource,
     ),
     includeDev,
   );

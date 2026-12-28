@@ -1,0 +1,90 @@
+{
+  "schema": "arniko.secrets-fleet101.outcomes/1",
+  "note": "Per-finding outcome for each judged baseline finding that is not preserved at the exact line in the final scan. Suppression ids are the pack allowlists or denylist entries that fired; no_match means the tightened rule no longer matches the file.",
+  "rows": [
+    {
+      "finding_id": "FLEET-R0017-F0000",
+      "status": "suppressed",
+      "suppression": "test-fixture-example-doc-path",
+      "explanation": "Suppressed by the pack-wide test-fixture-example-doc-path allowlist (demo/app.py)."
+    },
+    {
+      "finding_id": "FLEET-R0044-F0005",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the rule tightening; the baseline detector had already labelled it false_positive (secret_placeholder_or_benign)."
+    },
+    {
+      "finding_id": "FLEET-R0045-F0006",
+      "status": "suppressed",
+      "suppression": "test-fixture-example-doc-path",
+      "explanation": "Suppressed by the pack-wide test-fixture-example-doc-path allowlist (cookbook notebook)."
+    },
+    {
+      "finding_id": "FLEET-R0060-F0001",
+      "status": "suppressed",
+      "suppression": "basic-auth-example-host",
+      "explanation": "Suppressed by the basic-auth-example-host allowlist."
+    },
+    {
+      "finding_id": "FLEET-R0036-F0000",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening (header, line break and 40-character body required); the rerun model label is false_positive (loopback TLS test key)."
+    },
+    {
+      "finding_id": "FLEET-R0045-F0000",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the match was a PEM-header string removed from a caller-supplied key (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0045-F0001",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the cited field held an illustrative PEM marker (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0058-F0000",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the match was a regex in a secret-detection script (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0060-F0000",
+      "status": "suppressed",
+      "suppression": "placeholder-value",
+      "explanation": "Suppressed by the placeholder-value denylist; the credential sits inside a Rust #[test] (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0081-F0003",
+      "status": "suppressed",
+      "suppression": "test-fixture-example-doc-path",
+      "explanation": "Suppressed by the pack-wide test-fixture-example-doc-path allowlist (infrastructure/.env.example)."
+    },
+    {
+      "finding_id": "FLEET-R0047-F0000",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the match was a regex in a pre-commit hook (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0058-F0001",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the match was a regex in a secret-detection script (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0058-F0002",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the match was a regex in a secret-detection script (rerun model label false_positive)."
+    },
+    {
+      "finding_id": "FLEET-R0058-F0003",
+      "status": "no_match",
+      "suppression": null,
+      "explanation": "No match after the private-key-block tightening; the match was a regex in a secret-detection script (rerun model label false_positive)."
+    }
+  ]
+}
