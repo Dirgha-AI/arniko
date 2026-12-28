@@ -1,0 +1,153 @@
+{
+  "schema": "arniko.sca-holdout/1",
+  "method": {
+    "unit": "one finding, stable key (repo_id, ecosystem, package, version, id, file)",
+    "precision": "TP / (TP + FP); abstain excluded from the denominator",
+    "interval": "Wilson score 95% (z = 1.959963984540054) on the unweighted labelled sample",
+    "abstain_inclusive": "TP / (TP + FP + abstain), Wilson score 95%",
+    "weighting": "the interval is unweighted; the design-weighted estimate is computed from population.json and carries no binomial interval"
+  },
+  "sample_n": 250,
+  "stable_key_digest": "417c6729553dd0463ef4019490091d3c76cc02fe11b8ef74fd60048cd4d892e2",
+  "counts": {
+    "tp": 209,
+    "fp": 35,
+    "abstain": 6,
+    "total": 250
+  },
+  "precision": {
+    "p": 0.8565573770491803,
+    "lo": 0.807042941247203,
+    "hi": 0.8950187752547315,
+    "n": 244,
+    "k": 209
+  },
+  "abstain_inclusive": {
+    "p": 0.836,
+    "lo": 0.7850819159453526,
+    "hi": 0.8767485067937086,
+    "n": 250,
+    "k": 209
+  },
+  "by_ecosystem": {
+    "crates.io": {
+      "tp": 26,
+      "fp": 0,
+      "abstain": 0,
+      "total": 26,
+      "precision": {
+        "p": 1,
+        "lo": 0.8712710781407846,
+        "hi": 1,
+        "n": 26,
+        "k": 26
+      }
+    },
+    "Go": {
+      "tp": 8,
+      "fp": 0,
+      "abstain": 0,
+      "total": 8,
+      "precision": {
+        "p": 1,
+        "lo": 0.6755924351161198,
+        "hi": 1,
+        "n": 8,
+        "k": 8
+      }
+    },
+    "Maven": {
+      "tp": 8,
+      "fp": 0,
+      "abstain": 0,
+      "total": 8,
+      "precision": {
+        "p": 1,
+        "lo": 0.6755924351161198,
+        "hi": 1,
+        "n": 8,
+        "k": 8
+      }
+    },
+    "npm": {
+      "tp": 130,
+      "fp": 25,
+      "abstain": 5,
+      "total": 160,
+      "precision": {
+        "p": 0.8387096774193549,
+        "lo": 0.7727372786484955,
+        "hi": 0.8882992087998333,
+        "n": 155,
+        "k": 130
+      }
+    },
+    "PyPI": {
+      "tp": 36,
+      "fp": 8,
+      "abstain": 1,
+      "total": 45,
+      "precision": {
+        "p": 0.8181818181818182,
+        "lo": 0.6803944911281533,
+        "hi": 0.9048719428437227,
+        "n": 44,
+        "k": 36
+      }
+    },
+    "RubyGems": {
+      "tp": 1,
+      "fp": 2,
+      "abstain": 0,
+      "total": 3,
+      "precision": {
+        "p": 0.3333333333333333,
+        "lo": 0.06149194472039621,
+        "hi": 0.7923403991979522,
+        "n": 3,
+        "k": 1
+      }
+    }
+  },
+  "design_weighted": {
+    "population_total": 8275,
+    "strata": {
+      "crates.io": {
+        "population": 1016,
+        "weight": 0.12277945619335348,
+        "sample": 26
+      },
+      "Go": {
+        "population": 166,
+        "weight": 0.020060422960725077,
+        "sample": 8
+      },
+      "Maven": {
+        "population": 21,
+        "weight": 0.002537764350453172,
+        "sample": 8
+      },
+      "npm": {
+        "population": 5424,
+        "weight": 0.6554682779456193,
+        "sample": 160
+      },
+      "PyPI": {
+        "population": 1645,
+        "weight": 0.1987915407854985,
+        "sample": 45
+      },
+      "RubyGems": {
+        "population": 3,
+        "weight": 0.00036253776435045317,
+        "sample": 3
+      }
+    },
+    "tp_est": 6927,
+    "fp_est": 1141.9444444444443,
+    "abstain_est": 206.05555555555554,
+    "precision": 0.8584766009597841,
+    "interval": null,
+    "note": "stratified by ecosystem; each stratum weighted by its share of the corpus; no binomial interval"
+  }
+}

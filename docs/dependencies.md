@@ -115,11 +115,22 @@ at two different versions is two packages.
 
 On the 249-repository public corpus (pinned commits, 122,950 packages checked)
 the scanner reported 8,275 findings across 127 repositories and excluded 4,589
-development-only findings. A stratified random sample of 250 findings, labelled
-by an independent reviewer, puts precision at 85.9% (95% CI 85.1–86.6%; model
-stratum 80.7–89.5%). The remaining false positives are mostly lockfiles in
-sample, tutorial and website directories the path policy does not name, and
-build-tooling transitive dependencies a lockfile does not mark as development.
+development-only findings. One sample of 250 findings was labelled blind by an
+independent reviewer against `benchmark/sca-holdout/CODEBOOK.md`: 209 true
+positives, 35 false positives and 6 abstain. Precision is TP / (TP + FP) with
+abstain excluded: 209/244 = 85.7%, Wilson 95% CI 80.7–89.5%. The
+abstain-inclusive rate is 209/250 = 83.6%, and the design-weighted estimate is
+85.8% with no binomial interval. The script computes it from the corpus counts
+in `benchmark/sca-holdout/population.json`.
+
+The 35 residual false positives split three ways. 25 are lockfiles in sample,
+tutorial, website, demo, template, spike or paper-reproduction directories the
+path policy does not name. 8 are development-only or build-tooling dependencies
+the lockfile does not mark as development.
+
+2 are findings for CVE-2023-54404, which the reviewer judged withdrawn upstream
+and the GHSA feed still carries active. The sample, labels and arithmetic are in
+`benchmark/sca-holdout/`.
 
 ## Fix suggestions, as data only
 
