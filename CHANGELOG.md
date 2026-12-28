@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **Auto-merge rail post-merge fixes (SANC-425).** `auto-merge.yml` now dispatches `ci-heavy.yml` on `main` after an auto-merged pull request lands, because a merge made with the workflow token does not trigger `push` workflows. `ci-heavy.yml`'s `open-regression-issue` job now fires on cancelled jobs and on dispatch and schedule runs on `main`, not only `push`. `setup-auto-merge.sh` no longer touches branch protection and points to `scripts/setup-branch-protection.sh` in `Dirgha-AI/.github`.
+
 ### Changed
 - **Original Arniko banner restored.** `assets/banner.png` and the README alt text return to the pre-27-December versions; the parchment-style refresh from #57 is reverted.
 
