@@ -15,9 +15,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 
 const REPO = process.cwd();
@@ -52,7 +52,10 @@ interface Result {
 function scan(files: Record<string, string>): Result[] {
   const tree = mkdtempSync(join(tmpdir(), 'arniko-sast-coverage-'));
   try {
-    for (const [name, body] of Object.entries(files)) writeFileSync(join(tree, name), body);
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(tree, name)), { recursive: true });
+      writeFileSync(join(tree, name), body);
+    }
     const run = spawnSync(
       'opengrep',
       ['scan', '--config', RULES, '--json', '--no-git-ignore', '--quiet', tree],
@@ -309,5 +312,117 @@ describe.skipIf(!hasOpengrep)('the coverage-gap rules on the shapes real reposit
       ].join('\n'),
     });
     expect(linesFor(results, 'unsafe-formatstring')).toEqual([2]);
+  });
+
+  it('missing-sri leaves Google Identity Services and test-corpus pages alone', () => {
+    const results = scan({
+      'page.html': [
+        '<!doctype html>',
+        '<html>',
+        '  <head>',
+        '    <script src="https://accounts.google.com/gsi/client" async defer></script>',
+        '    <script src="https://apis.google.com/js/platform.js" async defer></script>',
+        '    <script src="https://cdn.example.com/app.js"></script>',
+        '  </head>',
+        '</html>',
+      ].join('\n'),
+      'test-corpus/index.html': '<script src="https://cdn.example.com/app.js"></script>\n',
+      'tests/page.html': '<script src="https://cdn.example.com/app.js"></script>\n',
+    });
+    expect(linesFor(results, 'missing-sri', 'page.html')).toEqual([6]);
+    expect(linesFor(results, 'missing-sri', 'index.html')).toEqual([]);
+    expect(linesFor(results, 'missing-sri', 'tests/page.html')).toEqual([]);
+  });
+
+  it('path-join-resolve-traversal flags request data joined into a path and leaves basename, constants and internal ids alone', () => {
+    const results = scan({
+      'files.py': [
+        'import os',
+        'from pathlib import Path',
+        'from flask import request',
+        '',
+        'def a():',
+        '    return open(os.path.join("/srv/reports", request.args.get("name"))).read()',
+        '',
+        'def b():',
+        '    return open(os.path.join("/srv/reports", os.path.basename(request.args.get("name")))).read()',
+        '',
+        'def c():',
+        '    return open(os.path.join("/srv/reports", "summary.txt")).read()',
+        '',
+        'def d():',
+        '    return open(os.path.join("/srv/reports", str(int(request.args.get("id"))))).read()',
+        '',
+        'def e():',
+        '    return (Path("/srv/reports") / request.args.get("name")).read_text()',
+      ].join('\n'),
+      'files.ts': [
+        'import fs from "node:fs";',
+        'import path from "node:path";',
+        'export function a(req: any) {',
+        '  return fs.readFileSync(path.join("/srv/reports", req.params.name));',
+        '}',
+        'export function b(req: any) {',
+        '  return fs.readFileSync(path.join("/srv/reports", path.basename(req.params.name)));',
+        '}',
+        'export function c(req: any) {',
+        '  return fs.readFileSync(path.resolve("/srv/reports", req.query.file));',
+        '}',
+        'export function d(req: any) {',
+        '  return fs.readFileSync(path.join("/srv/reports", "summary.txt"));',
+        '}',
+        'export function e(req: any) {',
+        '  return fs.readFileSync(path.join("/srv/reports", String(Number(req.params.id))));',
+        '}',
+      ].join('\n'),
+    });
+    expect(linesFor(results, 'path-join-resolve-traversal', 'files.py')).toEqual([6, 18]);
+    expect(linesFor(results, 'path-join-resolve-traversal', 'files.ts')).toEqual([4, 10]);
+  });
+
+  it('formatted-sql-query flags formatted statements and leaves parameterised, static and non-SQL formats alone', () => {
+    const results = scan({
+      'queries.py': [
+        'import logging',
+        'logger = logging.getLogger(__name__)',
+        '',
+        'def a(cursor, user_id):',
+        '    cursor.execute(f"SELECT * FROM users WHERE id = {user_id}")',
+        '',
+        'def b(cursor, user_id):',
+        '    cursor.execute("SELECT * FROM users WHERE id = %s" % user_id)',
+        '',
+        'def c(cursor, user_id):',
+        '    cursor.execute("SELECT * FROM users WHERE id = {}".format(user_id))',
+        '',
+        'def d(cursor, user_id):',
+        '    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))',
+        '',
+        'def e(cursor):',
+        '    cursor.execute("SELECT 1")',
+        '',
+        'def f(name):',
+        '    logger.info("user {} logged in".format(name))',
+      ].join('\n'),
+      'queries.ts': [
+        'export async function a(db: any, id: string) {',
+        '  return db.query(`SELECT * FROM users WHERE id = ${id}`);',
+        '}',
+        'export async function b(db: any, id: string) {',
+        '  return db.query("SELECT * FROM users WHERE id = " + id);',
+        '}',
+        'export async function c(db: any, id: string) {',
+        '  return db.query("SELECT * FROM users WHERE id = ?", [id]);',
+        '}',
+        'export async function d(db: any) {',
+        '  return db.query("SELECT 1");',
+        '}',
+        'export function e(name: string) {',
+        '  console.log(`hello ${name}`);',
+        '}',
+      ].join('\n'),
+    });
+    expect(linesFor(results, 'formatted-sql-query', 'queries.py')).toEqual([5, 8, 11]);
+    expect(linesFor(results, 'formatted-sql-query', 'queries.ts')).toEqual([2, 5]);
   });
 });

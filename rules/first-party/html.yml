@@ -8,14 +8,31 @@ rules:
   # ── Subresource integrity (CWE-353) ───────────────────────────────────────
   - id: arniko.missing-sri.html
     languages: [html]
+    # Test and fixture trees hold sample pages, not the pages a repository
+    # ships. The rule's own fixture tree lives under `benchmark/rules/fixtures/`
+    # and is not excluded here: only the test-corpus and test-directory names
+    # are.
+    paths:
+      exclude:
+        - '**/test-corpus/**'
+        - '**/test-corpus-*/**'
+        - '**/tests/**'
+        - '**/test/**'
+        - '**/__tests__/**'
+        - '**/spec/**'
+        - '**/specs/**'
+        - '**/testdata/**'
+        - '**/test-data/**'
+        - '**/*.test.*'
+        - '**/*.spec.*'
     message: >-
       An external script or stylesheet is loaded without a subresource
       integrity hash. Add `integrity="sha384-…"` (and `crossorigin="anonymous"`)
       so the browser refuses a resource the host or CDN changed.
     severity: WARNING
     pattern-either:
-      - pattern-regex: (?i)<script\b(?![^>]*\bintegrity\s*=)(?![^>]*\bsrc\s*=\s*["'](?:https?:)?//(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|(?:www\.)?(?:fonts\.googleapis\.com|fonts\.gstatic\.com|google-analytics\.com|googletagmanager\.com)))[^>]*\bsrc\s*=\s*["'](?:https?:)?//[^"']+["'][^>]*>
-      - pattern-regex: (?i)<link\b(?=[^>]*\brel\s*=\s*["'](?:stylesheet|preload|modulepreload)["'])(?![^>]*\bintegrity\s*=)(?=[^>]*\bhref\s*=\s*["'](?:https?:)?//[^"']+["'])(?![^>]*\bhref\s*=\s*["'](?:https?:)?//(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|(?:www\.)?(?:fonts\.googleapis\.com|fonts\.gstatic\.com|google-analytics\.com|googletagmanager\.com)))[^>]*>
+      - pattern-regex: (?i)<script\b(?![^>]*\bintegrity\s*=)(?![^>]*\bsrc\s*=\s*["'](?:https?:)?//(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|(?:www\.)?(?:fonts\.googleapis\.com|fonts\.gstatic\.com|google-analytics\.com|googletagmanager\.com|accounts\.google\.com/gsi/|apis\.google\.com/js/)))[^>]*\bsrc\s*=\s*["'](?:https?:)?//[^"']+["'][^>]*>
+      - pattern-regex: (?i)<link\b(?=[^>]*\brel\s*=\s*["'](?:stylesheet|preload|modulepreload)["'])(?![^>]*\bintegrity\s*=)(?=[^>]*\bhref\s*=\s*["'](?:https?:)?//[^"']+["'])(?![^>]*\bhref\s*=\s*["'](?:https?:)?//(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|(?:www\.)?(?:fonts\.googleapis\.com|fonts\.gstatic\.com|google-analytics\.com|googletagmanager\.com|accounts\.google\.com/gsi/|apis\.google\.com/js/)))[^>]*>
     metadata:
       cwe: ['CWE-353']
       owasp: ['A08:2021 - Software and Data Integrity Failures']
@@ -27,9 +44,11 @@ rules:
         Covers `<script src>` and `<link rel="stylesheet|preload|modulepreload"
         href>` tags that load from an absolute or protocol-relative URL without
         an `integrity` attribute. A relative URL, a loopback host, the Google
-        Fonts and Google tag hosts, and a tag that already carries `integrity=`
-        are not reported. An absolute URL on the page's own origin is reported,
-        because the rule does not know the origin. A resource loaded by a
-        script (a dynamic `<script>` element) is not seen, and the rule does
-        not verify that a present hash is correct.
+        Fonts, Google tag and Google Identity Services hosts
+        (`accounts.google.com/gsi/`, `apis.google.com/js/`, which do not
+        support SRI), a tag that already carries `integrity=`, and a page in a
+        test or test-corpus directory are not reported. An absolute URL on the
+        page's own origin is reported, because the rule does not know the
+        origin. A resource loaded by a script (a dynamic `<script>` element) is
+        not seen, and the rule does not verify that a present hash is correct.
       references: ['https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity']

@@ -5,14 +5,16 @@ All six configurations of the OWASP Python 0.1 suite were re-run on 28 December
 code graph on. `arniko-core-python` moved to 1.5.0 and `arniko-core-javascript`
 to 1.4.0, and two packs joined `rules/first-party/`: `arniko-core-yaml` 1.0.0
 and `arniko-core-html` 1.0.0. The new rules cover GitHub Actions pinning,
-subresource integrity, SQLAlchemy raw SQL, regex injection, format strings,
-dynamic `urllib` URLs, insecure WebSockets, logger credential leaks and
-non-literal imports. None of them fires on the OWASP Python cases, so the
-figures did not move from the 27 December 2026 run: 56.6% TPR at 12.2% FPR for
-`shipped-default` and 15.7% TPR at 9.4% FPR for `semgrep-rules`, CWE-matched.
-The default-install finding count stayed at 476 and the base descriptor's at
-2,009. `semgrep-rules` and `p-security-audit` were re-run too, so every
-committed document names the rules that ran. The 22 December 2026 withdrawal of
+subresource integrity, SQLAlchemy raw SQL, regex injection and format strings.
+They also cover dynamic `urllib` URLs, insecure WebSockets, logger credential
+leaks and non-literal imports. None of them fires on the OWASP Python cases, so
+the figures did not move from the 27 December 2026 run. The CWE-matched
+figures are 56.6% TPR at 12.2% FPR for `shipped-default` and 15.7% TPR at 9.4%
+FPR for `semgrep-rules`. The default-install finding count stayed at 476 and
+the base descriptor's at 2,009. `semgrep-rules` and `p-security-audit` were
+re-run too. `shipped-default` was re-run again at 2026-12-28T14:09:34Z on engine
+0.3.1 after the SANC-408 gap packs joined `rules/first-party/`. Its figures and
+finding count did not move. The 22 December 2026 withdrawal of
 the old file-level table stands. This page prints only the CWE-matched
 convention. The index rows in [`benchmarks.md`](benchmarks.md) carry the
 citable figures.
@@ -23,7 +25,8 @@ citable figures.
   `gitsha:f1291485808b66e20ddb6b01b10dc71b3df8c8ba`,
   `sha256:6ae082aacf3ab83d8d3772171a86e8b3dffcf7c6a623da90fe610f3a77c96d94`;
 - **runs:** all six configurations on 2026-12-28 between 02:39:15Z and
-  02:41:47Z; engine 0.3.0, code graph on;
+  02:41:47Z, and `shipped-default` again at 14:09:34Z on engine 0.3.1; code graph
+  on;
 - **result documents:** `benchmark/results/owasp-python/<configuration>.json`,
   one per configuration: `shipped-default`, `semgrep-rules`,
   `descriptor-with-first-party-python`,

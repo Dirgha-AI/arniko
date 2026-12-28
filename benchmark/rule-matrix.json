@@ -269,6 +269,25 @@
           ]
         },
         {
+          "id": "arniko-core-javascript-gap",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/javascript-gap.yml",
+          "rules": 2,
+          "ruleCounts": {
+            "javascript": 2,
+            "typescript": 2
+          },
+          "languages": [
+            "javascript",
+            "typescript"
+          ],
+          "classes": [
+            "formatted-sql-query",
+            "path-join-resolve-traversal"
+          ]
+        },
+        {
           "id": "arniko-core-kotlin",
           "version": "1.1.0",
           "source": "arniko-core",
@@ -338,6 +357,23 @@
             "sql-injection",
             "sqlalchemy-raw-sql",
             "weak-crypto"
+          ]
+        },
+        {
+          "id": "arniko-core-python-gap",
+          "version": "1.0.0",
+          "source": "arniko-core",
+          "file": "rules/first-party/python-gap.yml",
+          "rules": 2,
+          "ruleCounts": {
+            "python": 2
+          },
+          "languages": [
+            "python"
+          ],
+          "classes": [
+            "formatted-sql-query",
+            "path-join-resolve-traversal"
           ]
         },
         {
@@ -600,15 +636,18 @@
           "language": "javascript",
           "packs": [
             "arniko-core-javascript",
+            "arniko-core-javascript-gap",
             "arniko-extra"
           ],
-          "rules": 13,
+          "rules": 15,
           "classes": [
             "command-injection",
             "deserialization",
+            "formatted-sql-query",
             "hardcoded-credentials",
             "insecure-tls",
             "insecure-websocket",
+            "path-join-resolve-traversal",
             "path-traversal",
             "regex-injection",
             "sql-injection",
@@ -655,15 +694,17 @@
           "language": "python",
           "packs": [
             "arniko-core-python",
+            "arniko-core-python-gap",
             "arniko-extra",
             "arniko-python-web"
           ],
-          "rules": 23,
+          "rules": 25,
           "classes": [
             "code-injection",
             "command-injection",
             "deserialization",
             "dynamic-urllib",
+            "formatted-sql-query",
             "hardcoded-credentials",
             "insecure-cookie",
             "insecure-tls",
@@ -672,6 +713,7 @@
             "logger-credential-leak",
             "non-literal-import",
             "open-redirect",
+            "path-join-resolve-traversal",
             "path-traversal",
             "sql-injection",
             "sqlalchemy-raw-sql",
@@ -737,15 +779,18 @@
           "language": "typescript",
           "packs": [
             "arniko-core-javascript",
+            "arniko-core-javascript-gap",
             "arniko-extra"
           ],
-          "rules": 13,
+          "rules": 15,
           "classes": [
             "command-injection",
             "deserialization",
+            "formatted-sql-query",
             "hardcoded-credentials",
             "insecure-tls",
             "insecure-websocket",
+            "path-join-resolve-traversal",
             "path-traversal",
             "regex-injection",
             "sql-injection",
@@ -776,6 +821,7 @@
         "dynamic-urllib",
         "file-inclusion",
         "format-string",
+        "formatted-sql-query",
         "github-actions-pinning",
         "hardcoded-credentials",
         "hardcoded-crypto-key",
@@ -792,6 +838,7 @@
         "non-literal-import",
         "null-cipher",
         "open-redirect",
+        "path-join-resolve-traversal",
         "path-traversal",
         "permit-all-requests",
         "regex-injection",

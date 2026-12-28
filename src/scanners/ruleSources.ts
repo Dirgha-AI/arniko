@@ -178,7 +178,14 @@ export type FirstPartyLanguage =
  * across three.
  */
 export const FIRST_PARTY_CLASSES_BY_LANGUAGE: Readonly<Record<FirstPartyLanguage, readonly string[]>> = {
-  javascript: [...FIRST_PARTY_CLASSES, 'regex-injection', 'unsafe-formatstring', 'insecure-websocket'],
+  javascript: [
+    ...FIRST_PARTY_CLASSES,
+    'regex-injection',
+    'unsafe-formatstring',
+    'insecure-websocket',
+    'path-join-resolve-traversal',
+    'formatted-sql-query',
+  ],
   python: [
     ...FIRST_PARTY_CLASSES,
     'sqlalchemy-raw-sql',
@@ -186,6 +193,8 @@ export const FIRST_PARTY_CLASSES_BY_LANGUAGE: Readonly<Record<FirstPartyLanguage
     'logger-credential-leak',
     'non-literal-import',
     'insecure-websocket',
+    'path-join-resolve-traversal',
+    'formatted-sql-query',
   ],
   java: [...FIRST_PARTY_CLASSES, ...FIRST_PARTY_WEB_CLASSES],
   csharp: FIRST_PARTY_CLASSES,

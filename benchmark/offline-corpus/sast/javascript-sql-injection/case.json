@@ -3,7 +3,8 @@
   "description": "Request data is interpolated into a SQL statement.",
   "expect": {
     "ruleIds": [
-      "arniko.sql-injection.javascript"
+      "arniko.sql-injection.javascript",
+      "arniko.formatted-sql-query.javascript"
     ]
   },
   "id": "javascript-sql-injection"

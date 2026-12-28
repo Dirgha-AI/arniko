@@ -103,8 +103,8 @@ a pack declares but the map does not name fails the suite:
 | language | classes beyond the shared six |
 | --- | --- |
 | Java | `xss`, `weak-randomness`, `trust-boundary`, `insecure-cookie`, `ldap-injection`, `xpath-injection` (from `rules/java-web/`) |
-| JavaScript, TypeScript | `regex-injection`, `unsafe-formatstring`, `insecure-websocket` |
-| Python | `sqlalchemy-raw-sql`, `dynamic-urllib`, `logger-credential-leak`, `non-literal-import`, `insecure-websocket` |
+| JavaScript, TypeScript | `regex-injection`, `unsafe-formatstring`, `insecure-websocket`, `path-join-resolve-traversal`, `formatted-sql-query` (the last two from `rules/first-party/javascript-gap.yml`, pack `arniko-core-javascript-gap`) |
+| Python | `sqlalchemy-raw-sql`, `dynamic-urllib`, `logger-credential-leak`, `non-literal-import`, `insecure-websocket`, `path-join-resolve-traversal`, `formatted-sql-query` (the last two from `rules/first-party/python-gap.yml`, pack `arniko-core-python-gap`) |
 | Go | `template-injection`, `insecure-tls` |
 | Ruby | `code-injection`, `mass-assignment` |
 | PHP | `code-injection`, `file-inclusion` |
@@ -119,10 +119,27 @@ The JavaScript and Python additions close the coverage gap against the registry'
 integrity (CWE-353), SQLAlchemy raw SQL (CWE-89), regex injection (CWE-1333),
 format strings (CWE-134), dynamic `urllib` URLs (CWE-939), insecure WebSockets
 (CWE-319), credentials written to a log (CWE-532) and non-literal imports
-(CWE-706). Each rule is precision-first. The taint rules follow request data
+(CWE-706). Two more classes close gaps the registry also covers: request data
+joined into a filesystem path (CWE-22) and SQL built with string formatting
+(CWE-89). Each rule is precision-first. The taint rules follow request data
 only. The pattern rules exclude the safe shapes the registry's rules report:
 parameterised queries, escaped regexes, literal format strings, loopback
 WebSockets, SHA-pinned actions and integrity-bearing tags.
+
+`path-join-resolve-traversal` and `formatted-sql-query` live in their own gap
+packs (`arniko-core-python-gap`, `arniko-core-javascript-gap`) rather than in
+the shared language files. The shared `path-traversal` rule and the new join
+rule both fire on a joined request path. A fixture tree that belongs to one
+rule must not be read as the other's, so a separate pack keeps every rule's
+fixture triple disjoint. The join rule follows request components into
+`os.path.join`, `posixpath.join`, `pathlib.Path`/`PurePath` and `Path(...) / value`,
+and treats `basename`, `secure_filename`, `realpath`, `Path.resolve`, `int` and
+`uuid.UUID` as sanitisers. The formatted-SQL rule fires when a cursor-like
+receiver gets a statement built with an f-string, `.format` or `%` formatting;
+a parameterised execute, a static statement and a non-SQL format string are not
+reported. `arniko.missing-sri.html` excludes Google Identity Services and
+Google Platform scripts (`accounts.google.com/gsi/`, `apis.google.com/js/`,
+which do not support SRI) and pages under test or test-corpus directories.
 
 Each pack's header records where its rules came from. Go follows gosec's checks
 through GitLab's MIT mirror of them. Scala follows GitLab's MIT `scala/` rules.
@@ -497,6 +514,10 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_insecure_websocket_javascript"></a>
 <a id="arniko_github_actions_pinning_yaml"></a>
 <a id="arniko_missing_sri_html"></a>
+<a id="arniko_path_join_resolve_traversal_python"></a>
+<a id="arniko_formatted_sql_query_python"></a>
+<a id="arniko_path_join_resolve_traversal_javascript"></a>
+<a id="arniko_formatted_sql_query_javascript"></a>
 <a id="rule"></a>
 <a id="arniko_arm_acr_admin_user"></a>
 <a id="arniko_arm_acr_public_network"></a>

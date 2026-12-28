@@ -9,7 +9,7 @@
     "SAST cases run through the local opengrep binary with the bundled rule packs; if opengrep is absent the SAST class is reported as not run, not clean.",
     "Precision is computed over findings produced on the case trees only; a finding outside the expected rule ids on a vulnerable tree or any finding on a safe or negative tree counts as a false positive."
   ],
-  "pinned": "sha256:cfbdbaabdeb3abc09c10ba4f2cd7924922fdc073847737c587b18d82fbc22d2b",
+  "pinned": "sha256:e0f895e4e8e25483f3cc3caf8eff1f30b85ff5684fe60ba85c67830a0b44b063",
   "schema": "arniko.offline-corpus/1",
   "version": "1.0.0"
 }

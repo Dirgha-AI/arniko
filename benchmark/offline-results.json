@@ -3,7 +3,7 @@
   "corpus": {
     "root": "benchmark/offline-corpus",
     "version": "1.0.0",
-    "digest": "sha256:cfbdbaabdeb3abc09c10ba4f2cd7924922fdc073847737c587b18d82fbc22d2b",
+    "digest": "sha256:e0f895e4e8e25483f3cc3caf8eff1f30b85ff5684fe60ba85c67830a0b44b063",
     "cases": 21
   },
   "scanners": {
@@ -37,10 +37,10 @@
       "caught": 3,
       "missed": 0,
       "recall": 1,
-      "truePositives": 3,
+      "truePositives": 4,
       "falsePositives": 0,
       "precision": 1,
-      "findings": 3,
+      "findings": 4,
       "cleanTrees": 4,
       "falsePositiveTrees": 0,
       "cases": [
@@ -79,16 +79,23 @@
           "class": "sast",
           "expected": true,
           "expectedRuleIds": [
-            "arniko.sql-injection.javascript"
+            "arniko.sql-injection.javascript",
+            "arniko.formatted-sql-query.javascript"
           ],
           "caught": true,
-          "truePositives": 1,
+          "truePositives": 2,
           "falsePositives": 0,
           "trees": [
             {
               "kind": "vulnerable",
               "status": "ran",
               "findings": [
+                {
+                  "ruleId": "arniko.formatted-sql-query.javascript",
+                  "file": "app.ts",
+                  "line": 4,
+                  "fingerprint": "sha256:94e96796f5d48a4c421170b129e2498bf982c5395be68ff61011254e1e07c4b1"
+                },
                 {
                   "ruleId": "arniko.sql-injection.javascript",
                   "file": "app.ts",
@@ -752,7 +759,7 @@
     "expected": 17,
     "caught": 17,
     "recall": 1,
-    "truePositives": 17,
+    "truePositives": 18,
     "falsePositives": 0,
     "precision": 1
   },

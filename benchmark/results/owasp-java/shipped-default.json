@@ -62,7 +62,7 @@
     "label": "the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, the three packs the package ships",
     "note": "Bundled under Apache-2.0 OR MPL-2.0, needs no network, and is what `arniko scan` applies when no rule source is named. All three packs run on every scan, and a rule fires only on the language it declares, . A pack that covers nothing here costs an engine invocation and no findings. The Java web pack adds the five classes this suite does not label, so it changes no number in this row; what it costs is recorded in docs/java-web-pack.md.",
     "rules": {
-      "digest": "sha256:b7ebe41eb97f60ec2883bb629a7929f71c9c1ccb9d93e049ac7af98ef140dea0",
+      "digest": "sha256:41cc9598d9eccbbdbc22d37d1ee81e683baee26deb0a4f73b0a72994d5e58b38",
       "packs": [
         {
           "digest": "sha256:54373ba21e8fe63d211072ace899157cc88ec01ff6ce22bf94519f8970e58092",
@@ -92,7 +92,7 @@
   "engine": {
     "graph": "on",
     "name": "arniko",
-    "version": "0.3.0"
+    "version": "0.3.1"
   },
   "evidence": {
     "abstained": 547,
@@ -18696,7 +18696,7 @@
       "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-28T02:42:20.216Z",
+  "generatedAt": "2026-12-28T14:09:19.517Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"

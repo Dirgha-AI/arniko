@@ -1,0 +1,127 @@
+# pack: arniko-core-python-gap
+# version: 1.0.0
+#
+# The dedicated rules for two classes the shared Python pack only reached
+# through a broader rule: a request component joined into a filesystem path
+# (CWE-22) and a SQL statement built with string formatting (CWE-89). They live
+# in their own pack so the shared pack's fixture triples stay disjoint: the
+# path-traversal rule and this one both fire on a joined request path, and a
+# fixture tree that belongs to one rule must not be read as the other's.
+rules:
+  # ── Request component joined into a filesystem path (CWE-22) ──────────────
+  - id: arniko.path-join-resolve-traversal.python
+    languages: [python]
+    mode: taint
+    options:
+      taint_intrafile: true
+      taint_assume_safe_indexes: true
+    message: >-
+      Request data is joined into a filesystem path. Resolve the joined path
+      against the fixed root and confirm it stays inside that root
+      (`os.path.realpath` plus `os.path.commonpath`), or reduce the component
+      to a name with `os.path.basename`. A `..` component escapes the root.
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: request.args.get(...)
+          - pattern: request.args.getlist(...)
+          - pattern: request.args[...]
+          - pattern: request.form.get(...)
+          - pattern: request.form.getlist(...)
+          - pattern: request.form[...]
+          - pattern: request.values.get(...)
+          - pattern: request.values[...]
+          - pattern: request.cookies.get(...)
+          - pattern: request.headers.get(...)
+          - pattern: request.get_json(...)
+          - pattern: request.json[...]
+          - pattern: request.GET.get(...)
+          - pattern: request.GET[...]
+          - pattern: request.POST.get(...)
+          - pattern: request.POST[...]
+          - pattern: $REQ.args.get(...)
+          - pattern: $REQ.form.get(...)
+          - pattern: $REQ.query_params.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.path.join($BASE, $X, ...)
+              - pattern: posixpath.join($BASE, $X, ...)
+              - pattern: $PATH.join($BASE, $X, ...)
+              - pattern: Path($BASE, $X, ...)
+              - pattern: pathlib.Path($BASE, $X, ...)
+              - pattern: PurePath($BASE, $X, ...)
+              - pattern: Path($BASE) / $X
+              - pattern: pathlib.Path($BASE) / $X
+          - focus-metavariable: $X
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: os.path.basename(...)
+          - pattern: $OS.path.basename(...)
+          - pattern: werkzeug.utils.secure_filename(...)
+          - pattern: secure_filename(...)
+          - pattern: os.path.realpath(...)
+          - pattern: pathlib.Path(...).resolve()
+          - pattern: int(...)
+          - pattern: uuid.UUID(...)
+    metadata:
+      cwe: ['CWE-22: Improper Limitation of a Pathname to a Restricted Directory', 'CWE-73: External Control of File Name or Path']
+      owasp: ['A01:2021 - Broken Access Control']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: path-join-resolve-traversal
+      arniko.limitation: >-
+        Fires when request data reaches the joined component of `os.path.join`,
+        `posixpath.join`, `pathlib.Path`/`PurePath` or a `Path(...) / value`
+        division. `basename`, `secure_filename`, `realpath`, `Path.resolve`,
+        `int` and `uuid.UUID` are treated as sanitisers; a hand-written
+        allowlist or a `commonpath` check written after the join is not
+        recognised, and a joined path passed to a helper in another function is
+        not followed. A constant component and an internal numeric id are not
+        reported. The shared `path-traversal` rule still fires at the
+        filesystem sink for the same code.
+      references: ['https://cwe.mitre.org/data/definitions/22.html']
+
+  # ── SQL statement built with string formatting (CWE-89) ───────────────────
+  - id: arniko.formatted-sql-query.python
+    languages: [python]
+    message: >-
+      A SQL statement is built with string formatting and passed to a database
+      cursor. Pass values as driver parameters
+      (`cursor.execute("… WHERE id = %s", (value,))`) so the statement text
+      stays constant.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.execute($SQL, ...)
+          - pattern: $CUR.executemany($SQL, ...)
+          - pattern: $CUR.executescript($SQL, ...)
+      - metavariable-regex:
+          metavariable: $CUR
+          regex: (?i)^([a-z0-9_$]+\.)?(cur|cursor|stmt|statement|dbapi|[a-z0-9_$]*(_cur|_cursor|_stmt|_statement))$
+      - metavariable-pattern:
+          metavariable: $SQL
+          language: generic
+          patterns:
+            - pattern-either:
+                - pattern-regex: (?is)^f["\x27].*\b(select|insert|update|delete|replace|merge|with|create|alter|drop|truncate|union|where|from|into|values|set|join)\b
+                - pattern-regex: (?is)^["\x27].*\b(select|insert|update|delete|replace|merge|with|create|alter|drop|truncate|union|where|from|into|values|set|join)\b.*["\x27]\.format\(
+                - pattern-regex: (?is)^["\x27].*\b(select|insert|update|delete|replace|merge|with|create|alter|drop|truncate|union|where|from|into|values|set|join)\b.*["\x27]\s*%\s
+    metadata:
+      cwe: ['CWE-89: Improper Neutralization of Special Elements used in an SQL Command']
+      owasp: ['A03:2021 - Injection']
+      category: security
+      confidence: MEDIUM
+      technology: [python]
+      arniko.class: formatted-sql-query
+      arniko.limitation: >-
+        Fires when a cursor-like receiver (`cursor`, `cur`, `stmt`, `statement`
+        or a name ending in `_cursor`/`_stmt`) receives a SQL statement built
+        with an f-string, `.format` or `%` formatting. A parameterised execute
+        (`execute("… = %s", (value,))`), a static statement and a non-SQL
+        format string are not reported. Concatenation is left to the
+        `sql-injection` rule, and a statement built in one statement and
+        executed in another is not followed. The registry's rule reports every
+        dynamic `execute` regardless of the SQL keyword.
+      references: ['https://cwe.mitre.org/data/definitions/89.html']
