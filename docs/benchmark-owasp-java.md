@@ -3,7 +3,7 @@
 The OWASP Java 1.2 suite was re-run on 24 December 2026, between
 2026-12-24T20:43:33Z and 2026-12-24T20:45:51Z, on engine 0.2.2, code graph on.
 The default-install configuration (`shipped-default`) was re-run again on
-28 December 2026 at 2026-12-28T13:25:48Z, on engine 0.3.0. The coverage-gap
+28 December 2026 at 2026-12-28T14:09:19Z, on engine 0.3.1. The coverage-gap
 rules and the SANC-408 gap packs had joined `rules/first-party/`:
 `arniko-core-python` 1.5.0, `arniko-core-javascript` 1.4.0,
 `arniko-core-yaml` 1.0.0, `arniko-core-html` 1.0.0,
@@ -21,7 +21,7 @@ stands. This page prints only the CWE-matched convention. The index rows in
 - **corpus:** OWASP Benchmark Java 1.2, 2,740 labelled cases, pinned at
   `gitsha:10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17`,
   `sha256:15080b797a664def6a505a6bbaf20c78bc47729f707d5dae900ec8b9aab1ea8f`;
-- **runs:** `shipped-default` on 2026-12-28T13:25:48Z, engine 0.3.0, code graph
+- **runs:** `shipped-default` on 2026-12-28T14:09:19Z, engine 0.3.1, code graph
   on; the other four configurations between 2026-12-24T20:43:33Z and
   2026-12-24T20:45:51Z, engine 0.2.2, code graph on;
 - **result documents:** `benchmark/results/owasp-java/<configuration>.json`,

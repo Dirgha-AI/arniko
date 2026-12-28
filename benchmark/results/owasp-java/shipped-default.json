@@ -92,7 +92,7 @@
   "engine": {
     "graph": "on",
     "name": "arniko",
-    "version": "0.3.0"
+    "version": "0.3.1"
   },
   "evidence": {
     "abstained": 547,
@@ -18696,7 +18696,7 @@
       "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-28T13:25:48.002Z",
+  "generatedAt": "2026-12-28T14:09:19.517Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
