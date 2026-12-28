@@ -160,9 +160,9 @@ on paper.
 of independent producers whose records you can trust. A product has no reason to
 let a competitor publish into it, so it converges on one producer and one
 viewpoint; a commons has the opposite incentive. Our own numbers are the proof
-that one viewpoint is not enough: our recall is below Semgrep's (§4), so a pool
-that contained only Arniko records would be a worse pool than one that contains
-ours and theirs and four others. Federation is not a governance preference, it is
+that one viewpoint is not enough. Our recall is below the pinned upstream
+pack's (§4), so a pool of Arniko records alone would be weaker than one that
+also carries others' records. Federation is not a governance preference, it is
 the only way the artifact gets good.
 
 **Why now.** Three things converged this year: NIST stopped universal enrichment
@@ -177,42 +177,45 @@ the second creates the legal demand, the third creates the urgency.
 A funder who checks will find these numbers, so they are stated here rather than
 discovered later.
 
-| Suite | Rule configuration | TPR (CWE-matched) | FPR | Precision | Youden (TPR−FPR) |
-|---|---|---|---|---|---|
-| OWASP Benchmark Java v1.2 (2,740 cases, 1,415 vulnerable) | shipped first-party pack — **the product** | 17.0% | 5.4% | 77.2% | 11.6 |
-| OWASP Benchmark Java v1.2 | pinned `semgrep-rules`, opt-in | 80.9% | 38.6% | 69.1% | 42.4 |
-| OWASP Benchmark Python v0.1 (1,230 cases, 452 vulnerable) | shipped first-party pack — **the product** | 4.4% | 1.5% | 62.5% | 2.9 |
-| OWASP Benchmark Python v0.1 | pinned `semgrep-rules`, opt-in | 15.7% | 9.4% | 49.3% | 6.3 |
+| Suite | Rule configuration | TPR (CWE-matched) | FPR | Status |
+|---|---|---|---|---|
+| OWASP Benchmark Java v1.2 (2,740 cases) | default install (`arniko-core`, `arniko-python-web`, `arniko-java-web`) | 61.3% | 8.5% | citable |
+| OWASP Benchmark Java v1.2 | pinned `semgrep-rules`, opt-in | 84.6% | withheld | citable (TPR only) |
+| OWASP Benchmark Java v1.2 | pinned `semgrep-rules` plus crypto pack, taint off, opt-in | 90.1% | 38.6% | citable, triage aid and not a gate |
+| OWASP Benchmark Python v0.1 (1,230 cases) | default install (`arniko-core`, `arniko-python-web`, `arniko-java-web`) | 56.6% | 12.2% | record run, not in the citable set |
+| OWASP Benchmark Python v0.1 | pinned `semgrep-rules`, opt-in | 15.7% | 9.4% | citable baseline |
 
 Two figures that appeared in an earlier version of this table are withdrawn: a
-registry pack's published recall and a 20-case private set scored at 15.0%
-against a Semgrep baseline of 25.0%. Neither could be reproduced from this
-repository — no corpus, command, date or engine version existed for either — and
-a number no run here can produce does not belong in a funding plan.
+registry pack's published recall and a 20-case private set scored against an
+external baseline. Neither could be reproduced from this repository — no corpus,
+command, date or engine version existed for either — and a number no run here
+can produce does not belong in a funding plan.
 
-Every row is a run in this tree on 24 November 2026, engine 0.3.0; the file-level
-figures, the per-category breakdown and the command that produces each row are in
-[`docs/benchmarks.md`](../docs/benchmarks.md). The shipped pack is what a default
-install runs and it is the row that describes Arniko; the `semgrep-rules` rows
-measure somebody else's rules, which is why they are opt-in.
+Every row is a committed run in this tree; the corpus pin, rule configuration,
+command, date and engine version are in
+[`docs/benchmarks.md`](../docs/benchmarks.md). The default install is what a
+user gets; the `semgrep-rules` rows measure somebody else's rules, which is why
+they are opt-in. The Java `semgrep-rules` false-positive rate is withheld
+pending a maintainer ruling, and the Python default-install run is a record
+run, not a citable figure.
 
-Read plainly: **the shipped pack's recall is well below the pinned registry
-pack's on both suites.** On Java it loses sixty-four points of recall and gains eight
-points of precision; the per-category table says why — the first-party pack has no
-CWE-327 coverage at all, and weak crypto is 130 of the suite's positives. On
-Python the first-party pack is thin and reaches 4.4%. We also over-claim on 12.2%
-of the Java cases the pinned pack calls reachable, and there is a category where
-our own graph has no sink model, so findings there can never do better than
-`present`.
+Read plainly: **the default install's Java recall is below the pinned
+`semgrep-rules` pack's (61.3% against 84.6% TPR), at a lower false-positive
+rate (8.5%).** On Python the default install reaches 56.6% TPR at 12.2% FPR
+against the pinned pack's 15.7% at 9.4%, and that default-install line is a
+record run, not a citable figure. The per-class table in
+[`docs/java-first-party-recall.md`](../docs/java-first-party-recall.md) shows
+where the Java default install is weakest: command injection 27.0%, hash 21.7%,
+path traversal 39.8%, secure cookie 0.0%, SQL injection 50.4%, trust boundary
+39.8% and XPath injection 66.7%. Crypto and weak randomness are 100.0%.
 
-Two more numbers, because they bear directly on what the pool would contain:
+Two more facts, because they bear directly on what the pool would contain:
 
-- **Proof coverage is low on the public suites, and zero on Java.** Of 91 Python
-  findings the pinned pack called reachable, 45 were proven by an executable check
-  and 46 were inconclusive. On Java we capped the attempt set at 250 of 358 and
-  proved none, because
-  the verifier has no Java template. `proofRate` is 0.0% with a live denominator,
-  not a blank field. The fix is a template shape, not more sink kinds.
+- **Proof coverage is low on the public suites, and zero on Java.** The
+  committed Java `semgrep-rules` run attempted 250 proofs and proved none,
+  because the verifier has no Java template. `proofRate` is recorded with a
+  live denominator, not a blank field. The fix is a template shape, not more
+  sink kinds.
 - **We report our false negatives.** The suites are scored with published
   denominators, `excluded` and `unscored` are never folded into a pass, and a
   scanner that fails to run reports `unknown` rather than zero findings.
@@ -221,9 +224,10 @@ What this means for the proposal, stated without softening: Arniko cannot fill
 this pool alone, and the pool must not be designed on the assumption that it will.
 Our value to the pool is the contract — six states, evidence required for each,
 `exploitable` gated on an executed proof — and a working reference producer that
-others can copy or refute. A funder who wants a scanner that beats Semgrep should
-not fund this proposal. A funder who wants the evidence layer that the CRA, the
-NVD retrenchment and the agent flood all now require is looking at it.
+others can copy or refute. A funder who wants a scanner that beats the pinned
+upstream pack should not fund this proposal. A funder who wants the evidence
+layer that the CRA, the NVD retrenchment and the agent flood all now require is
+looking at it.
 
 We also state two dependencies plainly: the CSAF 2.0 / ed25519 signing engine
 (`crates/dtrack-rs`) is written and tested in Rust, but the napi binding that
@@ -355,7 +359,7 @@ trustworthy pool.
 
 - **Not a subsidy for Arniko's product.** The commercial scanner is not in this
   budget. Nothing funded here becomes closed, and no record is paywalled.
-- **Not a grant to beat Semgrep.** Our recall is below theirs and §4 says so. If
+- **Not a grant to beat the pinned upstream pack.** Our recall is below it and §4 says so. If
   the goal is a better detector, this is the wrong proposal.
 - **Not a research project.** There is no paper at the end. The deliverables are a
   schema, a signed corpus, a query surface and an audit.
