@@ -342,6 +342,17 @@ describe('scoreScan', () => {
     expect(excludedOnly.bySla.excluded).toBe(2);
   });
 
+  it('treats a finding an exclusion rule removed as excluded risk', () => {
+    const excludedOnly = scoreScan([
+      { severity: 'high', exclusion: { kind: 'exclusion_rule', ref: 'dev-dependency' } },
+      { severity: 'high', state: 'not_applicable' },
+    ]);
+
+    expect(excludedOnly.score).toBe(0);
+    expect(excludedOnly.sla).toBe('none');
+    expect(excludedOnly.bySla.excluded).toBe(2);
+  });
+
   it('applies scan-level context to every finding', () => {
     const finding = { severity: 'critical' as const };
     const without = scoreScan([finding]);

@@ -73,6 +73,9 @@ describe('development-only dependency findings on every surface', () => {
     expect(dev?.exclusion).toEqual({ kind: 'exclusion_rule', ref: DEV_DEPENDENCY_EXCLUSION });
     expect(runtime?.state).toBe('present');
     expect(runtime?.exclusion).toBeUndefined();
+    expect(dev?.risk?.sla).toBe('excluded');
+    expect(dev?.risk?.score).toBe(0);
+    expect(read?.risk.bySla.excluded).toBe(1);
   });
 
   it('persists the exclusion so a stored scan reads back the same state', async () => {
@@ -91,11 +94,17 @@ describe('development-only dependency findings on every surface', () => {
     expect(stored?.exclusion).toEqual({ kind: 'exclusion_rule', ref: DEV_DEPENDENCY_EXCLUSION });
   });
 
-  it('lifts the exclusion when include-dev is asked for', async () => {
+  it('lifts the exclusion and re-scores when include-dev is asked for', async () => {
     const { orchestrator, scanId } = await scan(null);
     const read = await orchestrator.getFindings(scanId);
     const lifted = excludeDevDependencyFindings(read?.findings ?? [], true);
-    expect(lifted.find((finding) => finding.metadata?.['package'] === 'lodash.pick')?.exclusion).toBeUndefined();
+    const dev = lifted.find((finding) => finding.metadata?.['package'] === 'lodash.pick');
+    expect(dev?.exclusion).toBeUndefined();
+    expect(dev?.state).toBeUndefined();
     expect(lifted.find((finding) => finding.metadata?.['package'] === 'lodash')?.exclusion).toBeUndefined();
+
+    const rescored = orchestrator.rescore(lifted);
+    expect(rescored.score).toBeGreaterThan(0);
+    expect(rescored.bySla.excluded).toBe(0);
   });
 });

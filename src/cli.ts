@@ -1175,6 +1175,7 @@ async function contractFor(
   targetDigest?: string | null,
   includeTests = false,
   includeDev = false,
+  rescore?: (findings: ScanFinding[]) => ScanState['risk'],
 ): Promise<ContractDocument> {
   const rawFindings = [...(state.findings ?? []), ...suppressedFindings(state)];
   // A finding in a test or fixture path is excluded by default: the file is
@@ -1213,7 +1214,10 @@ async function contractFor(
     durationMs: state.durationMs ?? null,
     error: state.error ?? null,
     engineVersion: packageVersion(),
-    risk: state.risk ?? null,
+    // `--include-dev` lifts the dev-dependency exclusion after the scan was
+    // scored, so the aggregate risk is recomputed with the scan's own context
+    // instead of keeping the score that left those findings out.
+    risk: (includeDev && rescore ? rescore(findings) : state.risk) ?? null,
     policy: state.policy ?? null,
   }, protocol);
 }
@@ -1716,6 +1720,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       images[0]?.digest ?? null,
       args.includeTests,
       args.includeDev,
+      (findings) => orchestrator.rescore(findings),
     )
   );
   if (images.length > 0) log(`${imageLines(images)}\n`);

@@ -38,14 +38,23 @@ export function excludeDevDependencyFindings<T extends { metadata?: Record<strin
 ): T[] {
   if (includeDev) {
     // `--include-dev` judges development-only findings: the exclusion this rule
-    // added is lifted, while an exclusion another rule recorded stays.
+    // added is lifted, while an exclusion another rule recorded stays. A state
+    // that only restated this exclusion is lifted with it.
     return findings.map((finding) => {
       const exclusion = finding.exclusion as { kind?: string; ref?: string } | undefined;
-      if (exclusion?.kind === 'exclusion_rule' && exclusion.ref === DEV_DEPENDENCY_EXCLUSION) {
-        const { exclusion: _lifted, ...rest } = finding;
-        return rest as T;
+      if (exclusion?.kind !== 'exclusion_rule' || exclusion.ref !== DEV_DEPENDENCY_EXCLUSION) return finding;
+      const { exclusion: _lifted, ...rest } = finding;
+      const record = rest as Record<string, unknown>;
+      const support = record['stateSupport'] as { kind?: string; ref?: string } | undefined;
+      if (
+        record['state'] === 'not_applicable' &&
+        support?.kind === 'exclusion_rule' &&
+        support.ref === DEV_DEPENDENCY_EXCLUSION
+      ) {
+        delete record['state'];
+        delete record['stateSupport'];
       }
-      return finding;
+      return rest as T;
     });
   }
   return findings.map((finding) =>

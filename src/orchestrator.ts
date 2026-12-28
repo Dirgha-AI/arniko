@@ -53,6 +53,7 @@ import {
   scoreScan,
   serializeDeployment,
   type FindingRisk,
+  type RiskInput,
   type RiskScore,
   type ScoringOptions,
   type StoredDeployment,
@@ -475,6 +476,8 @@ export class ArnikoOrchestrator {
   private cliTools: string[] = [];
   private cliScanId: string | null = null;
   private policyRulesFile: string | null = null;
+  /** The scoring context the last post-scan pass used, for a re-score after `--include-dev`. */
+  private lastScoringOptions: ScoringOptions | null = null;
 
   /**
    * Scans accepted and not yet finished. Shutdown waits on this set; the size
@@ -1309,11 +1312,23 @@ export class ArnikoOrchestrator {
    * an operator who wrote a suppression rule and got silence cannot tell a
    * clean scan from a policy that never ran. The findings themselves stand.
    */
+  /**
+   * Re-scores findings with the context the scan was scored with.
+   *
+   * `--include-dev` lifts the dev-dependency exclusion after the scan, so the
+   * aggregate risk has to be recomputed with the same context or the score
+   * would still leave the lifted findings out.
+   */
+  rescore(findings: RiskInput[]): RiskScore {
+    return scoreScan(findings, this.lastScoringOptions ?? {});
+  }
+
   private async applyPostScan(
     findings: Finding[],
     mem: MemScan | undefined,
     options: ScoringOptions
   ): Promise<{ error?: string; risk: RiskScore; applied: RuleApplication[] }> {
+    this.lastScoringOptions = options;
     let error: string | undefined;
     let applied: RuleApplication[] = [];
 
