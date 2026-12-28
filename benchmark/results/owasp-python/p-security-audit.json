@@ -66,10 +66,10 @@
     "evidenceCaseRate": 0.3103448275862069,
     "evidenceCases": 18,
     "findings": 408,
-    "proofAttempted": 0,
-    "proofInconclusive": 0,
-    "proofProven": 0,
-    "proofRate": null,
+    "proofAttempted": 77,
+    "proofInconclusive": 43,
+    "proofProven": 34,
+    "proofRate": 0.44155844155844154,
     "proofRefuted": 0,
     "stateReached": 408,
     "stateReachedRate": 1
@@ -2049,7 +2049,7 @@
     }
   ],
   "findingsOmitted": 408,
-  "generatedAt": "2026-11-24T12:41:07.554Z",
+  "generatedAt": "2026-12-28T01:58:41.327Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -16349,7 +16349,92 @@
       "unlabelled": 0
     }
   ],
-  "proof": null,
+  "proof": {
+    "attempted": 77,
+    "boot": {
+      "seconds": 3.099,
+      "started": true
+    },
+    "capped": false,
+    "channel": {
+      "cookie": 2,
+      "form": 8,
+      "header": 9,
+      "query": 15
+    },
+    "channelOrder": [
+      "cookie",
+      "query",
+      "form",
+      "header"
+    ],
+    "inconclusive": 43,
+    "inconclusiveReasons": [
+      {
+        "count": 17,
+        "reason": "the marker never appeared in the response, so the case refused the value before evaluating it"
+      },
+      {
+        "count": 12,
+        "reason": "the target did not answer a usable response for this finding: the application answered HTTP 500"
+      },
+      {
+        "count": 11,
+        "reason": "a rejected pickle is not echoed and the payload is base64, so nothing in the response distinguishes \"rejected\" from \"never delivered\": this family can prove and cannot refute"
+      },
+      {
+        "count": 3,
+        "reason": "the command text carrying the token never appeared in the response, so the case dropped or quoted the value before the shell ran"
+      }
+    ],
+    "mechanism": {
+      "function_call": {
+        "attempted": 0,
+        "inconclusive": 0,
+        "proven": 0,
+        "refuted": 0
+      },
+      "http_request": {
+        "attempted": 77,
+        "inconclusive": 43,
+        "proven": 34,
+        "refuted": 0
+      }
+    },
+    "proven": 34,
+    "reachableFindings": 77,
+    "refuted": 0,
+    "verdicts": [
+      {
+        "count": 34,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-502: Deserialization of Untrusted Data",
+          "file": "testcode/BenchmarkTest00078.py",
+          "line": 53,
+          "mechanism": "http_request",
+          "reason": "the unpickled payload created a file, so the deserialised object ran a command (channel: cookie 'BenchmarkTest00078', HTTP 200)",
+          "rule": "avoid-pickle",
+          "scanner": "opengrep"
+        },
+        "verdict": "proven"
+      },
+      {
+        "count": 43,
+        "example": {
+          "case": "suite",
+          "cwe": "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')",
+          "file": "testcode/BenchmarkTest00073.py",
+          "line": 53,
+          "mechanism": "http_request",
+          "reason": "the marker never appeared in the response, so the case refused the value before evaluating it",
+          "rule": "eval-detected",
+          "scanner": "opengrep"
+        },
+        "verdict": "inconclusive"
+      }
+    ]
+  },
   "sample": null,
   "schema": "arniko.benchmark.suite/1",
   "standard": {

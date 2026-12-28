@@ -1,33 +1,29 @@
-# OWASP Benchmark Python 0.1 — default-install re-run committed 27 December 2026
+# OWASP Benchmark Python 0.1 — all configurations re-run 28 December 2026
 
-The default-install configuration of the OWASP Python 0.1 suite was re-run on
-27 December 2026 at 2026-12-27T22:12:20Z, on engine 0.3.0, code graph on. The
-JavaScript pack restored the weak-crypto hash rule behind the crypto-role
-filter; `arniko-core-javascript` is 1.3.0. The figures did not move from the
-24 December 2026 run. `benchmark/results/owasp-python/shipped-default.json` was replaced with the
-fresh run. The three `descriptor-with-first-party-python*` configurations were
-re-run on 27 December 2026 as well, because they name `arniko-core-python`.
-Their TPR/FPR figures did not move, while their finding counts fell (the base
-descriptor from 2,118 to 2,009) because the rules are tighter. Their proof
-fields now populate because the current harness attempts proofs. `semgrep-rules`
-and `p-security-audit` are the 24 November 2026 record runs (engine 0.3.0), kept
-as the record they are. The 22 December 2026 withdrawal of the old file-level
-table stands. This page prints only the CWE-matched convention. The index rows
-in [`benchmarks.md`](benchmarks.md) carry the citable figures.
+All six configurations of the OWASP Python 0.1 suite were re-run on 28 December
+2026 between 2026-12-28T01:56:30Z and 2026-12-28T01:58:41Z, on engine 0.3.0,
+code graph on. `arniko-core-python` moved to 1.5.0 and `arniko-core-javascript`
+to 1.4.0, and two packs joined `rules/first-party/`: `arniko-core-yaml` 1.0.0
+and `arniko-core-html` 1.0.0. The new rules cover GitHub Actions pinning,
+subresource integrity, SQLAlchemy raw SQL, regex injection, format strings,
+dynamic `urllib` URLs, insecure WebSockets, logger credential leaks and
+non-literal imports. None of them fires on the OWASP Python cases, so the
+figures did not move from the 27 December 2026 run: 56.6% TPR at 12.2% FPR for
+`shipped-default` and 15.7% TPR at 9.4% FPR for `semgrep-rules`, CWE-matched.
+The default-install finding count stayed at 476 and the base descriptor's at
+2,009. `semgrep-rules` and `p-security-audit` were re-run too, so every
+committed document names the rules that ran. The 22 December 2026 withdrawal of
+the old file-level table stands. This page prints only the CWE-matched
+convention. The index rows in [`benchmarks.md`](benchmarks.md) carry the
+citable figures.
 
 ## What the record is
 
 - **corpus:** OWASP Benchmark Python 0.1, 1,230 labelled cases, pinned at
   `gitsha:f1291485808b66e20ddb6b01b10dc71b3df8c8ba`,
   `sha256:6ae082aacf3ab83d8d3772171a86e8b3dffcf7c6a623da90fe610f3a77c96d94`;
-- **runs:** `shipped-default` on 2026-12-27T22:12:20Z; the three
-  `descriptor-with-first-party-python*` configurations between
-  2026-12-27T21:12:10Z and 21:14:04Z; engine 0.3.0, code graph on.
-- **record runs:** `semgrep-rules` and `p-security-audit` on 2026-11-24
-  between 12:38:51Z and 12:41:07Z; engine 0.3.0, code graph on;
-  `semgrep-rules` and
-  `p-security-audit` on 2026-11-24 between 2026-11-24T12:38:51Z and
-  2026-11-24T12:41:07Z, engine 0.3.0, code graph on;
+- **runs:** all six configurations on 2026-12-28 between 01:56:30Z and
+  01:58:41Z; engine 0.3.0, code graph on;
 - **result documents:** `benchmark/results/owasp-python/<configuration>.json`,
   one per configuration: `shipped-default`, `semgrep-rules`,
   `descriptor-with-first-party-python`,
@@ -44,7 +40,7 @@ the fresh run on engine 0.3.0. That is the pack a default install runs:
 configuration an operator has to opt into.
 
 The pinned upstream pack alone is **15.7% TPR at 9.4% FPR** for `semgrep-rules`,
-from the 24 November 2026 run. That is somebody else's rules — LGPL-2.1 with
+from the 28 December 2026 run. That is somebody else's rules — LGPL-2.1 with
 Commons Clause, opt-in and never bundled — with none of this package's rules in
 the run, and it says nothing about what a default install finds.
 
@@ -52,7 +48,7 @@ the run, and it says nothing about what a default install finds.
 | --- | --- | --- | --- | --- |
 | `shipped-default` | the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web` | every install | 56.6% | 12.2% |
 | `semgrep-rules` | the pinned `semgrep-rules` security subdirectories alone | opt-in | 15.7% | 9.4% |
-| `descriptor-with-first-party-python` | the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.4.0 and `arniko-python-web` 1.2.0 | opt-in | not published | not published |
+| `descriptor-with-first-party-python` | the pinned `semgrep-rules` subdirectories plus `arniko-core-python` 1.5.0 and `arniko-python-web` 1.2.0 | opt-in | not published | not published |
 | `descriptor-with-first-party-python-fast` | the same descriptor with interprocedural taint off | opt-in | not published | not published |
 | `descriptor-with-first-party-python-first-tag` | the same descriptor with the CWE tag compared as `first` | opt-in | not published | not published |
 | `p-security-audit` | Semgrep `p/security-audit` from the registry, not pinned | opt-in | not published | not published |
@@ -62,13 +58,12 @@ detection lands in it with the CWE the suite labels. The index rows in
 [`benchmarks.md`](benchmarks.md) name the corpus, rule configuration, command,
 date and engine version for each citable figure. The result documents hold the
 full per-class breakdown and the file-only convention as the record they are;
-the opt-in rows above are not published, and `semgrep-rules` and
-`p-security-audit` are the 24 November 2026 record runs.
+the opt-in rows above are not published.
 
 ## How the page comes back
 
 ```sh
-arniko benchmark --suite owasp-python --all-configurations --verify \
+ARNIKO_ACCEPT_RULE_TERMS=semgrep-security-audit arniko benchmark --suite owasp-python --all-configurations --verify \
   --output-dir benchmark/results/owasp-python --report docs/benchmark-owasp-python.md
 ```
 

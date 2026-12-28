@@ -64,7 +64,7 @@ const PACKS = [
   },
   {
     name: 'arniko-core-python',
-    version: '1.4.0',
+    version: '1.5.0',
     language: 'python',
     file: join(REPO, 'rules', 'first-party', 'python.yml'),
     fixtures: join(REPO, 'rules', 'first-party', 'fixtures'),

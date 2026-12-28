@@ -1,0 +1,11 @@
+name: CI
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608
+      - uses: ./local-action
+      - uses: docker://alpine:3.18
+  reuse:
+    uses: org/repo/.github/workflows/reuse.yml@8ade135a41bc03ea155e62e844d188df1ea18608
