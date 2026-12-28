@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "engine": "opengrep",
+  "platform": "linux-x64",
+  "binary": {
+    "name": "opengrep",
+    "path": "<opengrep>",
+    "sha256": "37e93f4da5fd04a18c5c1febbdd12f7e98dfccd4d0c9cf2593bcb25eeb462da0",
+    "size": 161274624
+  },
+  "version": {
+    "argv": [
+      "--version"
+    ],
+    "stdout": "2.0.0",
+    "stderr": "",
+    "exitCode": 0
+  },
+  "scan": {
+    "invocations": [
+      [
+        "scan",
+        "--json",
+        "--no-git-ignore",
+        "--quiet",
+        "--taint-intrafile",
+        "--enable-interfile",
+        "--config",
+        "<repo>rules/first-party",
+        "<target>"
+      ],
+      [
+        "scan",
+        "--json",
+        "--no-git-ignore",
+        "--quiet",
+        "--taint-intrafile",
+        "--enable-interfile",
+        "--config",
+        "<repo>rules/python-web",
+        "<target>"
+      ],
+      [
+        "scan",
+        "--json",
+        "--no-git-ignore",
+        "--quiet",
+        "--taint-intrafile",
+        "--enable-interfile",
+        "--config",
+        "<repo>rules/java-web",
+        "<target>"
+      ]
+    ],
+    "flags": [
+      "--json",
+      "--no-git-ignore",
+      "--quiet",
+      "--taint-intrafile",
+      "--enable-interfile",
+      "--config"
+    ]
+  },
+  "packs": [
+    {
+      "id": "arniko-core-c",
+      "version": "1.0.0",
+      "digest": "sha256:1101c9b11c57b4c80c1583197073cb82367caf48edba4c3254b1537d87a3fddb",
+      "rules": 8,
+      "locator": "<repo>rules/first-party/c.yml"
+    },
+    {
+      "id": "arniko-core-csharp",
+      "version": "1.0.0",
+      "digest": "sha256:3237fa70d89e16344f62ac8c2f52b780cf617a988bd0fe4242077cace1614c40",
+      "rules": 6,
+      "locator": "<repo>rules/first-party/csharp.yml"
+    },
+    {
+      "id": "arniko-core-go",
+      "version": "2.1.0",
+      "digest": "sha256:d2155e2fc2ed56d1173413e200016c515202dc9e2e570df8081b59a74c97ea47",
+      "rules": 8,
+      "locator": "<repo>rules/first-party/go.yml"
+    },
+    {
+      "id": "arniko-core-html",
+      "version": "1.0.0",
+      "digest": "sha256:54041bbea1216db298e11f3fb10b457a841a7bc8de99bc8f855f720416ee89b4",
+      "rules": 1,
+      "locator": "<repo>rules/first-party/html.yml"
+    },
+    {
+      "id": "arniko-core-java",
+      "version": "2.1.0",
+      "digest": "sha256:2ff7dc883ea643b97c149e9cff4f65c91f3a70ec342eee118295067983306c2a",
+      "rules": 12,
+      "locator": "<repo>rules/first-party/java.yml"
+    },
+    {
+      "id": "arniko-core-javascript",
+      "version": "1.4.0",
+      "digest": "sha256:6777de5f020389b563d33d5f79dc358b4b7f412c9f4d1e013a283a936ab0a231",
+      "rules": 11,
+      "locator": "<repo>rules/first-party/javascript.yml"
+    },
+    {
+      "id": "arniko-core-javascript-gap",
+      "version": "1.0.0",
+      "digest": "sha256:c3c02e407c7b420c1cbc75aa9c14ac9aad7ddaed6b2709e8cb0538a44b0eaf35",
+      "rules": 2,
+      "locator": "<repo>rules/first-party/javascript-gap.yml"
+    },
+    {
+      "id": "arniko-core-kotlin",
+      "version": "1.1.0",
+      "digest": "sha256:39c93919d5a0bb575eb0f6d6f57c3bfb43145359cb031fba961ce912413d55c7",
+      "rules": 8,
+      "locator": "<repo>rules/first-party/kotlin.yml"
+    },
+    {
+      "id": "arniko-core-php",
+      "version": "2.1.0",
+      "digest": "sha256:f549305433ec9158a35fa0e8de43561e56d0454cfab90e2d2354a2c271756b4f",
+      "rules": 8,
+      "locator": "<repo>rules/first-party/php.yml"
+    },
+    {
+      "id": "arniko-core-python",
+      "version": "1.5.0",
+      "digest": "sha256:38339940bfa6a1c055ec90f19381c51e91df0992af59d7ac084e595b788dec86",
+      "rules": 12,
+      "locator": "<repo>rules/first-party/python.yml"
+    },
+    {
+      "id": "arniko-core-python-gap",
+      "version": "1.0.0",
+      "digest": "sha256:9b7166bd60a845a2f75b1d5657f9b913e6af8fc34ccc090c8947cc5fd4681dbd",
+      "rules": 2,
+      "locator": "<repo>rules/first-party/python-gap.yml"
+    },
+    {
+      "id": "arniko-core-ruby",
+      "version": "2.1.0",
+      "digest": "sha256:e540c4d2b5681d38c7a5fc7f3c5aeb8ec4d6681c2d5cd93fd20dd199e58e2c83",
+      "rules": 8,
+      "locator": "<repo>rules/first-party/ruby.yml"
+    },
+    {
+      "id": "arniko-core-scala",
+      "version": "1.0.0",
+      "digest": "sha256:41632230c7f163eb2bccf14a53dbafbf844cfb5565d957ecf8fc28064626de2c",
+      "rules": 8,
+      "locator": "<repo>rules/first-party/scala.yml"
+    },
+    {
+      "id": "arniko-core-swift",
+      "version": "1.0.0",
+      "digest": "sha256:4ecb1fad7fa74cb9ce3e356fa2b6fe9032c3717adc16874a8b1e56a11ae52a0f",
+      "rules": 6,
+      "locator": "<repo>rules/first-party/swift.yml"
+    },
+    {
+      "id": "arniko-core-yaml",
+      "version": "1.0.0",
+      "digest": "sha256:35fd9b009407c3ece3da9cd2ffec2e93bd89cc1040b694cadf19e53d5b5732cd",
+      "rules": 1,
+      "locator": "<repo>rules/first-party/yaml.yml"
+    },
+    {
+      "id": "arniko-java-web",
+      "version": "1.0.0",
+      "digest": "sha256:0479549947cd7edb4ca14637cd08edbf5f76e1f7418c1b6f6cd46b3557cdd710",
+      "rules": 15,
+      "locator": "<repo>rules/java-web/java-web.yml"
+    },
+    {
+      "id": "arniko-python-web",
+      "version": "1.2.0",
+      "digest": "sha256:54373ba21e8fe63d211072ace899157cc88ec01ff6ce22bf94519f8970e58092",
+      "rules": 10,
+      "locator": "<repo>rules/python-web/python-web.yml"
+    }
+  ],
+  "scannerVersion": "2.0.0",
+  "code": {
+    "head": "a465f42e4e2b03dadf7036a367ed9137adc665f3",
+    "dirty": false
+  },
+  "generatedAt": "2026-12-28T12:35:30.936Z"
+}
