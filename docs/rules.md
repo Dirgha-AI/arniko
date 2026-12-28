@@ -772,6 +772,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_rsa_no_padding_java"></a>
 <a id="arniko_saxparser_xxe_java"></a>
 <a id="arniko_secret_adyen_api_key"></a>
+<a id="arniko_secret_age_secret_key"></a>
 <a id="arniko_secret_airtable_token"></a>
 <a id="arniko_secret_aiven_token"></a>
 <a id="arniko_secret_akamai_access_token"></a>
@@ -783,6 +784,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_atlassian_api_token"></a>
 <a id="arniko_secret_auth0_client_secret"></a>
 <a id="arniko_secret_aws_access_key_id"></a>
+<a id="arniko_secret_aws_bedrock_api_key"></a>
 <a id="arniko_secret_aws_secret_access_key"></a>
 <a id="arniko_secret_axiom_token"></a>
 <a id="arniko_secret_azure_client_secret"></a>
@@ -847,6 +849,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_gcp_oauth_client_secret"></a>
 <a id="arniko_secret_gcp_oauth_refresh_token"></a>
 <a id="arniko_secret_gcp_service_account_key"></a>
+<a id="arniko_secret_generic_api_key"></a>
 <a id="arniko_secret_github_app_client_secret"></a>
 <a id="arniko_secret_github_fine_grained_token"></a>
 <a id="arniko_secret_github_app_client_secret"></a>
@@ -941,6 +944,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_slack_webhook"></a>
 <a id="arniko_secret_snyk_token"></a>
 <a id="arniko_secret_sonarqube_token"></a>
+<a id="arniko_secret_sourcegraph_access_token"></a>
 <a id="arniko_secret_sparkpost_key"></a>
 <a id="arniko_secret_splunk_token"></a>
 <a id="arniko_secret_square_access_token"></a>
@@ -1265,11 +1269,15 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_xxe_scala"></a>
 <a id="arniko_xxe_untrusted_xml_python"></a>
 <a id="aws_documented_example_key"></a>
+<a id="aws_sigv4_test_suite_credential"></a>
+<a id="aws_sigv4_test_suite_token"></a>
 <a id="azurite_emulator_key"></a>
 <a id="betterleaks_test_value"></a>
 <a id="branch_io_publishable_key"></a>
 <a id="cloudflare_turnstile_site_key"></a>
+<a id="edge_tts_trusted_client_token"></a>
 <a id="environment_interpolation"></a>
+<a id="file_path_value"></a>
 <a id="firebase_cloud_messaging_key"></a>
 <a id="hcaptcha_site_key"></a>
 <a id="launchdarkly_client_side_id"></a>
@@ -1279,6 +1287,7 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="mercadopago_public_key"></a>
 <a id="one_repeated_character"></a>
 <a id="placeholder_phrasing"></a>
+<a id="placeholder_value"></a>
 <a id="plaid_sandbox_key"></a>
 <a id="posthog_project_key"></a>
 <a id="pubnub_publish_key"></a>
