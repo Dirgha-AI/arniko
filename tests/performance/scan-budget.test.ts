@@ -64,6 +64,13 @@ const TOOLS = 'indirect-injection,agentic-security,arniko-secrets,rebuff,tool-at
  * trebles startup here. The budget is set to catch that class, which already
  * shipped once at 570 ms of startup against 140 ms of scanners.
  *
+ * Startup and total were raised on 2026-12-28 after the node 22 GitHub runner
+ * measured 18.4, 18.6 and 20.2 units of startup and 41.5 units for the warm
+ * scan against the 18- and 40-unit multiples, on commits whose node 24 run
+ * passed the same file. 24 and 50 keep 1.8-2.4× over the measured ratios and
+ * still clear the additive class: 600 ms of extra work is ~25 units at a
+ * 24 ms unit, which takes startup from 10-13 units to 35-38.
+ *
  * Aggregation is the one stage that does not scale with process spawn, because
  * it is CPU work after boot. Its multiples are set from its spread on a fast box
  * (0.4-1.15 units) with room for the scheduler, not from its best run: at 1.2
@@ -82,11 +89,11 @@ const BUDGET_MULTIPLE = {
   /** Node boot, the module graph, argument parsing, printing a version. */
   version: 18,
   /** Becoming able to scan: the same work, then the scan's own setup. */
-  startup: 18,
+  startup: 24,
   /** Assembling and validating the contract document. */
   aggregation: 3.0,
   /** The whole warm scan, on a tree this small and scanners that need no binary. */
-  total: 40,
+  total: 50,
 };
 
 /**
