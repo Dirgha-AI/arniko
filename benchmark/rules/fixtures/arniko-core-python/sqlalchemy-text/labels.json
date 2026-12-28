@@ -1,0 +1,14 @@
+{
+  "rule": "arniko.sqlalchemy-text.python",
+  "sample": {
+    "n": 25,
+    "claim_true": 24,
+    "security_tp": 0
+  },
+  "definitions": {
+    "claim_true": "The author's claim label: the rule's stated claim (a dynamic SQL string reaches text()) holds for the finding.",
+    "security_tp": "An independently actionable security true positive: the interpolated value can change the statement in a way an attacker controls."
+  },
+  "source": "SANC-386 post-fix adjudication, 249-repository corpus, 25 sampled shipping findings",
+  "note": "claim_true is not actionable security precision. The adjudication records 24/25 claim labels (1 false positive: an unrelated layout function named text()) with the interpolated value a constant, placeholder or internal identifier; the author estimated about 0/25 as an actionable security true positive. The two counts are kept separate and must not be pooled."
+}

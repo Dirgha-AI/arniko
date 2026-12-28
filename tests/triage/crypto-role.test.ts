@@ -537,3 +537,57 @@ describe('targetSourceReader', () => {
     expect(targetSourceReader('/nonexistent/arniko-target', 'path')('src/a.ts')).toBeNull();
   });
 });
+
+describe('P30 — CRAM-MD5 hand-rolled HMAC-MD5 (kanboard/kanboard)', () => {
+  // SANC-383 pilot40 site P30: SwiftMailer CramMd5Authenticator.php:66,
+  // `$secret = pack('H32', md5($secret));`. The v2 rubric's keyed-MAC clause
+  // makes this a false positive (role non_security, category hmac_keyed_mac),
+  // and the deterministic filter must agree with that rubric flag.
+  const LINES = [
+    '            return false;',
+    '        }',
+    '    }',
+    '',
+    '    /**',
+    '     * Generate a CRAM-MD5 response from a server challenge.',
+    '     *',
+    '     * @param string $secret',
+    '     * @param string $challenge',
+    '     *',
+    '     * @return string',
+    '     */',
+    '    private function _getResponse($secret, $challenge)',
+    '    {',
+    '        if (strlen($secret) > 64) {',
+    "            $secret = pack('H32', md5($secret));",
+    '        }',
+    '',
+    '        if (strlen($secret) < 64) {',
+    '            $secret = str_pad($secret, 64, chr(0));',
+    '        }',
+    '',
+    '        $k_ipad = substr($secret, 0, 64) ^ str_repeat(chr(0x36), 64);',
+    '        $k_opad = substr($secret, 0, 64) ^ str_repeat(chr(0x5C), 64);',
+    '',
+    "        $inner = pack('H32', md5($k_ipad.$challenge));",
+    '        $digest = md5($k_opad.$inner);',
+    '',
+    '        return $digest;',
+    '    }',
+  ];
+  const FILE = 'libs/swiftmailer/classes/Swift/Transport/Esmtp/Auth/CramMd5Authenticator.php';
+
+  it('classifies the packed MD5 secret as a keyed HMAC (non-security)', () => {
+    const verdict = classify(LINES, 15, FILE);
+    expect(verdict.role).toBe('non_security');
+    expect(verdict.category).toBe('hmac_keyed_mac');
+  });
+
+  it('excludes the finding through the crypto-role filter', () => {
+    const findings: CryptoRoleCandidate[] = [
+      { file: FILE, line: 16, ruleId: 'arniko.weak-crypto.php', cwe: 'CWE-327' },
+    ];
+    const out = excludeNonSecurityCryptoFindings(findings, () => LINES.join('\n'));
+    expect(out[0]?.exclusion).toEqual({ kind: 'exclusion_rule', ref: CRYPTO_ROLE_EXCLUSION });
+  });
+});
