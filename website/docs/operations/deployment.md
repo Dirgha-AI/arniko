@@ -24,12 +24,12 @@ would govern a hosted service has no service to govern yet.
 arniko scan --target ./src --tools opengrep,trufflehog --format sarif -o out.sarif
 ```
 
-The CLI needs Node 20 or newer and nothing else. It writes results to stdout or
-to a file and never touches the database. Scanner binaries are optional, and each
-missing one is reported rather than assumed absent-and-clean.
+The CLI needs Node 22.13 or newer and nothing else. It writes results to stdout
+or to a file and never touches the database. Scanner binaries are optional, and
+each missing one is reported rather than assumed absent-and-clean.
 
-On Node 20, everything works except `arniko graph` and the reachability step of a
-scan, because the graph store is `node:sqlite`.
+The graph store is `node:sqlite`, which ships with Node 22.5 and later, so every
+supported Node version has it.
 
 ## Docker
 

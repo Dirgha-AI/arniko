@@ -50,8 +50,11 @@ describe('the Debian and RPM metadata', () => {
   });
 
   it('requires the node version the package declares', () => {
-    expect(read('packaging/debian/control.in')).toContain('Depends: nodejs (>= 20)');
-    expect(read('packaging/rpm/arniko.spec')).toContain('Requires:       nodejs >= 20');
+    const engines = (JSON.parse(read('package.json')) as { engines?: { node?: string } }).engines?.node ?? '';
+    const floor = /^>=(\d+\.\d+\.\d+)$/.exec(engines)?.[1];
+    expect(floor, 'package.json engines.node is not a >=x.y.z floor').toBeTruthy();
+    expect(read('packaging/debian/control.in')).toContain(`Depends: nodejs (>= ${floor})`);
+    expect(read('packaging/rpm/arniko.spec')).toContain(`Requires:       nodejs >= ${floor}`);
   });
 
   it('installs the completions the package builds', () => {

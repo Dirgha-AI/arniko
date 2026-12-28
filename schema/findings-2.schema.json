@@ -64,7 +64,7 @@
       "$ref": "#/$defs/risk"
     },
     "policy": {
-      "description": "Post-scan policy applications, when a rules file ran: which rule, what it did, and how many findings it touched. A suppressed finding is not in `findings`, so without this record a filtered scan reads exactly like a narrower one.",
+      "description": "Post-scan policy applications, when a rules file ran: which rule, what it did, and how many findings it touched. A suppressed finding stays in `findings` as `not_applicable`, with the rule id as its `stateSupport.ref`; this block records the rule applications and their totals.",
       "type": [
         "object",
         "null"
