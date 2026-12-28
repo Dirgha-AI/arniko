@@ -1,25 +1,755 @@
 {
+  "caught": [
+    {
+      "case": "aws-key-pair",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "axios-ssrf-redos",
+      "scanner": "grype"
+    },
+    {
+      "case": "axios-ssrf-redos",
+      "scanner": "trivy"
+    },
+    {
+      "case": "create-cipher-ecb",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "dockerfile-root-latest",
+      "scanner": "checkov"
+    },
+    {
+      "case": "dockerfile-root-latest",
+      "scanner": "trivy"
+    },
+    {
+      "case": "flask-cursor-fstring",
+      "scanner": "bandit"
+    },
+    {
+      "case": "flask-cursor-fstring",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "flask-os-system",
+      "scanner": "bandit"
+    },
+    {
+      "case": "flask-os-system",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "flask-pickle-loads",
+      "scanner": "bandit"
+    },
+    {
+      "case": "flask-pickle-loads",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "follow-redirects-credential-leak",
+      "scanner": "grype"
+    },
+    {
+      "case": "follow-redirects-credential-leak",
+      "scanner": "trivy"
+    },
+    {
+      "case": "git-clone-url",
+      "scanner": "bearer"
+    },
+    {
+      "case": "git-clone-url",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "github-pat",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "github-pat",
+      "scanner": "trufflehog"
+    },
+    {
+      "case": "hardcoded-aes-key",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "imagemagick-convert",
+      "scanner": "bearer"
+    },
+    {
+      "case": "imagemagick-convert",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "jwt-verify-no-algorithm",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "knex-raw-filter",
+      "scanner": "bearer"
+    },
+    {
+      "case": "knex-raw-filter",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "kubernetes-privileged-pod",
+      "scanner": "checkov"
+    },
+    {
+      "case": "kubernetes-privileged-pod",
+      "scanner": "trivy"
+    },
+    {
+      "case": "lodash-prototype-pollution",
+      "scanner": "grype"
+    },
+    {
+      "case": "lodash-prototype-pollution",
+      "scanner": "trivy"
+    },
+    {
+      "case": "marshal-cache-load",
+      "scanner": "bandit"
+    },
+    {
+      "case": "math-random-reset-token",
+      "scanner": "bearer"
+    },
+    {
+      "case": "math-random-reset-token",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "md5-password-hash",
+      "scanner": "bearer"
+    },
+    {
+      "case": "md5-password-hash",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "minimist-prototype-pollution",
+      "scanner": "grype"
+    },
+    {
+      "case": "minimist-prototype-pollution",
+      "scanner": "trivy"
+    },
+    {
+      "case": "node-fetch-redirect-leak",
+      "scanner": "grype"
+    },
+    {
+      "case": "node-fetch-redirect-leak",
+      "scanner": "trivy"
+    },
+    {
+      "case": "node-mysql-concat",
+      "scanner": "bearer"
+    },
+    {
+      "case": "node-mysql-concat",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "node-pg-sort-param",
+      "scanner": "bearer"
+    },
+    {
+      "case": "node-pg-sort-param",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "node-serialize-unserialize",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "ping-host",
+      "scanner": "bearer"
+    },
+    {
+      "case": "ping-host",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "python-cursor-percent-format",
+      "scanner": "bandit"
+    },
+    {
+      "case": "python-cursor-percent-format",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "python-eval-expression",
+      "scanner": "bandit"
+    },
+    {
+      "case": "python-random-otp",
+      "scanner": "bandit"
+    },
+    {
+      "case": "python-random-otp",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "python-subprocess-shell",
+      "scanner": "bandit"
+    },
+    {
+      "case": "python-subprocess-shell",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "pyyaml-load-unsafe",
+      "scanner": "bandit"
+    },
+    {
+      "case": "pyyaml-load-unsafe",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "qs-prototype-pollution",
+      "scanner": "grype"
+    },
+    {
+      "case": "qs-prototype-pollution",
+      "scanner": "trivy"
+    },
+    {
+      "case": "rsa-private-key",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "rsa-private-key",
+      "scanner": "trufflehog"
+    },
+    {
+      "case": "sendgrid-key",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "sendgrid-key",
+      "scanner": "trufflehog"
+    },
+    {
+      "case": "slack-bot-token",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "slack-bot-token",
+      "scanner": "trufflehog"
+    },
+    {
+      "case": "sqlalchemy-text-format",
+      "scanner": "bandit"
+    },
+    {
+      "case": "sqlalchemy-text-format",
+      "scanner": "opengrep"
+    },
+    {
+      "case": "stripe-live-key",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "stripe-live-key",
+      "scanner": "trufflehog"
+    },
+    {
+      "case": "terraform-open-security-group",
+      "scanner": "checkov"
+    },
+    {
+      "case": "terraform-open-security-group",
+      "scanner": "trivy"
+    },
+    {
+      "case": "terraform-public-bucket",
+      "scanner": "checkov"
+    },
+    {
+      "case": "terraform-public-bucket",
+      "scanner": "trivy"
+    },
+    {
+      "case": "terraform-unencrypted-volume",
+      "scanner": "checkov"
+    },
+    {
+      "case": "terraform-unencrypted-volume",
+      "scanner": "trivy"
+    },
+    {
+      "case": "terraform-wildcard-iam",
+      "scanner": "checkov"
+    },
+    {
+      "case": "twilio-api-key",
+      "scanner": "betterleaks"
+    },
+    {
+      "case": "vm-run-in-new-context",
+      "scanner": "bearer"
+    },
+    {
+      "case": "vm-run-in-new-context",
+      "scanner": "opengrep"
+    }
+  ],
   "corpus": {
     "by_category": {
-      "command-injection": 7,
+      "buffer-overflow": 1,
+      "code-injection": 1,
+      "command-injection": 13,
       "dependency": 7,
-      "deserialization": 6,
+      "deserialization": 12,
+      "file-inclusion": 1,
       "iac": 8,
+      "path-traversal": 6,
       "secrets": 9,
-      "sql-injection": 7,
-      "weak-crypto": 8
+      "sql-injection": 19,
+      "template-injection": 1,
+      "weak-crypto": 14,
+      "weak-randomness": 1,
+      "xxe": 1
     },
-    "cases": 52,
-    "digest": "sha256:b91729da9f9d5934b68a896f14ccfcff8bade6d9a41412ec7e29ebfe6e7036f1",
+    "cases": 94,
+    "digest": "sha256:ab4ae9a9a5a286a59223553fa420ebb904d5b6291a94a2899d0e8503b8660ed7",
     "negative": 10,
-    "safe": 42,
-    "vulnerable": 42
+    "safe": 84,
+    "vulnerable": 84
   },
   "engine": {
     "name": "arniko",
     "version": "0.3.0"
   },
-  "exclusions": [],
+  "exclusions": [
+    {
+      "case": "c-path-copy",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-path-copy/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-path-copy",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-path-copy/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-report-eval",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-report-eval/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-report-eval",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-report-eval/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "c-report-shell",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-report-shell/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-report-shell",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-report-shell/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-argv-shell",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-argv-shell/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-argv-shell",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-argv-shell/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-convert-process",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-convert-process/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-convert-process",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-convert-process/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-imagemagick-path",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-imagemagick-path/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-imagemagick-path",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-imagemagick-path/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-archive-extract",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-archive-extract/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-archive-extract",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-archive-extract/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-archive-process",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-archive-process/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-archive-process",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-archive-process/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "c-frame-apply",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-frame-apply/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-frame-apply",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-frame-apply/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-job-gob",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-job-gob/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-job-gob",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-job-gob/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-command-stream",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-command-stream/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-command-stream",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-command-stream/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-cart-cookie",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-cart-cookie/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-cart-cookie",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-cart-cookie/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-yaml-upload",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-yaml-upload/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-yaml-upload",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-yaml-upload/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-event-stream",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-event-stream/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-event-stream",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-event-stream/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-plugin-loader",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-plugin-loader/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-plugin-loader",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-plugin-loader/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "c-log-open",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-log-open/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-log-open",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-log-open/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-config-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-config-file/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-config-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-config-file/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-report-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-report-file/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-report-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-report-file/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-invoice-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-invoice-file/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-invoice-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-invoice-file/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-export-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-export-file/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-export-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-export-file/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-report-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-report-file/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-report-file",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-report-file/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "c-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-helper-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-helper-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "c-tenant-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-tenant-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-tenant-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-tenant-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-helper-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-helper-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-report-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-report-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-report-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-report-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-helper-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-helper-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-tenant-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-tenant-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-tenant-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-tenant-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-helper-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-helper-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-order-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-order-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-order-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-order-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-helper-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-helper-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-tenant-lookup",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-tenant-lookup/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-tenant-lookup",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-tenant-lookup/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-helper-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-helper-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-helper-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-tenant-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-tenant-query/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-tenant-query",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-tenant-query/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-email-template",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-email-template/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "c-sha1-digest",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-sha1-digest/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-email-template",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-email-template/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "c-sha1-digest",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/c-sha1-digest/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "go-legacy-cipher",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-legacy-cipher/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "go-legacy-cipher",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/go-legacy-cipher/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-legacy-cipher",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-legacy-cipher/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-legacy-cipher",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-legacy-cipher/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "php-legacy-hash",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-legacy-hash/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "php-legacy-hash",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/php-legacy-hash/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "ruby-sha1-digest",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-sha1-digest/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "ruby-sha1-digest",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/ruby-sha1-digest/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-legacy-digest",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-legacy-digest/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-legacy-digest",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-legacy-digest/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "kotlin-token-issue",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-token-issue/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "kotlin-token-issue",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/kotlin-token-issue/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    },
+    {
+      "case": "scala-manifest-parse",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-manifest-parse/vulnerable; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "vulnerable"
+    },
+    {
+      "case": "scala-manifest-parse",
+      "reason": "opengrep skipped (opengrep read no files under /tmp/arniko-benchmark-iRfVgW/cases/scala-manifest-parse/safe; it skips tests/ and vendor/ by default, so pass --exclude overrides or scan a copy outside those paths)",
+      "target": "safe"
+    }
+  ],
   "false_negatives": [
     {
       "case": "marshal-cache-load",
@@ -46,35 +776,35 @@
       "scanner": "trivy"
     }
   ],
-  "findingsOmitted": 464,
-  "generated_at": "2026-11-24T13:45:34.471Z",
+  "findingsOmitted": 474,
+  "generated_at": "2026-12-28T12:51:37.627Z",
   "graph": "on",
   "overall": {
     "caught": 67,
     "expected": 71,
-    "false_positives": 260,
-    "findings": 464,
+    "false_positives": 268,
+    "findings": 474,
     "missed": 4,
-    "precision": 0.4396551724137931,
+    "precision": 0.4345991561181435,
     "recall": 0.9436619718309859,
-    "true_positives": 204,
+    "true_positives": 206,
     "unknown": 127,
-    "unknown_rate": 0.27370689655172414
+    "unknown_rate": 0.2679324894514768
   },
   "product": {
     "caught": 41,
     "expected": 42,
-    "false_positives": 260,
-    "findings": 464,
+    "false_positives": 268,
+    "findings": 474,
     "missed": 1,
-    "precision": 0.4396551724137931,
+    "precision": 0.4345991561181435,
     "recall": 0.9761904761904762,
-    "true_positives": 204,
+    "true_positives": 206,
     "unknown": 127,
-    "unknown_rate": 0.27370689655172414
+    "unknown_rate": 0.2679324894514768
   },
   "rules": {
-    "digest": "sha256:a7915e1105039772c25ae709da78327f3c61d9d2060556090a84fa51944a479e",
+    "digest": "sha256:4657f204ddcb228619cba8a26659560147d52e63166e26712be24f23824ec717",
     "source": "path:benchmark/rules"
   },
   "scanners": [
@@ -138,19 +868,19 @@
       "caught": 6,
       "excluded": 0,
       "expected": 6,
-      "false_positives": 81,
-      "findings": 121,
+      "false_positives": 85,
+      "findings": 126,
       "missed": 0,
-      "precision": 0.3305785123966942,
+      "precision": 0.3253968253968254,
       "recall": 1,
       "scanner": "grype",
-      "true_positives": 40,
+      "true_positives": 41,
       "unknown": 0,
       "unknown_rate": 0
     },
     {
       "caught": 21,
-      "excluded": 0,
+      "excluded": 42,
       "expected": 23,
       "false_positives": 1,
       "findings": 23,
@@ -166,15 +896,15 @@
       "caught": 10,
       "excluded": 0,
       "expected": 11,
-      "false_positives": 84,
-      "findings": 145,
+      "false_positives": 88,
+      "findings": 150,
       "missed": 1,
-      "precision": 0.4206896551724138,
+      "precision": 0.41333333333333333,
       "recall": 0.9090909090909091,
       "scanner": "trivy",
-      "true_positives": 61,
+      "true_positives": 62,
       "unknown": 29,
-      "unknown_rate": 0.2
+      "unknown_rate": 0.19333333333333333
     },
     {
       "caught": 5,
@@ -196,8 +926,8 @@
     "exploitable": 0,
     "judged": 18,
     "other": 0,
-    "present": 3,
-    "reachable": 15,
+    "present": 5,
+    "reachable": 13,
     "unknown": 0
   }
 }

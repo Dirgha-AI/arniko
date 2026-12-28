@@ -176,6 +176,12 @@ export interface FalseNegative {
   detail: string;
 }
 
+/** One (case, scanner) pair a run caught: the unit the regression check compares. */
+export interface CaughtPair {
+  case: string;
+  scanner: string;
+}
+
 export interface BenchmarkResult {
   schema: 'arniko.benchmark/1';
   engine: { name: 'arniko'; version: string };

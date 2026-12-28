@@ -328,6 +328,19 @@ describe('the regression check', () => {
     const before = base([{ ...finding('exec-route', 'vulnerable', 'opengrep', 'reachable', 'app.ts', 10), matched: true }]);
     expect(lostDetections(before, before)).toEqual([]);
   });
+
+  it('reads a baseline record that carries caught pairs and no findings', () => {
+    const before = {
+      caught: [{ case: 'exec-route', scanner: 'opengrep' }],
+      findingsOmitted: 1,
+    } as unknown as BenchmarkResult;
+    expect(lostDetections(before, base([]))).toEqual([{ case: 'exec-route', scanner: 'opengrep' }]);
+  });
+
+  it('refuses a baseline with neither findings nor caught pairs by name', () => {
+    const before = { findingsOmitted: 4 } as unknown as BenchmarkResult;
+    expect(() => lostDetections(before, base([]))).toThrow(/neither findings nor caught pairs/);
+  });
 });
 
 describe('the report', () => {

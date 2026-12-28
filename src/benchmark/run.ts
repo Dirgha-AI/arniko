@@ -14,7 +14,7 @@ import { corpusDigest, loadCorpus } from './corpus.js';
 import { treeDigest } from './fixtures.js';
 import { applyEnvironment, createWorkspace, engineVersion, removeWorkspace, scanTarget } from './scan.js';
 import { scoreRun } from './score.js';
-import type { BenchmarkResult, CorpusCase, ScoredFinding, TargetKind, TargetRun } from './types.js';
+import type { BenchmarkResult, CaughtPair, CorpusCase, ScoredFinding, TargetKind, TargetRun } from './types.js';
 
 export interface RunOptions {
   /** Corpus root, absolute. */
@@ -133,18 +133,44 @@ export async function runBenchmark(options: RunOptions): Promise<BenchmarkResult
  * because a scanner regressed is the thing this is for, and a threshold would
  * only hide the first, cheap regression.
  */
+export function caughtPairs(result: Pick<BenchmarkResult, 'findings'>): CaughtPair[] {
+  const seen = new Set<string>();
+  const pairs: CaughtPair[] = [];
+  for (const finding of result.findings) {
+    if (!finding.matched || finding.target !== 'vulnerable') continue;
+    const key = `${finding.case}\u0000${finding.scanner}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ case: finding.case, scanner: finding.scanner });
+  }
+  return pairs.sort((a, b) => a.case.localeCompare(b.case) || a.scanner.localeCompare(b.scanner));
+}
+
+/** The record `--output` writes: the result without the per-finding array. */
+export type BenchmarkRecord = Omit<BenchmarkResult, 'findings'> & {
+  findingsOmitted: number;
+  caught: CaughtPair[];
+};
+
+function caughtSet(result: BenchmarkResult | BenchmarkRecord): Set<string> {
+  if (Array.isArray((result as BenchmarkResult).findings)) {
+    return new Set(caughtPairs(result as BenchmarkResult).map((pair) => `${pair.case}\u0000${pair.scanner}`));
+  }
+  const caught = (result as BenchmarkRecord).caught;
+  if (Array.isArray(caught)) {
+    return new Set(caught.map((pair) => `${pair.case}\u0000${pair.scanner}`));
+  }
+  throw new Error(
+    'the baseline has neither findings nor caught pairs; regenerate it with `arniko benchmark --output` from this version',
+  );
+}
+
 export function lostDetections(
-  baseline: BenchmarkResult,
+  baseline: BenchmarkResult | BenchmarkRecord,
   current: BenchmarkResult,
 ): Array<{ case: string; scanner: string }> {
-  const caught = (result: BenchmarkResult) =>
-    new Set(
-      result.findings
-        .filter((finding) => finding.matched && finding.target === 'vulnerable')
-        .map((finding) => `${finding.case}\u0000${finding.scanner}`),
-    );
-  const before = caught(baseline);
-  const now = caught(current);
+  const before = caughtSet(baseline);
+  const now = caughtSet(current);
   const lost: Array<{ case: string; scanner: string }> = [];
   for (const key of before) {
     if (now.has(key)) continue;
