@@ -1,7 +1,7 @@
 # Local CI
 
-`.github/workflows/ci.yml` is the definition of what has to be true before a
-merge. This page is about running those checks on a machine. The inner loop does
+`.github/workflows/ci-fast.yml` is the blocking pull-request gate.
+`.github/workflows/ci-heavy.yml` is the post-merge heavy suite. This page is about running those checks on a machine. The inner loop does
 not wait on a runner, and a merge decision does not depend on GitHub Actions
 being billable or reachable.
 
@@ -49,7 +49,7 @@ machine without a daemon, where the row says so.
 
 ## Which local check is which CI job
 
-| Check in `local-gate.sh` | `ci.yml` job and step | What it proves |
+| Check in `local-gate.sh` | `ci-heavy.yml` job and step | What it proves |
 | --- | --- | --- |
 | `install (pnpm install --frozen-lockfile)` | node — `Install` | The lockfile matches `package.json` |
 | `lint (pnpm lint)` | node — `Lint` | biome lint over the tree |
@@ -112,7 +112,7 @@ as a pass. The rules it follows:
 ./scripts/act-ci.sh rust
 ```
 
-act (nektos/act, MIT) parses `.github/workflows/ci.yml` and executes it in a
+act (nektos/act, MIT) parses `.github/workflows/ci-heavy.yml` and executes it in a
 container. `.actrc` holds the image mapping, which is the one thing act cannot
 know. `ubuntu-24.04` and `ubuntu-latest` are GitHub's hosted labels, and each
 resolves here to a `catthehacker/ubuntu:act-*` image that carries a runner's

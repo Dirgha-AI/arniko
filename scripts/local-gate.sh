@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# The merge gate: every check .github/workflows/ci.yml runs, on this machine, and
+# The merge gate: every check .github/workflows/ci-heavy.yml runs, on this machine, and
 # the verdict posted to the local forge as a commit status. A pull request that
 # does not carry a success from this context cannot be merged — see
 # docs/local-forge.md.
@@ -229,7 +229,7 @@ done
 
 # ---------------------------------------------------------------- the checks
 
-# ci.yml's node job sets ARNIKO_SKIP_NATIVE_BUILD=1 so the product half of the
+# ci-heavy.yml's node job sets ARNIKO_SKIP_NATIVE_BUILD=1 so the product half of the
 # contract is exercised with the engine absent. The flag is set on these steps and
 # nowhere else: the native step below must build the addon, and a flag exported for
 # the whole script would make it certify an artefact it never produced.
@@ -322,7 +322,7 @@ docker_build() {
   docker build -t arniko:gate .
 }
 
-# ci.yml's health check: /health, a 401 without a credential, a 200 with one.
+# ci-heavy.yml's health check: /health, a 401 without a credential, a 200 with one.
 docker_health() {
   docker_ready || return 1
   docker rm -f arniko-gate >/dev/null 2>&1 || true
@@ -453,7 +453,7 @@ else
 fi
 
 if [ "$TESTBED" -eq 0 ]; then
-  skip_step "testbed e2e (./scripts/e2e.sh)" "not requested: --testbed builds a 5-15 GB image and drives the real scanners (the testbed job in ci.yml)"
+  skip_step "testbed e2e (./scripts/e2e.sh)" "not requested: --testbed builds a 5-15 GB image and drives the real scanners (the testbed job in ci-heavy.yml)"
 else
   run_step "testbed e2e (./scripts/e2e.sh)" "the full image and the suite in tests/e2e" ./scripts/e2e.sh
 fi

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/banner.png" alt="Dirgha Scan: 14-language reachability and coverage-honest security scanning" width="100%">
+  <img src="assets/banner.png" alt="Dirgha Scan: scanning that separates a clean repository from a scan that never ran" width="100%">
 
   <h1>Dirgha Scan (Arniko)</h1>
 

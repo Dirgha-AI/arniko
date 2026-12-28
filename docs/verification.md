@@ -4,13 +4,14 @@ Short version: GitHub Actions runs on the public repository, and `scripts/local-
 
 ## Hosted CI
 
-`.github/workflows/ci.yml` runs on every pull request and on every push to `main`.
+`.github/workflows/ci-fast.yml` runs on every pull request.
+`.github/workflows/ci-heavy.yml` runs on every push to `main`.
 It runs lint, docs style, typecheck, build, the test suite, the Rust workspace and the packaging checks.
 A pull request is ready to merge when the required checks are green on its head commit.
 
 ## The local gate
 
-`scripts/local-gate.sh` runs the checks that `.github/workflows/ci.yml` defines.
+`scripts/local-gate.sh` runs the checks that `.github/workflows/ci-heavy.yml` defines.
 It prints one table with a row per check: its status, its time, and for anything that did not run, the reason.
 It exits non-zero if any check failed or its verdict could not be recorded.
 

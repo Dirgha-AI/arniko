@@ -3,7 +3,7 @@
 # Run the real workflow YAML in Docker with nektos/act.
 #
 # scripts/local-gate.sh reimplements the steps; this runs the steps themselves,
-# from .github/workflows/ci.yml, inside the container the `runs-on` label maps to.
+# from .github/workflows/ci-heavy.yml, inside the container the `runs-on` label maps to.
 # When the two disagree, act is right.
 #
 #   ./scripts/act-ci.sh                     every job act can run here
@@ -23,7 +23,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-WORKFLOW=".github/workflows/ci.yml"
+WORKFLOW=".github/workflows/ci-heavy.yml"
 EVENT="${ACT_EVENT:-pull_request}"
 
 # The jobs ci.yml defines, and whether act can run each here.

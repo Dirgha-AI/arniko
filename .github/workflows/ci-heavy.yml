@@ -1,13 +1,15 @@
-name: CI
+name: CI heavy
 
 on:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-heavy-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -495,3 +497,31 @@ jobs:
       - name: Clean up
         if: always()
         run: docker rm -f arniko-ci || true
+
+  open-regression-issue:
+    name: open-regression-issue
+    needs: [node, docs, supply-chain, rust, native, testbed, docker]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the P0 post-merge regression issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="P0 post-merge regression: ci-heavy failed on main at ${SHA:0:12}"
+          body=$(printf 'ci-heavy failed on `main` at `%s`.\n\nRun: %s\n\nA fix-or-revert worker should pick this up from the tracker.\n' "$SHA" "$RUN_URL")
+          existing=$(gh issue list --repo "$REPO" --label post-merge-regression --state open --search "$SHA" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body "$body"
+            echo "updated issue #$existing"
+          else
+            gh issue create --repo "$REPO" --title "$title" --label post-merge-regression --label p0 --body "$body"
+          fi
