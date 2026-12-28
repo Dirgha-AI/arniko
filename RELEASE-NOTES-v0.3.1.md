@@ -40,7 +40,7 @@ The published figures are indexed in [`docs/benchmarks.md`](docs/benchmarks.md).
 ## Release status
 
 `@dirgha/arniko@0.3.1` is prepared for publication. The tag is not created yet.
-The prepared package is `dirgha-arniko-0.3.1.tgz` (__BYTES__ bytes, __FILES__ files), sha256 `__PREPARED_SHA256__`.
+The prepared package is `dirgha-arniko-0.3.1.tgz` (21,367,979 bytes, 1,412 files), sha256 `3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a`.
 That digest is from the prepared pack; the published tarball digest is recorded from the tag build.
 
 ## Known limitations

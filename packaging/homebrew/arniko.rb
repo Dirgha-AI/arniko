@@ -4,7 +4,7 @@ class Arniko < Formula
   url "https://github.com/Dirgha-AI/arniko/releases/download/v0.3.1/dirgha-arniko-0.3.1.tgz"
   # Built from the 0.3.1 release commit. Regenerate it from the tagged asset
   # with `./scripts/package.sh pins <asset>`.
-  sha256 "__PREPARED_SHA256__"
+  sha256 "3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a"
   license any_of: ["Apache-2.0", "MPL-2.0"]
 
   depends_on "node"

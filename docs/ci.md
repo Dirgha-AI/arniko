@@ -322,7 +322,7 @@ steps:
     env:
       ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}
       ARNIKO_TARBALL: dirgha-arniko-0.3.1.tgz
-      ARNIKO_SHA256: __PREPARED_SHA256__
+      ARNIKO_SHA256: 3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a
     run: |
       set -euo pipefail
       : "${ARNIKO_TARBALL_URL:?set the repository variable ARNIKO_TARBALL_URL to the URL that serves $ARNIKO_TARBALL}"
