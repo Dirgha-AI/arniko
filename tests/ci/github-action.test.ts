@@ -211,21 +211,21 @@ exit 0
 
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
     expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.3\.0\.tgz/);
-    // The hash is the tarball built from the 0.3.0 release commit and must be
-    // regenerated from the tagged asset before the tag is published. Written
-    // out here so an edit to the template that leaves the pin behind fails.
-    expect(workflow).toContain('ARNIKO_SHA256: d101b36c14b5cceab080966437b5b688b71925bf9148ed519c8be25f7803639e');
+    // The hash is the 0.3.0 release tarball from the tag build (SHA256SUMS).
+    // Written out here so an edit to the template that leaves the pin behind
+    // fails.
+    expect(workflow).toContain('ARNIKO_SHA256: 0b313bfa8c5ec13f0a5d58704adee7faeaec5d90b82fb966e40a364de05bbcd3');
     expect(workflow).toMatch(/sha256sum -c -/);
     expect(workflow).not.toMatch(/\|\s*sh\b/);
   });
 
-  it('takes the artifact URL from the customer, because no release is published yet', () => {
+  it('takes the artifact URL from the customer', () => {
     const workflow = generateGitHubAction();
     const pipeline = generateGitLabCI();
 
-    // v0.3.0 is not published, so a hardcoded download URL would be a link to
-    // nothing. The step names the variable it needs and refuses to run without
-    // it, rather than fetching whatever answers at a guessed address.
+    // The template still requires the customer to name the URL; the step names
+    // the variable it needs and refuses to run without it, rather than fetching
+    // whatever answers at a guessed address.
     expect(workflow).toContain('ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}');
     expect(workflow).toContain('ARNIKO_TARBALL_URL:?');
     expect(pipeline).toContain('ARNIKO_TARBALL_URL:?');
