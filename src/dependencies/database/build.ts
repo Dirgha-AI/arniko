@@ -97,8 +97,8 @@ export async function buildAdvisoryDatabase(options: BuildOptions): Promise<Buil
          aliases = excluded.aliases`,
     );
     const insertAffected = db.prepare(
-      `INSERT INTO affected (advisory_id, ecosystem, name_raw, name_norm, ranges, versions, purl, ecosystem_specific)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO affected (advisory_id, ecosystem, name_norm, ranges, versions)
+       VALUES (?, ?, ?, ?, ?)`,
     );
 
     const seen = new Set<string>();
@@ -158,12 +158,9 @@ export async function buildAdvisoryDatabase(options: BuildOptions): Promise<Buil
             insertAffected.run(
               advisory.id,
               row.ecosystem,
-              row.nameRaw,
               row.nameNorm,
               JSON.stringify(row.ranges),
               JSON.stringify(row.versions),
-              row.purl,
-              JSON.stringify(row.ecosystemSpecific ?? null),
             );
           }
         }

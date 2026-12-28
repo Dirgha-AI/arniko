@@ -8,6 +8,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,7 +27,11 @@ interface Run {
 }
 
 function runDeps(args: string[]): Run {
-  const result = spawnSync(tsx, [cli, 'deps', ...args], { cwd: repoRoot, encoding: 'utf8' });
+  return runDepsWithEnv(args, process.env);
+}
+
+function runDepsWithEnv(args: string[], env: NodeJS.ProcessEnv): Run {
+  const result = spawnSync(tsx, [cli, 'deps', ...args], { cwd: repoRoot, encoding: 'utf8', env });
   return {
     status: result.status,
     document: result.stdout ?? '',
@@ -108,6 +113,22 @@ describe('arniko deps', () => {
     expect(result.output).toContain('Accept with justification');
   });
 
+  it('resolves an exact pin in package.json when no lockfile is present', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'arniko-deps-pin-'));
+    try {
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({ name: 'pin', version: '1.0.0', dependencies: { lodash: '4.17.15' } }),
+      );
+      const result = runDeps(['scan', '--db', database, '--target', root, '--ecosystem', 'npm']);
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toContain('lodash');
+      expect(result.output).toContain('4.17.15');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('exits 2 when part of the tree was not checked', () => {
     const result = runDeps([
       'scan',
@@ -129,6 +150,81 @@ describe('arniko deps', () => {
     expect(parsed.unresolved.some((entry) => entry.declaration === 'urllib3>=1.26')).toBe(true);
   });
 
+  it('keeps a development-only finding in the JSON as excluded evidence', () => {
+    const treeExtra = join(fixtures, 'tree-extra');
+    const defaultRun = runDeps([
+      'scan',
+      '--db',
+      database,
+      '--target',
+      treeExtra,
+      '--ecosystem',
+      'npm',
+      '--format',
+      'json',
+    ]);
+    const parsed = JSON.parse(defaultRun.document.slice(defaultRun.document.indexOf('{'))) as {
+      findings: Array<{ package: { name: string }; exclusion?: { kind: string; ref: string } }>;
+    };
+    const pick = parsed.findings.find((finding) => finding.package.name === 'lodash.pick');
+    expect(pick?.exclusion).toEqual({ kind: 'exclusion_rule', ref: 'dev-dependency' });
+    const lodash = parsed.findings.find((finding) => finding.package.name === 'lodash');
+    expect(lodash?.exclusion).toBeUndefined();
+    expect(defaultRun.status, defaultRun.output).toBe(1);
+
+    const table = runDeps(['scan', '--db', database, '--target', treeExtra, '--ecosystem', 'npm']);
+    expect(table.output).toContain('Dev dependencies: 1 finding excluded');
+
+    const included = runDeps([
+      'scan',
+      '--db',
+      database,
+      '--target',
+      treeExtra,
+      '--ecosystem',
+      'npm',
+      '--format',
+      'json',
+      '--include-dev',
+    ]);
+    const parsedIncluded = JSON.parse(included.document.slice(included.document.indexOf('{'))) as typeof parsed;
+    expect(parsedIncluded.findings.find((finding) => finding.package.name === 'lodash.pick')?.exclusion).toBeUndefined();
+  });
+
+  it('writes the default database path and repairs an incompatible file there', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'arniko-deps-home-'));
+    try {
+      const env: NodeJS.ProcessEnv = { ...process.env, HOME: home };
+      delete env['ARNIKO_ADVISORY_DB'];
+      const { mkdir } = await import('node:fs/promises');
+      await mkdir(join(home, '.arniko'), { recursive: true });
+      const updated = join(home, '.arniko', 'advisories.sqlite');
+      const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+        DatabaseSync: new (path: string) => { exec(sql: string): void; close(): void };
+      };
+      const handle = new DatabaseSync(updated);
+      handle.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('schema_version', '3');");
+      handle.close();
+
+      const before = runDepsWithEnv(['scan', '--target', cleanProject, '--ecosystem', 'npm'], env);
+      expect(before.status, before.output).toBe(2);
+      expect(before.output).toContain('schema');
+
+      const update = runDepsWithEnv(
+        ['update', '--ecosystem', 'npm', '--from', `npm=${join(fixtures, 'osv', 'npm')}`, '--offline'],
+        env,
+      );
+      expect(update.status, update.output).toBe(0);
+      expect(update.output).toContain(updated);
+
+      const after = runDepsWithEnv(['scan', '--target', cleanProject, '--ecosystem', 'npm'], env);
+      expect(after.status, after.output).toBe(0);
+      expect(after.output).toContain('coverage complete');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   it('prints usage rather than guessing when no subcommand is given', () => {
     const result = runDeps([]);
     expect(result.status).toBe(1);
@@ -137,12 +233,12 @@ describe('arniko deps', () => {
 });
 
 describe('arniko deps scan, on a tree it could not enumerate', () => {
-  it('exits 2 for a manifest with no lockfile, and says nothing was checked', async () => {
+  it('exits 2 for a manifest with no lockfile and only a range, and says nothing was checked', async () => {
     const root = await mkdtemp(join(tmpdir(), 'arniko-deps-nolock-'));
     try {
       await writeFile(
         join(root, 'package.json'),
-        JSON.stringify({ name: 'nolock', version: '1.0.0', dependencies: { lodash: '4.17.15' } }),
+        JSON.stringify({ name: 'nolock', version: '1.0.0', dependencies: { lodash: '^4.17.15' } }),
       );
       const result = runDeps(['scan', '--db', database, '--target', root, '--ecosystem', 'npm']);
       expect(result.status, result.output).toBe(2);

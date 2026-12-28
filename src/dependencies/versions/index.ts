@@ -11,10 +11,13 @@
  */
 
 import { ECOSYSTEM_SOURCES, type Ecosystem } from '../ecosystems.js';
+import { compareParsedComposerVersion, parseComposerVersion } from './composer.js';
+import { compareParsedMaven, parseMaven } from './maven.js';
 import { compareParsedPep440, parsePep440 } from './pep440.js';
+import { compareParsedGemVersion, parseGemVersion } from './rubygems.js';
 import { compareParsedSemver, parseSemver, type SemverValue } from './semver.js';
 
-export type VersionFormat = 'semver' | 'pep440' | 'golang';
+export type VersionFormat = 'semver' | 'pep440' | 'golang' | 'maven' | 'rubygems' | 'composer';
 
 /** Both sides of a comparison could not be read by any format. */
 export class VersionParseError extends Error {
@@ -31,7 +34,7 @@ export class VersionParseError extends Error {
   }
 }
 
-const FORMATS: readonly VersionFormat[] = ['semver', 'pep440', 'golang'];
+const FORMATS: readonly VersionFormat[] = ['semver', 'pep440', 'golang', 'maven', 'rubygems', 'composer'];
 
 /** The format an ecosystem's own versions are written in. */
 export function formatFor(ecosystem: Ecosystem): VersionFormat {
@@ -51,10 +54,43 @@ function compareIn(format: VersionFormat, left: string, right: string): -1 | 0 |
     if (!a || !b) return null;
     return compareParsedPep440(a, b);
   }
+  if (format === 'maven') {
+    const a = parseMaven(left);
+    const b = parseMaven(right);
+    if (!a || !b) return null;
+    return compareParsedMaven(a, b);
+  }
+  if (format === 'rubygems') {
+    const a = parseGemVersion(left);
+    const b = parseGemVersion(right);
+    if (!a || !b) return null;
+    return compareParsedGemVersion(a, b);
+  }
+  if (format === 'composer') {
+    const a = parseComposerVersion(left);
+    const b = parseComposerVersion(right);
+    if (!a || !b) return null;
+    return compareParsedComposerVersion(a, b);
+  }
   const a = parseSemver(left);
   const b = parseSemver(right);
   if (!a || !b) return null;
   return compareParsedSemver(a, b);
+}
+
+function parsesIn(format: VersionFormat, value: string): boolean {
+  switch (format) {
+    case 'pep440':
+      return parsePep440(value) !== null;
+    case 'maven':
+      return parseMaven(value) !== null;
+    case 'rubygems':
+      return parseGemVersion(value) !== null;
+    case 'composer':
+      return parseComposerVersion(value) !== null;
+    default:
+      return parseSemver(value) !== null;
+  }
 }
 
 /**
@@ -88,7 +124,7 @@ export function isComparable(ecosystem: Ecosystem, value: string): boolean {
   const preferred = formatFor(ecosystem);
   const order: VersionFormat[] = [preferred, ...FORMATS.filter((format) => format !== preferred)];
   for (const format of order) {
-    if (format === 'pep440' ? parsePep440(value) : parseSemver(value)) return true;
+    if (parsesIn(format, value)) return true;
   }
   return false;
 }

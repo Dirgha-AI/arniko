@@ -1,0 +1,10 @@
+{
+  "class": "dependencies",
+  "description": "A pom.xml pins a Maven dependency inside a synthetic advisory range.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO-SYNTH-0005"
+    ]
+  },
+  "id": "maven-vulnerable"
+}

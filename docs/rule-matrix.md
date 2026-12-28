@@ -8,7 +8,7 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 | --- | --- | --- | --- |
 | `arniko-secrets` | in-process | 207 rules over 175 providers; 31 denylist entries | yes |
 | `arniko-iac` | in-process | 451 checks across 7 frameworks | yes |
-| `dependencies` | in-process | 4 ecosystems against a local advisory database | yes, with a local database |
+| `dependencies` | in-process | 7 ecosystems against a local advisory database | yes, bundled snapshot or local database |
 | first-party SAST | opengrep local binary | 125 rules across 16 packs and 14 languages | yes, rules bundled |
 
 ## SAST language matrix
@@ -78,10 +78,13 @@ The per-check catalog is in [iac-coverage.md](iac-coverage.md).
 
 | Ecosystem | Version order | Licence of upstream feed | Inputs |
 | --- | --- | --- | --- |
-| npm | semver | CC-BY-4.0 | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml` |
-| PyPI | pep440 | CC-BY-4.0 | `poetry.lock`, `Pipfile.lock`, `requirements*.txt` |
+| npm | semver | CC-BY-4.0 | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `package.json` |
+| PyPI | pep440 | CC-BY-4.0 | `poetry.lock`, `Pipfile.lock`, `requirements*.txt`, `pyproject.toml` |
 | Go | golang | CC-BY-4.0 | `go.mod`, `vendor/modules.txt` |
 | crates.io | semver | CC0-1.0 | `Cargo.lock`, `rust-toolchain.toml` |
+| Maven | maven | CC-BY-4.0 AND Apache-2.0 | `pom.xml`, `gradle.lockfile` |
+| RubyGems | rubygems | CC-BY-4.0 AND Apache-2.0 | `Gemfile.lock` |
+| Packagist | composer | CC-BY-4.0 AND MIT AND Apache-2.0 | `composer.lock` |
 
 Limitation: Matches resolved packages against a locally held advisory database. A package with no fresh database row is unknown, not clean; no symbol-level reachability and no CPE fallback.
 

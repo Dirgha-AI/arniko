@@ -30,7 +30,9 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
   const maxAgeDays = options.maxAgeDays ?? DEFAULT_MAX_AGE_DAYS;
   const ecosystems: Ecosystem[] = options.ecosystems ?? [...ECOSYSTEMS];
 
-  const manifests = await readManifests(options.projectPath, ecosystems);
+  const manifests = await readManifests(options.projectPath, ecosystems, {
+    includeTests: options.includeTests === true,
+  });
   const loadDatabase = options.openDatabase ?? openAdvisoryDatabase;
   const database = loadDatabase(options.databasePath ?? null);
 
@@ -110,6 +112,13 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
       warnings.push(`${assessment.ecosystem}: ${assessment.detail}`);
     }
   }
+  if (manifests.skipped.length > 0) {
+    warnings.push(
+      `${manifests.skipped.length} director${manifests.skipped.length === 1 ? 'y' : 'ies'} holding a manifest in a test, example, documentation, fixture or non-shipping tooling path ${manifests.skipped.length === 1 ? 'was' : 'were'} not scanned (${manifests.skipped
+        .slice(0, 3)
+        .join(', ')}${manifests.skipped.length > 3 ? ', …' : ''}); pass --include-tests to scan them`,
+    );
+  }
   if (manifests.unresolved.length > 0) {
     const byReason = new Map<string, number>();
     for (const entry of manifests.unresolved) {
@@ -164,6 +173,7 @@ export async function scanDependencies(options: DependencyScanOptions): Promise<
     findings,
     resolutions: matched.resolutions,
     unresolved: manifests.unresolved,
+    skipped: manifests.skipped,
     coverage,
     warnings,
   };

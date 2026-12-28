@@ -87,10 +87,13 @@ export interface RuleMatrix {
 }
 
 const DEPENDENCY_INPUTS: Record<string, string[]> = {
-  npm: ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml'],
-  PyPI: ['poetry.lock', 'Pipfile.lock', 'requirements*.txt'],
+  npm: ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'package.json'],
+  PyPI: ['poetry.lock', 'Pipfile.lock', 'requirements*.txt', 'pyproject.toml'],
   Go: ['go.mod', 'vendor/modules.txt'],
   'crates.io': ['Cargo.lock', 'rust-toolchain.toml'],
+  Maven: ['pom.xml', 'gradle.lockfile'],
+  RubyGems: ['Gemfile.lock'],
+  Packagist: ['composer.lock'],
 };
 
 function readPack(file: string, source: string): PackMatrix {
@@ -241,7 +244,7 @@ export function renderRuleMatrixMarkdown(matrix: RuleMatrix): string {
   lines.push('| --- | --- | --- | --- |');
   lines.push(`| \`arniko-secrets\` | in-process | ${s['arniko-secrets'].pack.rules} rules over ${s['arniko-secrets'].pack.providers} providers; ${s['arniko-secrets'].pack.denylist} denylist entries | yes |`);
   lines.push(`| \`arniko-iac\` | in-process | ${s['arniko-iac'].totalChecks} checks across ${Object.keys(s['arniko-iac'].frameworks).length} frameworks | yes |`);
-  lines.push(`| \`dependencies\` | in-process | ${s.dependencies.ecosystems?.length ?? s.dependencies.ecosystems.length} ecosystems against a local advisory database | yes, with a local database |`);
+  lines.push(`| \`dependencies\` | in-process | ${s.dependencies.ecosystems?.length ?? s.dependencies.ecosystems.length} ecosystems against a local advisory database | yes, bundled snapshot or local database |`);
   lines.push(`| first-party SAST | opengrep local binary | ${s['first-party-sast'].packs.reduce((sum, pack) => sum + pack.rules, 0)} rules across ${s['first-party-sast'].packs.length} packs and ${s['first-party-sast'].languages.length} languages | yes, rules bundled |`);
   lines.push('');
   lines.push('## SAST language matrix');

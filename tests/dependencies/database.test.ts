@@ -18,6 +18,7 @@ import { openAdvisoryDatabase } from '../../src/dependencies/database/open.js';
 import { updateAdvisoryDatabase, crc32c, UpdateError } from '../../src/dependencies/database/update.js';
 import { DEPENDENCY_DB_SCHEMA_VERSION } from '../../src/dependencies/database/schema.js';
 import { ECOSYSTEMS } from '../../src/dependencies/ecosystems.js';
+import { parseOsvRecord } from '../../src/dependencies/database/osv-record.js';
 import { pinReadDate } from './helpers.js';
 
 const fixtures = fileURLToPath(new URL('../fixtures/dependencies/osv', import.meta.url));
@@ -113,6 +114,51 @@ describe('building from the advisory fixtures', () => {
     } finally {
       outcome.db.close();
     }
+  });
+});
+
+describe('informational advisories', () => {
+  const supported = new Set(['crates.io'] as const);
+
+  it('does not ingest a RustSec unmaintained or notice record', () => {
+    const record = {
+      id: 'RUSTSEC-2026-9999',
+      summary: 'demo-crate is unmaintained',
+      affected: [
+        {
+          package: { ecosystem: 'crates.io', name: 'demo-crate' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '0.0.0-0' }] }],
+          database_specific: { informational: 'unmaintained' },
+        },
+      ],
+    };
+    const parsed = parseOsvRecord(record, supported as unknown as Set<'crates.io'>);
+    expect(parsed.kind).toBe('rejected');
+    if (parsed.kind === 'rejected') expect(parsed.reason).toContain('informational notices skipped');
+
+    const notice = parseOsvRecord(
+      { ...record, id: 'RUSTSEC-2026-9998', affected: [{ ...record.affected[0], database_specific: { informational: 'notice' } }] },
+      supported as unknown as Set<'crates.io'>,
+    );
+    expect(notice.kind).toBe('rejected');
+  });
+
+  it('keeps an unsound advisory, which is a real soundness bug', () => {
+    const parsed = parseOsvRecord(
+      {
+        id: 'RUSTSEC-2026-9997',
+        summary: 'demo-crate has a soundness bug',
+        affected: [
+          {
+            package: { ecosystem: 'crates.io', name: 'demo-crate' },
+            ranges: [{ type: 'SEMVER', events: [{ introduced: '0.0.0-0' }, { fixed: '1.0.1' }] }],
+            database_specific: { informational: 'unsound' },
+          },
+        ],
+      },
+      supported as unknown as Set<'crates.io'>,
+    );
+    expect(parsed.kind).toBe('advisory');
   });
 });
 

@@ -87,9 +87,10 @@ for CycloneDX only. SPDX expressions are kept as declared.
 
 ## Local vulnerability database
 
-`arniko deps scan` matches packages against a local SQLite file. The default
-path comes from `--db` or `ARNIKO_ADVISORY_DB`. `arniko deps update` builds it.
-The file is self-describing:
+`arniko deps scan` matches packages against a local SQLite file. The path comes
+from `--db`, then `ARNIKO_ADVISORY_DB`, then `~/.arniko/advisories.sqlite` (what
+`arniko deps update` writes), then the bundled snapshot unpacked to
+`~/.arniko/bundled-advisories.sqlite`. The file is self-describing:
 
 - `meta.schema_version` — refused on mismatch rather than migrated. A rebuild is
   required when a build-time derivation changes.
@@ -153,8 +154,8 @@ benchmark against another tool.
 ## Limits
 
 - SBOM generation covers eight package ecosystems. Offline matching covers npm,
-  PyPI, Go modules and crates.io. Other SBOM ecosystems appear in the bill of
-  materials but are not matched against advisories.
+  PyPI, Go modules, crates.io, Maven, RubyGems and Packagist. NuGet appears in
+  the bill of materials but is not matched against advisories.
 - There is no CPE matching and no distro ecosystem support. Those exclusions are
   recorded in [`docs/dependencies.md`](./dependencies.md).
 - Reachability is not claimed for package findings. A match says the version is

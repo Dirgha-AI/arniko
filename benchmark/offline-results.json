@@ -3,8 +3,8 @@
   "corpus": {
     "root": "benchmark/offline-corpus",
     "version": "1.0.0",
-    "digest": "sha256:df05eeab5134804ef15a56ed415e1a69c712a039f8de6bf5b38a30cdb1b8a09b",
-    "cases": 18
+    "digest": "sha256:cfbdbaabdeb3abc09c10ba4f2cd7924922fdc073847737c587b18d82fbc22d2b",
+    "cases": 21
   },
   "scanners": {
     "sast": {
@@ -432,15 +432,15 @@
       "class": "dependencies",
       "scanner": "dependencies",
       "status": "ran",
-      "expected": 4,
-      "caught": 4,
+      "expected": 7,
+      "caught": 7,
       "missed": 0,
       "recall": 1,
-      "truePositives": 4,
+      "truePositives": 7,
       "falsePositives": 0,
       "precision": 1,
-      "findings": 4,
-      "cleanTrees": 5,
+      "findings": 7,
+      "cleanTrees": 8,
       "falsePositiveTrees": 0,
       "cases": [
         {
@@ -545,6 +545,46 @@
           ]
         },
         {
+          "id": "maven-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0005"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0005",
+                  "file": "pkg:maven/com.arniko.demo/arniko-demo-maven@1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:f91395822c59b3325b1cc483ad48c584235dd7e6b77b6439814a7dbcab0a1ed7"
+                }
+              ],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        },
+        {
           "id": "npm-vulnerable",
           "class": "dependencies",
           "expected": true,
@@ -564,6 +604,46 @@
                   "file": "pkg:npm/arniko-demo-npm@1.0.0",
                   "line": null,
                   "fingerprint": "sha256:12f324b1e9fd080144c28f1c4b7799ba936a90537a5ed0e9f62fe193d4bc0033"
+                }
+              ],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "packagist-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0007"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0007",
+                  "file": "pkg:composer/arniko-demo/php@1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:980ea3df2603b73bea1b62e2bcdd7c260a300e66986f73bbc3af3269727b898c"
                 }
               ],
               "coverage": {
@@ -623,16 +703,56 @@
               }
             }
           ]
+        },
+        {
+          "id": "rubygems-vulnerable",
+          "class": "dependencies",
+          "expected": true,
+          "expectedRuleIds": [
+            "ARNIKO-SYNTH-0006"
+          ],
+          "caught": true,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "trees": [
+            {
+              "kind": "vulnerable",
+              "status": "ran",
+              "findings": [
+                {
+                  "ruleId": "ARNIKO-SYNTH-0006",
+                  "file": "pkg:gem/arniko-demo-gem@1.0.0",
+                  "line": null,
+                  "fingerprint": "sha256:e4fcdf0e5b1485b6d5c8625cbbca3a5cc62914dedfddb373589f9fdd0b35957c"
+                }
+              ],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            },
+            {
+              "kind": "safe",
+              "status": "ran",
+              "findings": [],
+              "coverage": {
+                "checked": 1,
+                "complete": true,
+                "unknown": 0
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "totals": {
     "scoredClasses": 4,
-    "expected": 14,
-    "caught": 14,
+    "expected": 17,
+    "caught": 17,
     "recall": 1,
-    "truePositives": 14,
+    "truePositives": 17,
     "falsePositives": 0,
     "precision": 1
   },

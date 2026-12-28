@@ -303,27 +303,46 @@ Vendored binary artifacts
 Advisory data (`arniko deps`)
 ────────────────────────────────────────────────────────────────────
 
-The dependency matcher reads a database that an operator builds with
-`arniko deps update` from the OSV per-ecosystem archives at
-https://osv-vulnerabilities.storage.googleapis.com. Arniko ships no advisory
-records itself and redistributes none: the build downloads them on the
-operator's machine, and the file it writes records, per feed, the URL, the
-licence, the attribution line and the instant the records were read.
+The dependency matcher reads a database built from the OSV per-ecosystem
+archives at https://osv-vulnerabilities.storage.googleapis.com. Arniko ships a
+compact snapshot of those records in `data/advisories/arniko-advisories.sqlite.br`
+so the default install can scan offline with no setup step, and an operator can
+refresh it with `arniko deps update` on their own machine. Both the bundled
+snapshot and an operator-built database record, per feed, the URL, the licence,
+the attribution line, the read date and the archive digest.
 
 The feeds Arniko resolves against, and the licence each publishes its records
 under:
 
-  - npm       GitHub Advisory Database   CC-BY 4.0
+  - npm       GitHub Advisory Database    CC-BY 4.0
               https://github.com/github/advisory-database
-  - PyPI      PyPA Advisory Database     CC-BY 4.0
+  - PyPI      PyPA Advisory Database      CC-BY 4.0
               https://github.com/pypa/advisory-database
-  - Go        Go vulnerability database  CC-BY 4.0
+  - Go        Go vulnerability database   CC-BY 4.0
               https://vuln.go.dev
-  - crates.io RustSec advisory database  CC0 1.0
+  - crates.io RustSec advisory database   CC0 1.0
               https://github.com/rustsec/advisory-db
+  - Maven     GitHub Advisory Database    CC-BY 4.0
+              https://github.com/github/advisory-database
+              Gradle Advisory Database      Apache-2.0
+              https://github.com/gradle/advisory-database
+              OpenSSF Malicious Packages    Apache-2.0
+              https://github.com/ossf/malicious-packages
+  - RubyGems  GitHub Advisory Database    CC-BY 4.0
+              https://github.com/github/advisory-database
+              OpenSSF Malicious Packages    Apache-2.0
+              https://github.com/ossf/malicious-packages
+  - Packagist GitHub Advisory Database    CC-BY 4.0
+              https://github.com/github/advisory-database
+              Drupal Advisory Database      MIT
+              https://github.com/DrupalSecurityTeam/drupal-advisory-database
+              OpenSSF Malicious Packages    Apache-2.0
+              https://github.com/ossf/malicious-packages
 
-Anyone who redistributes a database Arniko built carries those attribution
-obligations with it; the rows are source data, not Arniko's own work.
+The bundled snapshot is a redistribution of those records under their own
+licences: the attribution above travels with it, and the rows are source data,
+not Arniko's own work. Anyone who redistributes a database Arniko built carries
+the same obligations.
 
 Chainguard/Wolfi advisories are excluded outright and named as excluded in
 `src/dependencies/ecosystems.ts`: that feed is CC-BY-NC-ND 4.0 plus a licence for

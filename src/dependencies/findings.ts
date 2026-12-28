@@ -19,6 +19,51 @@ import { findingFingerprint } from '../scanners/deterministic.js';
 
 export const DEPENDENCY_SCANNER_ID = 'dependencies';
 
+/** The exclusion ref a development-only dependency finding carries. */
+export const DEV_DEPENDENCY_EXCLUSION = 'dev-dependency';
+
+/**
+ * Mark development-only dependency findings as excluded by the `dev-dependency`
+ * rule.
+ *
+ * The default install reports what ships. A package that is only a development
+ * tool is not part of the runtime artifact, and reporting it beside production
+ * findings is how a dependency scan's precision drops. The finding stays in the
+ * document as `not_applicable` with the exclusion named, so the count is visible
+ * and `--include-dev` judges it like any other finding.
+ */
+export function excludeDevDependencyFindings<T extends { metadata?: Record<string, unknown>; exclusion?: unknown }>(
+  findings: T[],
+  includeDev = false,
+): T[] {
+  if (includeDev) {
+    // `--include-dev` judges development-only findings: the exclusion this rule
+    // added is lifted, while an exclusion another rule recorded stays. A state
+    // that only restated this exclusion is lifted with it.
+    return findings.map((finding) => {
+      const exclusion = finding.exclusion as { kind?: string; ref?: string } | undefined;
+      if (exclusion?.kind !== 'exclusion_rule' || exclusion.ref !== DEV_DEPENDENCY_EXCLUSION) return finding;
+      const { exclusion: _lifted, ...rest } = finding;
+      const record = rest as Record<string, unknown>;
+      const support = record['stateSupport'] as { kind?: string; ref?: string } | undefined;
+      if (
+        record['state'] === 'not_applicable' &&
+        support?.kind === 'exclusion_rule' &&
+        support.ref === DEV_DEPENDENCY_EXCLUSION
+      ) {
+        delete record['state'];
+        delete record['stateSupport'];
+      }
+      return rest as T;
+    });
+  }
+  return findings.map((finding) =>
+    finding.exclusion || finding.metadata?.['devOnly'] !== true
+      ? finding
+      : { ...finding, exclusion: { kind: 'exclusion_rule' as const, ref: DEV_DEPENDENCY_EXCLUSION } },
+  );
+}
+
 /** Which contract citation a reason maps onto. */
 function unanalysedRef(reason: PackageUncheckedReason, ecosystem: string): string {
   return `${reason}:${ecosystem}`;
@@ -70,6 +115,7 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
         severitySource: finding.severitySource,
         severityBasis: finding.severityBasis,
       }),
+      ...(finding.origin ? { location: { file: finding.origin.file } } : {}),
       ruleId: finding.id,
       category: 'dependency_vulnerability',
       ...(finding.fix ? { fixes: [finding.fix] } : {}),
@@ -86,6 +132,11 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
         fix: finding.fix ?? null,
         aliases: finding.aliases,
         references: finding.references,
+        scope: finding.scope ?? 'runtime',
+        devOnly: finding.scope === 'development',
+        direct: finding.direct ?? false,
+        declaredRange: finding.declaredRange ?? null,
+        origin: finding.origin ?? null,
         fingerprint: findingFingerprint({
           tool: 'dependencies',
           ruleId: finding.id,
@@ -140,20 +191,35 @@ export function dependencyScanFindings(result: DependencyScanResult): ScanFindin
  *
  * Not one per ecosystem, deliberately: an operator needs to know which package
  * went unchecked, and the reason is per package because a stale database and a
- * missing one can occur in the same run.
+ * missing one can occur in the same run. With `collapseStale`, packages left
+ * unchecked only because the database is stale are summarised as one `unknown`
+ * per ecosystem: a bundled snapshot that has aged past its freshness window
+ * must not turn every clean package in a tree into a finding of its own.
  */
-export function uncheckedFindings(result: DependencyScanResult): ScanFinding[] {
+export function uncheckedFindings(
+  result: DependencyScanResult,
+  options: { collapseStale?: boolean } = {},
+): ScanFinding[] {
   const findings: ScanFinding[] = [];
+  const staleByEcosystem = new Map<string, { count: number; detail: string }>();
+
   for (const resolution of result.resolutions) {
     if (resolution.outcome.kind !== 'unchecked') continue;
     const { reason, detail } = resolution.outcome;
     const pkg = resolution.package;
+    if (options.collapseStale === true && reason === 'advisory_database_stale') {
+      const entry = staleByEcosystem.get(pkg.ecosystem) ?? { count: 0, detail };
+      entry.count += 1;
+      staleByEcosystem.set(pkg.ecosystem, entry);
+      continue;
+    }
     findings.push({
       id: `unchecked:${pkg.purl}`,
       tool: 'dependencies',
       severity: 'info',
       title: `${pkg.name}${pkg.version ? `@${pkg.version}` : ''}: ${REASON_TITLES[reason]}`,
       description: `${detail} This package was not checked, so its absence from the findings is not evidence that it is clean.`,
+      ...(pkg.origin ? { location: { file: pkg.origin.file } } : {}),
       ruleId: reason,
       category: 'dependency_unchecked',
       // The citation that makes this `unknown` in the contract. It travels on the
@@ -178,6 +244,31 @@ export function uncheckedFindings(result: DependencyScanResult): ScanFinding[] {
       },
     });
   }
+
+  for (const [ecosystem, entry] of staleByEcosystem) {
+    findings.push({
+      id: `unchecked:stale:${ecosystem}`,
+      tool: 'dependencies',
+      severity: 'info',
+      title: `${entry.count} ${ecosystem} package${entry.count === 1 ? '' : 's'} not checked: ${REASON_TITLES.advisory_database_stale}`,
+      description: `${entry.detail} ${entry.count} package${entry.count === 1 ? ' was' : 's were'} not checked, so their absence from the findings is not evidence that they are clean. Run \`arniko deps update\` to refresh the database.`,
+      ruleId: 'advisory_database_stale',
+      category: 'dependency_unchecked',
+      unanalysed: { kind: 'unanalysed', ref: unanalysedRef('advisory_database_stale', ecosystem) },
+      metadata: {
+        state: 'unknown',
+        reason: 'advisory_database_stale',
+        ecosystem,
+        packages: entry.count,
+        fingerprint: findingFingerprint({
+          tool: 'dependencies',
+          ruleId: 'advisory_database_stale',
+          file: `stale:${ecosystem}`,
+          discriminator: ecosystem,
+        }),
+      },
+    });
+  }
   return findings;
 }
 
@@ -197,6 +288,7 @@ export function unresolvedFindings(result: DependencyScanResult): ScanFinding[] 
     severity: 'info',
     title: `${entry.name ?? entry.declaration} could not be resolved (${entry.reason})`,
     description: `${entry.detail} This declaration was not checked against any advisory database.`,
+    location: { file: entry.origin.file },
     ruleId: entry.reason,
     category: 'dependency_unresolved',
     unanalysed: { kind: 'unanalysed', ref: `dependency_unresolved:${entry.reason}` },

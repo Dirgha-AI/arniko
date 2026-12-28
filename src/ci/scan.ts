@@ -25,6 +25,7 @@ import type { PolicyRule } from '../detectors/ruleEngine.js';
 import { applyRulesForCi, type RuleApplication } from './rules.js';
 import { excludeTestPathFindings } from '../triage/testPaths.js';
 import { excludeNonSecurityCryptoFindings, targetSourceReader } from '../triage/cryptoRole.js';
+import { excludeDevDependencyFindings } from '../dependencies/findings.js';
 
 export interface ScanTreeOptions {
   /** Absolute path to the materialised tree. */
@@ -38,6 +39,8 @@ export interface ScanTreeOptions {
   timeoutMs?: number;
   /** Judge findings in test and fixture paths instead of excluding them. */
   includeTests?: boolean;
+  /** Judge development-only dependency findings instead of excluding them. */
+  includeDev?: boolean;
 }
 
 export interface ScanTreeResult {
@@ -84,6 +87,9 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
       tools: options.tools,
       target: options.target,
       concurrency: 3,
+      scanners: {
+        dependencies: { enabled: true, config: { includeTests: options.includeTests === true } },
+      },
       ...(graph ? { graph } : {}),
     });
   } finally {
@@ -116,9 +122,12 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
   // A weak-crypto finding in a demonstrably non-security role is excluded by
   // the `crypto-role` rule, as in `scan`: it stays in the document as
   // `not_applicable` with the exclusion named.
-  const findings = excludeNonSecurityCryptoFindings(
-    excludeTestPathFindings(judged, options.includeTests),
-    targetSourceReader(options.target, 'path'),
+  const findings = excludeDevDependencyFindings(
+    excludeNonSecurityCryptoFindings(
+      excludeTestPathFindings(judged, options.includeTests),
+      targetSourceReader(options.target, 'path'),
+    ),
+    options.includeDev === true,
   );
 
   const document = await normaliseScan(

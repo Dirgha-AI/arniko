@@ -110,7 +110,7 @@ describe('a scan with a fresh database', () => {
   it('records the read date of the data behind each finding', async () => {
     const result = await scanDependencies({ projectPath: tree, databasePath: database, now: LATER });
     expect(Number.isNaN(Date.parse(result.databaseBuiltAt ?? ''))).toBe(false);
-    expect(result.databases.map((entry) => entry.state)).toEqual(['fresh', 'fresh', 'fresh', 'fresh']);
+    expect(result.databases.map((entry) => entry.state)).toEqual(['fresh', 'fresh', 'fresh', 'fresh', 'fresh', 'fresh', 'fresh']);
     for (const entry of result.databases) expect(entry.readAt).toBe(FRESH.toISOString());
   });
 
@@ -164,7 +164,7 @@ describe('a scan without a database', () => {
     expect([...reasons]).toEqual(['no_advisory_database']);
 
     expect(result.warnings.join('\n')).toMatch(/were not checked; their absence from the findings is not a clean result/);
-    expect(result.databases.map((entry) => entry.state)).toEqual(['missing', 'missing', 'missing', 'missing']);
+    expect(result.databases.map((entry) => entry.state)).toEqual(['missing', 'missing', 'missing', 'missing', 'missing', 'missing', 'missing']);
   });
 
   it('carries the reason into the contract so the document says unknown', async () => {

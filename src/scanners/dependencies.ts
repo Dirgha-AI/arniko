@@ -14,16 +14,23 @@ import { completedResult, failedResult, skippedResult } from './contract.js';
 import type { ScanFinding, ScanResult, ScanTarget } from '../types/index.js';
 import { scanDependencies } from '../dependencies/scan.js';
 import { dependencyScanFindings, uncheckedFindings, unresolvedFindings } from '../dependencies/findings.js';
+import { resolveAdvisoryDatabasePath } from '../dependencies/database/locate.js';
 import type { DependencyScanResult } from '../dependencies/types.js';
 import { sortFindings } from './deterministic.js';
 
 export interface DependencyScannerConfig {
-  /** The advisory database file. Defaults to `ARNIKO_ADVISORY_DB` or the scan step's default. */
+  /**
+   * The advisory database file. `undefined` resolves the default (environment,
+   * then the database `arniko deps update` wrote, then the bundled snapshot);
+   * `null` asks for no database at all.
+   */
   databasePath?: string | null;
   /** Days after which a database's read date makes it stale. */
   maxAgeDays?: number;
   /** Offline available-version catalogue for upgrade paths, keyed by package. */
   upgradeCatalog?: Readonly<Record<string, readonly string[]>>;
+  /** Walk into test, example, documentation, fixture and non-shipping tooling directories too. */
+  includeTests?: boolean;
 }
 
 export class DependencyScanner {
@@ -36,14 +43,19 @@ export class DependencyScanner {
   async run(target: ScanTarget): Promise<ScanResult> {
     const startedAt = new Date();
     const projectPath = target.identifier;
+    const databasePath =
+      this.config.databasePath === null
+        ? null
+        : resolveAdvisoryDatabasePath(this.config.databasePath).path;
 
     let result: DependencyScanResult;
     try {
       result = await scanDependencies({
         projectPath,
-        databasePath: this.config.databasePath ?? null,
+        databasePath,
         maxAgeDays: this.config.maxAgeDays,
         upgradeCatalog: this.config.upgradeCatalog,
+        includeTests: this.config.includeTests === true,
       });
     } catch (error) {
       return failedResult(
@@ -80,7 +92,7 @@ export class DependencyScanner {
 
     const findings: ScanFinding[] = sortFindings([
       ...dependencyScanFindings(result),
-      ...uncheckedFindings(result),
+      ...uncheckedFindings(result, { collapseStale: true }),
       ...unresolvedFindings(result),
     ]);
     const metadata = {

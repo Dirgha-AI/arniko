@@ -54,6 +54,10 @@ export interface RiskInput {
   /** A CVSS v3 score the adapter parsed, when it parsed one. */
   cvss?: { v3Score?: number };
   metadata?: Record<string, unknown>;
+  /** The finding's verdict, when a caller already recorded one. */
+  state?: string;
+  /** The exclusion rule that removed the finding, when one did. */
+  exclusion?: unknown;
 }
 
 /** What scoring may consult beyond the finding itself. */
@@ -111,7 +115,14 @@ export function findingRisk(finding: RiskInput, options: ScoringOptions = {}): F
   // declared state does: the verdict carries the state, not only a number. A
   // declared `unknown` is an admission that nothing is known, so the provider's
   // answer still counts.
-  const state = context.state && context.state !== 'unknown' ? context.state : resolvedReachability.state;
+  // A finding an exclusion rule removed is not risk, whatever its severity:
+  // the exclusion is the verdict, and the score must not count it.
+  const excluded = finding.exclusion !== undefined || finding.state === 'not_applicable';
+  const state: RiskState = excluded
+    ? 'not_applicable'
+    : context.state && context.state !== 'unknown'
+      ? context.state
+      : resolvedReachability.state;
   const exposure = resolveExposure(finding, context, options);
   // An exploitability band that was declared, or that the metadata measured, or
   // nothing — and the factor's evidence says which of those happened in every case.

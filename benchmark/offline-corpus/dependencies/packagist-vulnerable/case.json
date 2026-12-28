@@ -1,0 +1,10 @@
+{
+  "class": "dependencies",
+  "description": "A composer.lock pins a package inside a synthetic advisory range.",
+  "expect": {
+    "ruleIds": [
+      "ARNIKO-SYNTH-0007"
+    ]
+  },
+  "id": "packagist-vulnerable"
+}
