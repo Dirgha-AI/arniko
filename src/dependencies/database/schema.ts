@@ -72,10 +72,10 @@ const nodeRequire = createRequire(import.meta.url);
 let databaseSyncCtor: (new (path: string) => DatabaseSyncType) | null | undefined;
 
 /**
- * `node:sqlite` is loaded lazily through `createRequire`, for the same two
- * reasons the code graph store does it: Vite rewrites `node:` imports against a
- * builtin list that predates the module, and Arniko still supports Node 20 where
- * it does not exist. A missing builtin must not break importing the CLI.
+ * `node:sqlite` is loaded lazily through `createRequire`, for the same reason
+ * the code graph store does it: Vite rewrites `node:` imports against a builtin
+ * list that predates the module. A missing builtin must not break importing the
+ * CLI.
  */
 export function loadDatabaseSync(): new (path: string) => DatabaseSyncType {
   if (databaseSyncCtor === undefined) {

@@ -12,13 +12,14 @@ exist.
   empty scan stays empty.
 - **The ruleset is validated by the schema in this file** (`version: 1`), and an
   invalid file fails loudly rather than being partially applied.
-- **A policy may shrink the finding set, so the shrink is recorded.** The rule
+- **A policy may exclude findings, so the exclusion is recorded.** The rule
   engine returns every application it made (`PolicyOutcome.applied`), the
   orchestrator keeps them on the scan result and in the scan row's metadata, and
   the contract document carries them in its `policy` block (ADR-0012). A
-  suppressed finding is not in `findings`, so that block is the only evidence it
-  existed — do not add an action that changes the finding set without recording
-  its applications here.
+  suppressed finding stays in `findings` as `not_applicable`, with the rule id as
+  its `stateSupport.ref`, and the `policy` block records the rule applications
+  and their totals — do not add an action that changes the finding set without
+  recording its applications here.
 - **Every rule names its own id and description**, which appear in the record of
   what was suppressed.
 - **Policy runs after scoring inputs are captured**, so a suppression does not

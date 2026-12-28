@@ -1,10 +1,10 @@
 class Arniko < Formula
   desc "Security scanner for AI-era stacks"
   homepage "https://dirgha.ai/arniko"
-  url "https://github.com/Dirgha-AI/arniko/releases/download/v0.3.0/dirgha-arniko-0.3.0.tgz"
-  # Built from the 0.3.0 release commit. Regenerate it from the tagged asset
+  url "https://github.com/Dirgha-AI/arniko/releases/download/v0.3.1/dirgha-arniko-0.3.1.tgz"
+  # Built from the 0.3.1 release commit. Regenerate it from the tagged asset
   # with `./scripts/package.sh pins <asset>`.
-  sha256 "0b313bfa8c5ec13f0a5d58704adee7faeaec5d90b82fb966e40a364de05bbcd3"
+  sha256 "3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a"
   license any_of: ["Apache-2.0", "MPL-2.0"]
 
   depends_on "node"

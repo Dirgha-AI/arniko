@@ -83,8 +83,8 @@ meta_check_deb() {
   control="$(dpkg-deb -f "$OUT/arniko_${VERSION}-1_amd64.deb")"
   grep -qxF "Version: ${VERSION}-1" <<< "$control" \
     || { detail "the .deb does not carry version ${VERSION}-1"; return 1; }
-  grep -qF 'Depends: nodejs (>= 20)' <<< "$control" \
-    || { detail "the .deb does not require nodejs 20 or newer"; return 1; }
+  grep -qF 'Depends: nodejs (>= 22.13.0)' <<< "$control" \
+    || { detail "the .deb does not require nodejs 22.13.0 or newer"; return 1; }
   # The listing goes to a file: `grep -q` closes its input on the first match, and
   # with pipefail the printer's SIGPIPE turns a match into a failure.
   local listing="$OUT/deb-listing.txt"
@@ -94,7 +94,7 @@ meta_check_deb() {
               ./usr/share/fish/vendor_completions.d/arniko.fish; do
     grep -qxF "$path" "$listing" || { detail "the .deb does not contain $path"; return 1; }
   done
-  detail "the .deb declares version ${VERSION}-1, requires nodejs (>= 20), and carries the CLI and three completions"
+  detail "the .deb declares version ${VERSION}-1, requires nodejs (>= 22.13.0), and carries the CLI and three completions"
 }
 
 meta_check_rpm() {
@@ -113,11 +113,11 @@ meta_check_rpm() {
     || { detail "the .rpm does not carry version ${VERSION}"; return 1; }
   grep -qxF 'NAME=arniko' <<< "$probe" \
     || { detail "the .rpm is not named arniko"; return 1; }
-  grep -qF 'nodejs >= 20' <<< "$probe" \
-    || { detail "the .rpm does not require nodejs >= 20"; return 1; }
+  grep -qF 'nodejs >= 22.13.0' <<< "$probe" \
+    || { detail "the .rpm does not require nodejs >= 22.13.0"; return 1; }
   grep -qxF '/usr/bin/arniko' <<< "$probe" \
     || { detail "the .rpm does not contain /usr/bin/arniko"; return 1; }
-  detail "the .rpm declares version ${VERSION}, requires nodejs >= 20, and carries /usr/bin/arniko"
+  detail "the .rpm declares version ${VERSION}, requires nodejs >= 22.13.0, and carries /usr/bin/arniko"
 }
 
 # The formula's pin against the artifact this tree produced. It reads both
@@ -158,13 +158,17 @@ case_npm() {
 }
 
 case_deb() {
-  say "deb: debian:13, apt-get install of the .deb, nodejs from the distribution"
+  say "deb: debian:13, apt-get install of the .deb, Node 22 from NodeSource"
   meta_check_deb || return 1
   docker run --rm -v "$OUT:/artifacts:ro" -v "$FIXTURE:/fixture:ro" -v "$PROBE:/probe.sh:ro" \
     debian:13 bash -c '
-      set -e
+      set -eo pipefail
       apt-get -qq update >/dev/null
-      apt-get -qq install -y zsh fish git >/dev/null
+      apt-get -qq install -y zsh fish git curl ca-certificates gnupg >/dev/null
+      # Debian 13 ships node 20.19, below the package'"'"'s nodejs (>= 22.13.0)
+      # dependency, so install Node 22 from NodeSource before the .deb.
+      curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
+      apt-get -qq install -y nodejs >/dev/null
       apt-get -qq install -y /artifacts/arniko_'"$VERSION"'-1_amd64.deb >/dev/null
       dpkg -s arniko | grep -E "^(Package|Version|Depends):"
       node --version

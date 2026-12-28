@@ -299,8 +299,8 @@ export interface ScanResult {
   risk?: RiskScore;
   /**
    * What the policy rules did: which rule, what it did, how many findings.
-   * A suppressed finding is not in `findings`, so this is the only record that
-   * the scan was filtered rather than narrow.
+   * A suppressed finding is kept in `suppressed` and emitted as `not_applicable`
+   * in the contract document, so this block records what the rules did.
    */
   policy?: RuleApplication[];
   /**

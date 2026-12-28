@@ -1,6 +1,6 @@
 # Policy rules
 
-A policy rules file reclassifies or drops findings after the scanners have run.
+A policy rules file reclassifies or excludes findings after the scanners have run.
 It exists for the judgements Arniko cannot make for you. A rule can decide that a
 finding in `tests/fixtures` is deliberate. Another can decide that an injection
 finding in this repository is worth more than the scanner's default.
@@ -82,13 +82,13 @@ asks for `rule` never fires on a finding without one.
 
 | Action | Effect |
 | --- | --- |
-| `suppress` | Removes the matched findings from the result |
+| `suppress` | Marks the matched findings `not_applicable`, excluded by this rule. They stay in `findings` with the rule id as their `stateSupport.ref` |
 | `escalate` | Raises the matched findings to `severity`. It never lowers a severity, and `severity` is required |
 
 ### Order
 
 Rules apply in file order, and each one sees the output of the previous. A
-`suppress` later in the file cannot resurrect a finding an earlier rule removed. An
+`suppress` later in the file cannot resurrect a finding an earlier rule excluded. An
 `escalate` earlier in the file can be read as a condition by a later `severity`
 rule.
 
