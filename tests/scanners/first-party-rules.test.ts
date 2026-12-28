@@ -57,6 +57,15 @@ const LANGUAGES = new Set([
 ]);
 
 /**
+ * The markup languages the pack covers, which carry their own classes rather
+ * than the shared code set: a YAML workflow and an HTML page are not source
+ * files a language-wide injection rule applies to.
+ */
+const MARKUP_LANGUAGES = new Set(['yaml', 'html']);
+
+const ALL_LANGUAGES = new Set([...LANGUAGES, ...MARKUP_LANGUAGES]);
+
+/**
  * The corpus directory a language's fixtures live in.
  *
  * Three of them are shorter than the language name they hold, which is why this
@@ -75,6 +84,8 @@ const CORPUS_DIRS: Readonly<Record<string, string>> = {
   scala: 'scala',
   csharp: 'cs',
   swift: 'swift',
+  yaml: 'yaml',
+  html: 'html',
 };
 
 interface RuleDocument {
@@ -119,7 +130,7 @@ describe('the first-party pack describes itself', () => {
 
   it('covers every class it claims, in every language that claims it', () => {
     const rules = allRules();
-    for (const language of LANGUAGES) {
+    for (const language of ALL_LANGUAGES) {
       // The TypeScript rules live in the JavaScript pack, so the map's key is
       // the language family rather than the file extension.
       const family = language === 'typescript' ? 'javascript' : language;
@@ -138,7 +149,7 @@ describe('the first-party pack describes itself', () => {
     }
   });
 
-  it('keeps every shared class in every language, so the shared set stays a floor', () => {
+  it('keeps every shared class in every code language, so the shared set stays a floor', () => {
     const rules = allRules();
     for (const klass of FIRST_PARTY_CLASSES) {
       const covering = rules.filter(({ rule }) => rule.metadata['arniko.class'] === klass);
@@ -165,7 +176,7 @@ describe('the first-party pack describes itself', () => {
 
   it('declares only languages this product analyses', () => {
     for (const { rule } of allRules()) {
-      for (const language of rule.languages) expect(LANGUAGES.has(language), rule.id).toBe(true);
+      for (const language of rule.languages) expect(ALL_LANGUAGES.has(language), rule.id).toBe(true);
     }
   });
 

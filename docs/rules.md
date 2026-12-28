@@ -73,7 +73,7 @@ deployment excludes them with the licence named.
 ## The default: our own six classes
 
 `rules/first-party/` covers, for JavaScript, TypeScript, Python, Java, C#, C,
-Go, Kotlin, PHP, Ruby, Scala and Swift:
+Go, Kotlin, PHP, Ruby, Scala, Swift, YAML and HTML:
 
 | class | CWE | what it looks for |
 | --- | --- | --- |
@@ -103,12 +103,26 @@ a pack declares but the map does not name fails the suite:
 | language | classes beyond the shared six |
 | --- | --- |
 | Java | `xss`, `weak-randomness`, `trust-boundary`, `insecure-cookie`, `ldap-injection`, `xpath-injection` (from `rules/java-web/`) |
+| JavaScript, TypeScript | `regex-injection`, `unsafe-formatstring`, `insecure-websocket` |
+| Python | `sqlalchemy-raw-sql`, `dynamic-urllib`, `logger-credential-leak`, `non-literal-import`, `insecure-websocket` |
 | Go | `template-injection`, `insecure-tls` |
 | Ruby | `code-injection`, `mass-assignment` |
 | PHP | `code-injection`, `file-inclusion` |
 | C | `buffer-overflow`, `format-string` |
 | Kotlin | `weak-randomness`, `insecure-tls` |
 | Scala | `xxe`, `weak-randomness` |
+| YAML | `github-actions-pinning` (from `rules/first-party/yaml.yml`, pack `arniko-core-yaml`) |
+| HTML | `missing-sri` (from `rules/first-party/html.yml`, pack `arniko-core-html`) |
+
+The JavaScript and Python additions close the coverage gap against the registry's
+`p/default` rule set. They cover GitHub Actions pinning (CWE-1357), subresource
+integrity (CWE-353), SQLAlchemy raw SQL (CWE-89), regex injection (CWE-1333),
+format strings (CWE-134), dynamic `urllib` URLs (CWE-939), insecure WebSockets
+(CWE-319), credentials written to a log (CWE-532) and non-literal imports
+(CWE-706). Each rule is precision-first. The taint rules follow request data
+only. The pattern rules exclude the safe shapes the registry's rules report:
+parameterised queries, escaped regexes, literal format strings, loopback
+WebSockets, SHA-pinned actions and integrity-bearing tags.
 
 Each pack's header records where its rules came from. Go follows gosec's checks
 through GitLab's MIT mirror of them. Scala follows GitLab's MIT `scala/` rules.
@@ -453,12 +467,12 @@ is what you get, and the first table is what it buys.
 ## Regressions the pack is tested against
 
 `tests/fixtures/rules/<language>/` holds one planted defect and one corrected
-version per class per language — 78 pairs over ten directories.
+version per class per language — 94 pairs over thirteen directories.
 `tests/scanners/first-party-rules.test.ts` runs the real engine over them and
 fails if an unsafe file is missed or a safe one reports. Those cases are the
-pack's contract. The OWASP Java 1.2 measurement is a committed re-run (24 December
-2026), and so is the OWASP Python 0.1 default-install line; the other Python
-configurations remain withdrawn pending a re-run. The classes each pack covers are stated above, the Java limitations are
+pack's contract. The OWASP Java 1.2 and OWASP Python 0.1 measurements are
+committed re-runs (28 December 2026), and all six Python configurations were
+re-run then. The classes each pack covers are stated above, the Java limitations are
 tabulated in `docs/java-first-party-recall.md`, and `docs/language-packs-recall.md`
 holds the fixture coverage for the other six languages.
 
@@ -471,6 +485,18 @@ The anchor is the rule id lowercased, with non-alphanumeric runs turned into und
 <a id="arniko_secret_slack_signing_secret"></a>
 <a id="arniko_secret_stripe_webhook_secret"></a>
 <a id="arniko_ssrf_request_url_javascript"></a>
+<a id="arniko_sqlalchemy_raw_sql_python"></a>
+<a id="arniko_sqlalchemy_text_python"></a>
+<a id="arniko_dynamic_urllib_python"></a>
+<a id="arniko_logger_credential_leak_python"></a>
+<a id="arniko_non_literal_import_python"></a>
+<a id="arniko_insecure_websocket_python"></a>
+<a id="arniko_regex_injection_javascript"></a>
+<a id="arniko_regex_injection_taint_javascript"></a>
+<a id="arniko_unsafe_formatstring_javascript"></a>
+<a id="arniko_insecure_websocket_javascript"></a>
+<a id="arniko_github_actions_pinning_yaml"></a>
+<a id="arniko_missing_sri_html"></a>
 <a id="rule"></a>
 <a id="arniko_arm_acr_admin_user"></a>
 <a id="arniko_arm_acr_public_network"></a>

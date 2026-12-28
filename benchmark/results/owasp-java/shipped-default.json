@@ -45,7 +45,7 @@
     "overclaim": 19,
     "overclaimRate": 0.04,
     "refuted": 19,
-    "unclaimed": 1242
+    "unclaimed": 1338
   },
   "comparable": true,
   "completeness": {
@@ -62,7 +62,7 @@
     "label": "the default install: `arniko-core`, `arniko-python-web` and `arniko-java-web`, the three packs the package ships",
     "note": "Bundled under Apache-2.0 OR MPL-2.0, needs no network, and is what `arniko scan` applies when no rule source is named. All three packs run on every scan, and a rule fires only on the language it declares, . A pack that covers nothing here costs an engine invocation and no findings. The Java web pack adds the five classes this suite does not label, so it changes no number in this row; what it costs is recorded in docs/java-web-pack.md.",
     "rules": {
-      "digest": "sha256:31fd1e1e3ecf8e7e33a9b5a9212ab30fed1eac3d8559bd6b0cfb542bfe006b1e",
+      "digest": "sha256:b7ebe41eb97f60ec2883bb629a7929f71c9c1ccb9d93e049ac7af98ef140dea0",
       "packs": [
         {
           "digest": "sha256:54373ba21e8fe63d211072ace899157cc88ec01ff6ce22bf94519f8970e58092",
@@ -101,19 +101,19 @@
       "not_applicable": 0,
       "present": 1242,
       "reachable": 102,
-      "unknown": 0,
+      "unknown": 96,
       "unreachable": 0
     },
     "evidenceCaseRate": 0.0956221198156682,
     "evidenceCases": 83,
-    "findings": 1344,
+    "findings": 1440,
     "proofAttempted": 102,
     "proofInconclusive": 102,
     "proofProven": 0,
     "proofRate": 0,
     "proofRefuted": 0,
     "stateReached": 1344,
-    "stateReachedRate": 1
+    "stateReachedRate": 0.9333333333333333
   },
   "exclusions": [],
   "failure": null,
@@ -17638,9 +17638,1065 @@
       "scanner": "opengrep",
       "state": "present",
       "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 30,
+      "matched": false,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 37,
+      "matched": false,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 46,
+      "matched": false,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 49,
+      "matched": false,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/maven.yaml",
+      "line": 11,
+      "matched": false,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/maven.yaml",
+      "line": 15,
+      "matched": false,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Command_Injection.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Command_Injection.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Command_Injection.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Commercial_Tools.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Commercial_Tools.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Commercial_Tools.html",
+      "line": 263,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Cross-Site_Scripting.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Cross-Site_Scripting.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Cross-Site_Scripting.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Insecure_Cookie.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Insecure_Cookie.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Insecure_Cookie.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_LDAP_Injection.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_LDAP_Injection.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_LDAP_Injection.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Path_Traversal.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Path_Traversal.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Path_Traversal.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_SQL_Injection.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_SQL_Injection.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_SQL_Injection.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Trust_Boundary_Violation.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Trust_Boundary_Violation.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Trust_Boundary_Violation.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Encryption_Algorithm.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Encryption_Algorithm.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Encryption_Algorithm.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Hash_Algorithm.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Hash_Algorithm.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Hash_Algorithm.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Random_Number.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Random_Number.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Random_Number.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_XPath_Injection.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_XPath_Injection.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_XPath_Injection.html",
+      "line": 359,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-01.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-01.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-01.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-02.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-02.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-02.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-03.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-03.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-03.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-04.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-04.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-04.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-05.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-05.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-05.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-06.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-06.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-06.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.0.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.0.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.0.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.3.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.3.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.3.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.4.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.4.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.4.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.5.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.5.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.5.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.6.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.6.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.6.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FindBugs_v3.0.1.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FindBugs_v3.0.1.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FindBugs_v3.0.1.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2015-08-24.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2015-08-24.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2015-08-24.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2016-09-05.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2016-09-05.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2016-09-05.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_PMD_v5.2.3.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_PMD_v5.2.3.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_PMD_v5.2.3.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_SonarQube_Java_Plugin_v3.14.html",
+      "line": 26,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_SonarQube_Java_Plugin_v3.14.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_SonarQube_Java_Plugin_v3.14.html",
+      "line": 343,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Guide.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Guide.html",
+      "line": 28,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Guide.html",
+      "line": 167,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Home.html",
+      "line": 27,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Home.html",
+      "line": 28,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
+    },
+    {
+      "case": "suite",
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Home.html",
+      "line": 279,
+      "matched": false,
+      "rule": "arniko.missing-sri.html",
+      "scanner": "opengrep",
+      "state": "unknown",
+      "target": "vulnerable"
     }
   ],
-  "generatedAt": "2026-12-27T22:12:07.270Z",
+  "generatedAt": "2026-12-28T02:42:20.216Z",
   "matching": {
     "cweTagMode": "any",
     "rule": "owasp-cwe"
@@ -52911,7 +53967,7 @@
     "tn": 1212,
     "tp": 868,
     "tpr": 0.6134275618374558,
-    "unlabelled": 1
+    "unlabelled": 97
   },
   "standardByFile": {
     "fn": 448,
@@ -52922,7 +53978,7 @@
     "tn": 1081,
     "tp": 967,
     "tpr": 0.6833922261484099,
-    "unlabelled": 1
+    "unlabelled": 97
   },
   "suite": {
     "digest": "sha256:15080b797a664def6a505a6bbaf20c78bc47729f707d5dae900ec8b9aab1ea8f",
@@ -52934,6 +53990,678 @@
     "version": "1.2"
   },
   "unlabelled": [
+    {
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 30,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 37,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 46,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/codeql-analysis.yml",
+      "line": 49,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/maven.yaml",
+      "line": 11,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-1357",
+      "file": ".github/workflows/maven.yaml",
+      "line": 15,
+      "rule": "arniko.github-actions-pinning.yaml",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-01.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-01.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-01.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-02.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-02.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-02.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-03.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-03.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-03.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-04.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-04.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-04.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-05.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-05.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-05.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-06.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-06.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1_Scorecard_for_SAST-06.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Command_Injection.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Command_Injection.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Command_Injection.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Commercial_Tools.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Commercial_Tools.html",
+      "line": 263,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Commercial_Tools.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Cross-Site_Scripting.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Cross-Site_Scripting.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Cross-Site_Scripting.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Insecure_Cookie.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Insecure_Cookie.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Insecure_Cookie.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_LDAP_Injection.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_LDAP_Injection.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_LDAP_Injection.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Path_Traversal.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Path_Traversal.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Path_Traversal.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_SQL_Injection.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_SQL_Injection.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_SQL_Injection.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Trust_Boundary_Violation.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Trust_Boundary_Violation.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Trust_Boundary_Violation.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Encryption_Algorithm.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Encryption_Algorithm.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Encryption_Algorithm.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Hash_Algorithm.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Hash_Algorithm.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Hash_Algorithm.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Random_Number.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Random_Number.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_Weak_Random_Number.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_XPath_Injection.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_XPath_Injection.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.1,1.2_Scorecard_for_XPath_Injection.html",
+      "line": 359,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.0.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.0.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.0.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.3.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.3.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.3.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.4.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.4.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.4.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.5.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.5.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.5.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.6.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.6.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FBwFindSecBugs_v1.4.6.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FindBugs_v3.0.1.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FindBugs_v3.0.1.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_FindBugs_v3.0.1.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2015-08-24.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2015-08-24.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2015-08-24.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2016-09-05.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2016-09-05.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_OWASP_ZAP_vD-2016-09-05.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_PMD_v5.2.3.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_PMD_v5.2.3.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_PMD_v5.2.3.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_SonarQube_Java_Plugin_v3.14.html",
+      "line": 26,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_SonarQube_Java_Plugin_v3.14.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/Benchmark_v1.2_Scorecard_for_SonarQube_Java_Plugin_v3.14.html",
+      "line": 343,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Guide.html",
+      "line": 167,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Guide.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Guide.html",
+      "line": 28,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Home.html",
+      "line": 27,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Home.html",
+      "line": 279,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
+    {
+      "cwe": "CWE-353",
+      "file": "scorecard/OWASP_Benchmark_Home.html",
+      "line": 28,
+      "rule": "arniko.missing-sri.html",
+      "state": "unknown"
+    },
     {
       "cwe": "CWE-798",
       "file": "src/main/java/org/owasp/benchmark/report/sonarqube/SonarReport.java",

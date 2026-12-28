@@ -92,7 +92,7 @@ export interface RuleSource {
   language?: LanguageId;
 }
 
-/** Namespace every first-party rule id carries: `arniko.<class>.<language>`. */
+/** Namespace every first-party rule id carries: `arniko.<class>[.<subrule>].<language>`. */
 export const FIRST_PARTY_PREFIX = 'arniko.';
 
 /** The Python web pack, beside the shared one. */
@@ -165,7 +165,9 @@ export type FirstPartyLanguage =
   | 'kotlin'
   | 'scala'
   | 'csharp'
-  | 'swift';
+  | 'swift'
+  | 'yaml'
+  | 'html';
 
 /**
  * What the shared pack claims, language by language.
@@ -176,8 +178,15 @@ export type FirstPartyLanguage =
  * across three.
  */
 export const FIRST_PARTY_CLASSES_BY_LANGUAGE: Readonly<Record<FirstPartyLanguage, readonly string[]>> = {
-  javascript: FIRST_PARTY_CLASSES,
-  python: FIRST_PARTY_CLASSES,
+  javascript: [...FIRST_PARTY_CLASSES, 'regex-injection', 'unsafe-formatstring', 'insecure-websocket'],
+  python: [
+    ...FIRST_PARTY_CLASSES,
+    'sqlalchemy-raw-sql',
+    'dynamic-urllib',
+    'logger-credential-leak',
+    'non-literal-import',
+    'insecure-websocket',
+  ],
   java: [...FIRST_PARTY_CLASSES, ...FIRST_PARTY_WEB_CLASSES],
   csharp: FIRST_PARTY_CLASSES,
   go: [...FIRST_PARTY_CLASSES, 'template-injection', 'insecure-tls'],
@@ -187,6 +196,8 @@ export const FIRST_PARTY_CLASSES_BY_LANGUAGE: Readonly<Record<FirstPartyLanguage
   kotlin: [...FIRST_PARTY_CLASSES, 'weak-randomness', 'insecure-tls'],
   scala: [...FIRST_PARTY_CLASSES, 'xxe', 'weak-randomness'],
   swift: FIRST_PARTY_CLASSES,
+  yaml: ['github-actions-pinning'],
+  html: ['missing-sri'],
 };
 
 /**
