@@ -40,6 +40,25 @@ jobs:
           if [ "$TAG" != "$PKG" ]; then echo "tag $TAG != package.json $PKG"; exit 1; fi
 
       - run: pnpm install --frozen-lockfile
+
+      # The gate runs the offline benchmark, which compares a run against the
+      # committed report and needs the pinned opengrep and betterleaks binaries
+      # on PATH (same step as ci.yml).
+      - name: Install calibration scanners
+        run: |
+          # Both are pinned release binaries with no interpreter of their own.
+          dest="$RUNNER_TEMP/scan-bin"
+          mkdir -p "$dest"
+          curl -fsSL --retry 2 --max-time 180 -o "$dest/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86" \
+            && chmod +x "$dest/opengrep" \
+            || { echo "::error::opengrep 2.0.0 did not install, so the rule-pack fixtures cannot run"; exit 1; }
+          curl -fsSL --retry 2 --max-time 180 -o "$RUNNER_TEMP/betterleaks.tgz" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz" \
+            && tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$dest" betterleaks \
+            || { echo "::error::betterleaks 1.10.1 did not install"; exit 1; }
+          echo "$dest" >> "$GITHUB_PATH"
+
       - run: pnpm gate
 
       - name: Build the release tarball, SBOM and checksums
@@ -90,6 +109,25 @@ jobs:
           if [ "$TAG" != "$PKG" ]; then echo "tag $TAG != package.json $PKG"; exit 1; fi
 
       - run: pnpm install --frozen-lockfile
+
+      # The gate runs the offline benchmark, which compares a run against the
+      # committed report and needs the pinned opengrep and betterleaks binaries
+      # on PATH (same step as ci.yml).
+      - name: Install calibration scanners
+        run: |
+          # Both are pinned release binaries with no interpreter of their own.
+          dest="$RUNNER_TEMP/scan-bin"
+          mkdir -p "$dest"
+          curl -fsSL --retry 2 --max-time 180 -o "$dest/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86" \
+            && chmod +x "$dest/opengrep" \
+            || { echo "::error::opengrep 2.0.0 did not install, so the rule-pack fixtures cannot run"; exit 1; }
+          curl -fsSL --retry 2 --max-time 180 -o "$RUNNER_TEMP/betterleaks.tgz" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz" \
+            && tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$dest" betterleaks \
+            || { echo "::error::betterleaks 1.10.1 did not install"; exit 1; }
+          echo "$dest" >> "$GITHUB_PATH"
+
       - run: pnpm gate
 
       - name: Pack and install the tarball outside the checkout
