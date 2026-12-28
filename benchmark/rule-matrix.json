@@ -5,10 +5,10 @@
       "transport": "in-process",
       "pack": {
         "id": "arniko-secrets",
-        "version": "2.3.0",
-        "rules": 203,
-        "providers": 172,
-        "denylist": 26,
+        "version": "2.4.0",
+        "rules": 207,
+        "providers": 175,
+        "denylist": 31,
         "decode": {
           "encodings": [
             "base64",
@@ -18,7 +18,7 @@
           ],
           "maxDepth": 2,
           "confidence": "high",
-          "rules": 110
+          "rules": 113
         }
       },
       "languages": [

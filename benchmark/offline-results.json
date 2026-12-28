@@ -14,7 +14,7 @@
     },
     "secrets": {
       "name": "arniko-secrets",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "status": "ran"
     },
     "iac": {
@@ -246,7 +246,7 @@
                   "ruleId": "arniko.secret.private-key-block",
                   "file": "keys/signing.pem",
                   "line": 1,
-                  "fingerprint": "sha256:3951ad85feb68d12f2b5d68e470629ebdd927f045397a0c18a9f7db21a58d91e"
+                  "fingerprint": "sha256:88f68661002c41a47d605e26bba5b40422a84bdabceaf30b3284785265343cee"
                 }
               ]
             },

@@ -6,7 +6,7 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 
 | Scanner | Transport | Coverage | Offline |
 | --- | --- | --- | --- |
-| `arniko-secrets` | in-process | 203 rules over 172 providers; 26 denylist entries | yes |
+| `arniko-secrets` | in-process | 207 rules over 175 providers; 31 denylist entries | yes |
 | `arniko-iac` | in-process | 451 checks across 7 frameworks | yes |
 | `dependencies` | in-process | 4 ecosystems against a local advisory database | yes, with a local database |
 | first-party SAST | opengrep local binary | 114 rules across 14 packs and 12 languages | yes, rules bundled |
@@ -51,9 +51,9 @@ Generated from the shipped packs and registries by `node --import tsx scripts/sc
 
 ## Secrets
 
-Pack `arniko-secrets` version `2.3.0` holds 203 rules over 172 providers and 26 denylist entries. It reads any text file; it is language-agnostic.
+Pack `arniko-secrets` version `2.4.0` holds 207 rules over 175 providers and 31 denylist entries. It reads any text file; it is language-agnostic.
 
-Decode policy: base64, base64url, hex, url up to depth 2; 110 high-confidence rules run inside a decoded payload.
+Decode policy: base64, base64url, hex, url up to depth 2; 113 high-confidence rules run inside a decoded payload.
 
 ## IaC
 
