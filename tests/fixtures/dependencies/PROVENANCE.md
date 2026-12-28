@@ -33,3 +33,9 @@ of every file. `node scripts/refresh-osv-fixtures.mjs` reproduces this set.
 | Go | golang.org/x/text | v0.3.8 | GO-2026-5970, GO-2026-6629 |
 | crates.io | smallvec | 1.6.0 | GHSA-43w2-9j62-hq99, RUSTSEC-2021-0003 |
 | crates.io | smallvec | 1.13.2 | — |
+
+Two records are synthetic fixtures rather than OSV downloads, and are not listed
+in `osv-fixtures.manifest.json`: `Maven/GHSA-0000-0000-0001.json` carries a GIT
+range that cannot be ordered (the unknown control) and
+`npm/GHSA-0000-0000-0002.json` is a withdrawn advisory for zod 4.6.5 (the
+withdrawn no-finding control).

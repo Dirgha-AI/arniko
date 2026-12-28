@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.9.0",
+  "id": "GHSA-0000-0000-0002",
+  "published": "2023-10-01T00:00:00Z",
+  "modified": "2024-01-15T00:00:00Z",
+  "withdrawn": "2024-01-15T00:00:00Z",
+  "aliases": ["CVE-2023-54404"],
+  "summary": "Fixture: withdrawn advisory for zod 4.6.5",
+  "details": "Synthetic fixture record for the withdrawn no-finding control. The advisory was withdrawn upstream, so a package at an affected version must produce no active finding.",
+  "affected": [
+    {
+      "package": {
+        "name": "zod",
+        "ecosystem": "npm",
+        "purl": "pkg:npm/zod"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            { "introduced": "4.6.5" },
+            { "fixed": "4.6.6" }
+          ]
+        }
+      ],
+      "versions": ["4.6.5"]
+    }
+  ]
+}

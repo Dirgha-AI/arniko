@@ -1,0 +1,112 @@
+{
+  "schema": "arniko.sca-holdout/1",
+  "method": {
+    "unit": "one finding, stable key (repo_id, ecosystem, package, version, id, file)",
+    "precision": "TP / (TP + FP); abstain excluded from the denominator",
+    "interval": "Wilson score 95% (z = 1.959963984540054) on the unweighted labelled sample",
+    "abstain_inclusive": "TP / (TP + FP + abstain), Wilson score 95%",
+    "weighting": "none; the design-weighted estimate is reported separately and carries no binomial interval"
+  },
+  "sample_n": 250,
+  "stable_key_digest": "417c6729553dd0463ef4019490091d3c76cc02fe11b8ef74fd60048cd4d892e2",
+  "counts": {
+    "tp": 209,
+    "fp": 35,
+    "abstain": 6,
+    "total": 250
+  },
+  "precision": {
+    "p": 0.8565573770491803,
+    "lo": 0.807042941247203,
+    "hi": 0.8950187752547315,
+    "n": 244,
+    "k": 209
+  },
+  "abstain_inclusive": {
+    "p": 0.836,
+    "lo": 0.7850819159453526,
+    "hi": 0.8767485067937086,
+    "n": 250,
+    "k": 209
+  },
+  "by_ecosystem": {
+    "crates.io": {
+      "tp": 26,
+      "fp": 0,
+      "abstain": 0,
+      "total": 26,
+      "precision": {
+        "p": 1,
+        "lo": 0.8712710781407846,
+        "hi": 1,
+        "n": 26,
+        "k": 26
+      }
+    },
+    "Go": {
+      "tp": 8,
+      "fp": 0,
+      "abstain": 0,
+      "total": 8,
+      "precision": {
+        "p": 1,
+        "lo": 0.6755924351161198,
+        "hi": 1,
+        "n": 8,
+        "k": 8
+      }
+    },
+    "Maven": {
+      "tp": 8,
+      "fp": 0,
+      "abstain": 0,
+      "total": 8,
+      "precision": {
+        "p": 1,
+        "lo": 0.6755924351161198,
+        "hi": 1,
+        "n": 8,
+        "k": 8
+      }
+    },
+    "npm": {
+      "tp": 130,
+      "fp": 25,
+      "abstain": 5,
+      "total": 160,
+      "precision": {
+        "p": 0.8387096774193549,
+        "lo": 0.7727372786484955,
+        "hi": 0.8882992087998333,
+        "n": 155,
+        "k": 130
+      }
+    },
+    "PyPI": {
+      "tp": 36,
+      "fp": 8,
+      "abstain": 1,
+      "total": 45,
+      "precision": {
+        "p": 0.8181818181818182,
+        "lo": 0.6803944911281533,
+        "hi": 0.9048719428437227,
+        "n": 44,
+        "k": 36
+      }
+    },
+    "RubyGems": {
+      "tp": 1,
+      "fp": 2,
+      "abstain": 0,
+      "total": 3,
+      "precision": {
+        "p": 0.3333333333333333,
+        "lo": 0.06149194472039621,
+        "hi": 0.7923403991979522,
+        "n": 3,
+        "k": 1
+      }
+    }
+  }
+}

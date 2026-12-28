@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.9.0",
+  "id": "GHSA-0000-0000-0001",
+  "published": "2026-01-01T00:00:00Z",
+  "modified": "2026-01-01T00:00:00Z",
+  "aliases": ["CVE-2026-00001"],
+  "summary": "Fixture: git-range advisory that cannot be ordered",
+  "details": "Synthetic fixture record for the unknown control. A GIT range names commits rather than versions, so the matcher must report the package as unchecked instead of clean.",
+  "affected": [
+    {
+      "package": {
+        "name": "org.example:git-ranged",
+        "ecosystem": "Maven",
+        "purl": "pkg:maven/org.example/git-ranged"
+      },
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://example.invalid/git-ranged.git",
+          "events": [
+            { "introduced": "0" },
+            { "fixed": "abcdef1234567890abcdef1234567890abcdef12" }
+          ]
+        }
+      ]
+    }
+  ]
+}
