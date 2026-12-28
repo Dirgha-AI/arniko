@@ -57,10 +57,9 @@ These figures are a triage aid, not a gate. Each carries its corpus and rule con
 
 ## Release status
 
-The npm publish is gated on the release checks, the independent verifier sign-off recorded in `src/modules/arniko/artifact.ts` (in the Dirgha repository) and the maintainer's approval.
-The prepared package is `dirgha-arniko-0.3.0.tgz` (2,860,396 bytes, 1,384 files), sha256 `9820863b41c37673868c25cefd39ff09b2615791e84cf67912fc161554d0d9c1`.
-That digest is from the prepared pack; the published tarball digest is recorded from the tag build.
-Until the tag is published, install from source.
+`@dirgha/arniko@0.3.0` is published on npm: https://www.npmjs.com/package/@dirgha/arniko/v/0.3.0
+The release tarball is `dirgha-arniko-0.3.0.tgz` (2,893,893 bytes, 1,391 files), sha256 `0b313bfa8c5ec13f0a5d58704adee7faeaec5d90b82fb966e40a364de05bbcd3` — the digest in `SHA256SUMS` and the tarball the npm registry serves.
+The release checks passed on the tag, with the independent verifier sign-off recorded in `src/modules/arniko/artifact.ts` (in the Dirgha repository) and the maintainer's approval.
 
 ## Known limitations
 

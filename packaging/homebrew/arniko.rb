@@ -3,8 +3,8 @@ class Arniko < Formula
   homepage "https://dirgha.ai/arniko"
   url "https://github.com/Dirgha-AI/arniko/releases/download/v0.3.0/dirgha-arniko-0.3.0.tgz"
   # Built from the 0.3.0 release commit. Regenerate it from the tagged asset
-  # with `./scripts/package.sh pins <asset>` before the release is published.
-  sha256 "d101b36c14b5cceab080966437b5b688b71925bf9148ed519c8be25f7803639e"
+  # with `./scripts/package.sh pins <asset>`.
+  sha256 "0b313bfa8c5ec13f0a5d58704adee7faeaec5d90b82fb966e40a364de05bbcd3"
   license any_of: ["Apache-2.0", "MPL-2.0"]
 
   depends_on "node"
