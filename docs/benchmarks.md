@@ -137,13 +137,13 @@ under `benchmark/results/<suite>/<configuration>.json`, and each has a command
 that re-runs it:
 
 - OWASP Python 0.1: `shipped-default` (re-run on 28 December 2026, engine
-  0.3.0), `semgrep-rules` (re-run on 28 December 2026),
+  0.3.1), `semgrep-rules` (re-run on 28 December 2026),
   `descriptor-with-first-party-python`,
   `descriptor-with-first-party-python-fast`,
   `descriptor-with-first-party-python-first-tag`, `p-security-audit` (all
   re-run on 28 December 2026);
 - OWASP Java 1.2: `shipped-default` (re-run on 28 December 2026, engine
-  0.3.0), `semgrep-rules`, `semgrep-rules-with-benchmark-crypto`,
+  0.3.1), `semgrep-rules`, `semgrep-rules-with-benchmark-crypto`,
   `semgrep-rules-with-benchmark-crypto-fast`, `p-security-audit` — the other
   four re-run on 24 December 2026 (engine 0.2.2).
 

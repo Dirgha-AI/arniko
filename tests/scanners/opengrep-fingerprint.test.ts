@@ -91,6 +91,19 @@ describe('opengrep engine fingerprint', () => {
     expect(fingerprint.scan.flags).toContain('--enable-interfile');
   });
 
+  it('records one --config file per top-level rule pack, not a directory', () => {
+    const configsOf = (argv: string[]): string[] =>
+      argv.flatMap((token, index) => (token === '--config' ? [argv[index + 1] ?? ''] : []));
+    const configs = fingerprint.scan.invocations.flatMap(configsOf);
+    expect(configs.length).toBeGreaterThan(0);
+    for (const config of configs) expect(config, config).toMatch(/\.ya?ml$/);
+    const firstParty = readdirSync(join(REPO, 'rules', 'first-party'))
+      .filter((name) => name.endsWith('.yml'))
+      .sort()
+      .map((name) => `<repo>rules/first-party/${name}`);
+    expect(configsOf(fingerprint.scan.invocations[0] ?? [])).toEqual(firstParty);
+  });
+
   it('matches every resolved pack to the pack file on disk', () => {
     const headers = packHeaders();
     expect(fingerprint.packs.length).toBe(headers.size);

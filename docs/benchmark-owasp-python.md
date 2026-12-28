@@ -42,7 +42,7 @@ never bundled — with none of this package's rules in the run, and it says
 nothing about what a default install finds.
 
 The default-install line is **56.6% TPR at 12.2% FPR** for `shipped-default`,
-the fresh run on engine 0.3.0. That is the pack a default install runs:
+the fresh run on engine 0.3.1. That is the pack a default install runs:
 `arniko-core`, `arniko-python-web` and `arniko-java-web`. It is a committed
 record run and is not in the citable set.
 
