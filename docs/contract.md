@@ -228,8 +228,9 @@ The validator rejects any document whose `complete`, `unverified`, `inScope`,
 ### Policy: a filtered scan is not a narrow one
 
 A rules file may suppress or escalate findings after the scanners run. A
-suppressed finding is not in `findings` at all, so the document carries an
-optional `policy` block recording what the rules did:
+suppressed finding stays in `findings` as `not_applicable`, with the rule id as
+its `stateSupport.ref`, so the document shows what the rule excluded. The
+document also carries an optional `policy` block recording what the rules did:
 
 ```json
 "policy": {
@@ -242,12 +243,12 @@ optional `policy` block recording what the rules did:
 }
 ```
 
-`null` when no rule matched. The block exists because a scan whose rules dropped forty findings would
-otherwise produce a document identical to one that only ever found the remainder.
-The two would show the same coverage but fewer findings, with nothing to say
-why. `escalate` is recorded for the same reason: a
-severity a rule raised is not the scanner's own, and a reader is entitled to know
-which.
+`null` when no rule matched. The block records the rule applications and their
+totals: which rule matched, what it did, and how many findings it touched. A
+reader can see what the rule pack decided without re-deriving it from the
+findings, and a consumer can tell a filtered scan from a narrow one. `escalate`
+is recorded for the same reason: a severity a rule raised is not the scanner's
+own, and a reader is entitled to know which.
 
 The totals are recomputed from the rules, and the validator rejects a rule whose
 `matched` is below 1 or a total that disagrees with the rules that produced it. A

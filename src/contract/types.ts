@@ -673,17 +673,17 @@ export interface PolicyApplication {
  * What the scan's policy did, recorded so a filtered scan cannot read as a
  * narrow one.
  *
- * A `suppress` rule removes the finding from `findings` entirely, so without
- * this block a scan whose rules dropped forty findings produces a document
- * identical to a scan that only ever found the remainder — the same silent
- * narrowing the contract forbids, reached by configuration instead of by a
- * parser. `escalated` does the same job for severities a rule raised: a finding
- * whose severity is not the scanner's own needs the rule that changed it.
+ * A `suppress` rule keeps the finding in `findings` as `not_applicable`,
+ * excluded by the rule that names it, so the document shows what the rule
+ * excluded. This block records the rule applications and their totals: which
+ * rule matched, what it did, and how many findings it touched. `escalated` does
+ * the same job for severities a rule raised: a finding whose severity is not
+ * the scanner's own needs the rule that changed it.
  */
 export interface PolicySummary {
   /** Sorted by rule id, so the document stays byte-identical across runs. */
   rules: PolicyApplication[];
-  /** Findings a rule removed. Not in `findings`, and counted here. */
+  /** Findings a rule suppressed. Still in `findings` as `not_applicable`, and counted here. */
   suppressed: number;
   /** Findings whose severity a rule raised. Still in `findings`. */
   escalated: number;

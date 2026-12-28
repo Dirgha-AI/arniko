@@ -5,14 +5,15 @@ sidebar_position: 3
 
 # Release status
 
-**Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.0 is
-prepared and the npm publish is pending.
+**Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.1 is
+prepared and the tag is not created yet.
 
 What is verified, and what is waiting.
 
 ## Version
 
-`@dirgha/arniko` 0.3.0. It is not published to npm. Install from the repository.
+`@dirgha/arniko` 0.3.1 is prepared. 0.3.0 is published on npm; install it with
+`npm install -g @dirgha/arniko`, or install 0.3.1 from the repository.
 
 The contract version is `arniko.findings/2`. A major bump is breaking. Inside
 one major, changes are additive only.
@@ -25,7 +26,7 @@ written, and the two checks below are the ones a reader can repeat.
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | Clean |
-| `npx vitest run` | See CI. The suite is the same one the workflow runs on three Node versions |
+| `npx vitest run` | See CI. The suite is the same one the workflow runs on Node 22 and 24 |
 | `pnpm docs:build` | The site builds from a clean checkout |
 | `pnpm docs:check` | Register inside limits, every external link answering |
 | Scan transcripts | Produced by this build on a four-file fixture |

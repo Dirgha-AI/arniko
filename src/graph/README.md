@@ -13,10 +13,10 @@ them in SQLite, and traces a finding to an ordered path of functions with file
 and line for each hop. No model is called. Every step is deterministic and every
 answer is either backed by a path or explicitly says the graph cannot tell.
 
-The store uses `node:sqlite`, which ships with Node 22.5 and later. Arniko still
-supports Node 20, so the module is loaded lazily: on Node 20 every other command
-works unchanged and `arniko graph` exits with a clear message instead of a stack
-trace. The graph tests skip on 20 and run on the 22 and 24 CI legs.
+The store uses `node:sqlite`, which ships with Node 22.5 and later; Arniko
+requires Node 22.13 or newer, so every supported install has it. The module is
+loaded lazily so commands that never touch the graph do not load the builtin.
+The graph tests run on the 22 and 24 CI legs.
 
 ## Three rules, enforced
 
