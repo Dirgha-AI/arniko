@@ -28,9 +28,9 @@ rather than invent a second one.
 
 Editor diagnostics also describe an older text than the one on screen. A scan
 reads files on disk; an editor buffer holds unsaved edits; the protocol has no
-way to attach a diagnostic to a document version that has passed. Semgrep's
-language server and Trivy's IDE integrations both publish against the saved
-tree and say nothing about it, which is a stale claim presented as a current one.
+way to attach a diagnostic to a document version that has passed. Peer language
+servers and IDE integrations both publish against the saved tree and say nothing
+about it, which is a stale claim presented as a current one.
 
 ## Decision
 

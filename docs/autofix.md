@@ -59,7 +59,7 @@ a person to check the scope.
 
 ## Where the model comes from
 
-Semgrep's rule-defined fix attaches a replacement to a detection. Its own
+A peer scanner's rule-defined fix attaches a replacement to a detection. Its own
 engine replaced text substitution with a parse tree, because
 `do_something_risky(, secure=True, 5)` is not Python. The comma handling in
 `removalRangeFor` exists for that reason.

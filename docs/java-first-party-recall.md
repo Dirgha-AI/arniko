@@ -99,7 +99,7 @@ Three classes stay low, and each has a stated reason in the rule's own
 
 ## What the false positives are
 
-The XSS and trust-boundary rules report a value that reaches a sink through a collection. One example is `list.add(param); bar = list.get(1)`. The corpus's safe twin picks a constant out of the same list. A type-aware engine resolves that. An intrafile taint engine does not, and Semgrep CE has the same limit.
+The XSS and trust-boundary rules report a value that reaches a sink through a collection. One example is `list.add(param); bar = list.get(1)`. The corpus's safe twin picks a constant out of the same list. A type-aware engine resolves that. An intrafile taint engine does not, and a peer open-source engine has the same limit.
 
 The false-positive rate is reported rather than tuned away. The alternative is a rule written against the corpus.
 
