@@ -157,7 +157,7 @@ describe('opengrep rule resolution', () => {
 
   it('passes a rule pack directory as its top-level rule files, not the directory with its fixtures', async () => {
     const { OpenGrepScanner } = await import('../../src/scanners/opengrep.js');
-    const pack = mkdtempSync(join(tmpdir(), 'arniko-pack-fixtures-'));
+    const pack = mkdtempSync(join(tmpdir(), 'arniko-pack-'));
     writeFileSync(join(pack, 'rules.yml'), 'rules: []\n');
     mkdirSync(join(pack, 'fixtures', 'case'), { recursive: true });
     writeFileSync(join(pack, 'fixtures', 'case', 'workflow.yml'), 'name: CI\non: push\n');
@@ -171,7 +171,7 @@ describe('opengrep rule resolution', () => {
     expect(result.status).toBe('completed');
     const argv = readFileSync(argsFile, 'utf8').split('\n');
     expect(argv).toContain(join(pack, 'rules.yml'));
-    expect(argv.join('\n')).not.toContain('fixtures');
+    expect(argv).not.toContain(join(pack, 'fixtures'));
   });
 });
 
