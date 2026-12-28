@@ -4,7 +4,7 @@ Scope: this repository only. This is a private working copy of Arniko. No extern
 
 ## Status
 
-- v0.3.0 is the current release line.
+- v0.3.1 is the current release line.
 - Verified on 23 Nov 2026: 57 tests pass, TypeScript typecheck clean.
 - Rust workspace and WASM shield are present; validate them with `cargo test --workspace`.
 

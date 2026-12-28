@@ -6,7 +6,7 @@ sidebar_position: 2
 # Quickstart
 
 This page takes a fresh clone to a first scan in about five minutes. It needs
-Node 20 or newer, pnpm, and one scanner binary. Nothing else: no database, no
+Node 22.13 or newer, pnpm, and one scanner binary. Nothing else: no database, no
 configuration file, no account.
 
 ## 1. Build it

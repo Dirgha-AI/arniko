@@ -14,7 +14,7 @@
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { CorpusError, lostDetections, runBenchmark } from './run.js';
+import { CorpusError, caughtPairs, lostDetections, runBenchmark, type BenchmarkRecord } from './run.js';
 import { renderReport, renderSuiteReport } from './report.js';
 import { toSarif } from './sarif.js';
 import { SuiteError, runSuite, type SuiteResult } from './suiteRun.js';
@@ -248,7 +248,10 @@ export async function handleBenchmarkCommand(argv: string[]): Promise<number> {
     // file a page names is the file this command wrote. `--format json` still
     // prints the whole document.
     const { findings, ...record } = result;
-    writeFileSync(resolve(output), `${canonicalJsonPretty({ ...record, findingsOmitted: findings.length })}\n`);
+    writeFileSync(
+      resolve(output),
+      `${canonicalJsonPretty({ ...record, findingsOmitted: findings.length, caught: caughtPairs(result) })}\n`,
+    );
   }
   if (report) {
     mkdirSync(dirname(resolve(report)), { recursive: true });
@@ -270,7 +273,7 @@ export async function handleBenchmarkCommand(argv: string[]): Promise<number> {
   }
 
   if (baseline) {
-    const previous = JSON.parse(readFileSync(resolve(baseline), 'utf8')) as BenchmarkResult;
+    const previous = JSON.parse(readFileSync(resolve(baseline), 'utf8')) as BenchmarkResult | BenchmarkRecord;
     const lost = lostDetections(previous, result);
     if (lost.length > 0) {
       process.stderr.write(`\n${lost.length} detection(s) the baseline had are gone:\n`);

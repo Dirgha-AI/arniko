@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
-import { chmodSync, mkdtempSync, writeFileSync } from 'fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -153,6 +153,25 @@ describe('opengrep rule resolution', () => {
       if (previous === undefined) delete process.env['OPENGREP_RULES'];
       else process.env['OPENGREP_RULES'] = previous;
     }
+  });
+
+  it('passes a rule pack directory as its top-level rule files, not the directory with its fixtures', async () => {
+    const { OpenGrepScanner } = await import('../../src/scanners/opengrep.js');
+    const pack = mkdtempSync(join(tmpdir(), 'arniko-pack-'));
+    writeFileSync(join(pack, 'rules.yml'), 'rules: []\n');
+    mkdirSync(join(pack, 'fixtures', 'case'), { recursive: true });
+    writeFileSync(join(pack, 'fixtures', 'case', 'workflow.yml'), 'name: CI\non: push\n');
+
+    const { bin, argsFile } = stub('opengrep-pack-fixtures', CLEAN_OUTPUT);
+    const result = await new OpenGrepScanner({ binary: bin, rules: [pack] }).run({
+      type: 'codebase',
+      identifier: 'tests/fixtures/scan',
+    });
+
+    expect(result.status).toBe('completed');
+    const argv = readFileSync(argsFile, 'utf8').split('\n');
+    expect(argv).toContain(join(pack, 'rules.yml'));
+    expect(argv).not.toContain(join(pack, 'fixtures'));
   });
 });
 

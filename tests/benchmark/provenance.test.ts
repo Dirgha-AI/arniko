@@ -400,6 +400,7 @@ describe('the documents that carried the table quote none of it', () => {
   // funder's link, so the withdrawal has to hold there too, not only on the index.
   const files = [
     'RELEASE-NOTES-v0.3.0.md',
+    'RELEASE-NOTES-v0.3.1.md',
     'HANDOFF.md',
     'docs/java-first-party-recall.md',
     // The rest of the pages a reader or a funder reaches without an account.
@@ -427,7 +428,9 @@ describe('the documents that carried the table quote none of it', () => {
   }
 
   it('the release notes still say where a published figure lives', () => {
-    expect(readFileSync(join(REPO, 'RELEASE-NOTES-v0.3.0.md'), 'utf8')).toContain('docs/benchmarks.md');
+    for (const notes of ['RELEASE-NOTES-v0.3.0.md', 'RELEASE-NOTES-v0.3.1.md']) {
+      expect(readFileSync(join(REPO, notes), 'utf8')).toContain('docs/benchmarks.md');
+    }
   });
 });
 

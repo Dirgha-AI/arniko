@@ -51,18 +51,29 @@ const SERVER_SPAWN_TIMEOUT_MS = 5_000;
 /** Rows whose flag starts a server and therefore never returns on its own. */
 const SERVER_ROWS = new Set(['dashboard --port']);
 
-function run(
-  args: string[],
-  timeoutMs = SPAWN_TIMEOUT_MS
-): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
+interface RunResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  /** A fork that never started, as `code: message`; null when the child ran. */
+  spawnError: string | null;
+  /** The signal that killed the child, when one did. */
+  signal: string | null;
+}
+
+function run(args: string[], timeoutMs = SPAWN_TIMEOUT_MS): RunResult {
   const result = spawnSync('node', [cli, ...args], { cwd: workdir, encoding: 'utf8', timeout: timeoutMs });
+  // `spawnSync` types `error` as `Error`, and only the ErrnoException it
+  // really is carries `code`. The cast states what the runtime value is.
+  const error = result.error as NodeJS.ErrnoException | undefined;
   return {
     status: result.status,
     stdout: result.stdout ?? '',
     stderr: result.stderr ?? '',
-    // `spawnSync` types `error` as `Error`, and only the ErrnoException it
-    // really is carries `code`. The cast states what the runtime value is.
-    timedOut: (result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT',
+    timedOut: error?.code === 'ETIMEDOUT',
+    spawnError: error && error.code !== 'ETIMEDOUT' ? `${error.code ?? 'error'}: ${error.message}` : null,
+    signal: result.signal ?? null,
   };
 }
 
@@ -96,6 +107,46 @@ function helpCommands(): string[] {
  */
 function refused(stderr: string): boolean {
   return /unknown option/i.test(stderr);
+}
+
+/**
+ * Why a spawn never reached the parser: a fork that failed, a timeout, or a
+ * child killed by a signal. An empty stderr from one of those says nothing
+ * about the parser. On a loaded runner the suite spawns hundreds of node
+ * processes, and one fork can fail or be killed while the parser is fine.
+ */
+function spawnFailure(result: RunResult): string | null {
+  if (result.timedOut) return 'timed out';
+  if (result.spawnError) return `spawn failed (${result.spawnError})`;
+  if (result.signal) return `killed by ${result.signal}`;
+  return null;
+}
+
+const SPAWN_ATTEMPTS = 3;
+
+/**
+ * Runs one command with a flag and answers whether the parser refused it.
+ *
+ * A spawn that failed or was killed is retried, because it says nothing about
+ * the parser. `failure` is set when every attempt failed that way: the caller
+ * reports it as a spawn failure instead of reading the empty stderr as an
+ * accepted flag. `timeoutIsAcceptance` is for the row that starts a server and
+ * is expected never to return.
+ */
+function refusal(
+  args: string[],
+  timeoutMs = SPAWN_TIMEOUT_MS,
+  timeoutIsAcceptance = false
+): { refused: boolean; failure: string | null } {
+  let failure: string | null = null;
+  for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
+    const result = run(args, timeoutMs);
+    if (refused(result.stderr)) return { refused: true, failure: null };
+    if (timeoutIsAcceptance && result.timedOut) return { refused: false, failure: null };
+    failure = spawnFailure(result);
+    if (failure === null) return { refused: false, failure: null };
+  }
+  return { refused: false, failure };
 }
 
 describe('completion scripts', () => {
@@ -154,24 +205,34 @@ describe('completion scripts', () => {
 
   it('offers only flags the parser accepts', () => {
     const refusedFlags: string[] = [];
+    const spawnFailures: string[] = [];
     for (const command of COMMANDS) {
       for (const flag of command.flags) {
         const row = `${command.name} ${flag}`;
-        const { stderr } = run([command.name, flag], SERVER_ROWS.has(row) ? SERVER_SPAWN_TIMEOUT_MS : SPAWN_TIMEOUT_MS);
-        if (refused(stderr)) refusedFlags.push(row);
+        const serverRow = SERVER_ROWS.has(row);
+        const { refused: wasRefused, failure } = refusal(
+          [command.name, flag],
+          serverRow ? SERVER_SPAWN_TIMEOUT_MS : SPAWN_TIMEOUT_MS,
+          serverRow
+        );
+        if (wasRefused) refusedFlags.push(row);
+        else if (failure) spawnFailures.push(`${row} (${failure})`);
       }
     }
-    expect(refusedFlags).toEqual([]);
+    expect({ refusedFlags, spawnFailures }).toEqual({ refusedFlags: [], spawnFailures: [] });
   }, 600_000);
 
   it('would notice a flag the parser refuses, so the check above is not vacuous', () => {
     const silent: string[] = [];
+    const spawnFailures: string[] = [];
     for (const command of COMMANDS) {
       if (command.flags.length === 0) continue;
-      const { stderr } = run([command.name, '--arniko-not-a-real-flag']);
-      if (!refused(stderr)) silent.push(command.name);
+      const { refused: wasRefused, failure } = refusal([command.name, '--arniko-not-a-real-flag']);
+      if (wasRefused) continue;
+      if (failure) spawnFailures.push(`${command.name} (${failure})`);
+      else silent.push(command.name);
     }
-    expect(silent).toEqual([]);
+    expect({ silent, spawnFailures }).toEqual({ silent: [], spawnFailures: [] });
   }, 600_000);
 
   it('names every path flag in the bash script it completes with', () => {

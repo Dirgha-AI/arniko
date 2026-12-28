@@ -304,7 +304,7 @@ taken out of scope is no longer a claim we make.
 The install step takes the tarball from `ARNIKO_TARBALL_URL` and checks the sha256
 the release published for it before npm sees the file. That variable is a
 repository variable on GitHub and a CI/CD variable on GitLab. Point it at the GitHub
-release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.3.0`), or at
+release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.3.1`), or at
 the mirror an air-gapped estate serves it from. The
 step refuses to run without it, because an unpinned `npm i -g` installs whatever
 `latest` happens to be and a guessed URL installs nothing at all.
@@ -318,11 +318,11 @@ permissions:
 steps:
   - uses: actions/checkout@v4
     with: { fetch-depth: 0 }
-  - name: Install Arniko 0.3.0
+  - name: Install Arniko 0.3.1
     env:
       ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}
-      ARNIKO_TARBALL: dirgha-arniko-0.3.0.tgz
-      ARNIKO_SHA256: 0b313bfa8c5ec13f0a5d58704adee7faeaec5d90b82fb966e40a364de05bbcd3
+      ARNIKO_TARBALL: dirgha-arniko-0.3.1.tgz
+      ARNIKO_SHA256: 3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a
     run: |
       set -euo pipefail
       : "${ARNIKO_TARBALL_URL:?set the repository variable ARNIKO_TARBALL_URL to the URL that serves $ARNIKO_TARBALL}"

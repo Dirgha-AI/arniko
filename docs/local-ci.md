@@ -44,7 +44,7 @@ native addon or docker has not been gated, and the reviewer should say so.
 
 Three checks are opt-in, because they cost minutes or gigabytes rather than a
 second. `--testbed` runs the testbed image and `tests/e2e`. `--matrix` runs the
-node 22 and 22 legs through nvm. `--docker` is on by default; it is off on a
+node 22 and 24 legs through nvm. `--docker` is on by default; it is off on a
 machine without a daemon, where the row says so.
 
 ## Which local check is which CI job
@@ -146,7 +146,7 @@ toolchain.
 
 | Job | Under act | Why |
 | --- | --- | --- |
-| `node` (all three legs) | Runs | Needs only Node, pnpm and a checkout |
+| `node` (both legs) | Runs | Needs only Node, pnpm and a checkout |
 | `rust` | Runs | `dtolnay/rust-toolchain` installs the toolchain in the container; `Swatinem/rust-cache` logs that it cannot reach the Actions cache and the job proceeds without it |
 | `native` | Runs | Same, plus `cargo` for the addon |
 | `testbed-scope` | Runs | Shell and `git diff` only; `github.base_ref` is empty under act so it takes the `github.event.before..HEAD` branch |

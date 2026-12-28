@@ -73,9 +73,8 @@ A target that contains the cache — a scan of a home directory, or of `/` — h
 location that is both incremental and outside the tree. The analysis reports
 `mcp_index_inside_target` and the findings stay `present`.
 
-The store is `node:sqlite`, which ships with Node 22.5 and later. Arniko still
-supports Node 20: on Node 20 every other command works and `arniko graph` exits
-with a message rather than a stack trace.
+The store is `node:sqlite`, which ships with Node 22.5 and later. Arniko requires
+Node 22.13 or newer, so the graph store is always available.
 
 Three ways to control it:
 

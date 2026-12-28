@@ -115,6 +115,36 @@ function mapBearerFinding(raw: BearerRawFinding, severityKey: string, scanPath?:
   };
 }
 
+/**
+ * Bearer downloads its rule pack into a shared temp directory on first use and
+ * fails when two processes create it at once ("mkdir /tmp/bearer-rules: file
+ * exists", or a half-written rule file read as "unexpected EOF"). The first
+ * scan in this process therefore runs alone; later scans reuse the downloaded
+ * pack concurrently.
+ */
+let rulesWarmup: Promise<void> | null = null;
+
+async function withRulesWarmup<T>(run: () => Promise<T>, loaded: (value: T) => boolean): Promise<T> {
+  if (rulesWarmup) {
+    await rulesWarmup;
+    return run();
+  }
+  let release!: () => void;
+  rulesWarmup = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    const value = await run();
+    if (!loaded(value)) rulesWarmup = null;
+    return value;
+  } catch (error) {
+    rulesWarmup = null;
+    throw error;
+  } finally {
+    release();
+  }
+}
+
 export class BearerScanner {
   private config: BearerConfig;
 
@@ -146,15 +176,19 @@ export class BearerScanner {
     const scanPath = this.config.path ?? scanTarget.identifier;
 
     try {
-      const run = await runTool(
-        {
-          tool: 'bearer',
-          bin: this.binary,
-          args: this.scanArguments(scanPath),
-          signals: SIGNALS['bearer'],
-          timeoutMs: this.config.timeoutMs,
-        },
-        (text) => this.parseReport(text)
+      const run = await withRulesWarmup(
+        () =>
+          runTool(
+            {
+              tool: 'bearer',
+              bin: this.binary,
+              args: this.scanArguments(scanPath),
+              signals: SIGNALS['bearer'],
+              timeoutMs: this.config.timeoutMs,
+            },
+            (text) => this.parseReport(text)
+          ),
+        (outcome) => outcome.outcome !== 'failed'
       );
       if (run.outcome === 'failed') {
         return failedResult('bearer', scanTarget, startedAt, run.reason, [], run.failureKind);

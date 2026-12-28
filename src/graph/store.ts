@@ -19,15 +19,10 @@ import type { CallEdge, CallRec, EntryPoint, FuncRec, Graph, GraphStats, ParsedF
 
 /**
  * `node:sqlite` is loaded through `createRequire`, lazily, rather than a static
- * import. Two reasons:
- *
- *  - Vite (and therefore vitest) rewrites `node:` imports against a builtin
- *    list that predates `node:sqlite`, and resolves it to a bare `sqlite`
- *    module that does not exist.
- *  - `node:sqlite` only exists on Node 22.5 and later, while Arniko supports
- *    Node 20. A top-level require made every `arniko` invocation crash on 20 the
- *    moment this module was imported, even for `arniko scan`. Now the module
- *    loads everywhere and only the graph commands need the builtin.
+ * import: Vite (and therefore vitest) rewrites `node:` imports against a
+ * builtin list that predates `node:sqlite`, and resolves it to a bare `sqlite`
+ * module that does not exist. Loading it on first use also keeps the builtin
+ * out of the import path of commands that never touch the graph.
  */
 const nodeRequire = createRequire(import.meta.url);
 let databaseSyncCtor: (new (path: string) => DatabaseSyncType) | null | undefined;

@@ -34,7 +34,7 @@ import { clampReason, failedResult, severityRank } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
-import { existsSync } from 'fs';
+import { existsSync, readdirSync, statSync } from 'fs';
 import * as path from 'path';
 import { skippedResult } from './contract.js';
 import {
@@ -663,7 +663,9 @@ export class OpenGrepScanner {
     // Each ruleset needs its own --config; joining them with commas makes
     // opengrep read one bogus reference.
     for (const rule of rules) {
-      args.push('--config', rule);
+      for (const config of ruleConfigs(rule)) {
+        args.push('--config', config);
+      }
     }
 
     if (this.config.excludePatterns?.length) {
@@ -679,6 +681,30 @@ export class OpenGrepScanner {
     args.push(scanPath);
     return args;
   }
+}
+
+/**
+ * The `--config` values for one rule locator.
+ *
+ * opengrep loads a directory recursively, so a rule pack that keeps its test
+ * fixtures beside the rules (`benchmark/rules/fixtures`, `rules/first-party/fixtures`)
+ * hands the engine fixture YAML as if it were a rule file and the scan exits 7
+ * with "Invalid YAML". A directory with rule files at its top level is passed as
+ * those files; a directory without any (a tree of nested packs) is passed as-is.
+ */
+function ruleConfigs(locator: string): string[] {
+  let isDirectory = false;
+  try {
+    isDirectory = statSync(locator).isDirectory();
+  } catch {
+    return [locator];
+  }
+  if (!isDirectory) return [locator];
+  const top = readdirSync(locator)
+    .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+    .sort()
+    .map((name) => path.join(locator, name));
+  return top.length > 0 ? top : [locator];
 }
 
 export function createOpenGrepScanner(config: OpenGrepConfig = {}): OpenGrepScanner {

@@ -23,8 +23,9 @@ jobs:
       matrix:
         node: [22, 24]
     # The native addon has its own job below, which is the one that proves it builds and runs.
-    # Skipping it here keeps three matrix legs from compiling Rust and exercises the other half
-    # of the contract: the product tests pass with the engine absent.
+    # Skipping it here keeps both matrix legs from compiling Rust and exercises the other half
+    # of the contract: the product tests pass with the engine absent. The matrix runs the
+    # supported majors (22 and 24); package.json declares the floor, Node >= 22.13.0.
     env:
       ARNIKO_SKIP_NATIVE_BUILD: '1'
     steps:
@@ -320,6 +321,19 @@ jobs:
           if (!roundTrip) throw new Error("the signed-document round trip did not run");
           console.log(`VEX tests: ${vexTests.length} passed, 0 skipped; signed round trip passed`);
           '
+
+      # The JSON report is the failing assertion record. When the suite fails,
+      # the prove step above is skipped and the runner is torn down, so the
+      # report is uploaded on every outcome: the post-merge native failure on
+      # #66 left no failing assertion artifact without this.
+      - name: Upload the vitest report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitest-report-native-${{ github.sha }}
+          path: /tmp/vitest-report.json
+          if-no-files-found: warn
+          retention-days: 30
 
   # The split between the full testbed and the slim one is trigger logic: one
   # script, one job, and this decides which way it runs. A scanner regression can

@@ -1,0 +1,7 @@
+{
+  "content-hash": "scafix-packagist-6.5.8",
+  "packages": [
+    { "name": "guzzlehttp/guzzle", "version": "6.5.8", "require": { "php": ">=7.2" } }
+  ],
+  "packages-dev": []
+}
