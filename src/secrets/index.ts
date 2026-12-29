@@ -70,6 +70,8 @@ export interface SecretsScannerConfig {
    * policy; `false` runs the rules over literal text only.
    */
   decode?: boolean;
+  /** Rule ids this run skips. */
+  excludeRules?: string[];
   /** Absolute files a target selection chose; when set, only these are read. */
   files?: string[];
 }
@@ -257,6 +259,11 @@ export class SecretsScanner {
         failureKind: 'internal',
         metadata: { rulePacks: [] },
       };
+    }
+
+    if (this.config.excludeRules && this.config.excludeRules.length > 0) {
+      const excluded = new Set(this.config.excludeRules);
+      pack = { ...pack, rules: pack.rules.filter((rule) => !excluded.has(rule.id)) };
     }
 
     let baseline: { baseline: SecretBaseline; path: string } | null = null;

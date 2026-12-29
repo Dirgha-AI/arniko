@@ -30,6 +30,11 @@ exports. Nothing else belongs here; a new module gets a directory.
   nothing ran or delivery failed, and `2` only from `arniko verify` — an
   `inconclusive` record, or an argument it cannot use. `tests/cli.test.ts` runs
   the built binary as a child process and asserts the first two.
+- **Rule flags are decided before a scanner starts.** `--validate` checks rule
+  configuration YAML and runs no search (exit 0 clean, 1 with each issue named);
+  `--exclude-rule` reaches every native scanner (engine `--exclude-rule`, IaC
+  checks, credential rules); `--strict` turns a scanner warning into exit 1.
+  `tests/cli-rules.test.ts` pins all three through the built binary.
 - **No `console.*` in the request path.** The logger in `src/observability` is
   the only writer.
 
@@ -42,7 +47,8 @@ The five conditions a module must meet to count as tested are in
 pnpm vitest run tests/cli.test.ts tests/cli-outcome.test.ts \
   tests/orchestrator.test.ts tests/orchestrator-policy.test.ts \
   tests/orchestrator-postscan.test.ts tests/orchestrator-postscan-db.test.ts \
-  tests/e2e-scan.test.ts tests/contract/cli-streams.test.ts
+  tests/e2e-scan.test.ts tests/contract/cli-streams.test.ts \
+  tests/cli-rules.test.ts
 ```
 
 `src/orchestrator.ts` carries a coverage floor of 89% lines in

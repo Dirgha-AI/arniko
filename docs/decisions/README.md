@@ -58,6 +58,7 @@ design anything.
 | [0042](0042-local-deliberation-is-an-observation.md) | Local deliberation over imported findings is an observation, not a closure | `src/triage/`, `src/audit/`, `tests/triage/deliberation.test.ts` | Accepted |
 | [0043](0043-native-rule-collection.md) | A rule collection is a native document, not an imported rule format | `src/extensions/`, `tests/extensions/`, `docs/extensions.md` | Accepted |
 | [0044](0044-target-selection-is-one-native-contract.md) | Target selection is one native contract before any scanner reads a file | `src/cli/targets.ts`, `src/cli.ts`, `src/secrets/detect.ts`, `src/iac/scan.ts`, `src/scanners/opengrep.ts`, `tests/cli-targets.test.ts` | Accepted |
+| [0045](0045-rule-selection-and-validation-are-native.md) | Rule selection and validation are native CLI behavior | `src/rules/validate.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `src/iac/scan.ts`, `src/secrets/index.ts`, `src/orchestrator.ts`, `tests/cli-rules.test.ts` | Accepted |
 
 ## Writing one
 
