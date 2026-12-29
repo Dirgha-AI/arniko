@@ -33,7 +33,9 @@
  * reason: `parse/xml.ts` validates the document and records no executable
  * structure. Solidity has no free functions in the module model: a contract,
  * interface or library is a class and its public or external functions are
- * entries, read by `parse/solidity.ts`. YAML is data: `parse/yaml.ts` reads
+ * entries, read by `parse/solidity.ts`. HTML is markup rather than a program:
+ * `parse/html.ts` records no functions, calls or sinks, so a document is read
+ * and validated without pretending to be executable. YAML is data: `parse/yaml.ts` reads
  * anchors and aliases as assignments and reads, and a CI document's
  * `run`/`script` text as a command sink. Common Lisp has only forms: a list
  * whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
@@ -45,7 +47,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'r' | 'lisp' | 'clj';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'r' | 'lisp' | 'clj';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

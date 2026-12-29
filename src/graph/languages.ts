@@ -152,6 +152,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'html') {
+    // tree-sitter-html ships prebuilt binaries for every platform this product
+    // installs on, so the grammar needs no compiler at install time.
+    const mod = await import('tree-sitter-html');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else if (lang === 'yaml') {
     const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
@@ -289,6 +294,14 @@ const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
 /**
+ * HTML documents.
+ *
+ * `.xhtml` is not here: XHTML is an XML dialect with its own well-formedness
+ * rules, and reading one with the HTML grammar would accept a document the
+ * dialect rejects.
+ */
+const HTML_EXT = new Set(['.html', '.htm']);
+/**
  * YAML documents.
  *
  * A YAML file is data rather than a program, but a CI document holds the
@@ -349,6 +362,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   xml: [...XML_EXT],
   r: [...R_EXT],
   lisp: [...LISP_EXT],
+  html: [...HTML_EXT],
   clj: [...CLJ_EXT],
 };
 
@@ -373,6 +387,7 @@ export function langOf(file: string): Lang | null {
   if (XML_EXT.has(ext)) return 'xml';
   if (R_EXT.has(ext)) return 'r';
   if (LISP_EXT.has(ext)) return 'lisp';
+  if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
@@ -400,6 +415,7 @@ const SOURCE_EXT = new Set([
   ...YAML_EXT,
   ...XML_EXT,
   ...LISP_EXT,
+  ...HTML_EXT,
   ...CLJ_EXT,
   ...C_EXT,
   ...CPP_EXT,

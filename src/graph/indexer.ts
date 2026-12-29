@@ -27,6 +27,7 @@ import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
 import { parseRFile } from './parse/r.js';
 import { parseLispFile } from './parse/lisp.js';
@@ -238,13 +239,16 @@ const RESOLVER_VERSION = 22;
  * 24 adds YAML: `.yaml` and `.yml` files are parsed by `parse/yaml.ts` instead
  * of being outside the denominator, so a row written before it has no
  * assignments, sinks or entry for those files.
- * 25 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
+ * 25 adds HTML: `.html` and `.htm` files are parsed by `parse/html.ts` instead
+ * of being left outside the denominator, and a document the grammar rejects
+ * becomes a parse failure rather than an unread file.
+ * 26 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
  * `language_not_modelled`, so a row written before it has no functions, calls or
  * sinks for those files.
- * 26 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
+ * 27 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
  * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 26;
+const PARSER_VERSION = 27;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -540,7 +544,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                           ? await parseSolidityFile(file.path, source)
                                           : file.lang === 'xml'
                                             ? await parseXmlFile(file.path, source)
-                                            : file.lang === 'yaml'
+                                            : file.lang === 'html'
+                                              ? await parseHtmlFile(file.path, source)
+                                              : file.lang === 'yaml'
                                               ? await parseYamlFile(file.path, source)
                                               : file.lang === 'r'
                                                 ? await parseRFile(file.path, source)
