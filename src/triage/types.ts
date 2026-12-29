@@ -7,6 +7,8 @@
  * reordered report and a different checkout path.
  */
 
+import type { FindingState } from '../contract/types.js';
+
 /**
  * The canonical severity scale.
  *
@@ -151,3 +153,70 @@ export interface TriageResult {
   correlations: CorrelationGroup[];
   metrics: DedupMetrics;
 }
+
+/**
+ * Local deliberation over imported external findings.
+ *
+ * An external finding is an observation with its own identity, source and
+ * verdict. A local person or policy may accept, override or ignore it; the
+ * record keeps the native finding's state unchanged, keeps the external
+ * verdict and model as reported, and keeps the actor, purpose and rationale
+ * apart from both. A failure is a record with a reason, never a closure.
+ */
+export const DELIBERATION_ACTIONS = ['accept', 'override', 'ignore'] as const;
+export type DeliberationAction = (typeof DELIBERATION_ACTIONS)[number];
+export const DELIBERATION_ROLES = ['owner', 'admin', 'member', 'viewer', 'policy'] as const;
+export type DeliberationRole = (typeof DELIBERATION_ROLES)[number];
+export const DELIBERATION_TRUSTS = ['human', 'policy', 'external-model', 'unknown'] as const;
+export type DeliberationTrust = (typeof DELIBERATION_TRUSTS)[number];
+export const DELIBERATION_STATUSES = ['recorded', 'rejected', 'conflict', 'partial', 'cancelled', 'failed'] as const;
+export type DeliberationStatus = (typeof DELIBERATION_STATUSES)[number];
+export const DELIBERATION_FAILURE_CODES = [
+  'unauthorized', 'missing_context', 'conflicting_identity', 'malformed_external', 'cross_tenant',
+  'cancelled', 'hook_unavailable', 'model_read_error', 'target_read_error', 'external_removed',
+  'duplicate_deliberation',
+] as const;
+export type DeliberationFailureCode = (typeof DELIBERATION_FAILURE_CODES)[number];
+/** The external finding's own identity and provenance. Never a native finding id. */
+export interface ExternalFindingIdentity {
+  source: string; model: string | null; externalId: string;
+  verdict: string | null; tenantId: string | null; originPath: string | null;
+}
+/** The external identity as stored on a record: a cross-tenant refusal redacts fields to null. */
+export interface RecordedExternalIdentity extends Omit<ExternalFindingIdentity, 'externalId'> {
+  externalId: string | null;
+}
+export interface DeliberationTarget { nativeFindingId: string | null; nativeState: FindingState | null; external: ExternalFindingIdentity; }
+export interface RecordedDeliberationTarget { nativeFindingId: string | null; nativeState: FindingState | null; external: RecordedExternalIdentity; }
+export interface DeliberationActor { id: string; role: DeliberationRole; trust: DeliberationTrust; tenantId: string | null; }
+export interface DeliberationScope { tenantId: string | null; projectId: string | null; path: string | null; }
+export interface DeliberationPrevious { id: string; action: DeliberationAction; status: DeliberationStatus; source?: string | null; }
+export interface DeliberationRequest {
+  action: DeliberationAction; target: DeliberationTarget; actor: DeliberationActor;
+  purpose: string; rationale: string; localVerdict?: string | null;
+  sourceSnapshotHash: string | null; decidedAt: string; expiresAt?: string | null;
+  scope?: DeliberationScope | null; rawSource?: string | null; cancelled?: boolean;
+  failure?: { code: DeliberationFailureCode; detail: string } | null;
+  previous?: DeliberationPrevious | null; supersedes?: string | null;
+}
+export interface DeliberationRecord {
+  id: string; action: DeliberationAction; status: DeliberationStatus;
+  reason: string | null; failureCode: DeliberationFailureCode | null;
+  actor: DeliberationActor; purpose: string; rationale: string;
+  decidedAt: string; recordedAt: string; expiresAt: string | null;
+  scope: DeliberationScope; target: RecordedDeliberationTarget;
+  nativeStateAfter: FindingState | null; external: RecordedExternalIdentity;
+  localVerdict: string | null; sourceSnapshotHash: string | null;
+  rawSource: string | null; redactions: string[]; supersedes: string | null;
+}
+export interface DeliberatedFinding<T extends { id: string; state: FindingState }> {
+  native: T; external: RecordedExternalIdentity | null; deliberation: DeliberationRecord;
+}
+export interface DeliberationOptions { now?: string; }
+/** The local deliberation permission. Default deny; a finding-gate decision is not authorization. */
+export interface DeliberationPermission {
+  roles: readonly DeliberationRole[]; actions: readonly DeliberationAction[];
+  tenants: readonly string[] | null; allowRawSource: boolean; allowPolicyActor: boolean;
+}
+export interface DeliberationPolicy { permission: DeliberationPermission | null; }
+export interface DeliberationPermissionFailure { code: DeliberationFailureCode; field: string; reason: string; }
