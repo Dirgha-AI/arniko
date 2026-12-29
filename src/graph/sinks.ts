@@ -331,6 +331,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
   if (ctx.lang === 'scm') return scmMatcher();
+  if (ctx.lang === 'cairo') return cairoMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   if (ctx.lang === 'jl') return juliaMatcher();
   if (ctx.lang === 'ml') return ocamlMatcher();
@@ -416,6 +417,20 @@ function scmMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = SCM_SINKS[calleeText];
     return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Cairo's effects. `library_call_syscall` runs the code of a class hash in the
+ * calling contract's storage and address, so a class hash chosen by a value is
+ * arbitrary code execution. An ordinary `call_contract_syscall` is a message
+ * between contracts and not a sink on its own.
+ */
+function cairoMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const member = calleeText.slice(Math.max(calleeText.lastIndexOf('.'), calleeText.lastIndexOf('::')) + 1);
+    if (member === 'library_call_syscall') return { kind: 'code_injection', cwe: SINK_CWE.code_injection };
+    return null;
   };
 }
 

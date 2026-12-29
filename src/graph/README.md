@@ -82,7 +82,7 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Clojure,
-Scheme and OCaml. A JSON or XML document is data and an HTML document is markup
+Scheme, OCaml and Cairo. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
@@ -204,6 +204,8 @@ process argv and `(read-line)` / `(read-char)` read stdin. A quoted form is data
 and contributes no call. A call to a function another file defines stays unbound
 until the graph can name that file, so it answers `unknown` rather than being
 guessed.
+
+A Cairo contract is read by `parse/cairo.ts`, a tokenizer and parser of our own: a `mod` or `impl` names its functions by qualified name, `#[external(v0)]`, `#[constructor]` and `#[l1_handler]` functions are entries whose arguments are caller-chosen, `use` paths are imports, and `library_call_syscall` is a code-injection sink, literal or not.
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line
