@@ -506,6 +506,31 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/go.test.ts'],
   },
+  python: {
+    id: 'python',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A Flask or FastAPI route, a `__main__` block and `sys.argv` are entry points; a function no entry point reaches is reported unreachable, never clean.',
+      'A call binds across files through an explicit import; a dynamic import or a call on a dynamic receiver stays an open call site.',
+      'A tree with no entry point answers `not_analysed` with an unknown reason, never unreachable.',
+      'A constant-argument sink in a called function is reported reachable with call-graph evidence, never exploitable.',
+    ],
+    conformance: ['tests/graph/languages/python.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
