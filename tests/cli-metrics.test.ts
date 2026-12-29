@@ -181,6 +181,13 @@ function runCli(args: string[], env: NodeJS.ProcessEnv = {}): Promise<CliResult>
 }
 
 describe('built CLI metrics', () => {
+  it('describes aggregates without promising hashed private rule identifiers', async () => {
+    const help = await runCli(['scan', '--help']);
+    expect(help.status, help.stderr).toBe(0);
+    expect(help.stdout).toMatch(/sends only aggregate counts to the HTTP or HTTPS\s+endpoint configured by ARNIKO_METRICS_URL/);
+    expect(help.stdout).not.toContain('hashed rule ids');
+  });
+
   it('fails malformed selectors before a scanner, without blocking validation or confusing shield', async () => {
     const invalid = await runCli(['scan', '--metrics=sometimes', '--target', '.']);
     expect(invalid.status).toBe(3);

@@ -1286,7 +1286,7 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --exclude-rule <id>    Skip the rule with this id. Repeatable; applies to the
                          engine rules, the IaC checks and the credential rules
   --metrics [mode]       Scan telemetry: auto, on or off. Off by default; on
-                         sends only aggregate counts and hashed rule ids to the
+                         sends only aggregate counts to the HTTP or HTTPS
                          endpoint configured by ARNIKO_METRICS_URL
   --strict               Exit nonzero when a scanner reports a warning, such as
                          an invalid-configuration warning. Default: --no-strict
