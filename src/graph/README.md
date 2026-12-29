@@ -90,8 +90,9 @@ text as a command sink. Clojure is read by the WebAssembly grammar in
 `tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at install
 time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions, `-main`
 is the CLI entry, a `:require` alias expands for sink matching, and `let`-style
-bindings are recorded as assignments. Skipped: everything under `node_modules`,
-`dist`,
+bindings are recorded as assignments. `arniko graph languages` prints each
+language's identity, lifecycle and declared maturity (`docs/languages.md`).
+Skipped: everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
