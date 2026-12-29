@@ -57,7 +57,8 @@ source ref, resolved base tip, head and verified merge base are separate identit
 Command-line values precede environment values; a configured PR event supplies the
 automatic base default. Missing history fails inconclusively, never substitutes a
 base tip or turns an unread comparison into "no findings". The existing suppression
-switch is the only opt-in to head-only fallback. Native `--base`/`--head` remains an
+switch is one opt-in to head-only fallback; explicit `--no-baseline-commit` is
+the other. Missing baseline selection remains a usage error either way. Native `--base`/`--head` remains an
 explicit full-tree comparison with unchanged scope/rule behavior. No baseline
 trigger outside relevant PR Git state is a head-only discovery report, not a
 new-code coverage or introduction claim (`ciBaseline.ts`, ADR-0048).

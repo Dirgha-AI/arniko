@@ -116,6 +116,7 @@ describe('local CI baseline selection', () => {
       if (args[0] === 'show-ref') throw Object.assign(new Error('permission denied reading remote refs'), { status: 128 });
       return git(...args);
     })).toThrow(/permission denied|show-ref/);
+    git('update-ref', 'refs/remotes/origin/main', git('rev-parse', 'main'));
     expect(() => resolve(root, { pr }, (...args) => {
       if (args.includes('refs/remotes/origin/main^{commit}')) {
         throw Object.assign(new Error('cannot resolve remote commit'), { status: 1 });

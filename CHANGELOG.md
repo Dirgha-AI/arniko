@@ -5,7 +5,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 ## [Unreleased]
 
 ### Added
-- **Native CI baseline selection (SEM-RUN-045, SEM-RUN-046, SEM-RUN-047).** `src/ci/baseline.ts`, `src/cli/ciBaseline.ts` and `src/cli.ts` resolve named refs, exact commits and ancestry-verified PR fork points. Unresolved history fails inconclusively; only explicit suppression selects labelled head-only discovery. Explicit directory and revision `--base`/`--head` comparisons retain full-tree behavior. `src/ci/AGENTS.md`, `src/cli/AGENTS.md`, `docs/ci.md` and ADR 0048 record the failure boundary with focused tests.
+- **Native CI baseline selection (SEM-RUN-045, SEM-RUN-046, SEM-RUN-047).** `src/ci/baseline.ts`, `src/cli/ciBaseline.ts` and `src/cli.ts` resolve named refs, exact commits and ancestry-verified PR fork points. Unresolved history fails inconclusively; a run without a selection remains a usage error, and only explicit `--no-baseline-commit` or explicit suppression of a resolution/history failure selects labelled head-only discovery. Explicit directory and revision `--base`/`--head` comparisons retain full-tree behavior. `src/ci/AGENTS.md`, `src/cli/AGENTS.md`, `docs/ci.md` and ADR 0048 record the failure boundary with focused tests.
 
 ## [0.3.1] — 2026-12-28
 

@@ -48,13 +48,25 @@ export function baselineInvocation(
   if (args.baselineRef !== null && args.baselineCommit !== null) {
     throw new CiUsageError('--baseline-ref and --baseline-commit are distinct; choose one baseline selection');
   }
+  const environment = context.environment ?? process.env;
+  const hasPullRequest = ['pull_request', 'pull_request_target'].includes(environment.GITHUB_EVENT_NAME ?? '') &&
+    Boolean(args.base?.trim() || environment.GITHUB_BASE_REF?.trim());
+  const hasNativeSelection = args.baselineRef !== null || args.baselineCommit !== null ||
+    Boolean(environment.ARNIKO_BASELINE_REF?.trim() || environment.ARNIKO_BASELINE_COMMIT?.trim() ||
+      environment.SEMGREP_BASELINE_COMMIT?.trim());
+  if (!args.noBaselineCommit && !hasNativeSelection && !hasPullRequest) {
+    throw new CiUsageError(
+      'arniko ci has no baseline selected: pass both --base and --head, --baseline-ref, ' +
+      '--baseline-commit, a pull-request event, or the explicit --no-baseline-commit opt-out',
+    );
+  }
   const select = (): CiInvocation => {
     const selection: CiBaselineSelection = selectCiBaseline({
       baselineRef: args.baselineRef, baselineCommit: args.baselineCommit,
       noBaselineCommit: args.noBaselineCommit, environment: context.environment ?? process.env, head: args.head,
       pr: {
-        event: context.environment?.GITHUB_EVENT_NAME ?? process.env.GITHUB_EVENT_NAME,
-        base: args.base ?? context.environment?.GITHUB_BASE_REF ?? process.env.GITHUB_BASE_REF,
+        event: environment.GITHUB_EVENT_NAME,
+        base: args.base ?? environment.GITHUB_BASE_REF,
       },
     });
     if (selection.kind === 'head-only') return discoveryInvocation(root, args.head);

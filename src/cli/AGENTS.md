@@ -49,9 +49,11 @@ three shells, so they cannot disagree.
 `--baseline-ref` resolves the verified PR fork point, `--baseline-commit` an exact
 commit, and `--no-baseline-commit` the explicit opt-out. Native environment values
 follow flags. PR auto mode chooses neither a branch tip nor an unverified parent.
-An unresolved comparison fails inconclusively; only explicit error suppression
-turns it into a labeled discovery run. Explicit `--base`/`--head` full-tree scans
-remain separate with the same fields and rules (ADR-0048).
+An unresolved comparison fails inconclusively. A missing baseline selection is a
+usage error, not discovery. Only `--no-baseline-commit` or explicit error
+suppression turns it into a labeled discovery run. Contradictory flags and
+selection failures stay errors under suppression. Explicit `--base`/`--head`
+full-tree scans remain separate with the same fields and rules (ADR-0048).
 
 
 `tests/packaging/completion.test.ts` covers the table, both directions of the

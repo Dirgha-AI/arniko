@@ -51,7 +51,9 @@ beforeAll(() => {
 if [ "$1" = "--version" ]; then
   printf '2.0.0\\n'
 else
-  printf '%s\\n' '{"results":[],"errors":[],"paths":{"scanned":["fork.ts"]}}'
+cat <<'JSON'
+{"results":[],"errors":[],"paths":{"scanned":["fork.ts"]}}
+JSON
 fi
 `;
   writeFileSync(join(tools, 'opengrep'), program);
@@ -72,6 +74,10 @@ describe('native baseline triggers as a real process', () => {
     expect(exact.stderr).toContain('Scanning commit baseline');
     expect(exact.status).toBe(0);
 
+    const missing = ci([]);
+    expect(missing.status).toBe(3);
+    expect(missing.stderr).toContain('no baseline selected');
+    expect(missing.stdout).not.toContain('head-only discovery');
     const optOut = ci(['--no-baseline-commit']);
     expect(optOut.status).toBe(0);
     expect(optOut.stderr).toContain('head-only discovery');

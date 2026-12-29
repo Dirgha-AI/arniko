@@ -57,7 +57,20 @@ describe('native baseline triggers', () => {
     expect(invoke({}, { GITHUB_EVENT_NAME: 'pull_request', GITHUB_BASE_REF: 'main' })).toMatchObject({
       baseline: { mode: 'auto', source: 'pull-request', sourceRef: 'main', baseRevision: ids.base },
     });
+    expect(invoke({}, { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_BASE_REF: 'main' })).toMatchObject({
+      baseline: { mode: 'auto', source: 'pull-request', sourceRef: 'main', baseRevision: ids.base },
+    });
+    expect(invoke({}, { SEMGREP_BASELINE_COMMIT: 'old' })).toMatchObject({
+      baseline: { mode: 'explicit', source: 'environment' }, discovery: false,
+    });
     expect(discoveryInvocation('/repo', 'feature')).toMatchObject({ discovery: true, baseline: null });
+  });
+
+  it('requires an explicit opt-in or a named PR base, never an implicit head-only run', () => {
+    expect(() => invoke({}, { CI: 'true', GITHUB_ACTIONS: 'true' })).toThrow(CiUsageError);
+    expect(() => baselineInvocation({ ...args }, '/repo', true, {
+      environment: { CI: 'true', GITHUB_ACTIONS: 'true' }, runner: git,
+    })).toThrow(CiUsageError);
   });
 
   it('preserves explicit directory comparisons and rejects both forms together', () => {
