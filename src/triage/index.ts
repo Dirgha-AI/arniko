@@ -68,6 +68,7 @@ export * from './categoryFilter.js';
 export * from './codeLifecycle.js';
 export * from './confidenceFilter.js';
 export * from './evidenceBoundary.js';
+export * from './externalComments.js';
 export * from './findingPresentation.js';
 export * from './findingTime.js';
 export * from './ruleFilter.js';

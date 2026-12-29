@@ -219,6 +219,13 @@ and cannot participate in admission. It is not a finding state or a scanner fail
 **retain** — A taint admission assessment for a supported path that no supplied
 source directive covers. The witness stays visible; retaining it is not a reachability
 or exploitability judgement.
+**external compatibility comment** — One bounded source comment that carries the
+lowercase `nosemgrep` token alone or with an exact colon-separated rule-id list.
+It is parsed by `src/triage/externalComments.ts` for syntax only. Placement and
+application are separate decisions, and native `arniko:ignore` directives are
+unchanged.
+*Forbids:* prefix, substring or case-folded rule matching, prose or malformed
+input acting as a directive, and treating it as a native `arniko:ignore` comment.
 
 **risk score** — The product of five factors — base, reachability, exposure,
 exploitability, asset value — with every factor recorded. The scan-level score is
