@@ -1,5 +1,61 @@
 # Arniko CI
 
+## Native baseline triggers
+
+A baseline Git **revision** selects a tree to compare. It is not an
+accepted-findings file and carries no allowed findings or exclusions.
+
+| Selection | Environment | Behavior |
+|---|---|---|
+| `--baseline-ref <ref>` | `ARNIKO_BASELINE_REF` | Resolve that PR base ref, then use its verified merge base with the head. |
+| `--baseline-commit <ref>` | `ARNIKO_BASELINE_COMMIT` | Use the exact resolved commit. `auto` selects fork-point resolution. |
+| `--no-baseline-commit` | — | Explicitly request head-only discovery; no base ref or history is needed. |
+
+Command-line values precede environment values. With the PR event and base-branch
+variables set (`GITHUB_EVENT_NAME=pull_request` or `pull_request_target`, and
+`GITHUB_BASE_REF=<base>`), the default is automatic fork-point selection. `--head`
+supplies the current revision; without it, the command uses the checkout's HEAD.
+Use full-history checkout/fetch so the named base ref and its ancestry are present.
+
+Automatic mode does **not** treat the current base tip as the baseline. It resolves
+the source ref, base tip and head, requires exactly one best merge base, and checks
+that commit's ancestry against both actual tips. The CI result's `ciInvocation` record carries the source
+selector, source ref and all resolved IDs, separate from `--baseline` exclusion data. Unrelated histories, multiple merge
+bases and missing refs are *not* silently repaired. `--baseline-ref auto` is valid
+only when the PR event names its base branch.
+
+An unresolved baseline comparison exits **2 (inconclusive)** by default. The
+existing explicit error-suppression switch permits a head-only fallback and names
+the lost comparison; it does not declare that nothing was introduced. A head-only
+discovery run (including the explicit opt-out) has no introduced-finding gate and
+no new-code coverage claim. The request/result carries its discovery state and
+selection metadata for the report integration to show explicitly; it is never a
+substitute for an accepted-findings document.
+
+```sh
+# On a PR: compare the verified fork point, not the current base tip.
+arniko ci --baseline-ref main --head HEAD
+
+# An exact Git commit, intentionally independent of current PR ancestry.
+arniko ci --baseline-commit 4d2f82e... --head HEAD
+
+# The PR event selects the fork point without repeating the base flag.
+GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main arniko ci
+```
+
+The existing explicit form remains a different operation:
+
+```sh
+arniko ci --base origin/main --head HEAD
+# Both trees are read in full. The base is the named ref, not its merge base.
+```
+
+The full-tree comparison keeps the existing scope and rule behavior, including
+whole-head scope. It still does not assert complete coverage of those trees.
+Validation uses actual Git histories, including a base that advances after the
+branch fork, plus unrelated and unverifiable histories (`tests/ci/baseline.test.ts`
+and `tests/cli/ci-baseline.test.ts`). Decision 0048 owns this distinction.
+
 A differential check. `arniko ci` scans two trees, compares the findings, and writes
 a comment that leads with what the change introduced. It exits with an outcome a
 pipeline can gate on.

@@ -10,6 +10,7 @@ import { RULES_ENV } from './scanners/opengrep.js';
 import { planRuleSources, rulePackCitations } from './scanners/ruleSources.js';
 import { packIdentity } from './secrets/pack.js';
 import { classifySource, scrubUrl } from './secrets/git.js';
+import { deliverScanMetrics, buildScanMetrics, metricsFlagValue, resolveMetricsPreference } from './cli/metrics.js';
 import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
@@ -30,6 +31,8 @@ import { defaultDatabasePath, resolveAdvisoryDatabasePath } from './dependencies
 import { excludeDevDependencyFindings, DEV_DEPENDENCY_EXCLUSION } from './dependencies/findings.js';
 import { ECOSYSTEMS } from './dependencies/ecosystems.js';
 import { handleBankingCommand } from './knowledge/banking-cli.js';
+import { baselineInvocation, explicitTreeInvocation } from './cli/ciBaseline.js';
+import { BaselineError, type CiBaselineResolution } from './ci/baseline.js';
 import { handleEnergyCommand } from './knowledge/cli.js';
 import { GRAPH_INDEX_ENV } from './graph/index-location.js';
 import { GRAPH_ENV, openScanGraph, type GraphReachabilityProvider } from './graph/scan.js';
@@ -51,6 +54,7 @@ import {
   resolveFormat,
   type OutputFormat,
 } from './exporters/registry.js';
+import { parseJobs } from './cli/workflow.js';
 import { loadRuleSet } from './detectors/ruleEngine.js';
 import { validateRuleFiles } from './rules/validate.js';
 import { runCi, parseFailOn, renderTemplate, TEMPLATE_NAMES } from './ci/index.js';
@@ -195,6 +199,8 @@ interface ParsedArgs {
   check: string | null;
   findings: string | null;
   metrics: boolean;
+  /** Scan telemetry selector; null means consult the environment, whose default is off. */
+  metricsChoice: 'auto' | 'on' | 'off' | null;
   finding: string | null;
   cwe: string | null;
   graphState: string | null;
@@ -226,6 +232,12 @@ interface ParsedArgs {
   graphIndex: string | null;
   /** `--baseline`: a file of accepted findings. */
   baseline: string | null;
+  /** `--baseline-commit`: an exact Git commit for full-tree CI comparison. */
+  baselineCommit: string | null;
+  /** `--baseline-ref`: a Git ref whose verified PR fork point is the base. */
+  baselineRef: string | null;
+  /** `--no-baseline-commit`: explicitly decline the ambient PR baseline. */
+  noBaselineCommit: boolean;
   /** `--write-baseline`: where this run's findings become a baseline. */
   writeBaseline: string | null;
   /** `--baseline-reason`: recorded on every entry `--write-baseline` writes. */
@@ -262,6 +274,8 @@ interface ParsedArgs {
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
   includeDev: boolean;
+  /** `--jobs`: simultaneous scanners and the matching native SAST parallelism. */
+  jobs?: number;
   /** `--max-log-list-entries`: the cap on entries a log list prints; zero or negative disables it. */
   maxLogListEntries: number;
   /** `--suppress-errors` / `--no-suppress-errors`; null when neither was given. */
@@ -292,6 +306,7 @@ interface ParsedArgs {
   errors: string[];
   base: string | null;
   head: string | null;
+  baselineRef: string | null;
   /** Every `--fail-on` value, in the order they were given. */
   failOn: string[];
   scope: 'diff' | 'head';
@@ -457,6 +472,7 @@ function parseArgs(): ParsedArgs {
     imageRef: null,
     json: null,
     metrics: false,
+    metricsChoice: null,
     finding: null,
     cwe: null,
     graphState: null,
@@ -476,6 +492,9 @@ function parseArgs(): ParsedArgs {
     writeSecretsBaseline: null,
     proveTimeoutMs: 60_000,
     baseline: null,
+    baselineCommit: null,
+    baselineRef: null,
+    noBaselineCommit: false,
     writeBaseline: null,
     baselineReason: null,
     vex: [],
@@ -495,6 +514,7 @@ function parseArgs(): ParsedArgs {
     fixRules: [],
     includeTests: false,
     includeDev: false,
+    jobs: undefined,
     maxLogListEntries: DEFAULT_MAX_LOG_LIST_ENTRIES,
     suppressErrors: null,
     excludeRules: [],
@@ -513,6 +533,7 @@ function parseArgs(): ParsedArgs {
     errors: [],
     base: null,
     head: null,
+    baselineRef: null,
     failOn: [],
     scope: 'diff',
     onlyIntroduced: false,
@@ -528,7 +549,11 @@ function parseArgs(): ParsedArgs {
   };
 
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
+    const originalArg = args[i];
+    const inlineMetrics = result.command === 'scan' && originalArg.startsWith('--metrics=')
+      ? originalArg.slice('--metrics='.length)
+      : null;
+    const arg = inlineMetrics !== null ? '--metrics' : originalArg;
     const nextArg = args[i + 1];
 
     switch (arg) {
@@ -617,6 +642,21 @@ function parseArgs(): ParsedArgs {
           i++;
         } else {
           result.errors.push('--frameworks needs a comma-separated list, e.g. nis2,iec62443');
+        }
+        break;
+      case '--jobs':
+      case '-j':
+        // A negative number is a value for this option, not an unknown flag.
+        if (nextArg && (!nextArg.startsWith('-') || /^-\d/.test(nextArg))) {
+          const parsed = parseJobs(nextArg);
+          if ('error' in parsed) {
+            result.errors.push(parsed.error);
+          } else {
+            result.jobs = parsed.value;
+          }
+          i++;
+        } else {
+          result.errors.push('--jobs needs a positive integer');
         }
         break;
       case '--baseline':
@@ -758,7 +798,19 @@ function parseArgs(): ParsedArgs {
         }
         break;
       case '--metrics':
-        result.metrics = true;
+        if (result.command === 'scan') {
+          // Optional-value flags take only their declared vocabulary. Otherwise
+          // `--metrics ./src` would eat the target instead of selecting auto.
+          const selected = inlineMetrics !== null || nextArg === 'auto' || nextArg === 'on' || nextArg === 'off';
+          try {
+            result.metricsChoice = metricsFlagValue(inlineMetrics ?? (selected ? nextArg ?? null : null));
+            if (inlineMetrics === null && selected) i++;
+          } catch (error) {
+            result.errors.push(error instanceof Error ? error.message : String(error));
+          }
+        } else {
+          result.metrics = true;
+        }
         break;
       case '--graph':
         result.graph = true;
@@ -953,6 +1005,25 @@ function parseArgs(): ParsedArgs {
           i++;
         }
         break;
+      case '--baseline-ref':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.baselineRef = nextArg;
+          i++;
+        } else {
+          result.errors.push('--baseline-ref needs a Git ref or auto');
+        }
+        break;
+      case '--baseline-commit':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.baselineCommit = nextArg;
+          i++;
+        } else {
+          result.errors.push('--baseline-commit needs a Git ref or auto');
+        }
+        break;
+      case '--no-baseline-commit':
+        result.noBaselineCommit = true;
+        break;
       case '--head':
         if (nextArg && !nextArg.startsWith('-')) {
           result.head = nextArg;
@@ -1070,6 +1141,12 @@ function parseArgs(): ParsedArgs {
           result.unknownFlags.push(arg);
         } else if (!result.command) {
           result.command = arg;
+        } else if (result.command === 'scan' && !result.targetGiven) {
+          // A positional scan path must not disappear after an optional-value
+          // flag leaves it unconsumed. Explicit --target keeps its precedence;
+          // validation still reads the direct path through this same field.
+          result.target = arg;
+          result.targetGiven = true;
         } else if (result.positional === null) {
           result.positional = arg;
         }
@@ -1216,7 +1293,9 @@ ${COLORS.bold}OPTIONS:${COLORS.reset}
 
 ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --tools <list>         Comma-separated scanner names (opengrep,bearer,betterleaks,...)
-  --target <path>        Target directory to scan (default: .)
+  --target <path>        Target directory to scan (default: .). The first
+                         positional path after "scan" is also a target; an
+                         explicit --target takes precedence
   --image <ref>          Scan a container image instead of a directory, e.g.
                          alpine:3.19 or myregistry/app@sha256:... Trivy is the
                          default and the only tool that reads an image; the run
@@ -1248,6 +1327,8 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --no-git-ignore        Do not consult .gitignore
   --project-root <dir>   Read .gitignore and .semgrepignore from this directory
                          and assume no VCS for it; must be an ancestor of the target
+  --jobs, -j <n>         Maximum parallel scanners and native SAST workers
+                         (default: 3). Lower it to bound CPU use.
   --max-target-bytes <n> Skip files larger than this. Bytes, or a number with
                          KB, MB or GB (decimal): 1500000, 1.5MB. Zero or
                          negative disables the filter. Default: 1000000
@@ -1308,6 +1389,9 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          with the 'dev-dependency' rule
   --exclude-rule <id>    Skip the rule with this id. Repeatable; applies to the
                          engine rules, the IaC checks and the credential rules
+  --metrics [mode]       Scan telemetry: auto, on or off. Off by default; on
+                         sends only aggregate counts to the HTTP or HTTPS
+                         endpoint configured by ARNIKO_METRICS_URL
   --strict               Exit nonzero when a scanner reports a warning, such as
                          an invalid-configuration warning. Default: --no-strict
   --validate [path]      Check rule configuration YAML for errors and run the
@@ -1557,6 +1641,9 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko sbom --target . --output sbom/
   arniko iac --target ./infra                          # Terraform, state, Kubernetes, Dockerfile, CloudFormation, ARM, Azure and GCP exports, IAM and RBAC policies
   arniko ci --base origin/main --head HEAD --fail-on exploitable:critical,reachable:critical
+  arniko ci --baseline-ref main --head HEAD       # verified PR fork point
+  arniko ci --baseline-commit 4d2f82e --head HEAD # exact Git commit, not an exclusions file
+  arniko ci --base origin/main --head HEAD        # explicit full-tree comparison
   arniko annex --findings scan.json --sbom bom.cdx.json --image-digest sha256:... -o annex.md --json annex.json
   arniko ci --base origin/main --head HEAD --sarif arniko.sarif --summary arniko-ci.json -o comment.md
   arniko ci --base origin/main --head HEAD --only-introduced   # what this change added
@@ -1904,13 +1991,23 @@ function projectProduct(target: string, explicit: string | null): { purl?: strin
 
 // Handle scan command
 async function handleScan(args: ParsedArgs): Promise<number> {
+  let metricsPreference;
+  if (!args.validate) {
+    try {
+      metricsPreference = resolveMetricsPreference(args.metricsChoice, process.env);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return SCAN_EXIT.usage;
+    }
+  }
   // `--validate` checks rule configuration and runs no search: no scanner
-  // starts, no target is read, and the exit code is the validation verdict.
+  // starts, no target is read, telemetry settings are irrelevant, and the
+  // exit code is the validation verdict.
   if (args.validate) {
-    const paths = args.positional
-      ? [args.positional]
-      : args.targetGiven
-        ? [args.target]
+    const paths = args.targetGiven
+      ? [args.target]
+      : args.positional
+        ? [args.positional]
         : process.env[RULES_ENV]
           ? process.env[RULES_ENV].split(',').map((entry) => entry.trim()).filter(Boolean)
           : planRuleSources({}).used.map((planned) => planned.locator);
@@ -2088,7 +2185,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     tools: selectedTools,
     target,
     targetType: image ? 'container' : 'repository',
-    concurrency: 3,
+    concurrency: args.jobs ?? 3,
     // Per-scanner options reach the adapters here. Anything a scanner can be
     // told on the command line goes through this map, or it is a setting with
     // no way to set it.
@@ -2099,6 +2196,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
     args.includeTests ||
+    args.jobs !== undefined ||
     args.excludeRules.length > 0 ||
     args.maxMemoryMb !== null ||
     args.timeoutSeconds !== null ||
@@ -2107,11 +2205,12 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast || args.excludeRules.length > 0 || args.lang || args.maxMemoryMb !== null || args.timeoutSeconds !== null || args.timeoutThreshold !== null
+            ...(args.fast || args.excludeRules.length > 0 || args.jobs !== undefined || selection || args.lang || args.maxMemoryMb !== null || args.timeoutSeconds !== null || args.timeoutThreshold !== null
               ? {
                   opengrep: {
                     config: {
                       ...(args.fast ? { interprocedural: false } : {}),
+                      ...(args.jobs !== undefined ? { jobs: args.jobs } : {}),
                       ...(args.excludeRules.length > 0 ? { excludeRules: args.excludeRules } : {}),
                       ...(args.lang ? { lang: args.lang } : {}),
                       ...(args.maxMemoryMb !== null ? { maxMemoryMb: args.maxMemoryMb } : {}),
@@ -2203,6 +2302,11 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   if (state.progress > 0) logLine('\n');
 
   const scannerReports = state.scanners || [];
+  const metricsWarnings = scannerReports.flatMap((report) => {
+    const raw = report.accounting?.['warnings'];
+    if (Array.isArray(raw)) return raw;
+    return typeof raw === 'string' && raw !== '' ? [raw] : [];
+  }).length;
 
   log(`\n${formatScannerStatus(scannerReports, args.maxLogListEntries)}`);
   log(`${formatRulePacks(selectedTools, args.maxLogListEntries)}\n`);
@@ -2500,6 +2604,28 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   const decisionColour =
     gate.tripped || failed ? COLORS.critical : exitCode === SCAN_EXIT.inconclusive ? COLORS.high : COLORS.low;
   process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
+
+  // Projection is lazy: off and endpoint-free runs do not touch telemetry data.
+  // Even an unexpected projection failure cannot change the already-written result.
+  const metricsDelivery = await deliverScanMetrics({
+    preference: metricsPreference,
+    context: {
+      registryRules: selectedTools.includes('opengrep') && planRuleSources({}).used.some((planned) => planned.source.origin === 'registry'),
+      // Operator-declared context is not inferred from unrelated API-server credentials.
+      authenticated: process.env.ARNIKO_REGISTRY_AUTHENTICATED === '1',
+    },
+    endpoint: process.env.ARNIKO_METRICS_URL,
+    authToken: process.env.ARNIKO_METRICS_TOKEN,
+    payload: () => buildScanMetrics({
+      // An explicit file has an empty relative path by design. Its selected
+      // absolute path supplies only an extension here; it is never transmitted.
+      document: reported, targetFiles: selection?.explicitFile ? selection.files : selection?.relative ?? [],
+      selectedTools, knownToolIds: Object.keys(scanners), warnings: metricsWarnings,
+      projectionFault: process.env.VITEST === 'true' && process.env.ARNIKO_TEST_METRICS_PROJECTION_FAILURE === '1',
+    }),
+  });
+  if (metricsDelivery.sent) process.stderr.write(`${COLORS.dim}Metrics: delivered (HTTP ${metricsDelivery.status}).${COLORS.reset}\n`);
+  else if (metricsDelivery.reason !== 'disabled') process.stderr.write(`${COLORS.high}Metrics: not delivered (${metricsDelivery.reason}); scan results are unchanged.${COLORS.reset}\n`);
 
   return strictFailed ? 1 : exitCode;
 }
@@ -3350,20 +3476,31 @@ async function handleCi(args: ParsedArgs): Promise<number> {
   try {
     if (args.template !== null) return handleCiTemplate(args);
     if (args.schedule !== null) {
-      throw new CiUsageError('--schedule only applies to --template; a scan takes its refs from --base and --head');
-    }
-    if (!args.base || !args.head) {
-      throw new CiUsageError(
-        'arniko ci needs --base <ref|dir> and --head <ref|dir>, for example --base origin/main --head HEAD'
-      );
+      throw new CiUsageError('--schedule only applies to --template; a scan takes its refs from the comparison options');
     }
     // The default fails on a critical finding the analysis walked a path to. It
     // is not `exploitable`: that state needs executable proof, which no scanner
     // produces and which this command does not run, so a default naming it would
     // never fire. A policy that names `exploitable` is for a pipeline that runs
     // `arniko verify` and attaches the proof.
-    const failOn = parseFailOn(args.failOn.length > 0 ? args.failOn.join(',') : 'reachable:critical');
-    return await runCiInRepository(args, { base: args.base, head: args.head }, failOn, `${args.base} and ${args.head}`);
+    const baselineTrigger = args.baselineCommit !== null || args.baselineRef !== null || args.noBaselineCommit;
+    if (args.base !== null && args.head !== null && baselineTrigger) {
+      throw new CiUsageError('--baseline-ref, --baseline-commit and --no-baseline-commit do not change an explicit --base/--head full-tree comparison');
+    }
+    const pullRequest = ['pull_request', 'pull_request_target'].includes(process.env.GITHUB_EVENT_NAME ?? '') && Boolean(process.env.GITHUB_BASE_REF?.trim());
+    const explicitTrees = !baselineTrigger && (args.base !== null || args.head !== null) && !(args.base !== null && args.head === null && pullRequest);
+    const selection = explicitTrees
+      ? explicitTreeInvocation(args)
+      : await baselineInvocation(args, resolve(args.target), ciSuppressErrors(args));
+    const failOn = selection.discovery
+      ? []
+      : parseFailOn(args.failOn.length > 0 ? args.failOn.join(',') : 'reachable:critical');
+    if (selection.discovery) {
+      args.scope = 'head';
+      args.failOn = ['none'];
+      console.warn(`${COLORS.dim}No verified baseline comparison; this head-only discovery run is not a new-finding check. Use --baseline-ref <ref> on a pull request, --baseline-commit <ref> for an exact commit, or --base/--head for a full-tree comparison.${COLORS.reset}`);
+    }
+    return await runCiInRepository(args, selection.sides, failOn, selection.label, selection.baseline, selection.discovery, !explicitTrees);
   } catch (error) {
     return ciFailure(error, 'arniko ci');
   }
@@ -3376,8 +3513,8 @@ async function handleCi(args: ParsedArgs): Promise<number> {
  * and `--output` mean the same thing. The suggested path goes to stderr.
  */
 function handleCiTemplate(args: ParsedArgs): number {
-  if (args.base !== null || args.head !== null) {
-    throw new CiUsageError('arniko ci --template writes a workflow; --base and --head are for a scan');
+  if (args.base !== null || args.head !== null || args.baselineCommit !== null || args.baselineRef !== null || args.noBaselineCommit) {
+    throw new CiUsageError('arniko ci --template writes a workflow; comparison and baseline flags are for a scan');
   }
   const rendered = renderTemplate(args.template ?? '', {
     tools: args.tools.length > 0 ? args.tools : undefined,
@@ -3456,6 +3593,10 @@ function ciFailure(error: unknown, command: string): number {
     console.error(`${COLORS.high}${message}${COLORS.reset}`);
     return CI_EXIT.usage;
   }
+  if (error instanceof BaselineError) {
+    console.error(`${COLORS.high}baseline comparison error: ${message}${COLORS.reset}`);
+    return CI_EXIT.inconclusive;
+  }
   console.error(`${COLORS.high}${command} could not run: ${message}${COLORS.reset}`);
   return CI_EXIT.usage;
 }
@@ -3468,9 +3609,17 @@ async function runCiInRepository(
   args: ParsedArgs,
   sides: { base: string; head: string },
   failOn: FailOnRule[],
-  label: string
+  label: string,
+  baseline: CiBaselineResolution | null = null,
+  discovery = false,
+  automatic = false
 ): Promise<number> {
   const log = (...parts: unknown[]) => console.error(...parts);
+  if (baseline?.mode === 'auto') {
+    log(
+      `${COLORS.dim}Baseline source ${baseline.sourceRef ?? baseline.source}: base tip ${baseline.baseRevision}, head ${baseline.head}, verified merge-base ${baseline.base}.${COLORS.reset}`
+    );
+  }
   const graphMode = args.graph === null ? 'auto' : args.graph ? 'on' : 'off';
 
   const repo = resolve(args.target);
@@ -3542,6 +3691,9 @@ async function runCiInRepository(
       tools,
       graph: graphMode,
       report: args.onlyIntroduced ? 'introduced' : 'full',
+      discovery,
+      automatic,
+      baseline,
     },
     ({ side, id, target, rules }) =>
       scanTree({
@@ -3617,7 +3769,7 @@ function ciSuppressErrors(args: ParsedArgs): boolean {
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -3931,6 +4083,7 @@ const SELF_PARSING = new Set([
   'licenses',
   'aggregate',
   'policy',
+  'robotics',
 ]);
 
 async function main(): Promise<void> {
@@ -4086,6 +4239,9 @@ async function main(): Promise<void> {
         break;
       case 'policy':
         exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
+        break;
+      case 'robotics':
+        exitCode = await (await import('./robotics/cli.js')).handleRoboticsCommand(process.argv.slice(3));
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));

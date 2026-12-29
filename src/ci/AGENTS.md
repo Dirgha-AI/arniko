@@ -50,6 +50,22 @@ compared.
 - **A template creates no credentials and claims no hosted app.** The header
   comment names the boundary; the provider's runner executes the file.
 
+A CI baseline Git ref is not the accepted-findings document. Its explicit commit,
+source ref, resolved base tip, head and verified merge base are separate identities.
+`--baseline-ref <ref>` and `ARNIKO_BASELINE_REF` select the pull-request fork point;
+`--baseline-commit <ref>` and `ARNIKO_BASELINE_COMMIT` select an exact commit.
+Command-line values precede environment values; a configured PR event supplies the
+automatic base default. Missing history fails inconclusively, never substitutes a
+base tip or turns an unread comparison into "no findings". The existing suppression
+switch is one opt-in to head-only fallback; explicit `--no-baseline-commit` is
+the other. Missing baseline selection remains a usage error either way. Native `--base`/`--head` remains an
+explicit full-tree comparison with unchanged scope/rule behavior. No baseline
+trigger outside relevant PR Git state is a head-only discovery report, not a
+new-code coverage or introduction claim (`ciBaseline.ts`, ADR-0057).
+Contradictory selection flags are usage errors. Suppression covers only Git
+revision, history and resolution failures; an unreadable remote ref never
+falls back to a local branch with the same name.
+
 ## Tests
 
 The five conditions a module must meet to count as tested are in
@@ -58,6 +74,10 @@ The five conditions a module must meet to count as tested are in
 `tests/ci/github-action.test.ts` imports `github-action.ts` and `gate.ts`, and
 runs the command line each generated template produces.
 `tests/ci/templates.test.ts` runs `arniko ci --template` through the built CLI.
+
+`tests/ci/baseline.test.ts`, `tests/cli/ci-baseline.test.ts` and
+`tests/ci/nativeBaselineCli.test.ts` cover selection, failure policy and native
+CLI routing. `tests/ci/run.test.ts` covers the explicit input paths.
 
 ## Owner
 

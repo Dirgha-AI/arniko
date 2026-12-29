@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
-- **Governs:** `src/report/`, `schema/evidence-1.schema.json`, `tests/contract/evidence.test.ts`, `docs/enterprise-report.md`
+- **Governs:** `src/report/`, `schema/evidence-1.schema.json`, `tests/contract/evidence.test.ts`, `tests/contract/evidence-projections.test.ts`, `docs/enterprise-report.md`
 - **Decision owner:** Department 4 — Contract and reporting
 
 ## Context

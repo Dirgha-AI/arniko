@@ -118,6 +118,11 @@ const LUA_SOURCE_PREFIXES = ['arg', 'io'];
  * by the entry point that hands them over.
  */
 const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+/**
+ * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
+ * `read-line` / `read-char` read the current input port.
+ */
+const SCM_SOURCE_PREFIXES = ['command-line', 'read-line', 'read-char'];
 
 /**
  * YAML seeds nothing. A workflow expression such as `inputs.title` is recorded
@@ -331,6 +336,8 @@ export class Tracer {
                         ? JL_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
                       ? CLJ_SOURCE_PREFIXES
+                      : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
+                        ? SCM_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
