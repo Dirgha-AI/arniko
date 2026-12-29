@@ -24,7 +24,8 @@ export { Authenticator, authenticatorFromEnv, DEFAULT_DEVELOPMENT_KEY } from './
 export { requireAuth, getPrincipal } from './auth/middleware.js';
 export { canAdminister, canRead, canScan, isRole, ROLES } from './auth/types.js';
 export type { ApiEnv, Principal, Role } from './auth/types.js';
-export { AuditService } from './audit/auditService.js';
+export { AuditService, deliberationAuditInput } from './audit/auditService.js';
+export type { DeliberationAuditOptions } from './audit/auditService.js';
 export {
   generateVexAttestation,
   verifyVexAttestation,
@@ -112,26 +113,16 @@ export type {
 // Triage: the canonical severity, identity and duplicate relations every
 // report surface shares. Pure and offline; no scanner runs here.
 export {
-  assessSeverity,
-  assignStableIds,
-  deduplicate,
-  estimateFalseMerge,
-  fingerprintFinding,
-  parseCvss,
-  severityForScanModel,
-  stableFindingId,
+  assessSeverity, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
+  DELIBERATION_ACTIONS, DELIBERATION_FAILURE_CODES, DELIBERATION_ROLES, DELIBERATION_STATUSES, DELIBERATION_TRUSTS,
+  estimateFalseMerge, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
 } from './triage/index.js';
 export type {
-  CanonicalSeverity,
-  CvssResult,
-  DedupMetrics,
-  FalseMergeEstimate,
-  FindingClass,
-  LabelledPair,
-  SeverityAssessment,
-  TriageFinding,
-  TriageResult,
-  TriagedFinding,
+  CanonicalSeverity, CvssResult, DedupMetrics, DeliberatedFinding, DeliberationAction, DeliberationActor,
+  DeliberationFailureCode, DeliberationOptions, DeliberationPrevious, DeliberationRecord, DeliberationRequest,
+  DeliberationRole, DeliberationScope, DeliberationStatus, DeliberationTarget, DeliberationTrust,
+  ExternalFindingIdentity, FalseMergeEstimate, FindingClass, LabelledPair, RecordedDeliberationTarget,
+  RecordedExternalIdentity, SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
 export {
   JudgementProtocol,
