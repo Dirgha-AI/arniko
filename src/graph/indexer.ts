@@ -176,12 +176,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * when the repository defines the member's name.
  * 24 limits Cairo to unique bare or exactly qualified same-file functions,
  * retaining every other call as an explicit unresolved site; attributes alone
- * no longer produce entries. 24 excludes every Cairo value edge from the
- * persisted graph, because the bounded parser records references rather than
- * value semantics. 25 uses canonical Cairo identity for that exclusion, so a
- * mixed-case extension cannot restore parameter or return edges.
+ * no longer produce entries. 25 excludes every Cairo value edge and uses
+ * canonical Cairo identity for that exclusion, so a mixed-case extension
+ * cannot restore parameter or return edges.
  */
-const RESOLVER_VERSION = 25;
+const RESOLVER_VERSION = 26;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -257,16 +256,15 @@ const RESOLVER_VERSION = 25;
  * 28 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
  * filed under `language_not_modelled`.
  * 29 adds Cairo's bounded native token extractor and its `.cairo` identity.
- * 30 preserves Cairo's binary operands, rejects malformed parameter
- * declarators and keeps balanced macro argument trees out of call records.
- * 30 extends that macro boundary to brace and bracket bodies, including
- * implicit-result methods, while retaining subsequent ordinary calls.
- * 31 recognizes explicit `::<...>` generic macro prefixes as part of the same
+ * 30 preserves Cairo's binary operands and rejects malformed parameter
+ * declarators. 31 extends the macro boundary to brace and bracket bodies,
+ * including implicit-result methods, while retaining subsequent ordinary calls.
+ * 32 recognizes explicit `::<...>` generic macro prefixes as part of the same
  * balanced argument-tree boundary.
- * 32 diagnoses an unclosed generic macro prefix rather than accepting it or
+ * 33 diagnoses an unclosed generic macro prefix rather than accepting it or
  * exposing its body as ordinary dispatch.
  */
-export const PARSER_VERSION = 32;
+export const PARSER_VERSION = 33;
 
 /**
  * Bump when a persisted record's *shape* changes.

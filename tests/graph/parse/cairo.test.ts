@@ -575,12 +575,12 @@ describe("the bounded Cairo 1 extractor", () => {
 			const old = new GraphStore(dbPath);
 			const oldGraph = old.loadGraph(root);
 			expect(oldGraph.entries).toEqual([]);
-			expect(PARSER_VERSION).toBe(32);
-			expect(old.getMeta("parser_version")).toBe("32");
-			expect(old.getMeta("resolver_signature")).toBe("resolver-v25|unique|");
+			expect(PARSER_VERSION).toBe(33);
+			expect(old.getMeta("parser_version")).toBe("33");
+			expect(old.getMeta("resolver_signature")).toBe("resolver-v26|unique|");
 			const oldParsed = old.loadParsed();
-			old.setMeta("parser_version", "31");
-			old.setMeta("resolver_signature", "resolver-v24|unique|");
+			old.setMeta("parser_version", "32");
+			old.setMeta("resolver_signature", "resolver-v25|unique|");
 			old.close();
 			const refreshed = await buildIndex({ root, dbPath });
 			expect(refreshed).toMatchObject({
@@ -611,9 +611,9 @@ describe("the bounded Cairo 1 extractor", () => {
 				}).reason,
 			).toContain("Cairo entry points are deliberately not modelled");
 			expect(current.getMeta("resolver_signature")).toBe(
-				"resolver-v25|unique|",
+				"resolver-v26|unique|",
 			);
-			current.setMeta("resolver_signature", "resolver-v24|unique|");
+			current.setMeta("resolver_signature", "resolver-v25|unique|");
 			current.close();
 
 			const rebuilt = await buildIndex({ root, dbPath });
@@ -630,7 +630,7 @@ describe("the bounded Cairo 1 extractor", () => {
 			expect(cachedGraph.callEdges).toEqual(oldGraph.callEdges);
 			expect(cachedGraph.entries).toEqual(oldGraph.entries);
 			expect(cachedGraph.valueEdges).toEqual([]);
-			expect(cached.getMeta("resolver_signature")).toBe("resolver-v25|unique|");
+			expect(cached.getMeta("resolver_signature")).toBe("resolver-v26|unique|");
 			cached.close();
 		} finally {
 			fs.rmSync(root, { recursive: true, force: true });
