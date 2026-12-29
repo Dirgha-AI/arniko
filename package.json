@@ -127,6 +127,7 @@
     "tree-sitter-bash": "0.25.1",
     "tree-sitter-c": "0.24.1",
     "tree-sitter-c-sharp": "0.25.0",
+    "tree-sitter-commonlisp": "0.4.1",
     "tree-sitter-cpp": "0.23.4",
     "tree-sitter-go": "0.25.0",
     "tree-sitter-html": "0.23.2",

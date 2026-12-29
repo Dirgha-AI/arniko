@@ -155,6 +155,24 @@ const YAML_SOURCE_PREFIXES: string[] = [];
 const R_SOURCE_PREFIXES = ['commandArgs', 'readline', 'scan', 'base::commandArgs', 'base::readline', 'base::scan'];
 
 /**
+ * Common Lisp seeds the two process boundaries directly: the symbol the
+ * implementation spells the command line with, and the standard-input readers.
+ * The readers are calls the extractor records as sources; the command line is a
+ * symbol, so the exact key is seeded. A function's parameters are seeded by the
+ * entry point that hands them over.
+ */
+const LISP_SOURCE_PREFIXES = [
+  'read-line',
+  'read',
+  'uiop:command-line-arguments',
+  'uiop:*command-line-arguments*',
+  'sb-ext:*posix-argv*',
+  'ext:*posix-argv*',
+  '*posix-argv*',
+  'command-line-arguments',
+];
+
+/**
  * Clojure seeds the command line: `*command-line-args*` is a var every
  * namespace reads, so the exact key is seeded. Stdin arrives through
  * `read-line`, which the extractor records as a source call.
@@ -360,6 +378,8 @@ export class Tracer {
                         ? ML_SOURCE_PREFIXES
                     : fn.file.toLowerCase().endsWith('.r')
                       ? R_SOURCE_PREFIXES
+                    : fn.file.endsWith('.lisp') || fn.file.endsWith('.lsp') || fn.file.endsWith('.asd')
+                      ? LISP_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
