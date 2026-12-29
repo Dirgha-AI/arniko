@@ -46,6 +46,10 @@ exports. Nothing else belongs here; a new module gets a directory.
   `filterFindingRules` runtime separately from its five public types, through
   `triage/index.ts`. The `.` package export provides both to root consumers;
   `tests/triage/ruleFilter.public.test.ts` exercises that root import.
+- **Inline suppression is explicit exclusion evidence.** `--no-inline` disables
+  the shared placement reader through `applySuppressions`, including both
+  native and other source-line annotations. A malformed or misplaced directive
+  is a named refusal, never an instruction to hide a finding.
 - **No `console.*` in the request path.** The logger in `src/observability` is
   the only writer.
 
