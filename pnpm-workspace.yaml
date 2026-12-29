@@ -54,3 +54,6 @@ allowBuilds:
   # `@davisvaughan/tree-sitter-r` ships the same prebuilds for every supported
   # platform; its install script has nothing to compile.
   "@davisvaughan/tree-sitter-r": false
+  # `tree-sitter-commonlisp` ships the same prebuilds for every supported
+  # platform; its install script has nothing to compile.
+  tree-sitter-commonlisp: false

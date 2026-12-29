@@ -160,6 +160,17 @@ const R_STDIN = new Set(['commandArgs', 'readline', 'scan']);
 const R_KNOWN_NAMESPACES = /^(?:base|utils)::/;
 
 /**
+ * Common Lisp's process-level input: the stream readers that default to
+ * `*standard-input*`. The command line is read through the symbol
+ * `uiop:command-line-arguments` and its function spelling of the same name.
+ */
+const LISP_STDIN = new Set(['read', 'read-line', 'read-char']);
+
+/** The command line read as a call (`uiop:command-line-arguments`); the
+ * variable spellings (`*posix-argv*`) are recorded by the extractor. */
+const LISP_ARGV = new Set(['uiop:command-line-arguments', 'uiop:raw-command-line-arguments', 'command-line-arguments']);
+
+/**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
  * function that happens to call `req.get(...)` is not an entry point.
@@ -219,6 +230,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
+  if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -260,5 +272,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
+  if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

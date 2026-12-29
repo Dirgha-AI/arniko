@@ -158,6 +158,12 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // every platform this product installs on, so nothing compiles here.
     const mod = await import('@davisvaughan/tree-sitter-r');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'lisp') {
+    // The package's `main` is also a directory, so the explicit binding file is
+    // named for the same reason as Lua's. The tarball carries a prebuilt binary
+    // for every supported platform.
+    const mod = await import('tree-sitter-commonlisp/bindings/node/index.js');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -206,6 +212,13 @@ const RS_EXT = new Set(['.rs']);
  * never matched. It stays a source file in a language the graph does not model.
  */
 const SH_EXT = new Set(['.sh', '.bash']);
+/**
+ * Common Lisp source, and an ASDF system definition, which is Lisp forms.
+ *
+ * `.cl` is not here: OpenCL uses it and is a C dialect, and reading a kernel
+ * with a Lisp grammar would claim an analysis of syntax it never matched.
+ */
+const LISP_EXT = new Set(['.lisp', '.lsp', '.asd']);
 const LUA_EXT = new Set(['.lua']);
 /**
  * JSON documents.
@@ -285,6 +298,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
   r: [...R_EXT],
+  lisp: [...LISP_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -307,6 +321,7 @@ export function langOf(file: string): Lang | null {
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
   if (R_EXT.has(ext)) return 'r';
+  if (LISP_EXT.has(ext)) return 'lisp';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -332,6 +347,7 @@ const SOURCE_EXT = new Set([
   ...JSON_EXT,
   ...YAML_EXT,
   ...XML_EXT,
+  ...LISP_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
@@ -396,6 +412,12 @@ const SOURCE_EXT = new Set([
  */
 export function isCFamilyPath(file: string): boolean {
   return C_EXT.has(path.extname(file).toLowerCase()) || CPP_EXT.has(path.extname(file).toLowerCase());
+}
+
+/** True when the path is Common Lisp. One predicate, because the extractor, the
+ * resolver and the tracer all have to agree about which files are Lisp. */
+export function isLispPath(file: string): boolean {
+  return LISP_EXT.has(path.extname(file).toLowerCase());
 }
 
 /** True when the file is source code, modelled or not. */

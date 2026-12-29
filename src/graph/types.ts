@@ -35,12 +35,14 @@
  * interface or library is a class and its public or external functions are
  * entries, read by `parse/solidity.ts`. YAML is data: `parse/yaml.ts` reads
  * anchors and aliases as assignments and reads, and a CI document's
- * `run`/`script` text as a command sink.
+ * `run`/`script` text as a command sink. Common Lisp has only forms: a list
+ * whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
+ * functions, and `parse/lisp.ts` reads the binding and clause forms by name.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'r';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'r' | 'lisp';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
