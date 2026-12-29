@@ -24,11 +24,23 @@ KB/MB/GB decimal units), skips an explicit file with an unknown extension as
 (directory walks are never filtered by extension), and normalizes `--lang` to
 the language name the engine adapter takes.
 
+`workflow.ts` holds the reusable scan-work scheduler. `parseJobs` accepts only
+positive safe integer text, and `runBounded` caps active work at the smaller of
+that value and the input count. Results retain input order rather than
+completion order. A rejection stops new admission without cancelling started
+work; every started task settles before the error escapes.
+
 The table is the only place those names are written for completion. One source,
 three shells, so they cannot disagree.
 
 ## Invariants
 
+- **Work is bounded and ordered.** `--jobs` is a positive safe integer, worker
+  creation is capped by the input count, and scheduler results keep input order.
+- **A rejected task cannot strand overlapping work.** No new task starts after
+  the first rejection. Started tasks are observed until they settle; one reason
+  is rethrown unchanged, and multiple reasons are aggregated in input order.
+  The caller accounts for inputs that were never admitted.
 - **Every flag in the table is a flag the parser accepts.** A completion that
   suggests a flag the parser refuses sends the user into an exit 2. The test runs
   each one through the real binary.
@@ -51,7 +63,9 @@ proves that check would notice a refused flag, and the syntax of each shell
 script. `tests/cli-contract.test.ts` covers the bare-invocation welcome screen
 and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
-selection through the built CLI.
+selection through the built CLI. `tests/cli-workflow.test.ts` covers jobs
+validation, the concurrency bound and clamp, deterministic result order,
+rejection draining, multiple-failure observation and unstarted-work accounting.
 
 ## Owner
 
