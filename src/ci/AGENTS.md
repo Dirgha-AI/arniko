@@ -61,7 +61,7 @@ switch is one opt-in to head-only fallback; explicit `--no-baseline-commit` is
 the other. Missing baseline selection remains a usage error either way. Native `--base`/`--head` remains an
 explicit full-tree comparison with unchanged scope/rule behavior. No baseline
 trigger outside relevant PR Git state is a head-only discovery report, not a
-new-code coverage or introduction claim (`ciBaseline.ts`, ADR-0048).
+new-code coverage or introduction claim (`ciBaseline.ts`, ADR-0049).
 Contradictory selection flags are usage errors. Suppression covers only Git
 revision, history and resolution failures; an unreadable remote ref never
 falls back to a local branch with the same name.

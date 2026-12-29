@@ -53,7 +53,7 @@ An unresolved comparison fails inconclusively. A missing baseline selection is a
 usage error, not discovery. Only `--no-baseline-commit` or explicit error
 suppression turns it into a labeled discovery run. Contradictory flags and
 selection failures stay errors under suppression. Explicit `--base`/`--head`
-full-tree scans remain separate with the same fields and rules (ADR-0048).
+full-tree scans remain separate with the same fields and rules (ADR-0049).
 
 
 `tests/packaging/completion.test.ts` covers the table, both directions of the

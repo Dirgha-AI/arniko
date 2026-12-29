@@ -1,4 +1,4 @@
-# 0048. CI baseline resolution is explicit and automatic mode verifies the fork point
+# 0049. CI baseline resolution is explicit and automatic mode verifies the fork point
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
