@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
-- **Governs:** `src/graph/parse/jsonnet.ts`, `src/graph/build.ts`, `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `tests/graph/jsonnet.test.ts`
+- **Governs:** `src/graph/parse/jsonnet.ts`, `src/graph/build.ts`, `src/graph/indexer.ts`, `src/graph/languages.ts`, `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `tests/graph/jsonnet.test.ts`
 - **Decision owner:** Department 2 — Code graph and analysis
 
 ## Context
@@ -85,3 +85,20 @@ bounded rule that `std.extVar` is not automatically attacker-controlled rather
 than restoring the former Jsonnet source table. The native Circom matcher and
 bounded Jsonnet matcher are selected separately; this adds no Jsonnet rule
 pack, execution proof, general evaluator or wider maturity claim.
+
+## Convergence with the independent Cairo reader
+
+The next `main` history independently introduced `parse/cairo.ts` at
+`PARSER_VERSION = 33`, the same version used for the bounded-Jsonnet/Circom
+convergence. A shared version from those two parents would allow a rebuilt index
+to trust parser rows produced by a different parser history. The integrated
+version is `34`, with an assertion that fails against `33` before the bump.
+
+Cairo is dispatched separately through `parseCairoFile`; Jsonnet remains the
+explicitly awaited bounded reader and Circom remains its own native parser.
+Neither language matcher borrows Jsonnet's source or sink rules. Jsonnet's
+unsupported constructs, including `importbin`, still fail without partial
+executable records and `std.extVar` still is not automatically attacker input.
+This convergence adds no persisted fields, Jsonnet resolver changes,
+Cairo maturity claim or Jsonnet execution proof: `RESOLVER_VERSION = 27` and
+`RECORD_VERSION = 10` keep their independent derivations.

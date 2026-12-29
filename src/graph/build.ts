@@ -3747,6 +3747,25 @@ function entryPointsFor(
       });
     }
   }
+  if (file.lang === 'cairo') {
+    // A Starknet contract is entered through the functions it exposes:
+    // `#[external(v0)]` handlers, the constructor and `#[l1_handler]`. Their
+    // arguments are chosen by whoever sends the transaction, so the parameters
+    // are tainted and a sink behind one can be proven reachable through them.
+    for (const fn of file.functions) {
+      if (fn.kind === 'module') continue;
+      const entry = fn.decorators.find((decorator) => /^(external|constructor|l1_handler)\b/.test(decorator));
+      if (!entry) continue;
+      out.push({
+        fnId: fn.id,
+        file: file.path,
+        line: fn.startLine,
+        kind: 'http',
+        detail: `cairo ${entry} ${fn.qname}`,
+        paramsTainted: true,
+      });
+    }
+  }
   for (const source of file.sources) {
     // Environment reads are recorded but do not create entry points: they are
     // configuration, and treating every env read as an attack surface makes

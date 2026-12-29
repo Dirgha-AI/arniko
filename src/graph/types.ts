@@ -56,11 +56,14 @@
  * Circom is read by `parse/circom.ts` with its own tokenizer and parser: a
  * template and a function are functions, `include` is a file read and the main
  * component is the entry.
+ * Cairo has
+ * the same shape in its own syntax: an `#[external(v0)]` function is an entry and
+ * `library_call_syscall` is a code-injection sink, read by `parse/cairo.ts`.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'circom';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'circom' | 'cairo';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

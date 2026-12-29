@@ -284,6 +284,8 @@ const LISP_EXT = new Set(['.lisp', '.lsp', '.asd']);
 const LUA_EXT = new Set(['.lua']);
 /** Jsonnet programs and libraries; the bounded reader maps both to the same language. */
 const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
+/** Cairo contract files. `.cairo` is the extension the compiler reads. */
+const CAIRO_EXT = new Set(['.cairo']);
 /**
  * Circom circuit files. `.circom` is the extension the compiler reads; the
  * extractor parses the text itself, so no grammar is loaded for it.
@@ -394,6 +396,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
   scm: [...SCM_EXT],
+  cairo: [...CAIRO_EXT],
   circom: [...CIRCOM_EXT],
   jsonnet: [...JSONNET_EXT],
   sol: [...SOL_EXT],
@@ -423,6 +426,7 @@ export function langOf(file: string): Lang | null {
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
   if (SCM_EXT.has(ext)) return 'scm';
+  if (CAIRO_EXT.has(ext)) return 'cairo';
   if (CIRCOM_EXT.has(ext)) return 'circom';
   if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (SOL_EXT.has(ext)) return 'sol';
@@ -466,6 +470,7 @@ const SOURCE_EXT = new Set([
   ...SCM_EXT,
   ...ML_EXT,
   '.mli',
+  ...CAIRO_EXT,
   ...CIRCOM_EXT,
   ...JSONNET_EXT,
   ...C_EXT,
