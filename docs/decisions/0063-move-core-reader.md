@@ -25,8 +25,9 @@ package, native build or install-time toolchain.
 Binding is exact and local to one file. Unique names in other Move files are not
 evidence for address linking, module resolution or object dispatch. Aptos
 `event`/`signer` calls retain their callee and value references. A parsed
-transaction entry is a caller-provided entry argument, not evidence of a remote,
-unauthenticated principal. `PARSER_VERSION` is bumped; no record shape changes.
+transaction entry uses the graph's `cli`/`script` entry kind with untainted
+parameters. That is a caller-provided argument boundary, not evidence of a
+remote, unauthenticated principal. `PARSER_VERSION` is bumped; no record shape changes.
 
 A file which names neither dialect remains modelled Move core. Events are not a
 generic filesystem-write sink, transaction visibility is not authorization, and

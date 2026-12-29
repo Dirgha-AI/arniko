@@ -25,9 +25,11 @@ const found = (items: FuncRec[], name: string): FuncRec => {
   if (!fn) throw new Error(`missing declaration ${name}`);
   return fn;
 };
-const graphOf = async (files: Array<[string, string]>): Promise<Graph> => {
+const graphOf = async (files: Array<[string, string | ParsedFile]>): Promise<Graph> => {
   const parsed = new Map<string, ParsedFile>();
-  for (const [file, source] of files) parsed.set(file, await parseMoveFile(file, source));
+  for (const [file, source] of files) {
+    parsed.set(file, typeof source === 'string' ? await parseMoveFile(file, source) : source);
+  }
   expect([...parsed.values()].every((file) => !file.parseError)).toBe(true);
   const { resolver, callBinding } = resolveBindings('.', parsed);
   return assembleGraph('.', parsed, 0, resolver, callBinding);
@@ -219,7 +221,10 @@ describe('SEM-LANG-043 honest graph boundaries', () => {
     expect(graph.entries).toHaveLength(2);
     expect(
       graph.entries.every(
-        (entry) => entry.kind === 'cli' && entry.detail.startsWith('Move transaction entry'),
+        (entry) =>
+          entry.kind === 'cli' &&
+          entry.paramsTainted === false &&
+          entry.detail.startsWith('Move transaction entry'),
       ),
     ).toBe(true);
     expect(
@@ -286,5 +291,60 @@ describe('SEM-LANG-043 honest graph boundaries', () => {
     expect(
       (await parseMoveFile('generic.move', 'module 0x1::bad { fun bad<T(value: T) {} }')).parseError,
     ).toMatch(/unclosed generic/);
+  });
+
+  it.each([': u64', 'x:', 'x: u64,'])('rejects malformed parameters %s', async (parameters) => {
+    const parsed = await parseMoveFile(
+      'parameters.move',
+      `module 0x1::bad { public fun run(${parameters}) { return } }`,
+    );
+    expect(parsed.parseError).toMatch(/parameter/);
+    expect(parsed.functions).toEqual([]);
+  });
+
+  it('does not bind another Move module or cross-file helper by a bare name', async () => {
+    const first = await parseMoveFile(
+      'modules.move',
+      `module 0x1::a { fun run() { helper() } }`,
+    );
+    const adjacent = await parseMoveFile('adjacent.move', 'module 0x1::b { fun helper() {} }');
+    const same = await graphOf([['modules.move', await parseMoveFile(
+      'modules.move',
+      'module 0x1::a { fun helper() {} fun run() { helper() } } module 0x1::b { fun helper() {} }',
+    )]]);
+    expect(same.callEdges.map((edge) => edge.callee)).toEqual(['modules.move:0x1::a::helper:1']);
+    for (const second of [
+      await parseMoveFile('other.move', 'module 0x1::other { fun helper() {} }'),
+      adjacent,
+    ]) {
+      const graph = await graphOf([
+        ['modules.move', first],
+        ['other.move', second],
+      ]);
+      expect(graph.callEdges).toEqual([]);
+    }
+  });
+
+  it('retains generic and parenthesized calls and a plain-use alias', async () => {
+    const parsed = await parseMoveFile(
+      'calls.move',
+      `module 0x1::calls {
+        use 0x1::ledger as l;
+        fun helper<T>(value: T): T { value }
+        fun run(value: u64): u64 {
+          let result = (helper<u64>(value));
+          result
+        }
+      }`,
+    );
+    expect(parsed.parseError).toBeUndefined();
+    expect(parsed.imports).toEqual([
+      { source: '0x1::ledger', names: [{ imported: 'ledger', local: 'l' }], line: 2 },
+    ]);
+    expect(parsed.calls.map((call) => call.calleeText)).toEqual(['helper<u64>']);
+    expect(parsed.calls[0]?.line).toBe(5);
+    expect(parsed.calls[0]?.id.endsWith('@5')).toBe(true);
+    const graph = await graphOf([['calls.move', parsed]]);
+    expect(graph.callEdges.map((edge) => edge.callee)).toEqual(['calls.move:0x1::calls::helper:3']);
   });
 });

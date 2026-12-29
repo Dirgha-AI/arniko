@@ -248,7 +248,7 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     limits: [
       'Aptos and Sui share this identity. Naming a dialect standard library does not establish execution, authorization, ownership or nonlocal dataflow.',
       'Local calls are bound; object dispatch, generic dispatch and cross-file bindings stay unresolved and are not absence claims.',
-      'Transaction entry parameters are caller/external evidence, not a remote-attacker-source or exploit claim.',
+      'Entry parameters use an untainted cli/script record; this is caller/external evidence, not a remote-attacker-source or exploit claim.',
       'Events and value flow are recorded; this corpus models no vulnerability sink, so `sinks` and `taint` are false.',
       'Dialect-unknown `.move` files still parse as Move. Classes are resource/type declarations, not object-oriented classes.',
     ],

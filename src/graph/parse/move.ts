@@ -212,8 +212,9 @@ class Reader {
   private use(start: number, end: number): void {
     const statement = this.tokens.slice(start, end);
     const group = statement.findIndex((token) => token.text === '{');
+    const alias = statement.findIndex((token) => token.text === 'as');
     const close = group < 0 ? -1 : statement.findIndex((token) => token.text === '}');
-    const prefix = this.text(statement.slice(0, group < 0 ? undefined : group))
+    const prefix = this.text(statement.slice(0, group < 0 ? (alias < 0 ? undefined : alias) : group))
       .replace(/\s/g, '')
       .replace(/::$/, '');
     if (!/^[A-Za-z0-9_]+(?:::[A-Za-z_][A-Za-z0-9_]*)+$/.test(prefix)) {
@@ -299,11 +300,14 @@ class Reader {
       throw new Error(`invalid parameters for ${name.text}`);
     }
     const close = this.end(paren);
+    if (paren + 1 < close && this.token(close - 1).text === ',') {
+      throw new Error(`trailing parameter comma for ${name.text}`);
+    }
     const params: FuncRec['params'] = [];
     for (const [from, to] of this.split(paren + 1, close)) {
       const colon = this.index(':', from, to);
       const param = this.tokens[from];
-      if (colon < 0 || !param || !NAME.test(param.text))
+      if (colon !== from + 1 || to <= colon + 1 || !param || !NAME.test(param.text))
         throw new Error(`invalid parameter for ${name.text}`);
       params.push({
         name: param.text,
@@ -330,7 +334,7 @@ class Reader {
     if (entry) {
       this.out.console.push({
         line: name.line,
-        kind: 'worker',
+        kind: 'script',
         handlerId: fnId,
         detail: `Move transaction entry ${ns}::${name.text}`,
       });
@@ -345,8 +349,14 @@ class Reader {
   private expression(fnId: string, start: number, end: number): void {
     for (let at = start; at < end; at++) {
       const token = this.token(at);
-      if (['(', '['].includes(token.text)) {
+      if (token.text === '[') {
         at = this.end(at);
+        continue;
+      }
+      if (token.text === '(') {
+        const close = this.end(at);
+        this.expression(fnId, at + 1, close);
+        at = close;
         continue;
       }
       // A block follows `if (...)`, `while (...)`, `loop` or `else`. It is
@@ -427,9 +437,9 @@ class Reader {
   }
 
   private call(fnId: string, start: number, paren: number): void {
-    const name = this.tokens[paren - 1]?.text ?? '';
-    if (!NAME.test(name)) return;
     const callee = this.source(start, paren).replace(/\s/g, '');
+    const name = (callee.split('::').at(-1) ?? '').split('<')[0] ?? '';
+    if (!NAME.test(name)) return;
     const end = this.end(paren);
     const args = this.split(paren + 1, end).map(([from, to]) => this.refs(fnId, from, to));
     const root = callee.split('::').slice(0, -1).join('::');

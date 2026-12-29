@@ -1631,9 +1631,16 @@ export class Resolver {
     if (file.endsWith('.move')) {
       if (call.dynamic) return null;
       const local = this.fnsByFile.get(file) ?? [];
-      const candidates = local.filter(
-        (fn) => fn.id !== caller.id && fn.kind !== 'module' && (calleeText === fn.name || calleeText === fn.qname),
-      );
+      const bare = calleeText.replace(/<.*$/, '');
+      // A bare local call cannot cross a module, including two modules in one
+      // file. Generic arguments are syntax evidence, not a different function.
+      const module = caller.qname?.slice(0, caller.qname.lastIndexOf('::'));
+      const candidates = local.filter((fn) => {
+        const namespace = fn.qname?.slice(0, fn.qname.lastIndexOf('::'));
+        return (
+          fn.id !== caller.id && fn.kind !== 'module' && namespace === module && (bare === fn.name || bare === fn.qname)
+        );
+      });
       // Address linking and nonlocal dispatch are not inferred from a name.
       return candidates.length === 1 ? (candidates[0] ?? null) : null;
     }
