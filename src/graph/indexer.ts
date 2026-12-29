@@ -23,6 +23,7 @@ import { parseCSharpFile } from './parse/csharp.js';
 import { parseSwiftFile } from './parse/swift.js';
 import { parseRustFile } from './parse/rust.js';
 import { parseBashFile } from './parse/bash.js';
+import { parseLuaFile } from './parse/lua.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -202,8 +203,10 @@ const RESOLVER_VERSION = 19;
  * 17 adds Bash: `.sh` and `.bash` files are parsed by `parse/bash.ts` instead
  * of being filed under `language_not_modelled`, so a row written before it has
  * no functions, calls or sinks for those files.
+ * 18 adds Lua: `.lua` files are parsed by `parse/lua.ts` instead of being filed
+ * under `language_not_modelled`.
  */
-const PARSER_VERSION = 17;
+const PARSER_VERSION = 18;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -491,7 +494,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                   ? await parseRustFile(file.path, source)
                                   : file.lang === 'sh'
                                     ? await parseBashFile(file.path, source)
-                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                    : file.lang === 'lua'
+                                      ? await parseLuaFile(file.path, source)
+                                      : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

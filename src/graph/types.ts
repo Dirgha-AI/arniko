@@ -21,11 +21,13 @@
  * `crate::module::fn` calls, `impl` methods, and handler attributes are read by
  * `parse/rust.ts` and bound by the resolver's Rust branch. Bash has positional
  * parameters (`$1`..`$9`, `$@`, `$*`) rather than declared names, and a
- * command word is a call; `parse/bash.ts` reads both.
+ * command word is a call; `parse/bash.ts` reads both. Lua names a function
+ * through its table (`M.run`, `M:run`), and `parse/lua.ts` binds the call to
+ * the qualified name it spells.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
-  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh';
+  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

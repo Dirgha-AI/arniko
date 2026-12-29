@@ -329,6 +329,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'swift') return swiftMatcher(ctx.imports);
   if (ctx.lang === 'rs') return rustMatcher();
   if (ctx.lang === 'sh') return shMatcher();
+  if (ctx.lang === 'lua') return luaMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -354,6 +355,30 @@ const SH_SINKS: Record<string, SinkMatch> = {
 function shMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = SH_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Lua's effects: the standard library's process, code-loading and file calls.
+ * `io.open` is refined by the extractor, because its mode argument decides
+ * whether it reads or writes.
+ */
+const LUA_SINKS: Record<string, SinkMatch> = {
+  'os.execute': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'io.popen': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  loadstring: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  dofile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  loadfile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'os.remove': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'os.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'io.open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function luaMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = LUA_SINKS[calleeText];
     return rule ? { ...rule } : null;
   };
 }

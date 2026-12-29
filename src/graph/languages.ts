@@ -123,6 +123,12 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   } else if (lang === 'sh') {
     const mod = await import('tree-sitter-bash');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'lua') {
+    // The package is ESM with a directory `main`, which Node's ESM resolver
+    // still loads but TypeScript's Node16 resolution does not; the explicit
+    // entry file is the same module the package's `main` names.
+    const mod = await import('@tree-sitter-grammars/tree-sitter-lua/bindings/node/index.js');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -171,6 +177,7 @@ const RS_EXT = new Set(['.rs']);
  * never matched. It stays a source file in a language the graph does not model.
  */
 const SH_EXT = new Set(['.sh', '.bash']);
+const LUA_EXT = new Set(['.lua']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -211,6 +218,7 @@ export function langOf(file: string): Lang | null {
   if (SWIFT_EXT.has(ext)) return 'swift';
   if (RS_EXT.has(ext)) return 'rs';
   if (SH_EXT.has(ext)) return 'sh';
+  if (LUA_EXT.has(ext)) return 'lua';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -232,6 +240,7 @@ const SOURCE_EXT = new Set([
   ...SWIFT_EXT,
   ...RS_EXT,
   ...SH_EXT,
+  ...LUA_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

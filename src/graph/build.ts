@@ -1505,6 +1505,14 @@ export class Resolver {
     return candidates.length === 1 ? (candidates[0] ?? null) : null;
   }
 
+  /** Lua's tables are its only namespace: `function M.run` is `M.run(...)`. */
+  private luaCall(call: CallRec): FuncRec | null {
+    if (!call.prop) return null;
+    const file = this.files.get(call.file);
+    if (!file) return null;
+    return file.functions.find((fn) => fn.kind !== 'module' && fn.qname === call.calleeText) ?? null;
+  }
+
   resolveCall(call: CallRec, caller: FuncRec): FuncRec | null {
     const file = call.file;
     const { root, prop, calleeText } = call;
@@ -1536,6 +1544,10 @@ export class Resolver {
     }
     if (file.endsWith('.swift')) {
       const bound = this.swiftCall(call, caller);
+      if (bound) return bound;
+    }
+    if (file.endsWith('.lua')) {
+      const bound = this.luaCall(call);
       if (bound) return bound;
     }
 
