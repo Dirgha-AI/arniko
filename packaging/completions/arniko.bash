@@ -14,7 +14,7 @@ _arniko() {
           sbom) COMPREPLY=( $(compgen -W "cyclonedx-json spdx-json" -- "$cur") ); return 0 ;;
           licenses) COMPREPLY=( $(compgen -W "table json md" -- "$cur") ); return 0 ;;
           annex) COMPREPLY=( $(compgen -W "md json" -- "$cur") ); return 0 ;;
-            *) COMPREPLY=( $(compgen -W "table text json sarif junit gitlab github checkstyle csv" -- "$cur") ); return 0 ;;
+            *) COMPREPLY=( $(compgen -W "table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json" -- "$cur") ); return 0 ;;
           esac
           ;;
         --fail-on) COMPREPLY=( $(compgen -W "exploitable:critical reachable:critical present:critical unreachable:critical not_applicable:critical unknown:critical critical high medium low info none" -- "$cur") ); return 0 ;;

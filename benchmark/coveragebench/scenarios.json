@@ -335,8 +335,8 @@
     },
     {
       "id": "unsupported-languages",
-      "title": "A repository holding only languages the graph does not model",
-      "description": "A repository with only Haskell and Lua source files. The scanners complete, but the file census must say 0 of 2 source files were analysed and name both files as not in a modelled language.",
+      "title": "A repository holding an unmodelled language beside a modelled one",
+      "description": "A repository with a Haskell source file, which the graph does not model, and a Lua source file, which it models but did not analyse because this scan ran no code analysis. The scanners complete, and the file census must say 0 of 2 source files were analysed, naming main.hs as not in a modelled language and script.lua as no code analysis ran.",
       "repo": "unsupported",
       "tools": ["opengrep", "arniko-secrets", "indirect-injection"],
       "shims": { "opengrep": "clean" },
@@ -350,10 +350,10 @@
           "indirect-injection": { "status": "completed", "version": null }
         },
         "coverage": { "requested": 3, "completed": 3, "skipped": 0, "failed": 0 },
-        "coverageLine": "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
+        "coverageLine": "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 1 no code analysis ran (script.lua); 1 not in a modelled language (main.hs).",
         "stderrIncludes": [
           "No findings in the analysed subset: 3 of 3 scanners completed.",
-          "Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
+          "Code: 0 of 2 source files analysed. Not analysed: 1 no code analysis ran (script.lua); 1 not in a modelled language (main.hs).",
           "Gate: passed. No finding reached the threshold."
         ],
         "stderrExcludes": ["Scan did not run", "did not run to completion"],
@@ -361,8 +361,8 @@
         "analysis": {
           "seen": 2,
           "indexed": 0,
-          "reasons": ["language_not_modelled"],
-          "lineIncludes": ["Code: 0 of 2 source files analysed.", "Not analysed: 2 not in a modelled language (main.hs, script.lua)."]
+          "reasons": ["analysis_not_run", "language_not_modelled"],
+          "lineIncludes": ["Code: 0 of 2 source files analysed.", "Not analysed: 1 no code analysis ran (script.lua); 1 not in a modelled language (main.hs)."]
         },
         "headline": "No findings in the analysed subset: 3 of 3 scanners completed.",
         "gateIncludes": ["Gate: passed. No finding reached the threshold."]
@@ -371,7 +371,7 @@
         "exitCode": 0,
         "includes": [
           "No findings in the analysed subset: 3 of 3 scanners completed.",
-          "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 2 not in a modelled language (main.hs, script.lua).",
+          "Coverage: 3 of 3 scanners completed. Code: 0 of 2 source files analysed. Not analysed: 1 no code analysis ran (script.lua); 1 not in a modelled language (main.hs).",
           "Gate: passed."
         ],
         "excludes": ["Scan did not run", "did not run to completion"]
