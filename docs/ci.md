@@ -312,6 +312,7 @@ arniko ci --template github --output .github/workflows/arniko.yml
 | Name | File | What it runs |
 | --- | --- | --- |
 | `github` | `.github/workflows/arniko.yml` | GitHub Actions pull request check |
+| `jenkins` | `Jenkinsfile` | Jenkins declarative pipeline |
 | `buildkite` | `.buildkite/pipeline.yml` | Buildkite pipeline step |
 
 The template pins the release tarball and checks its sha256 before npm sees it.
