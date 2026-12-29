@@ -65,6 +65,8 @@ export interface IacScanRequest {
   pack?: ReturnType<typeof loadChecks>;
   /** Overrides the shipped probe catalogue; an empty list asks no live question. */
   probes?: Probe[];
+  /** Absolute files a target selection chose; when set, only these are read. */
+  files?: string[];
 }
 
 export function scanInfrastructure(request: IacScanRequest): IacScanResult {
@@ -74,5 +76,6 @@ export function scanInfrastructure(request: IacScanRequest): IacScanResult {
     checks: pack,
     probes: request.probes ?? shippedProbes(),
     ...(request.framework ? { framework: request.framework } : {}),
+    ...(request.files ? { files: request.files } : {}),
   });
 }

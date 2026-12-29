@@ -6,6 +6,17 @@
 rendered from. `arniko completion bash|zsh|fish` prints the result, and
 `packaging/completions/` holds the rendered copies the packages install.
 
+`targets.ts` selects the files an `arniko scan` local path target reads: the
+default `.semgrepignore` template or the project's own file (with `:include`),
+`.gitignore` from the project root down to the target unless `--no-git-ignore`
+(tracked files and their directories are exempt), repeatable `--exclude` and
+`--include` patterns, and `--project-root` (matched on the resolved path). `.git`
+is always excluded, an explicitly named target is scanned even when a pattern
+above it matches, and a run that selects nothing exits 2 before any scanner
+starts. The selected list is authoritative for `arniko-secrets` and
+`arniko-iac`; scanners that walk the target themselves (`dependencies`, the
+external binaries) and `arniko ci`/MCP do not use it yet.
+
 The table is the only place those names are written for completion. One source,
 three shells, so they cannot disagree.
 
@@ -31,7 +42,8 @@ three shells, so they cannot disagree.
 command list, the flag-acceptance check against the real parser, a case that
 proves that check would notice a refused flag, and the syntax of each shell
 script. `tests/packaging/artifacts.test.ts` compares the committed rendered files
-with what the binary prints.
+with what the binary prints. `tests/cli-targets.test.ts` covers target
+selection through the built CLI.
 
 ## Owner
 
