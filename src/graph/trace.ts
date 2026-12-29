@@ -112,6 +112,13 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
  */
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
+/**
+ * Jsonnet seeds `std.extVar`: the call reads a value supplied by whoever
+ * evaluates the file, and the state is keyed on the callee text the extractor
+ * records.
+ */
+const JSONNET_SOURCE_PREFIXES = ['std.extVar'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -303,7 +310,9 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : isCFamilyPath(fn.file)
+                    : fn.file.endsWith('.jsonnet') || fn.file.endsWith('.libsonnet')
+                      ? JSONNET_SOURCE_PREFIXES
+                      : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
                         ? CS_SOURCE_PREFIXES
@@ -316,7 +325,7 @@ export class Tracer {
     for (const key of this.childByPrefix.keys()) {
       if (ownerOf(key) !== fn.id) continue;
       const text = textOf(key);
-      if (dotted.some((p) => text.startsWith(p))) seeds.push(key);
+      if (dotted.some((p) => text.startsWith(p) || p.startsWith(`${text}.`))) seeds.push(key);
     }
     return seeds;
   }

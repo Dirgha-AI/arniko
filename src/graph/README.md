@@ -81,7 +81,7 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON and Solidity. A JSON document is data rather than
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity and Jsonnet. A JSON document is data rather than
 a program, so it is read and validated but contributes no function, call, entry
 or sink. Skipped: everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
@@ -178,6 +178,17 @@ in Slim. Rails dispatches to any public method of a class that inherits from
 registration the file writes. `__FILE__ == $0` is Ruby's script start, and a PHP
 file whose top-level code reads a superglobal or `$argv` is a script: that is the
 file `php-fpm` or a shell runs, and it is the only entry a legacy PHP tree has.
+
+Jsonnet is read by `parse/jsonnet.ts` with a tokenizer and precedence-climbing
+parser written for this module: no npm package ships a prebuilt Jsonnet grammar,
+so the extractor reads the language itself and no compiler or vendored binary is
+needed. `local f(x) = …` and `function(x) …` are functions, `local x = …` and
+object fields are assignments, and a call is an identifier or member chain
+followed by arguments. `import`, `importstr` and `importbin` name a file (always
+a string literal) and are recorded as imports and file-read sinks.
+`std.extVar("name")` reads a value the caller supplied, so it is a source, and
+`std.parseJson` / `std.parseYaml` turn that text into values, so they are
+deserialization sinks. A file with no external variables has no input.
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line

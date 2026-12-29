@@ -190,6 +190,11 @@ const RS_EXT = new Set(['.rs']);
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
 /**
+ * Jsonnet source files: a program (`.jsonnet`) and a library (`.libsonnet`).
+ * The extractor reads the text itself, so no grammar is loaded for it.
+ */
+const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
+/**
  * JSON documents.
  *
  * `.jsonc` is not here: many JSON-with-comments files also carry trailing
@@ -244,6 +249,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  jsonnet: [...JSONNET_EXT],
   sol: [...SOL_EXT],
 };
 
@@ -263,6 +269,7 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (SOL_EXT.has(ext)) return 'sol';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
@@ -287,6 +294,7 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...JSONNET_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

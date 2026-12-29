@@ -150,6 +150,12 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
 /**
+ * Jsonnet's external input: `std.extVar("name")` reads a value the caller
+ * passed in when the file was evaluated. A file with no ext vars has no input.
+ */
+const JSONNET_SOURCES = new Set(['std.extVar']);
+
+/**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
  * function that happens to call `req.get(...)` is not an entry point.
@@ -205,6 +211,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -244,5 +251,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

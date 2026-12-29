@@ -28,11 +28,14 @@
  * analysed without pretending to be executable. Solidity has no free
  * functions in the module model: a contract, interface or library is a class
  * and its public or external functions are entries, read by `parse/solidity.ts`.
+ * Jsonnet is read by `parse/jsonnet.ts` with its own tokenizer and parser:
+ * `local f(x) = …` is a function, `std.extVar` is a source and `std.parseJson`
+ * is a deserialization sink.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol';
+  | 'json' | 'sol' | 'jsonnet';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
