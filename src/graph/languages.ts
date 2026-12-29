@@ -170,6 +170,13 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // every platform this product installs on, so nothing compiles here.
     const mod = await import('@davisvaughan/tree-sitter-r');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'ml') {
+    // tree-sitter-ocaml ships prebuilt binaries for every platform this product
+    // installs on. The package carries three grammars; `.ml` implementation
+    // files use the `ocaml` one.
+    const mod = (await import('tree-sitter-ocaml')) as unknown as Record<string, unknown>;
+    const inner = (mod.default ?? mod) as Record<string, unknown>;
+    grammar = inner.ocaml;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -293,6 +300,13 @@ const JSON_EXT = new Set(['.json']);
 const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
+/**
+ * OCaml implementation files.
+ *
+ * `.mli` is not here: an interface file declares signatures and no body, so it
+ * is counted as unmodelled source rather than read as implementation code.
+ */
+const ML_EXT = new Set(['.ml']);
 /** Julia source files. `.jmd` is a literate notebook and is not source. */
 const JL_EXT = new Set(['.jl']);
 /**
@@ -373,6 +387,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   html: [...HTML_EXT],
   jl: [...JL_EXT],
   clj: [...CLJ_EXT],
+  ml: [...ML_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -400,6 +415,7 @@ export function langOf(file: string): Lang | null {
   if (HTML_EXT.has(ext)) return 'html';
   if (JL_EXT.has(ext)) return 'jl';
   if (CLJ_EXT.has(ext)) return 'clj';
+  if (ML_EXT.has(ext)) return 'ml';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -429,6 +445,8 @@ const SOURCE_EXT = new Set([
   ...JL_EXT,
   ...CLJ_EXT,
   ...SCM_EXT,
+  ...ML_EXT,
+  '.mli',
   ...JSONNET_EXT,
   ...C_EXT,
   ...CPP_EXT,

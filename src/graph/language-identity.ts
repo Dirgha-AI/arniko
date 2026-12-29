@@ -72,6 +72,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'scheme', lang: 'scm', aliases: [], grammar: 'tree-sitter-wasm/scheme' },
   { id: 'julia', lang: 'jl', aliases: [], grammar: 'tree-sitter-julia' },
+  { id: 'ocaml', lang: 'ml', aliases: [], grammar: 'tree-sitter-ocaml' },
   { id: 'jsonnet', lang: 'jsonnet', aliases: [], grammar: null },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
   {
