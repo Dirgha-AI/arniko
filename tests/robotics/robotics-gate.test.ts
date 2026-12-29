@@ -113,11 +113,14 @@ describe('robotics check families', () => {
   });
 });
 describe('robotics gate coverage and verdict', () => {
-  it('passes a clean package with every family checked and zero silent passes', async () => {
+  it('passes a clean package with every present family checked and zero silent passes', async () => {
     const result = await runRoboticsGate({ root: fixture(), now: FIXED_NOW });
     expect(result.verdict).toBe('pass');
     expect(result.findings).toEqual([]);
     expect(result.coverage.map((record) => [record.family, record.status])).toEqual([
+      ['js_deps', 'not_run'],
+      ['wasm', 'not_run'],
+      ['python_deps', 'not_run'],
       ['urdf', 'checked'],
       ['srdf', 'checked'],
       ['ros2_package', 'checked'],
