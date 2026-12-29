@@ -3617,7 +3617,7 @@ function ciSuppressErrors(args: ParsedArgs): boolean {
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -3931,6 +3931,7 @@ const SELF_PARSING = new Set([
   'licenses',
   'aggregate',
   'policy',
+  'robotics',
 ]);
 
 async function main(): Promise<void> {
@@ -4086,6 +4087,9 @@ async function main(): Promise<void> {
         break;
       case 'policy':
         exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
+        break;
+      case 'robotics':
+        exitCode = await (await import('./robotics/cli.js')).handleRoboticsCommand(process.argv.slice(3));
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));

@@ -3,9 +3,8 @@
  *
  * One record per language this build can name, naming the reader a file maps
  * to. It makes no claim about analysis scope, rule inventory or maturity —
- * that is the maturity model's job (`language-maturity.ts`). An extension or
- * name that maps to no record is an explicit unknown: the walk reports
- * `language_not_modelled`, a selector refuses it, and nothing falls back.
+ * that is `language-maturity.ts`. An extension or name with no record is an
+ * explicit unknown: the walk reports `language_not_modelled`, never a fallback.
  */
 
 import { LANG_EXTENSIONS, langOf } from './languages.js';
@@ -19,19 +18,12 @@ import type { Lang } from './types.js';
 export type LanguageReader = 'extractor' | 'infrastructure' | 'data';
 
 export interface LanguageIdentity {
-  /** Public id: the lowercase name selectors, reports and the maturity registry use. */
   id: string;
-  /** The graph extractor binding this identity maps to; null when no extractor reads it. */
   lang: Lang | null;
-  /** The canonical name accepted by `--lang` and rule collections. */
   name: string;
-  /** Other names accepted for the same identity, lowercase. */
   aliases: readonly string[];
-  /** Extensions the identity maps, lowercase with the leading dot, from `LANG_EXTENSIONS`. */
   extensions: readonly string[];
-  /** The npm package that ships the grammar, or null for an evaluator-only identity. */
   grammar: string | null;
-  /** What kind of reader reads these files. */
   reader: LanguageReader;
 }
 
@@ -67,6 +59,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'json', lang: 'json', aliases: [], grammar: 'tree-sitter-json', reader: 'data' },
   { id: 'xml', lang: 'xml', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-xml', reader: 'data' },
   { id: 'yaml', lang: 'yaml', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-yaml' },
+  { id: 'html', lang: 'html', aliases: [], grammar: 'tree-sitter-html', reader: 'data' },
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
 ];

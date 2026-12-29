@@ -10,10 +10,10 @@ for the versioned document, or a language name for one language and its limits.
 
 One record per native language in `src/graph/language-identity.ts` holds the
 public id, canonical name, aliases, extensions and grammar package. A name
-resolves by id, canonical name or alias without regard to case. An extension
-maps through `langOf` to exactly one identity, and an unknown name is refused
-with the known ids. An extension that maps to no identity is never parsed by a
-fallback grammar; the walk reports it as `language_not_modelled`.
+resolves by id, canonical name or alias without regard to case; an extension
+maps through `langOf` to exactly one identity. An unknown name is refused with
+the known ids, and an extension with no identity is reported as
+`language_not_modelled`, never parsed by a fallback grammar.
 
 ## Maturity model
 
@@ -32,8 +32,8 @@ record carries ten capability flags: `parse`, `functions`, `classes`, `calls`,
 `imports`, `entries`, `sinks`, `sources`, `taint` and `crossFile`.
 
 A flag is true only when the conformance corpus proves it. The record also lists
-its limits and the test paths. A maturity label does not promise a rule inventory
-or nonlocal analysis scope.
+its limits and the test paths; a maturity label promises no rule inventory or
+nonlocal analysis scope.
 
 ## Declared languages
 

@@ -2,10 +2,8 @@
  * Language maturity model (SEM-LANG-046).
  *
  * A language's maturity is a declared, tested capability set: lifecycle kind,
- * the capabilities its conformance corpus proves, and what it does not claim.
- * A language with no record is `undeclared` with a reason. The lifecycle
- * vocabulary is distinct from product maturity and promises no rule inventory
- * or nonlocal analysis scope.
+ * the capabilities its corpus proves, and what it does not claim. A language
+ * with no record is `undeclared` with a reason.
  */
 
 import {
@@ -33,15 +31,11 @@ export interface LanguageCapabilities {
 }
 
 export interface LanguageMaturity {
-  /** The identity id this record describes. */
   id: string;
   state: 'declared';
-  /** Lifecycle kind of reader: extractor, infrastructure or data. */
   lifecycle: LanguageReader;
   capabilities: LanguageCapabilities;
-  /** What this declaration does not claim, in sentences a reader can act on. */
   limits: readonly string[];
-  /** Test paths whose corpus proves the declaration. */
   conformance: readonly string[];
 }
 
@@ -157,6 +151,20 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
       'A command sink reached from the document entry is `reachable`, never `exploitable`; an anchor and alias is a value flow, not taint, and generated lockfiles stay outside the modelled set.',
     ],
     conformance: ['tests/graph/parse/yaml.test.ts'],
+  },
+  html: {
+    id: 'html',
+    state: 'declared',
+    lifecycle: 'data',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+    },
+    limits: [
+      'An HTML document is validated markup, not a program; it contributes no function, call, entry or sink.',
+      'A document the grammar rejects is a parse failure, never an empty and apparently clean file; `.xhtml` stays outside the modelled set.',
+    ],
+    conformance: ['tests/graph/parse/html.test.ts'],
   },
   clojure: {
     id: 'clojure',
