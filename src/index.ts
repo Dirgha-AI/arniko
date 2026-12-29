@@ -115,14 +115,16 @@ export type {
 export {
   assessSeverity, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
   DELIBERATION_ACTIONS, DELIBERATION_FAILURE_CODES, DELIBERATION_ROLES, DELIBERATION_STATUSES, DELIBERATION_TRUSTS,
-  estimateFalseMerge, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
+  estimateFalseMerge, filterFindingTime, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
 } from './triage/index.js';
 export type {
   CanonicalSeverity, CvssResult, DedupMetrics, DeliberatedFinding, DeliberationAction, DeliberationActor,
   DeliberationFailureCode, DeliberationOptions, DeliberationPrevious, DeliberationRecord, DeliberationRequest,
   DeliberationRole, DeliberationScope, DeliberationStatus, DeliberationTarget, DeliberationTrust,
-  ExternalFindingIdentity, FalseMergeEstimate, FindingClass, LabelledPair, RecordedDeliberationTarget,
-  RecordedExternalIdentity, SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
+  ExternalFindingIdentity, FalseMergeEstimate, FindingClass, FindingTimeAction, FindingTimeEntry,
+  FindingTimeExclusion, FindingTimeExclusionReason, FindingTimeFilter, FindingTimeFilterResult,
+  FindingTimeWindow, LabelledPair, RecordedDeliberationTarget, RecordedExternalIdentity,
+  SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
 export {
   JudgementProtocol,
