@@ -127,18 +127,22 @@ export type {
 // Triage: the canonical severity, identity and duplicate relations every
 // report surface shares. Pure and offline; no scanner runs here.
 export {
-  assessSeverity, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
+  assessSeverity, assessEvidenceBoundary, assessTaintSuppressionLimit, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
   DELIBERATION_ACTIONS, DELIBERATION_FAILURE_CODES, DELIBERATION_ROLES, DELIBERATION_STATUSES, DELIBERATION_TRUSTS,
-  estimateFalseMerge, filterFindingTime, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
+  estimateFalseMerge, filterFindingRules, filterFindingTime, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
 } from './triage/index.js';
 export type {
   CanonicalSeverity, CvssResult, DedupMetrics, DeliberatedFinding, DeliberationAction, DeliberationActor,
   DeliberationFailureCode, DeliberationOptions, DeliberationPrevious, DeliberationRecord, DeliberationRequest,
   DeliberationRole, DeliberationScope, DeliberationStatus, DeliberationTarget, DeliberationTrust,
-  ExternalFindingIdentity, FalseMergeEstimate, FindingClass, FindingTimeAction, FindingTimeEntry,
-  FindingTimeExclusion, FindingTimeExclusionReason, FindingTimeFilter, FindingTimeFilterResult,
-  FindingTimeWindow, LabelledPair, RecordedDeliberationTarget, RecordedExternalIdentity,
-  SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
+  EvidenceBoundaryAssessment, EvidenceBoundaryObservation, EvidenceBoundaryUnknown,
+  EvidenceBoundaryUnknownCode, EvidenceSurface, ExternalFindingIdentity, FalseMergeEstimate, FindingClass,
+  FindingRuleEntry, FindingRuleExclusion, FindingRuleExclusionReason, FindingRuleFilter, FindingRuleFilterResult,
+  FindingTimeAction, FindingTimeEntry, FindingTimeExclusion, FindingTimeExclusionReason, FindingTimeFilter,
+  FindingTimeFilterResult, FindingTimeWindow, LabelledPair, NativeEvidence, NativeSourceIdentity,
+  RecordedDeliberationTarget, RecordedExternalIdentity, SeverityAssessment, TaintPathEvidence, TaintPathFinding,
+  TaintPathHop, TaintSourceDirective, TaintSourcePoint, TaintSuppressionAssessment,
+  TaintSuppressionAssessmentResult, TaintSuppressionRefusal, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
 export { FINDING_CATEGORIES, filterFindingsByCategory } from './triage/categoryFilter.js';
 export type {
@@ -153,6 +157,14 @@ export {
   type CodeLifecycle, type CodeLifecycleAssessment, type CodeLifecycleExclusion, type CodeLifecycleFilterResult,
   type CodeLifecycleRefContext, type CodeLifecycleRunContext, type CodeLifecycleSelection, type CodeLifecycleTargetContext,
 } from './triage/codeLifecycle.js';
+export { presentFindings } from './triage/findingPresentation.js';
+export type {
+  FindingGroup,
+  FindingGroupKey,
+  FindingGroupSort,
+  FindingPresentation,
+  FindingPresentationOptions,
+} from './triage/findingPresentation.js';
 export {
   JudgementProtocol,
   DeterministicJudge,

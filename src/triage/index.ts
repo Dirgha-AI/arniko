@@ -67,4 +67,8 @@ export { checkDeliberationPermission } from './deliberationPolicy.js';
 export * from './categoryFilter.js';
 export * from './codeLifecycle.js';
 export * from './confidenceFilter.js';
+export * from './evidenceBoundary.js';
+export * from './findingPresentation.js';
 export * from './findingTime.js';
+export * from './ruleFilter.js';
+export * from './taintSuppressionLimit.js';

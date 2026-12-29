@@ -1,4 +1,4 @@
-// Tags: SEM-RULE-034, decision-0055
+// Tags: SEM-RULE-034, decision-0062
 /**
  * Native collection compatibility is an Arniko package-version gate, not an
  * external rule-runtime gate. An unbounded collection keeps the old loading

@@ -2,10 +2,12 @@
 
 ## Purpose
 
-`arniko robotics gate` checks one exported ROS 2 robotics package: URDF and
-SRDF, `package.xml`, `CMakeLists.txt` and the controller YAML. `checks.ts` holds
-the pure checks, `gate.ts` walks the target and records coverage, `cli.ts` is
-the CLI.
+`arniko robotics gate` checks one exported ROS 2 robotics package and its
+JS/WASM and Python/LeRobot dependencies: URDF and SRDF, `package.xml`,
+`CMakeLists.txt`, the controller YAML, `package.json`, `requirements*.txt`,
+`pyproject.toml` and `*.wasm`. `checks.ts` and `deps.ts` hold the pure checks,
+`gate.ts` walks the target and records coverage, `emit.ts` writes the SBOM,
+OpenVEX and CSAF records, and `cli.ts` is the CLI.
 
 ## Invariants
 
@@ -16,8 +18,10 @@ the CLI.
 
 ## Tests
 
-`tests/robotics/robotics-gate.test.ts` covers every family with clean and broken
-fixtures, coverage and silent-pass accounting, and the CLI exit codes.
+`tests/robotics/robotics-gate.test.ts` covers the ROS 2 families with clean and
+broken fixtures, coverage and silent-pass accounting, and the CLI exit codes;
+`tests/robotics/robotics-deps-emit.test.ts` covers the dependency and WASM
+families, the seven-family gate and the emissions.
 
 ## Owner
 

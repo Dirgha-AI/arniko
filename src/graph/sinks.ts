@@ -330,6 +330,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'rs') return rustMatcher();
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
+  if (ctx.lang === 'scm') return scmMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   // A YAML document's effects are recorded by the extractor itself: a `run`/
   // `script` key is a command and an alias is a value, neither of which is a
@@ -381,6 +382,39 @@ const LUA_SINKS: Record<string, SinkMatch> = {
   'os.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
   'io.open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
 };
+
+/**
+ * Scheme's effects, named the way the standard libraries and the common
+ * implementations spell them. `system`, `system*` and the pipe openers run a
+ * process; `eval` and `load` execute code; the file openers read or write.
+ */
+const SCM_SINKS: Record<string, SinkMatch> = {
+  system: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'system*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-pipe*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-input-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-output-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  process: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'process*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  popen: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'open-input-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'call-with-input-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'with-input-from-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'open-output-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'call-with-output-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'with-output-to-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+};
+
+function scmMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = SCM_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
 
 function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {

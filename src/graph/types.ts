@@ -33,14 +33,16 @@
  * `parse/html.ts` records no functions, calls or sinks, so a document is read
  * and validated without pretending to be executable. YAML is data:
  * `parse/yaml.ts` reads anchors and aliases as assignments and reads, and a CI
- * document's `run`/`script` text as a command sink. Clojure has no per-file
+ * document's `run`/`script` text as a command sink. Scheme is a Lisp-1 read by
+ * `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a quoted form is
+ * data, and `(command-line)` is the process argv. Clojure has no per-file
  * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
  * aliases for sink matching, and records `let` bindings as assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'clj';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'clj' | 'scm';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
