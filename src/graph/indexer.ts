@@ -248,8 +248,10 @@ const RESOLVER_VERSION = 24;
  * rather than being left outside the denominator.
  * 28 corrects Move generic/grouped calls, parameter errors, import aliases and
  * untainted transaction entry records at unchanged file SHAs.
+ * 29 reads commas in nested generic parameter types and rejects malformed
+ * constant declarations instead of silently omitting them.
  */
-const PARSER_VERSION = 28;
+const PARSER_VERSION = 29;
 
 /**
  * Bump when a persisted record's *shape* changes.

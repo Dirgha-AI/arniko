@@ -275,8 +275,17 @@ class Reader {
 
   private constant(ns: string, start: number, end: number): void {
     const name = this.tokens[start + 1];
-    const eq = this.tokens.slice(start, end).findIndex((token) => token.text === '=');
-    if (!name || eq < 0 || !NAME.test(name.text)) return;
+    const colon = this.index(':', start, end);
+    const eq = this.index('=', start, end);
+    if (
+      !name ||
+      !NAME.test(name.text) ||
+      colon !== start + 2 ||
+      eq <= colon + 1 ||
+      eq + 1 >= end
+    ) {
+      throw new Error(`invalid constant declaration at line ${this.token(start).line}`);
+    }
     this.out.assigns.push({
       func: id(this.out.path, ns, name.text, name.line),
       target: name.text,
@@ -304,7 +313,7 @@ class Reader {
       throw new Error(`trailing parameter comma for ${name.text}`);
     }
     const params: FuncRec['params'] = [];
-    for (const [from, to] of this.split(paren + 1, close)) {
+    for (const [from, to] of this.split(paren + 1, close, true)) {
       const colon = this.index(':', from, to);
       const param = this.tokens[from];
       if (colon !== from + 1 || to <= colon + 1 || !param || !NAME.test(param.text))
@@ -493,10 +502,18 @@ class Reader {
     };
   }
 
-  private split(start: number, end: number): Array<[number, number]> {
+  private split(start: number, end: number, parameterTypes = false): Array<[number, number]> {
     const out: Array<[number, number]> = [];
     let from = start;
     for (let at = start; at < end; at++) {
+      // Commas separate parameters, not type arguments. Do not apply this to
+      // call arguments: `<` there may be a comparison, not a generic list.
+      if (parameterTypes && this.token(at).text === '<') {
+        const close = this.angleEnd(at);
+        if (close >= end) throw new Error(`generic parameter crosses its declaration at line ${this.token(at).line}`);
+        at = close;
+        continue;
+      }
       if (['(', '[', '{'].includes(this.token(at).text)) {
         at = this.end(at);
         continue;

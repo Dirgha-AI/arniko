@@ -287,6 +287,15 @@ describe('SEM-LANG-043 honest graph boundaries', () => {
     expect(parsed.sinks).toEqual([]);
   });
 
+  it.each(['const N: u64;', 'const N u64 = 7;', 'const : u64 = 7;'])(
+    'rejects a malformed constant declaration: %s',
+    async (declaration) => {
+      const parsed = await parseMoveFile('constants.move', `module 0x1::types { ${declaration} }`);
+      expect(parsed.parseError).toMatch(/constant/);
+      expect(parsed.assigns).toEqual([]);
+    },
+  );
+
   it('does not silently treat a top-level script as an empty module', async () => {
     expect((await parseMoveFile('script.move', 'script { fun main() { } }')).parseError).toBeDefined();
     expect(
@@ -349,6 +358,18 @@ describe('SEM-LANG-043 honest graph boundaries', () => {
     expect(graph.callEdges.map((edge) => edge.callee)).toEqual(['calls.move:0x1::calls::helper:3']);
   });
 
+  it('retains generic parameter types with multiple and nested type arguments', async () => {
+    const parsed = await parseMoveFile(
+      'generic-params.move',
+      'module 0x1::types { fun use(pair: Holder<u64, address>, nested: Outer<Inner<u64, bool>, address>) {} }',
+    );
+    expect(parsed.parseError).toBeUndefined();
+    expect(parsed.functions[0]?.params.map((param) => param.type)).toEqual([
+      'Holder < u64 , address >',
+      'Outer < Inner < u64 , bool > , address >',
+    ]);
+  });
+
   it('reparses Move corrections and rewrites derived rows for an unchanged source', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'move-stale-index-'));
     const store = new GraphStore(path.join(root, 'graph.sqlite'));
@@ -363,7 +384,7 @@ describe('SEM-LANG-043 honest graph boundaries', () => {
       // This is the parser metadata of the prior Move revision. The cache does
       // not know that unchanged bytes need its corrected calls and entry kind.
       store.setMeta('parser_version', '27');
-      store.setMeta('resolver_version', '23');
+      store.setMeta('resolver_signature', 'resolver-v23|unique|');
       store.writeDerived({ ...store.loadGraph(root), callEdges: [], entries: [] }, new Set(['a.move']));
       const before = store.loadGraph(root);
       expect(before.callEdges).toEqual([]);
