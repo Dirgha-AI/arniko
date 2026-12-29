@@ -48,8 +48,10 @@ export const GRAPH_PROVIDER_ID = 'graph';
  * the analysis that produced it. Version 5 keeps Cairo's bounded calls and
  * absence claims separate from cross-file inference and attribute-only entries.
  * Version 6 excludes Cairo value edges and states its no-entry boundary.
+ * Version 7 applies those exclusions and Cairo source selection through
+ * canonical, case-insensitive language identity.
  */
-export const GRAPH_PROVIDER_VERSION = '6';
+export const GRAPH_PROVIDER_VERSION = '7';
 
 export interface GraphProviderOptions {
   /** The repository the findings point into, absolute. */

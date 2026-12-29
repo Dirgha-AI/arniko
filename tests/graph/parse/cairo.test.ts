@@ -138,6 +138,7 @@ describe("the bounded Cairo 1 extractor", () => {
 				"let hidden = Implicit::result!{ inside_initializer(input) }; after_initializer();",
 				"Implicit::result![inside_subscript(input)]; after_subscript();",
 				"Implicit::result!!{ inside_optional(input) }; after_optional();",
+				"generic::<felt252>!{ inside_generic(input) }; after_generic();",
 				"return Implicit::result!{ inside_return(input) };",
 				"}",
 				"fn second() { known(); }",
@@ -150,6 +151,7 @@ describe("the bounded Cairo 1 extractor", () => {
 			"after_initializer",
 			"after_subscript",
 			"after_optional",
+			"after_generic",
 			"known",
 		]);
 		expect(delimiters.assigns.map((assign) => assign.value)).toEqual([
@@ -266,6 +268,86 @@ describe("the bounded Cairo 1 extractor", () => {
 			);
 			expect(cached).toMatchObject({ reparsed: 0, reused: 5 });
 			expect(cached.census).toMatchObject({ indexed: 5, notAnalysed: [] });
+		} finally {
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	it("excludes value edges for canonical mixed-case Cairo extensions", async () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-ext-"));
+		try {
+			for (const file of ["lower.cairo", "UPPER.CAIRO"])
+				fs.writeFileSync(
+					path.join(root, file),
+					"fn echo(value: felt252) -> felt252 { value }\n",
+				);
+			await buildIndex({ root, dbPath: path.join(root, "index.sqlite") });
+			const store = new GraphStore(path.join(root, "index.sqlite"));
+			const graph = store.loadGraph(root);
+			expect(graph.valueEdges).toEqual([]);
+			expect(graph.edgesBySrc.size).toBe(0);
+			expect(graph.stats.valueEdges).toBe(0);
+			store.close();
+		} finally {
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	it("does not borrow source names for an uppercase Cairo file", async () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-seeds-"));
+		try {
+			const file = "UPPER.CAIRO";
+			fs.writeFileSync(
+				path.join(root, file),
+				"fn execute(value: felt252) -> felt252 { value }\n",
+			);
+			await buildIndex({ root, dbPath: path.join(root, "index.sqlite") });
+			const store = new GraphStore(path.join(root, "index.sqlite"));
+			const graph = store.loadGraph(root),
+				fn = graph.fns.get(`${file}:execute:1`);
+			expect(fn).toBeDefined();
+			if (fn) {
+				// This synthetic tracer seam isolates name-based seed selection;
+				// it is not entry or value-flow inference for actual Cairo source.
+				graph.entries = [
+					{
+						fnId: fn.id,
+						file,
+						line: 1,
+						kind: "cli",
+						detail: "synthetic test entry",
+						paramsTainted: false,
+					},
+				];
+				graph.sinks = [
+					{
+						id: "sink:uppercase-cairo-seed-test",
+						file,
+						line: 1,
+						fnId: fn.id,
+						kind: "command_exec",
+						cwe: "CWE-78",
+						text: "probe(request.query)",
+						dynamic: true,
+					},
+				];
+				graph.valueEdges = [
+					{
+						src: `${fn.id}::request.query`,
+						dst: graph.sinks[0]!.id,
+						kind: "sink",
+						file,
+						line: 1,
+						func: fn.id,
+					},
+				];
+				const [edge] = graph.valueEdges;
+				graph.edgesBySrc = new Map([[edge!.src, [edge!]]]);
+				expect(
+					new Tracer(graph).trace({ file, line: 1, cwe: "CWE-78" }).state,
+				).toBe("reachable");
+			}
+			store.close();
 		} finally {
 			fs.rmSync(root, { recursive: true, force: true });
 		}
@@ -461,11 +543,11 @@ describe("the bounded Cairo 1 extractor", () => {
 			const old = new GraphStore(dbPath);
 			const oldGraph = old.loadGraph(root);
 			expect(oldGraph.entries).toEqual([]);
-			expect(old.getMeta("parser_version")).toBe("30");
-			expect(old.getMeta("resolver_signature")).toBe("resolver-v24|unique|");
+			expect(old.getMeta("parser_version")).toBe("31");
+			expect(old.getMeta("resolver_signature")).toBe("resolver-v25|unique|");
 			const oldParsed = old.loadParsed();
-			old.setMeta("parser_version", "29");
-			old.setMeta("resolver_signature", "resolver-v23|unique|");
+			old.setMeta("parser_version", "30");
+			old.setMeta("resolver_signature", "resolver-v24|unique|");
 			old.close();
 			const refreshed = await buildIndex({ root, dbPath });
 			expect(refreshed).toMatchObject({
@@ -496,9 +578,9 @@ describe("the bounded Cairo 1 extractor", () => {
 				}).reason,
 			).toContain("Cairo entry points are deliberately not modelled");
 			expect(current.getMeta("resolver_signature")).toBe(
-				"resolver-v24|unique|",
+				"resolver-v25|unique|",
 			);
-			current.setMeta("resolver_signature", "resolver-v23|unique|");
+			current.setMeta("resolver_signature", "resolver-v24|unique|");
 			current.close();
 
 			const rebuilt = await buildIndex({ root, dbPath });
@@ -515,7 +597,7 @@ describe("the bounded Cairo 1 extractor", () => {
 			expect(cachedGraph.callEdges).toEqual(oldGraph.callEdges);
 			expect(cachedGraph.entries).toEqual(oldGraph.entries);
 			expect(cachedGraph.valueEdges).toEqual([]);
-			expect(cached.getMeta("resolver_signature")).toBe("resolver-v24|unique|");
+			expect(cached.getMeta("resolver_signature")).toBe("resolver-v25|unique|");
 			cached.close();
 		} finally {
 			fs.rmSync(root, { recursive: true, force: true });

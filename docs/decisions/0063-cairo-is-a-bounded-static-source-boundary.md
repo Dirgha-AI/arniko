@@ -26,8 +26,9 @@ file `::` path. It must not invent cross-file imports, trait targets, sources,
 sinks or taint paths; every other call, including one with no local candidate,
 stays explicitly unresolved. Attributes and `pub` remain source records, never
 entry evidence, since this reader establishes no contract or executable
-lifecycle. Binary operand reads are retained. Macro calls and their whole
-balanced `()`, `{}` and `[]` argument trees are skipped, not expanded.
+lifecycle. Binary operand reads are retained. Macro calls, including explicit
+`::<...>` generic prefixes, and their whole balanced `()`, `{}` and `[]`
+argument trees are skipped, not expanded.
 Parameter declarators are deliberately narrow; a missing name or type is
 malformed rather than silently accepted. Zero extracted functions is not an
 entry-point penalty, and parser acceptance is not parity. Cairo spans are

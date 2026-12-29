@@ -542,12 +542,17 @@ export class CairoExtractor {
 	private macroEnd(a: number, b: number): number | undefined {
 		if (!isName(this.token(a)?.text)) return undefined;
 		let cursor = a + 1;
-		while (
-			cursor + 1 < b &&
-			this.match(cursor, "::") &&
-			isName(this.token(cursor + 1)?.text)
-		)
-			cursor += 2;
+		while (cursor + 1 < b && this.match(cursor, "::")) {
+			if (isName(this.token(cursor + 1)?.text)) {
+				cursor += 2;
+				continue;
+			}
+			// Cairo's explicit generic suffix precedes the bang and is part of
+			// the macro path, not a comparison expression to collect reads from.
+			const typeEnd = this.macroTypeEnd(cursor + 1, b);
+			if (typeEnd === undefined) break;
+			cursor = typeEnd;
+		}
 		const open = this.match(cursor + 1, "!") ? cursor + 2 : cursor + 1;
 		if (
 			!this.match(cursor, "!") ||
@@ -555,6 +560,15 @@ export class CairoExtractor {
 		)
 			return undefined;
 		return this.pairs.get(open);
+	}
+	private macroTypeEnd(a: number, b: number): number | undefined {
+		if (!this.match(a, "<")) return undefined;
+		let depth = 0;
+		for (let i = a; i < b; i = this.skip(i) + 1) {
+			if (this.match(i, "<")) depth++;
+			if (this.match(i, ">") && --depth === 0) return i + 1;
+		}
+		return undefined;
 	}
 	private chainEnd(a: number, b: number): number {
 		let end = a + 1;

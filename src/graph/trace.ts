@@ -20,7 +20,7 @@
  * than guessing.
  */
 
-import { isCFamilyPath } from './languages.js';
+import { isCFamilyPath, langOf } from './languages.js';
 import type { CallEdge, EntryPoint, FuncRec, Graph, PathHop, ReachState, Sink, TraceResult, ValueEdge } from './types.js';
 import { cweNumber, SINK_CWE, sinkKindsForCwe } from './sinks.js';
 
@@ -322,7 +322,9 @@ export class Tracer {
     if (paramsTainted) {
       for (const param of fn.params) seeds.push(`${fn.id}::${param.name}`);
     }
-    const prefixes = fn.file.endsWith('.py')
+    const prefixes = langOf(fn.file) === 'cairo'
+      ? CAIRO_SOURCE_PREFIXES
+      : fn.file.endsWith('.py')
       ? PY_SOURCE_PREFIXES
       : JVM_SOURCE_EXTENSIONS.some((ext) => fn.file.endsWith(ext))
         ? JVM_SOURCE_PREFIXES
@@ -350,8 +352,6 @@ export class Tracer {
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
                         ? SCM_SOURCE_PREFIXES
-                    : fn.file.endsWith('.cairo')
-                      ? CAIRO_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')

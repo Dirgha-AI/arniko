@@ -178,9 +178,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * retaining every other call as an explicit unresolved site; attributes alone
  * no longer produce entries. 24 excludes every Cairo value edge from the
  * persisted graph, because the bounded parser records references rather than
- * value semantics.
+ * value semantics. 25 uses canonical Cairo identity for that exclusion, so a
+ * mixed-case extension cannot restore parameter or return edges.
  */
-const RESOLVER_VERSION = 24;
+const RESOLVER_VERSION = 25;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -260,8 +261,10 @@ const RESOLVER_VERSION = 24;
  * declarators and keeps balanced macro argument trees out of call records.
  * 30 extends that macro boundary to brace and bracket bodies, including
  * implicit-result methods, while retaining subsequent ordinary calls.
+ * 31 recognizes explicit `::<...>` generic macro prefixes as part of the same
+ * balanced argument-tree boundary.
  */
-export const PARSER_VERSION = 30;
+export const PARSER_VERSION = 31;
 
 /**
  * Bump when a persisted record's *shape* changes.
