@@ -16,7 +16,7 @@ import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
 import { canonicalizeRuleMetadata } from './metadata.js';
 import type { CanonicalRuleMetadata } from './metadata.js';
-import { CheckIdSchema, ExampleSchema, TextConditionSchema } from './spec.js';
+import { captureDisplayProblems, CheckIdSchema, ExampleSchema, PathsSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
 
 export interface RuleLanguage {
@@ -111,7 +111,6 @@ const UNREAD_RULE_KEYS: Readonly<Record<string, string>> = Object.fromEntries([
   ['mode', 'rule modes are not read by this build; a rule collection rule is a text-condition rule'],
   ['options', 'rule options are not read by this build'],
   ['fix', 'automatic fixes are not read by this build'],
-  ['paths', 'per-rule paths are not read by this build; a rule collection rule selects its files with languages'],
   ['min-version', 'rule version gates are not read by this build'],
   ['max-version', 'rule version gates are not read by this build'],
   ['targets', 'a rule collection rule selects its files with languages; targets is a check document field'],
@@ -124,6 +123,7 @@ const RuleSchema = z.strictObject({
   message: z.string().min(1),
   severity: z.string(),
   languages: z.array(z.string().min(1)).min(1, 'a rule names at least one language in languages'),
+  paths: PathsSchema.optional(),
   match: z.strictObject({
     all: z.array(TextConditionSchema).optional(),
     any: z.array(TextConditionSchema).optional(),
@@ -165,6 +165,19 @@ function ruleProblems(rule: z.infer<typeof RuleSchema>): RuleProblem[] {
       problems.push({ path: [...path, 'pattern'], message: `the pattern does not compile: ${error instanceof Error ? error.message : String(error)}` });
     }
   });
+  for (const problem of captureDisplayProblems(rule.message, conditions)) {
+    if (problem.condition === undefined) {
+      problems.push({ path: ['message'], message: problem.message });
+      continue;
+    }
+    const allLength = rule.match.all?.length ?? 0;
+    const inAll = problem.condition < allLength;
+    const position = inAll ? problem.condition : problem.condition - allLength;
+    problems.push({
+      path: ['match', inAll ? 'all' : 'any', position, 'captures'],
+      message: problem.message,
+    });
+  }
   const names = new Set<string>();
   for (const example of rule.examples ?? []) {
     if (names.has(example.name)) problems.push({ path: ['examples'], message: `two examples are named '${example.name}'` });
@@ -202,6 +215,7 @@ function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>, severity: Severity
     references: rule.references,
     metadata,
     targets: { include },
+    paths: rule.paths,
     match: rule.match,
     examples: rule.examples,
     languages,

@@ -1,4 +1,4 @@
-# 0051. Rule metadata is opaque, bounded plain data
+# 0054. Rule metadata is opaque, bounded plain data
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

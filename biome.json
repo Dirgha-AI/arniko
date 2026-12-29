@@ -14,7 +14,8 @@
       "!website/**",
       "!tests/fixtures/iac/unreadable/**",
       "!tests/fixtures/iac/review/json-manifest/charts/**",
-      "!tests/fixtures/graph/json/broken.json"
+      "!tests/fixtures/graph/json/broken.json",
+      "!tests/fixtures/graph/yaml-configs/broken.yml"
     ]
   },
   "linter": {

@@ -33,6 +33,8 @@ export interface TextCondition {
   pattern: string;
   /** `i` for case-insensitive, `m`, `s`, `u`. Anything else is refused. */
   flags?: string;
+  /** Opts this condition into display-bound capture rendering of `$NAME` in the finding title. */
+  captures?: boolean;
   /** Match against the whole file instead of line by line. */
   multiline?: boolean;
 }
