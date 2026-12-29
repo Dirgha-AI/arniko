@@ -1,0 +1,61 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { renderTemplate } from '../../src/ci/templates/index.js';
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+const cli = join(repoRoot, 'dist', 'cli.js');
+const workdir = mkdtempSync(join(tmpdir(), 'arniko-template-jenkins-'));
+
+afterAll(() => {
+  rmSync(workdir, { recursive: true, force: true });
+});
+
+function run(args: string[]) {
+  const result = spawnSync(process.execPath, [cli, ...args], {
+    cwd: workdir,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, ARNIKO_DATABASE_URL: '', DATABASE_URL: '', ARNIKO_LOG_LEVEL: 'error' },
+  });
+  if (result.error) throw result.error;
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
+describe('the Jenkins template', () => {
+  const rendered = renderTemplate('jenkins');
+
+  it('names the file and the pipeline stages', () => {
+    expect(rendered.name).toBe('jenkins');
+    expect(rendered.file).toBe('Jenkinsfile');
+    expect(rendered.content).toContain('pipeline {');
+    expect(rendered.content).toContain("stage('Install Arniko 0.3.1')");
+    expect(rendered.content).toContain("stage('Gate the change')");
+    expect(rendered.content).toContain('arniko ci');
+    expect(rendered.content).toContain('archiveArtifacts');
+  });
+
+  it('pins the tarball and its sha256 and passes the policy through', () => {
+    expect(rendered.content).toContain("ARNIKO_TARBALL = 'dirgha-arniko-0.3.1.tgz'");
+    expect(rendered.content).toContain("ARNIKO_SHA256 = '3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a'");
+    const custom = renderTemplate('jenkins', { failOn: 'reachable:high', tools: ['opengrep'] });
+    expect(custom.content).toContain('--fail-on reachable:high --tools opengrep');
+  });
+
+  it('refuses a schedule, because the Jenkinsfile has no schedule trigger', () => {
+    expect(() => renderTemplate('jenkins', { schedule: '0 3 * * *' })).toThrow(/no schedule trigger/);
+  });
+
+  it('prints the template from the CLI and refuses a near-miss name', () => {
+    const ok = run(['ci', '--template', 'jenkins']);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain('pipeline {');
+    expect(ok.stderr).toContain('Jenkinsfile');
+    const near = run(['ci', '--template', 'Jenkins']);
+    expect(near.status).toBe(3);
+    expect(near.stderr).toContain('unknown CI template');
+  });
+});
