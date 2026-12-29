@@ -83,4 +83,4 @@ say that any scanner completed or that an analysed subset had no findings.
 prefix near misses, both group orders, deterministic ties, duplicate ids,
 malformed records, package-root runtime and type exports, and ungrouped-count
 refusal. It also checks input, object, unknown-state and evidence preservation.
-ADR 0055 records why presentation stays local to these operations.
+ADR 0057 records why presentation stays local to these operations.

@@ -50,11 +50,16 @@ against a tree, prove them with fixtures, and report them as one scanner
   evidence line is unchanged, and captures never change matching. A capture
   condition with no named group, or a `$NAME` no capture-enabled condition
   binds, fails at load; a non-participating optional group fails the check.
-- **A rule's severity is the author's assignment.** The author-assigned spellings
-  (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`, the older `ERROR`, `WARNING`, `INFO` and
-  the native lowercase names) map to the native severity; an unknown spelling is
-  refused. It never becomes a risk or reachability rating: a rule finding stays
-  `present` with `scanner_output` support.
+- **A rule's severity is literal or explicitly derived.** The existing author
+  spellings retain their native mapping. Only a native rule may opt into the
+  `computed` likelihood/impact matrix in `severity.ts`, with both inputs exactly
+  `low`, `medium` or `high`. A literal conflict, partial or unknown pair fails
+  the collection instead of falling back. Derived metadata has no privileged
+  meaning in `arniko.check/1`.
+- **Severity is not measured risk.** Neither literal nor derived rule severity
+  becomes a risk or reachability rating: a rule finding stays `present` with
+  `scanner_output` support. Computed metadata is author configuration, not
+  observed likelihood, impact or reachability.
 - **The harness fails on what it cannot prove.** A check with no vulnerable
   example, no clean example, a fixture it did not fire on, or an example it only
   partly read is a failure.
@@ -62,10 +67,15 @@ against a tree, prove them with fixtures, and report them as one scanner
 ## Tests
 
 ```bash
+pnpm vitest run tests/extensions/severity-interface.test.ts
 pnpm vitest run tests/extensions
 ```
 
-`spec.test.ts`, `rules.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
+The first command proves the native likelihood/impact matrix, computed input
+validation, bounded metadata-description fallback, public loader execution and
+the unchanged `arniko.check/1` control.
+
+`spec.test.ts`, `rules.test.ts`, `severity-interface.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
 `runner.test.ts`, `harness.test.ts`, `scanner.test.ts`, `compat.test.ts`,
 `cli.test.ts`. No coverage floor is pinned yet; the suites cover every branch that
 decides clean, skipped or failed.
