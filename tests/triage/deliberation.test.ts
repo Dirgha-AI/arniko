@@ -48,32 +48,25 @@ describe('accept, override and ignore', () => {
   it('records each action as an observation and leaves the native state unchanged', () => {
     const accept = deliberate(request(), PERMISSION, { now: NOW });
     expect([accept.status, accept.action, accept.failureCode, accept.reason]).toEqual(['recorded', 'accept', null, null]);
-    expect([accept.target.nativeState, accept.nativeStateAfter]).toEqual(['present', 'present']);
-    expect([accept.external.verdict, accept.external.model]).toEqual(['true_positive', 'external-engine/1.2.3']);
+    expect([accept.target.nativeState, accept.nativeStateAfter, accept.external.verdict, accept.external.model]).toEqual(['present', 'present', 'true_positive', 'external-engine/1.2.3']);
     expect(accept.actor).toEqual({ id: 'user_1', role: 'member', trust: 'human', tenantId: 'tenant-a' });
-    expect([accept.purpose, accept.rationale, accept.decidedAt, accept.recordedAt, accept.sourceSnapshotHash]).toEqual([
-      'triage the imported finding', 'the external observation matches the native evidence', DECIDED, NOW, 'sha256:abc123',
-    ]);
+    expect([accept.purpose, accept.rationale, accept.decidedAt, accept.recordedAt, accept.sourceSnapshotHash]).toEqual(['triage the imported finding', 'the external observation matches the native evidence', DECIDED, NOW, 'sha256:abc123']);
     expect(accept.id).toMatch(/^dlb_[0-9a-f]{16}$/);
-    const override = deliberate(
-      withExternal({ verdict: 'true_positive' }, { action: 'override', localVerdict: 'false_positive' }),
-      PERMISSION, { now: NOW },
-    );
+    const override = deliberate(withExternal({ verdict: 'true_positive' }, { action: 'override', localVerdict: 'false_positive' }), PERMISSION, { now: NOW });
     expect([override.status, override.action, override.localVerdict]).toEqual(['recorded', 'override', 'false_positive']);
     expect([override.target.nativeState, override.nativeStateAfter, override.external.verdict]).toEqual(['present', 'present', 'true_positive']);
     const ignore = deliberate(request({ action: 'ignore' }), PERMISSION, { now: NOW });
     expect([ignore.status, ignore.action, ignore.nativeStateAfter, ignore.target.nativeFindingId]).toEqual(['recorded', 'ignore', 'present', NATIVE_ID]);
-    const externalOnly = deliberate(
-      request({ target: { nativeFindingId: null, nativeState: null, external: external() } }), PERMISSION, { now: NOW },
-    );
+    const externalOnly = deliberate(request({ target: { nativeFindingId: null, nativeState: null, external: external() } }), PERMISSION, { now: NOW });
     expect([externalOnly.status, externalOnly.target.nativeFindingId, externalOnly.nativeStateAfter]).toEqual(['recorded', null, null]);
   });
   it('is deterministic and does not mutate the request', () => {
     const input = request({ rawSource: 'const key = "secret"' });
     const snapshot = JSON.stringify(input);
-    const first = deliberate(input, PERMISSION, { now: NOW });
+    const first = deliberate(request(), PERMISSION, { now: NOW });
     const second = deliberate(request(), PERMISSION, { now: '2026-12-29T04:00:00.000Z' });
     const other = deliberate(request({ action: 'ignore' }), PERMISSION, { now: NOW });
+    deliberate(input, PERMISSION, { now: NOW });
     expect(JSON.stringify(input)).toBe(snapshot);
     expect(first.id).toBe(second.id);
     expect(first.id).not.toBe(other.id);
@@ -87,28 +80,19 @@ describe('local permission and default deny', () => {
     expect(record.reason).toContain('no local deliberation permission');
   });
   it('denies a role, action, external model actor or unpermitted policy actor', () => {
-    const role = deliberate(
-      request({ actor: { id: 'user_2', role: 'viewer', trust: 'human', tenantId: 'tenant-a' } }), PERMISSION, { now: NOW },
-    );
+    const role = deliberate(request({ actor: { id: 'user_2', role: 'viewer', trust: 'human', tenantId: 'tenant-a' } }), PERMISSION, { now: NOW });
     expect([role.status, role.failureCode]).toEqual(['rejected', 'unauthorized']);
     expect(role.reason).toContain('viewer');
-    const action = deliberate(
-      request({ action: 'ignore' }), { permission: { ...PERMISSION.permission!, actions: ['accept'] } }, { now: NOW },
-    );
+    const action = deliberate(request({ action: 'ignore' }), { permission: { ...PERMISSION.permission!, actions: ['accept'] } }, { now: NOW });
     expect([action.status, action.failureCode]).toEqual(['rejected', 'unauthorized']);
     expect(action.reason).toContain('ignore');
-    const model = deliberate(
-      request({ actor: { id: 'model_1', role: 'member', trust: 'external-model', tenantId: 'tenant-a' } }),
-      PERMISSION, { now: NOW },
-    );
+    const model = deliberate(request({ actor: { id: 'model_1', role: 'member', trust: 'external-model', tenantId: 'tenant-a' } }), PERMISSION, { now: NOW });
     expect([model.status, model.failureCode]).toEqual(['rejected', 'unauthorized']);
     expect(model.reason).toContain('external model');
     const policyActor = request({ actor: { id: 'policy_1', role: 'policy', trust: 'policy', tenantId: 'tenant-a' } });
     const denied = deliberate(policyActor, PERMISSION, { now: NOW });
     expect([denied.status, denied.failureCode]).toEqual(['rejected', 'unauthorized']);
-    const allowed = deliberate(
-      policyActor, { permission: { ...PERMISSION.permission!, roles: ['policy'], allowPolicyActor: true } }, { now: NOW },
-    );
+    const allowed = deliberate(policyActor, { permission: { ...PERMISSION.permission!, roles: ['policy'], allowPolicyActor: true } }, { now: NOW });
     expect([allowed.status, allowed.actor.trust]).toEqual(['recorded', 'policy']);
   });
 });
@@ -135,6 +119,8 @@ describe('missing context and malformed external terms', () => {
     const expiry = deliberate(request({ expiresAt: DECIDED }), PERMISSION, { now: NOW });
     expect([expiry.status, expiry.failureCode]).toEqual(['rejected', 'missing_context']);
     expect(expiry.reason).toContain('expiry');
+    const looseExpiry = deliberate(request({ expiresAt: '2027-01-01' }), PERMISSION, { now: NOW });
+    expect([looseExpiry.status, looseExpiry.failureCode]).toEqual(['rejected', 'missing_context']);
   });
   it('rejects malformed external terms instead of guessing', () => {
     const bad: Array<Partial<ExternalFindingIdentity>> = [
@@ -171,6 +157,11 @@ describe('identity separation and conflicts', () => {
     expect(conflict.reason).toContain('accept');
     const superseding = deliberate(request({ action: 'ignore', previous, supersedes: previous.id }), PERMISSION, { now: NOW });
     expect([superseding.status, superseding.supersedes]).toEqual(['recorded', previous.id]);
+    const sameAction = deliberate(request({ previous, supersedes: previous.id }), PERMISSION, { now: NOW });
+    expect(sameAction.status).toBe('recorded');
+    const dangling = deliberate(request({ supersedes: 'dlb_bbbbbbbbbbbbbbbb' }), PERMISSION, { now: NOW });
+    expect([dangling.status, dangling.failureCode]).toEqual(['conflict', 'conflicting_identity']);
+    expect(dangling.reason).toContain('supersedes');
     const otherSource = deliberate(request({ previous: { ...previous, source: 'other-scanner' } }), PERMISSION, { now: NOW });
     expect([otherSource.status, otherSource.failureCode]).toEqual(['conflict', 'conflicting_identity']);
     expect(otherSource.reason).toContain('other-scanner');
@@ -187,6 +178,8 @@ describe('identity separation and conflicts', () => {
     expect(() => attachDeliberation({ id: 'fnd_ffffffffffffffff', state: 'present' as const }, record)).toThrow(
       /different native finding/,
     );
+    const externalOnly = deliberate(request({ target: { nativeFindingId: null, nativeState: null, external: external() } }), PERMISSION, { now: NOW });
+    expect(() => attachDeliberation(native, externalOnly)).toThrow(/names no native finding/);
   });
 });
 describe('cross-tenant and raw-source redaction', () => {
@@ -244,6 +237,9 @@ describe('failures cannot auto-close a native finding', () => {
       request({ failure: { code: 'not_a_code' as never, detail: 'mystery' } }), PERMISSION, { now: NOW },
     );
     expect([unknown.status, unknown.failureCode, unknown.nativeStateAfter]).toEqual(['rejected', 'malformed_external', 'present']);
+    const hook = deliberate(request({ failure: { code: 'hook_unavailable', detail: 'hook unavailable' } }), PERMISSION, { now: NOW });
+    const target = deliberate(request({ failure: { code: 'target_read_error', detail: 'the target file could not be read' } }), PERMISSION, { now: NOW });
+    expect(hook.id).not.toBe(target.id);
   });
   it('never changes a native finding when a failed record is attached', () => {
     const native = { id: NATIVE_ID, state: 'reachable' as const };

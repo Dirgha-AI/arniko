@@ -54,7 +54,7 @@ design anything.
 | [0038](0038-coverage-gap-classes-are-first-party-rules.md) | The coverage-gap classes are first-party rules scoped to the language that has them | `rules/first-party/python.yml`, `rules/first-party/javascript.yml`, `rules/first-party/yaml.yml`, `rules/first-party/html.yml`, `src/scanners/ruleSources.ts`, `tests/scanners/sast-coverage-rules.test.ts`, `benchmark/rules/fixtures/`, `benchmark/suites/owasp-python.json`, `docs/rule-matrix.md` | Accepted |
 | [0039](0039-dependency-scanning-in-the-default-install.md) | Dependency scanning is part of the default install, against a bundled OSV snapshot | `src/dependencies/`, `src/scanners/dependencies.ts`, `src/cli.ts`, `src/ci/scan.ts`, `src/api/routes.ts`, `src/mcp/tools.ts`, `scripts/build-advisory-snapshot.ts`, `data/advisories/`, `docs/dependencies.md`, `NOTICE`, `DATA-LICENCE.md` | Accepted |
 | [0040](0040-public-client-key-and-test-fixture-filters.md) | Public client keys and test fixtures are excluded by context, not by value alone | `src/triage/publicClientKeys.ts`, `src/triage/testPaths.ts`, `src/triage/index.ts`, `src/cli.ts`, `src/ci/scan.ts`, `src/ci/rules.ts`, `tests/triage/public-client-keys.test.ts`, `tests/triage/test-paths.test.ts` | Accepted |
-| [0041](0041-local-deliberation-is-an-observation.md) | Local deliberation over imported findings is an observation, not a closure | `src/triage/`, `src/audit/`, `src/policy/types.ts`, `tests/triage/deliberation.test.ts` | Accepted |
+| [0041](0041-local-deliberation-is-an-observation.md) | Local deliberation over imported findings is an observation, not a closure | `src/triage/`, `src/audit/`, `tests/triage/deliberation.test.ts` | Accepted |
 
 ## Writing one
 

@@ -8,15 +8,15 @@
 ## Context
 
 Imported external findings arrive with their own identity, source, model and
-verdict. A person or a local policy may accept one, override its verdict or
-ignore it. The repository had no record for that action. The triage module owns
-severity, identity and duplicate folding (`src/triage/`). The audit service
-appends one row per authenticated action (`src/audit/auditService.ts`). The
-policy types declare gates over a findings document (`src/policy/types.ts`).
-None could record a local decision over an external observation without
-borrowing the native finding's state or treating a finding-gate decision as
-authorization. The permission lives in `src/triage/types.ts` because
-`src/policy/**` is a founder-gate path and the permission is not a finding gate.
+verdict. A local person or policy may accept, override or ignore one, and the
+repository had no record for that action. The triage module owns severity,
+identity and duplicate folding (`src/triage/`). The audit service appends one
+row per authenticated action (`src/audit/auditService.ts`). The policy types
+declare gates over a findings document (`src/policy/types.ts`). None could
+record a local decision over an external observation without borrowing the
+native finding's state or treating a finding-gate decision as authorization.
+The permission lives in `src/triage/types.ts` because `src/policy/**` is a
+founder-gate path and the permission is not a finding gate.
 
 ## Decision
 
@@ -48,5 +48,4 @@ derives a state or carries raw source text.
 ## What would reverse this
 
 A hosted triage service that owns external-finding identity and authorization
-would move the permission boundary behind its own adapter. The native-state
-separation would still hold.
+would move the permission boundary behind its own adapter.

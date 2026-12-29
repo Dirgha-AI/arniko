@@ -5,21 +5,27 @@
  * finding-gate decision is not one. The check returns the first failure with
  * the field that failed, so the caller records why nothing was decided. A
  * cancellation and a reported failure are their own states, not permission
- * failures, and neither closes a native finding.
+ * failures, and neither closes a native finding. Permission is checked before
+ * identity and history, so an unauthorized caller learns nothing about
+ * existing records.
  */
+
 import {
   DELIBERATION_ACTIONS, DELIBERATION_FAILURE_CODES, DELIBERATION_ROLES, DELIBERATION_TRUSTS,
   type DeliberationPermissionFailure, type DeliberationPolicy, type DeliberationRequest,
 } from './types.js';
+
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const EXTERNAL_REQUIRED = ['source', 'externalId'] as const;
 const EXTERNAL_NULLABLE = ['verdict', 'model', 'tenantId', 'originPath'] as const;
+
 function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 function fail(code: DeliberationPermissionFailure['code'], field: string, reason: string): DeliberationPermissionFailure {
   return { code, field, reason };
 }
+
 /** The first reason a request cannot be recorded, or null when it can. */
 export function checkDeliberationPermission(
   request: DeliberationRequest,
@@ -33,6 +39,7 @@ export function checkDeliberationPermission(
     }
     return fail(code, 'failure', nonEmpty(request.failure.detail) ? request.failure.detail.trim() : 'no detail was recorded');
   }
+
   const external = request.target?.external;
   if (!external || typeof external !== 'object') {
     return fail('malformed_external', 'target.external', 'the external finding identity is missing');
@@ -46,6 +53,7 @@ export function checkDeliberationPermission(
       return fail('malformed_external', `external.${field}`, `the external ${field} is not a string`);
     }
   }
+
   const actor = request.actor;
   if (!actor || typeof actor !== 'object' || !nonEmpty(actor.id)) return fail('missing_context', 'actor.id', 'the actor is missing');
   if (!(DELIBERATION_ROLES as readonly string[]).includes(actor.role)) {
@@ -71,34 +79,14 @@ export function checkDeliberationPermission(
     return fail('missing_context', 'target.nativeState', 'a native finding id was given without its state');
   }
   if (request.expiresAt !== null && request.expiresAt !== undefined) {
-    if (!nonEmpty(request.expiresAt) || Number.isNaN(Date.parse(request.expiresAt))) {
+    if (!nonEmpty(request.expiresAt) || !ISO_INSTANT.test(request.expiresAt) || Number.isNaN(Date.parse(request.expiresAt))) {
       return fail('missing_context', 'expiresAt', 'the expiry is not an ISO instant');
     }
     if (Date.parse(request.expiresAt) <= Date.parse(request.decidedAt)) {
       return fail('missing_context', 'expiresAt', 'the expiry is not after the decision');
     }
   }
-  if (request.target.nativeFindingId !== null && external.externalId === request.target.nativeFindingId) {
-    return fail('conflicting_identity', 'external.externalId', 'the external finding id is the native finding id');
-  }
-  if (external.externalId.startsWith('fnd_')) {
-    return fail('conflicting_identity', 'external.externalId', 'the external finding id is in the native fnd_ namespace');
-  }
-  const previous = request.previous ?? null;
-  if (previous && previous.status === 'recorded') {
-    if (previous.source && previous.source !== external.source) {
-      return fail('conflicting_identity', 'previous.source', `the external finding id is already recorded from ${previous.source}`);
-    }
-    if (previous.action === request.action) {
-      return fail('duplicate_deliberation', 'previous', `an identical ${request.action} deliberation is already recorded as ${previous.id}`);
-    }
-    if (request.supersedes !== previous.id) {
-      return fail(
-        'conflicting_identity', 'previous.action',
-        `the external finding already has a recorded ${previous.action} deliberation (${previous.id}); name it in supersedes to replace it`,
-      );
-    }
-  }
+
   const permission = policy?.permission ?? null;
   if (!permission) return fail('unauthorized', 'permission', 'no local deliberation permission is configured, so the deliberation is denied');
   if (actor.trust === 'external-model') {
@@ -113,6 +101,33 @@ export function checkDeliberationPermission(
   if (!permission.actions.includes(request.action)) {
     return fail('unauthorized', 'action', `the action ${request.action} is not allowed by the local deliberation permission`);
   }
+
+  if (request.target.nativeFindingId !== null && external.externalId === request.target.nativeFindingId) {
+    return fail('conflicting_identity', 'external.externalId', 'the external finding id is the native finding id');
+  }
+  if (external.externalId.startsWith('fnd_')) {
+    return fail('conflicting_identity', 'external.externalId', 'the external finding id is in the native fnd_ namespace');
+  }
+
+  const previous = request.previous ?? null;
+  if (request.supersedes && (!previous || previous.id !== request.supersedes)) {
+    return fail('conflicting_identity', 'supersedes', `supersedes names ${request.supersedes}, but no matching previous record was supplied`);
+  }
+  if (previous && previous.status === 'recorded') {
+    if (previous.source && previous.source !== external.source) {
+      return fail('conflicting_identity', 'previous.source', `the external finding id is already recorded from ${previous.source}`);
+    }
+    if (request.supersedes !== previous.id) {
+      if (previous.action === request.action) {
+        return fail('duplicate_deliberation', 'previous', `an identical ${request.action} deliberation is already recorded as ${previous.id}`);
+      }
+      return fail(
+        'conflicting_identity', 'previous.action',
+        `the external finding already has a recorded ${previous.action} deliberation (${previous.id}); name it in supersedes to replace it`,
+      );
+    }
+  }
+
   const scopeTenant = request.scope?.tenantId ?? null;
   if (scopeTenant !== null && scopeTenant !== actor.tenantId) {
     return fail('cross_tenant', 'scope.tenantId', `the scope names tenant ${scopeTenant}, not the actor tenant ${actor.tenantId}`);
