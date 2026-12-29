@@ -149,6 +149,9 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 /** Lua's process-level input: the standard library's stdin readers. */
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
+/** Julia's process-level input: `readline()` with no stream reads stdin. */
+const JL_STDIN = new Set(['readline']);
+
 /**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
@@ -205,6 +208,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jl') return JL_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -244,5 +248,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jl') return JL_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

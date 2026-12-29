@@ -26,6 +26,7 @@ import { parseBashFile } from './parse/bash.js';
 import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseJuliaFile } from './parse/julia.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -160,8 +161,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 21 binds a Lua call through a `require`d module to the function in that file,
  * and keeps an unbound Lua dotted call open when the repository defines the
  * method's name.
+ * 22 binds a Julia or OCaml module-qualified call to the function the same file
+ * declares under that name, and keeps an unbound module-qualified call open
+ * when the repository defines the member's name.
  */
-const RESOLVER_VERSION = 21;
+const RESOLVER_VERSION = 22;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -218,8 +222,10 @@ const RESOLVER_VERSION = 21;
  * parse failure rather than an unread file.
  * 21 adds Solidity: `.sol` files are parsed by `parse/solidity.ts` instead of
  * being filed under `language_not_modelled`.
+ * 22 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
+ * filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 21;
+const PARSER_VERSION = 22;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -513,6 +519,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                         ? await parseJsonFile(file.path, source)
                                         : file.lang === 'sol'
                                           ? await parseSolidityFile(file.path, source)
+                                          : file.lang === 'jl'
+                                            ? await parseJuliaFile(file.path, source)
                                         : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);

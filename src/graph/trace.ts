@@ -112,6 +112,13 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
  */
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
+/**
+ * Julia seeds `ARGS` (the command line), `stdin` and `readline` (the stdin
+ * source the extractor records as a call). A function's parameters are seeded
+ * by the entry point that hands them over.
+ */
+const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -303,7 +310,9 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : isCFamilyPath(fn.file)
+                    : fn.file.endsWith('.jl')
+                      ? JL_SOURCE_PREFIXES
+                      : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
                         ? CS_SOURCE_PREFIXES
