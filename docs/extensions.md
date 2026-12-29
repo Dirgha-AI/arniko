@@ -158,10 +158,14 @@ rules:
 | --- | --- |
 | `id` | Stable identifier, unique in the bundle. Appears as `ruleId` on every finding. |
 | `message` | The finding's title. Required. |
-| `severity` | `critical`, `high`, `medium`, `low` or `info`. Author-assigned. |
+| `severity` | Author-assigned: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`. The older `ERROR`, `WARNING` and `INFO` spellings remain accepted and map to `high`, `medium` and `low`; native lowercase `critical`, `high`, `medium`, `low` and `info` are also accepted. A mixed-case, unknown or non-string severity is refused with the accepted spellings named. |
 | `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
 | `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
+
+The severity is the rule author's assignment, not the platform's risk or
+reachability rating: a finding from a rule collection enters the contract as
+`present` with `scanner_output` support whatever severity the rule names.
 
 A rule collection is a native document, not an import of another engine's rule
 format. Structural pattern syntax (`pattern`, `patterns`, `pattern-either`,

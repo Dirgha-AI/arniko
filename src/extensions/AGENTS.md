@@ -27,6 +27,11 @@ against a tree, prove them with fixtures, and report them as one scanner
 - **A rule collection is refused, not converted.** Structural pattern syntax is
   not read; a rule selects files by its native `languages`; an unknown or
   unsupported language is an error naming the supported set.
+- **A rule's severity is the author's assignment.** The author-assigned spellings
+  (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`, the older `ERROR`, `WARNING`, `INFO` and
+  the native lowercase names) map to the native severity; an unknown spelling is
+  refused. It never becomes a risk or reachability rating: a rule finding stays
+  `present` with `scanner_output` support.
 - **The harness fails on what it cannot prove.** A check with no vulnerable
   example, no clean example, a fixture it did not fire on, or an example it only
   partly read is a failure.
