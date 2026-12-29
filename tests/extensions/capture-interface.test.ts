@@ -70,7 +70,7 @@ describe('text capture data at the finding boundary', () => {
   it('redacts source capture text and bounds the resulting title', () => {
     const secret = buildFinding(source, 'app.py', {
       evidence: '[redacted]',
-      data: textData('received $TOKEN', { TOKEN: 'AKIAIOSFODNN7EXAMPLE' }),
+      data: textData('received $KEY', { KEY: 'sk-test1234567890abc' }),
     });
     expect(secret.title).toBe('received [redacted]');
 
