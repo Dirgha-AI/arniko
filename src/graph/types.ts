@@ -37,7 +37,9 @@
  * `parse/html.ts` records no functions, calls or sinks, so a document is read
  * and validated without pretending to be executable. Julia names a function
  * with `function f(x) ... end` or `f(x) = expr`, and a module qualifies it
- * (`Web.run_job`), read by `parse/julia.ts`. YAML is data: `parse/yaml.ts`
+ * (`Web.run_job`), read by `parse/julia.ts`. OCaml names a function with
+ * `let f x = ...` or `let f = fun x -> ...`, and a file's module name qualifies
+ * it (`Web.run_job`), read by `parse/ocaml.ts`. YAML is data: `parse/yaml.ts`
  * reads anchors and aliases as assignments and reads, and a CI document's
  * `run`/`script` text as a command sink. Common Lisp has only forms: a list
  * whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
@@ -52,7 +54,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

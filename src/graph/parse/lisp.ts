@@ -1,16 +1,10 @@
 /**
- * Common Lisp extractor.
+ * Common Lisp extractor (`tree-sitter-commonlisp` 0.4.1, MIT).
  *
- * Same contract as the other extractors: one pass over a tree-sitter AST
- * producing functions, calls with the symbol references in their arguments,
- * assignments and sinks. The grammar is upstream (`tree-sitter-commonlisp`,
- * MIT, 0.4.1), a Common Lisp adaptation of the Clojure grammar.
- *
- * Lisp has no statement syntax: every form is a list whose head names the
- * operator. `(defun run (cmd) ...)` defines, `(run x)` calls, `(setf q v)`
- * assigns, and a quoted form is data. Macros cannot be enumerated, so the core
- * binding and clause forms are read by name and any other head is the call its
- * syntax says it is. The extractor produces structure; the tracer walks it.
+ * Same contract as the other extractors: one pass over a tree-sitter AST for
+ * functions, calls, assignments and sinks. Lisp has no statement syntax: every
+ * form is a list whose head names the operator, and a quoted form is data.
+ * The extractor produces structure; the tracer walks it.
  */
 
 import { createSinkMatcher, SINK_CWE, type SinkMatch } from '../sinks.js';
