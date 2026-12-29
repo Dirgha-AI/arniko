@@ -114,6 +114,19 @@ unrun analysis presented as a scan that found nothing. Five instances shipped in
 one batch before `src/scanners/execution.ts` existed.
 *Forbids:* an empty findings list standing in for a broken tool.
 
+**finding-category metadata** — A caller-supplied value, separate from the
+finding document, that assigns exactly `security`, `correctness` or
+`maintainability` to a particular `ContractFinding` object. The category filter
+keys metadata by object identity, preserves each original finding, and accounts
+for every input as a match or an exclusion: `missing_metadata`,
+`unsupported_metadata` or `not_selected`. Multiple selected categories use OR;
+cross-facet AND requires explicitly composed independent filters.
+*Forbids:* inference from `ContractFinding.category`, severity, state, CWE,
+`rule`, `ruleSource` or `ruleSources`. It also forbids inference from analysis
+findings, `judgement`, confidence, evidence, failures or result counts.
+Normalization of invalid values and treating an exclusion as a finding state or
+a claim that other findings do not exist are forbidden.
+
 **gate** — The checks that must pass on the exact tree being shipped:
 `pnpm gate` (lint, typecheck, typecheck of tests, full suite), `pnpm gate:rust`
 when a crate changed, plus a self-audit and an independent review. Recorded in the
