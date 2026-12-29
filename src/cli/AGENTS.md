@@ -37,8 +37,7 @@ that value and the input count. Results retain input order rather than
 completion order. A rejection stops new admission without cancelling started
 work; every started task settles before the error escapes.
 
-The table is the only place those names are written for completion. One source,
-three shells, so they cannot disagree.
+The table is the only place those names are written for completion. One source, three shells, so they cannot disagree.
 
 ## Invariants
 
@@ -75,7 +74,6 @@ three shells, so they cannot disagree.
   `--target` takes precedence and `scan --validate` reads that path as a rule
   source, not a scan. The top-level command position selects the scan meaning;
   prompt text such as `shield --check scan --metrics` is not a command.
-
 - **Metrics are a separate, opt-in aggregate, not a findings upload.** They default to off and require an explicit endpoint; no path, finding id, source, git id, private rule id or environment value crosses that boundary. Per-language parsed counts are null unless an exact census supports them. Delivery failure changes the telemetry diagnostic only, never the findings or exit code. `--metrics off` controls this transport only; identifier-bearing findings exports remain separate explicitly requested operations. See `docs/metrics.md`.
 
 ## Tests
@@ -90,7 +88,6 @@ suppression turns it into a labeled discovery run. Contradictory flags and
 selection failures stay errors under suppression. Explicit `--base`/`--head`
 full-tree scans remain separate with the same fields and rules (ADR-0057).
 
-
 `tests/packaging/completion.test.ts` covers the table, both directions of the
 command list, the flag-acceptance check against the real parser, a case that
 proves that check would notice a refused flag, and the syntax of each shell
@@ -99,10 +96,9 @@ and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.t
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI. `tests/cli/resource-limits.test.ts` covers the
 engine resource limit flags and their validation through the built CLI.
-`tests/cli-metrics.test.ts` covers the opt-in
-metrics transport, aggregate-only payload, positional targeting beside the bare
-`--metrics` selector, and validation precedence. `tests/cli-shield.test.ts`
-covers the legacy shield metrics flag when the check content is `scan`.
+`tests/cli-metrics.test.ts` covers the opt-in metrics transport, aggregate-only
+payload, positional targeting beside the bare `--metrics` selector, and
+validation precedence. `tests/cli-shield.test.ts` covers the legacy shield metrics flag when the check content is `scan`.
 `tests/cli-workflow.test.ts` and `tests/cli-jobs.test.ts` cover jobs
 validation, the concurrency bound and clamp, deterministic result order,
 rejection draining, multiple-failure observation, unstarted-work accounting,
