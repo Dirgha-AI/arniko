@@ -160,6 +160,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   } else if (lang === 'yaml') {
     const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'dart') {
+    // tree-sitter-dart (sengac fork), ISC, 1.1.6: the tarball ships a prebuilt
+    // binary for every platform this product installs on, so nothing compiles.
+    const mod = await import('@sengac/tree-sitter-dart');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -292,6 +297,7 @@ const HTML_EXT = new Set(['.html', '.htm']);
  * Lockfiles are skipped by name; they are generated dependency data, not code.
  */
 const YAML_EXT = new Set(['.yaml', '.yml']);
+const DART_EXT = new Set(['.dart']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -342,6 +348,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   xml: [...XML_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
+  dart: [...DART_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -365,6 +372,7 @@ export function langOf(file: string): Lang | null {
   if (XML_EXT.has(ext)) return 'xml';
   if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
+  if (DART_EXT.has(ext)) return 'dart';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -392,6 +400,7 @@ const SOURCE_EXT = new Set([
   ...XML_EXT,
   ...HTML_EXT,
   ...CLJ_EXT,
+  ...DART_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

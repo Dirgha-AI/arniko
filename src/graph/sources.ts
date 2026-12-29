@@ -215,6 +215,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
+  if (lang === 'dart') return calleeText === 'stdin' || calleeText.startsWith('stdin.');
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -256,5 +257,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
+  if (lang === 'dart') return calleeText === 'stdin' || calleeText.startsWith('stdin.');
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

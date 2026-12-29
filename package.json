@@ -112,6 +112,7 @@
   ],
   "dependencies": {
     "@hono/node-server": "^2.1.13",
+    "@sengac/tree-sitter-dart": "1.1.6",
     "@tree-sitter-grammars/tree-sitter-kotlin": "1.1.0",
     "@tree-sitter-grammars/tree-sitter-lua": "0.4.1",
     "@tree-sitter-grammars/tree-sitter-xml": "0.7.0",

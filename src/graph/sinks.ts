@@ -336,6 +336,7 @@ export function createSinkMatcher(
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'clj') return cljMatcher();
+  if (ctx.lang === 'dart') return dartMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -386,6 +387,39 @@ function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = LUA_SINKS[calleeText];
     return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Dart's effects, named the way `dart:io` spells them. The process helpers are
+ * exact names; the file methods are matched by the method name because a Dart
+ * chain such as `File(p).writeAsString(v)` arrives as a call on the result of
+ * the constructor, which the extractor marks dynamic.
+ */
+const DART_SINKS: Record<string, SinkMatch> = {
+  'Process.run': { kind: 'command_exec', cwe: SINK_CWE.command_exec, valueArgs: [1] },
+  'Process.runSync': { kind: 'command_exec', cwe: SINK_CWE.command_exec, valueArgs: [1] },
+  'Process.start': { kind: 'command_exec', cwe: SINK_CWE.command_exec, valueArgs: [1] },
+};
+
+const DART_METHOD_SINKS: Record<string, SinkMatch> = {
+  writeAsString: { kind: 'fs_write', cwe: SINK_CWE.fs_write, valueArgs: [0] },
+  writeAsStringSync: { kind: 'fs_write', cwe: SINK_CWE.fs_write, valueArgs: [0] },
+  writeAsBytes: { kind: 'fs_write', cwe: SINK_CWE.fs_write, valueArgs: [0] },
+  writeAsBytesSync: { kind: 'fs_write', cwe: SINK_CWE.fs_write, valueArgs: [0] },
+  openWrite: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  readAsString: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  readAsStringSync: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  readAsBytes: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  readAsBytesSync: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function dartMatcher() {
+  return (calleeText: string, _root: string, prop: string | null): SinkMatch | null => {
+    const exact = DART_SINKS[calleeText];
+    if (exact) return { ...exact };
+    const method = prop ? DART_METHOD_SINKS[prop] : undefined;
+    return method ? { ...method } : null;
   };
 }
 

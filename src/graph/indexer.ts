@@ -237,7 +237,7 @@ const RESOLVER_VERSION = 22;
  * of being left outside the denominator, and a document the grammar rejects
  * becomes a parse failure rather than an unread file.
  */
-const PARSER_VERSION = 25;
+const PARSER_VERSION = 26;
 
 /**
  * Bump when a persisted record's *shape* changes.
