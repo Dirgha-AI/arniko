@@ -1,10 +1,8 @@
 /**
  * Deterministic checks for an exported ROS 2 robotics package: URDF, SRDF,
- * package.xml with CMakeLists.txt, and controller YAML.
- *
- * Each check is a pure function over file contents and returns findings with a
- * stable code. An absent artifact is never a pass: `gate.ts` records a family
- * with no artifact as `not_run` with a reason.
+ * package.xml with CMakeLists.txt, and controller YAML. Each check is a pure
+ * function over file contents and returns findings with a stable code; an
+ * absent artifact is never a pass (`gate.ts` records it `not_run`).
  */
 import { XMLParser } from 'fast-xml-parser';
 import { parse as parseYaml } from 'yaml';
@@ -45,22 +43,15 @@ const ACTUATED_JOINTS = new Set(['revolute', 'prismatic', 'continuous']);
 export function checkUrdf(text: string, file: string): { model: UrdfModel | null; findings: RoboticsFinding[] } {
   const { findings, add } = collector('urdf', file);
   let doc: unknown;
-  try {
-    doc = xmlParser.parse(text);
-  } catch (error) {
+  try { doc = xmlParser.parse(text); } catch (error) {
     add('urdf.parse_error', `URDF could not be parsed: ${error instanceof Error ? error.message : String(error)}`);
     return { model: null, findings };
   }
   const robot = asRecord(asRecord(doc)?.robot);
-  if (!robot) {
-    add('urdf.missing_robot', 'URDF has no <robot> element.');
-    return { model: null, findings };
-  }
+  if (!robot) { add('urdf.missing_robot', 'URDF has no <robot> element.'); return { model: null, findings }; }
   const name = attr(robot, 'name');
   if (!name) add('urdf.missing_name', 'URDF <robot> has no name attribute.');
-  const links = asArray(robot.link)
-    .map((entry) => attr(asRecord(entry), 'name'))
-    .filter((link): link is string => link.length > 0);
+  const links = asArray(robot.link).map((entry) => attr(asRecord(entry), 'name')).filter((link): link is string => link.length > 0);
   const linkSet = new Set(links);
   if (links.length === 0) add('urdf.no_links', 'URDF declares no <link> elements.');
   const jointEntries = asArray(robot.joint);
@@ -73,19 +64,14 @@ export function checkUrdf(text: string, file: string): { model: UrdfModel | null
     if (!joint) continue;
     const jointName = attr(joint, 'name');
     const type = attr(joint, 'type') || 'unknown';
-    if (!jointName) {
-      add('urdf.joint_name_missing', 'A <joint> element has no name.');
-      continue;
-    }
+    if (!jointName) { add('urdf.joint_name_missing', 'A <joint> element has no name.'); continue; }
     if (jointNames.has(jointName)) add('urdf.duplicate_joint', `Joint ${jointName} is declared more than once.`, jointName);
     jointNames.add(jointName);
     for (const role of ['parent', 'child'] as const) {
       const side = asRecord(joint[role]);
       const linkName = side ? attr(side, 'link') : '';
       if (!linkName) add('urdf.unknown_link', `Joint ${jointName} has no ${role} link.`, jointName);
-      else if (links.length > 0 && !linkSet.has(linkName)) {
-        add('urdf.unknown_link', `Joint ${jointName} ${role} link ${linkName} is not a declared link.`, `${jointName}:${linkName}`);
-      }
+      else if (links.length > 0 && !linkSet.has(linkName)) add('urdf.unknown_link', `Joint ${jointName} ${role} link ${linkName} is not a declared link.`, `${jointName}:${linkName}`);
     }
     const mimic = asRecord(joint.mimic);
     if (mimic) mimics.push({ joint: jointName, target: attr(mimic, 'joint') });
@@ -119,31 +105,20 @@ export function checkUrdf(text: string, file: string): { model: UrdfModel | null
     }
     joints.push({ name: jointName, type, lower, upper, effort, velocity });
   }
-  for (const mimic of mimics) {
-    if (!mimic.target || mimic.target === mimic.joint || !jointNames.has(mimic.target)) {
-      add('urdf.mimic_unknown', `Joint ${mimic.joint} mimics ${mimic.target || 'nothing'}, which is not another declared joint.`, `${mimic.joint}->${mimic.target || 'none'}`);
-    }
-  }
+  for (const mimic of mimics) if (!mimic.target || mimic.target === mimic.joint || !jointNames.has(mimic.target)) add('urdf.mimic_unknown', `Joint ${mimic.joint} mimics ${mimic.target || 'nothing'}, which is not another declared joint.`, `${mimic.joint}->${mimic.target || 'none'}`);
   return { model: { file, name, links, joints }, findings };
 }
 export function checkSrdf(text: string, file: string, urdfModels: readonly UrdfModel[]): { findings: RoboticsFinding[]; groups: number } {
   const { findings, add } = collector('srdf', file);
   let doc: unknown;
-  try {
-    doc = xmlParser.parse(text);
-  } catch (error) {
+  try { doc = xmlParser.parse(text); } catch (error) {
     add('srdf.parse_error', `SRDF could not be parsed: ${error instanceof Error ? error.message : String(error)}`);
     return { findings, groups: 0 };
   }
   const robot = asRecord(asRecord(doc)?.robot);
-  if (!robot) {
-    add('srdf.missing_robot', 'SRDF has no <robot> element.');
-    return { findings, groups: 0 };
-  }
+  if (!robot) { add('srdf.missing_robot', 'SRDF has no <robot> element.'); return { findings, groups: 0 }; }
   const robotName = attr(robot, 'name');
-  const model =
-    urdfModels.find((candidate) => candidate.name === robotName) ??
-    (robotName.length === 0 && urdfModels.length === 1 ? urdfModels[0] : undefined);
+  const model = urdfModels.find((candidate) => candidate.name === robotName) ?? (robotName.length === 0 && urdfModels.length === 1 ? urdfModels[0] : undefined);
   if (!model) {
     add('srdf.urdf_missing', `SRDF names robot ${robotName || '(unnamed)'} but no matching URDF is in the target.`, robotName);
     return { findings, groups: 0 };

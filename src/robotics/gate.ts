@@ -8,23 +8,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import {
-  ROBOTICS_FAMILIES,
-  checkControllers,
-  checkRos2Package,
-  checkSrdf,
-  checkUrdf,
-  finding,
-  type ControllerInfo,
-  type RoboticsFamily,
-  type RoboticsFinding,
-  type RosPackageInfo,
-  type UrdfModel,
+  ROBOTICS_FAMILIES, checkControllers, checkRos2Package, checkSrdf, checkUrdf, finding,
+  type ControllerInfo, type RoboticsFamily, type RoboticsFinding, type RosPackageInfo, type UrdfModel,
 } from './checks.js';
 export class RoboticsGateError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'RoboticsGateError';
-  }
+  constructor(message: string) { super(message); this.name = 'RoboticsGateError'; }
 }
 export interface FamilyCoverage {
   family: RoboticsFamily;
@@ -55,12 +43,7 @@ export interface RoboticsGateResult {
 const SKIP_DIRS = new Set(['node_modules', '.git', 'target', 'dist', 'build', '.venv', 'venv', '__pycache__', '.next', 'coverage']);
 const MAX_FILES = 5000;
 function toolVersionFromPackage(): string {
-  try {
-    const raw = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: string };
-    return raw.version ?? '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
+  try { return (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: string }).version ?? '0.0.0'; } catch { return '0.0.0'; }
 }
 function walkFiles(root: string): string[] {
   const files: string[] = [];

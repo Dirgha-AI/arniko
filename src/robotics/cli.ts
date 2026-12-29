@@ -10,14 +10,11 @@ import { RoboticsGateError, runRoboticsGate, type RoboticsGateResult } from './g
 export interface RoboticsCliIo { out: (line: string) => void; err: (line: string) => void }
 const DEFAULT_IO: RoboticsCliIo = { out: (line) => console.log(line), err: (line) => console.error(line) };
 const HELP = `arniko robotics — supply-chain gate for exported ROS 2 robotics packages
-
 USAGE:
   arniko robotics gate <dir> [--json] [--now <iso>]
-
 Each family runs only when its artifact exists: urdf, srdf, ros2_package,
 controllers. A family with no artifact is not_run with a reason; a family that
 claims a pass without an artifact is a silent pass and fails the gate.
-
 EXIT CODES: 0 pass, 1 fail (error findings, no artifacts, or a silent pass), 2 usage or input error.
 `;
 interface GateFlags { target: string | null; now: string | null; json: boolean; help: boolean }
