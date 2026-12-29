@@ -36,6 +36,10 @@ against a tree, prove them with fixtures, and report them as one scanner
   does not parse fails the check with `parse_error` naming the file. A text
   condition reads the file's text, not the syntax tree: comments, strings,
   interpolation, scopes and import aliases are not resolved.
+- **A multi-language rule is accounted for member by member.** Each declared
+  language is dispatched separately and the outcome carries one `members` entry
+  per language; a member that had no file to read is named, and a member that
+  failed fails the rule naming the member.
 - **A rule's severity is the author's assignment.** The author-assigned spellings
   (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`, the older `ERROR`, `WARNING`, `INFO` and
   the native lowercase names) map to the native severity; an unknown spelling is
