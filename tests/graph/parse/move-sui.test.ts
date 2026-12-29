@@ -159,7 +159,7 @@ describe('SEM-LANG-044 Sui cache invalidation', () => {
       expect(store.loadParsed().get('vault.move')?.classes[0]?.abilities).toBeUndefined();
 
       expect((await buildIndex({ root, dbPath: path.join(root, 'graph.sqlite') })).reparsed).toBe(1);
-      expect(store.getMeta('parser_version')).toBe('31');
+      expect(store.getMeta('parser_version')).toBe('34');
       expect(store.getMeta('record_version')).toBe('9');
       const restored = store.loadParsed().get('vault.move');
       expect(restored?.classes[0]?.abilities).toEqual(['key', 'store']);

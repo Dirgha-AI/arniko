@@ -96,6 +96,9 @@ describe('the language identity registry', () => {
     expect(identityForFile('lib/native.h')?.id).toBe('cpp');
     expect(identityForFile('tasks/run.rake')?.id).toBe('ruby');
     expect(identityForFile('config/app.json')?.id).toBe('json');
+    expect(identityForFile('lib/main.dart')?.id).toBe('dart');
+    expect(identityForFile('web/index.hack')?.id).toBe('hack');
+    expect(identityForFile('sources/vault.move')?.id).toBe('move');
     expect(identityForFile('notes.xyz')).toBeNull();
     expect(identityForFile('README.md')).toBeNull();
   });
@@ -126,12 +129,12 @@ describe('an unknown extension stays an explicit unknown', () => {
   it('reports a source file with no reader as language_not_modelled, not as parsed', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arniko-identity-'));
     try {
-      fs.writeFileSync(path.join(root, 'app.dart'), 'void main() {}\n');
+      fs.writeFileSync(path.join(root, 'app.zig'), 'pub fn main() void {}\n');
       fs.writeFileSync(path.join(root, 'main.py'), 'print(1)\n');
       const walk = walkRepository(root);
       expect(walk.modelled.map((file) => file.path)).toEqual(['main.py']);
-      expect(walk.unanalysed).toEqual([{ path: 'app.dart', reason: 'language_not_modelled' }]);
-      expect(identityForFile('app.dart')).toBeNull();
+      expect(walk.unanalysed).toEqual([{ path: 'app.zig', reason: 'language_not_modelled' }]);
+      expect(identityForFile('app.zig')).toBeNull();
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

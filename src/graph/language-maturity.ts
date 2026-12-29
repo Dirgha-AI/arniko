@@ -298,6 +298,38 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/parse/move.test.ts', 'tests/graph/parse/move-sui.test.ts'],
   },
+  hack: {
+    id: 'hack',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true, functions: true, classes: true, calls: true, imports: true, sinks: true,
+    },
+    limits: [
+      'Hack is read by the `@mmissey/tree-sitter-hacklang` grammar through the PHP value model: `$x` is a variable, `C::m()` a static call and `$o->m()` a method call.',
+      'A variable callee (`$f()`) stays a dynamic call site; cross-file binding is not claimed by this corpus.',
+      'The PHP sink table applies because the standard-library names are the same; a literal argument is reachable, never exploitable.',
+      'No request, argv or stdin source record, taint or cross-file maturity is claimed by this corpus.',
+    ],
+    conformance: ['tests/graph/parse/hack.test.ts'],
+  },
+  dart: {
+    id: 'dart',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true, functions: true, classes: true, calls: true, imports: true, entries: true, sinks: true, sources: true,
+    },
+    limits: [
+      'A `main` function\'s parameters are the command line; a class method and constructor are qualified names and `this` is a method parameter.',
+      'A method called on a call\'s result stays a dynamic call site; cross-file binding is not claimed by this corpus.',
+      '`Process.run`/`Process.start` are command sinks, `File` read/write methods are file sinks and `stdin.readLineSync` is a stdin source; a literal argument is reachable, never exploitable.',
+      'No taint or cross-file maturity is established; a parse error is `parse_failure`, not an empty analysis.',
+    ],
+    conformance: ['tests/graph/parse/dart.test.ts'],
+  },
   terraform: {
     id: 'terraform',
     state: 'declared',

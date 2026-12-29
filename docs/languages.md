@@ -60,6 +60,19 @@ or execution proof; `public(package)` is non-global. No sink, source, taint or
 cross-file maturity is established. Dialect-unknown input stays modelled Move
 core. A parse error is `parse_failure`, not an empty analysis.
 
+Hack declares `parse`, `functions`, `classes`, `calls`, `imports` and `sinks`.
+A class body is a namespace (`C.m`); `use` is an import; the PHP sink table
+applies because the standard-library names are the same. A variable callee
+stays a dynamic call site; no source, taint or cross-file maturity is
+established. A parse error is `parse_failure`, not an empty analysis.
+
+Dart declares `parse`, `functions`, `classes`, `calls`, `imports`, `entries`,
+`sinks` and `sources`. `main` parameters are the command line, `Process.run`
+and `Process.start` are command sinks, `File` read/write methods are file
+sinks and `stdin.readLineSync` is a stdin source. A method called on a call's
+result stays dynamic; no taint or cross-file maturity is established. A parse
+error is `parse_failure`, not an empty analysis.
+
 A maturity label does not promise a rule inventory or nonlocal analysis scope.
 Read the capability flags and the limits for what a language actually does.
 

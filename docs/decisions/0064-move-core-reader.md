@@ -1,4 +1,4 @@
-# 0063 — One deterministic Move reader; dialect evidence is not nonlocal resolution
+# 0064 — One deterministic Move reader; dialect evidence is not nonlocal resolution
 
 - **Status:** Accepted
 - **Date:** 2026-07-29

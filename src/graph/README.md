@@ -82,7 +82,7 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
-Scheme, OCaml, Jsonnet, Circom, Cairo and Move. A JSON or XML document is data and an HTML document is markup
+Scheme, OCaml, Jsonnet, Circom, Cairo, Move, Hack and Dart. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
@@ -120,7 +120,7 @@ in other files, address linking, generic dispatch and nonlocal object flow stay
 unresolved. An `entry`/`public(script)` parameter is caller-provided
 transaction evidence, **not** proof of a remote attacker. Dialect-unknown files
 still parse as Move core. This row claims no sink, source, taint or cross-file
-maturity and no GA/Beta status. ADR-0063 records the shared-identity and
+maturity and no GA/Beta status. ADR-0064 records the shared-identity and
 local-binding boundary.
 
 For Sui, the same reader recognises visibility-prefixed `public struct`, keeps
@@ -130,8 +130,31 @@ visibility is not global exportedness and creates no transaction entry. Ability
 lists are validated as declaration syntax and are never evidence of object
 ownership, authorization, execution or nonlocal object flow. The separate Sui
 fixture covers `object::new` and `transfer::public_transfer` as calls, not
-vulnerability sinks. ADR-0064 records this literal-evidence boundary; parser and
+vulnerability sinks. ADR-0065 records this literal-evidence boundary; parser and
 record versions both advance so cached rows are reparsed.
+
+#### Hack evidence (SEM-LANG-009)
+
+`parse/hack.ts` reads `.hack` files with the `@mmissey/tree-sitter-hacklang`
+grammar (MIT, prebuilt binaries, no compiler at install time). Hack is PHP's
+descendant, so the value model is PHP's: `$x` is a variable, `A\f()` a
+namespaced function, `C::m()` a static call and `$o->m()` a method call. A class
+body is a namespace (`C.m`); `use A\B\C;` is an import; the PHP sink and source
+tables apply because the standard-library names are the same. A variable callee
+stays an open call site and no cross-file binding is claimed. A syntax error is
+`parseError` and `parse_failure`, never an empty analysis.
+
+#### Dart evidence (SEM-LANG-006)
+
+`parse/dart.ts` reads `.dart` files with the `@sengac/tree-sitter-dart` grammar
+(ISC, prebuilt binaries, no compiler at install time). A `main` function's
+parameters are the command line; a class method and constructor are qualified
+names and `this` is a method parameter. A postfix call chain is read one call
+segment at a time; a segment after a call is on the call's result and stays
+dynamic. `Process.run`/`Process.start` are command sinks, `File` read/write
+methods are file sinks, `stdin.readLineSync` is a stdin source, and
+`import 'x' as y` names `y`. A syntax error is `parseError` and `parse_failure`,
+never an empty analysis.
 `arniko graph languages` prints each
 language's identity, lifecycle and declared maturity (`docs/languages.md`).
 

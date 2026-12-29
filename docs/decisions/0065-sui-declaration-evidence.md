@@ -1,4 +1,4 @@
-# 0064 — Sui visibility and abilities remain literal, local evidence
+# 0065 — Sui visibility and abilities remain literal, local evidence
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
@@ -7,7 +7,7 @@
 
 ## Context
 
-ADR-0063 established one dialect-neutral Move reader. Its declaration loop at
+ADR-0064 established one dialect-neutral Move reader. Its declaration loop at
 `src/graph/parse/move.ts:177` recognises a `struct` only when that keyword opens
 the declaration, so Sui's `public struct` is skipped. Its function reader at
 `:297` recognises `public(package)` for exportedness but discards the scoped

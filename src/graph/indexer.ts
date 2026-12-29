@@ -25,6 +25,7 @@ import { parseRustFile } from './parse/rust.js';
 import { parseBashFile } from './parse/bash.js';
 import { parseLuaFile } from './parse/lua.js';
 import { parseHackFile } from './parse/hack.js';
+import { parseDartFile } from './parse/dart.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
@@ -276,9 +277,11 @@ const RESOLVER_VERSION = 26;
  * being filed under `language_not_modelled`.
  * 33 adds Cairo: `.cairo` files are parsed by `parse/cairo.ts` instead of
  * being filed under `language_not_modelled`.
- * 34 adds Move and Sui: `.move` files are parsed by `parse/move.ts` instead of
- * being filed under `language_not_modelled`, including Sui visibility-prefixed
- * structs, canonical scoped function visibility and literal struct abilities.
+ * 34 adds Move, Hack and Dart: `.move` files are parsed by `parse/move.ts`
+ * (including Sui visibility-prefixed structs, canonical scoped function
+ * visibility and literal struct abilities), `.hack` files by `parse/hack.ts`
+ * and `.dart` files by `parse/dart.ts`, instead of being filed under
+ * `language_not_modelled`.
  */
 const PARSER_VERSION = 34;
 
@@ -572,8 +575,6 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                     ? await parseBashFile(file.path, source)
                                     : file.lang === 'lua'
                                       ? await parseLuaFile(file.path, source)
-                                      : file.lang === 'hack'
-                                        ? await parseHackFile(file.path, source)
                                       : file.lang === 'json'
                                         ? await parseJsonFile(file.path, source)
                                         : file.lang === 'sol'
@@ -604,7 +605,11 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                                   ? parseCairoFile(file.path, source)
                                                                   : file.lang === 'move'
                                                                     ? await parseMoveFile(file.path, source)
-                                                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                                    : file.lang === 'hack'
+                                                                      ? await parseHackFile(file.path, source)
+                                                                      : file.lang === 'dart'
+                                                                        ? await parseDartFile(file.path, source)
+                                                                        : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

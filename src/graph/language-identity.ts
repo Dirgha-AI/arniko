@@ -79,6 +79,8 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'jsonnet', lang: 'jsonnet', aliases: [], grammar: null },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
   { id: 'move', lang: 'move', aliases: ['move-on-aptos', 'move-on-sui'], grammar: 'native:src/graph/parse/move.ts' },
+  { id: 'hack', lang: 'hack', aliases: [], grammar: '@mmissey/tree-sitter-hacklang' },
+  { id: 'dart', lang: 'dart', aliases: [], grammar: '@sengac/tree-sitter-dart' },
   {
     id: 'terraform',
     lang: null,

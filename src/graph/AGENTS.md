@@ -79,7 +79,7 @@ or explicitly unable to answer.
 - **The scan asks the graph; the graph never asks the scan.** One seam,
   `provider.ts`, implementing `ReachabilityProvider`.
 
-- **Move is local and dialect-neutral.** Only an exact/declared name in one file binds; no other-file, address, object or generic inference. Entries are caller evidence, never attacker/authorization/execution proof. Scoped visibility and literal abilities are declaration evidence, not ownership or global reachability. Unknown dialects parse; malformed reads set `parseError`/`parse_failure`.
+- **Move, Hack and Dart bind only what the file spells.** Move is local and dialect-neutral: an exact/declared name in one file binds, never another file, address, object or generic. Scoped visibility and literal abilities are declaration evidence, not ownership or global reachability. Hack keeps the PHP value model with a variable callee open; Dart keeps a method on a call's result dynamic. Entries are caller evidence, never attacker/authorization/execution proof; malformed reads set `parseError`/`parse_failure`.
 
 ## Tests
 
@@ -93,7 +93,10 @@ pnpm vitest run tests/graph tests/e2e/graph.test.ts tests/graph/scan-contract.te
 `tests/graph/reachability.test.ts` covers the four states in both languages,
 cross-file parameter flow, callbacks, framework entries, incremental indexing
 including a deleted file, and the `not_analysed` path when a repository has no
-entry points. `tests/graph/parse/move.test.ts` covers Aptos; `move-sui.test.ts` covers Sui scoped visibility, literal abilities and cache invalidation. Both forbid cross-file, attacker, authorization and execution inference; unknown dialects parse locally. Tests skip when `node:sqlite` is absent.
+entry points. `tests/graph/parse/move.test.ts` covers Aptos, `move-sui.test.ts`
+Sui, `hack.test.ts` Hack and `dart.test.ts` Dart; they forbid cross-file,
+attacker, authorization and execution inference. Tests skip when `node:sqlite`
+is absent.
 
 **There is no coverage floor for this directory yet.** The figure has to come
 from the runner, not a local run; `vitest.config.ts` records that as a comment.
