@@ -13,7 +13,7 @@ exports. Nothing else belongs here; a new module gets a directory.
 | `orchestrator.ts` | Fan-out across the registry, licence gate, graph reachability, policy rules, scoring, persistence, and the one `ScanResult` |
 | `app.ts` | The Hono application, built entirely from injected dependencies |
 | `server.ts` | Process lifecycle: configuration, auth mode, listening, graceful shutdown |
-| `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify, explicit triage filters and presentation) |
+| `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify, explicit triage filters, presentation and taint admission) |
 | `versionCheck.ts` | The automatic version check: one registry request a day, cached, off with `SEMGREP_ENABLE_VERSION_CHECK=0` |
 
 ## Invariants
@@ -69,7 +69,8 @@ pnpm vitest run tests/cli.test.ts tests/cli-outcome.test.ts \
 
 `src/orchestrator.ts` carries a coverage floor of 89% lines in
 `vitest.config.ts`. `tests/cli.test.ts` needs `pnpm build` first, because it
-executes `dist/cli.js`.
+executes `dist/cli.js`. `tests/triage/taintSuppressionLimit.test.ts` also consumes
+the taint guard's runtime and every public type through `src/index.ts`.
 
 ## Owner
 

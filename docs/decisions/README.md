@@ -74,6 +74,7 @@ design anything.
 
 | [0058](0058-finding-presentation-is-local.md) | Finding presentation is local grouping and ordering | `src/triage/findingPresentation.ts`, `src/index.ts`, `tests/triage/findingPresentation.test.ts`, `docs/finding-presentation.md` | Accepted |
 | [0059](0059-evidence-surfaces-are-explicit.md) | Local and connected evidence surfaces are explicit | `src/triage/evidenceBoundary.ts`, `src/triage/index.ts`, `tests/triage/evidenceBoundary.test.ts` | Accepted |
+| [0060](0060-taint-suppression-requires-source-path-evidence.md) | Taint suppression requires source-path evidence for each finding | `src/triage/taintSuppressionLimit.ts`, `src/triage/index.ts`, `src/index.ts`, `tests/triage/taintSuppressionLimit.test.ts`, `docs/taint-suppression-limitation.md` | Accepted |
 
 ## Writing one
 

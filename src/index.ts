@@ -127,7 +127,7 @@ export type {
 // Triage: the canonical severity, identity and duplicate relations every
 // report surface shares. Pure and offline; no scanner runs here.
 export {
-  assessSeverity, assessEvidenceBoundary, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
+  assessSeverity, assessEvidenceBoundary, assessTaintSuppressionLimit, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
   DELIBERATION_ACTIONS, DELIBERATION_FAILURE_CODES, DELIBERATION_ROLES, DELIBERATION_STATUSES, DELIBERATION_TRUSTS,
   estimateFalseMerge, filterFindingRules, filterFindingTime, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
 } from './triage/index.js';
@@ -140,7 +140,9 @@ export type {
   FindingRuleEntry, FindingRuleExclusion, FindingRuleExclusionReason, FindingRuleFilter, FindingRuleFilterResult,
   FindingTimeAction, FindingTimeEntry, FindingTimeExclusion, FindingTimeExclusionReason, FindingTimeFilter,
   FindingTimeFilterResult, FindingTimeWindow, LabelledPair, NativeEvidence, NativeSourceIdentity,
-  RecordedDeliberationTarget, RecordedExternalIdentity, SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
+  RecordedDeliberationTarget, RecordedExternalIdentity, SeverityAssessment, TaintPathEvidence, TaintPathFinding,
+  TaintPathHop, TaintSourceDirective, TaintSourcePoint, TaintSuppressionAssessment,
+  TaintSuppressionAssessmentResult, TaintSuppressionRefusal, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
 export { FINDING_CATEGORIES, filterFindingsByCategory } from './triage/categoryFilter.js';
 export type {

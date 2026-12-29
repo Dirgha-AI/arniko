@@ -85,6 +85,10 @@ findings are one. Pure and offline; no scanner runs here.
   independent graph coverage; upload metadata never supplies coverage. Connected
   metadata needs its own provider, revision, account and tenant. Unknowns are
   named codes, invalid surfaces are `unknown`, and nothing is wired to a service.
+- **Taint suppression needs per-witness source-path evidence.** `taintSuppressionLimit.ts`
+  admits one path witness only when a rule-scoped directive covers its exact
+  start file and line; other witnesses stay retained, bad provenance is
+  `unknown`, malformed directives are `refused`, and admission is never exclusion authority.
 
 ## Tests
 
@@ -98,7 +102,8 @@ and `.exports.test.ts` (selection, unsupported metadata, exports);
 `ruleFilter.test.ts` and `.public.test.ts` (facets, sparse validation, provenance);
 `findingPresentation.test.ts` (grouping, ordering, malformed input);
 `findingTime.test.ts` and `findingTimePackage.test.ts` (windows, statuses, exports);
-`evidenceBoundary.test.ts` (surfaces, identity, coverage gaps, connected fields).
+`evidenceBoundary.test.ts` (surfaces, identity, coverage gaps, connected fields);
+`taintSuppressionLimit.test.ts` (per-witness paths, scopes, refusals, exports).
 
 ## Owner
 
