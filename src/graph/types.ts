@@ -38,11 +38,14 @@
  * `run`/`script` text as a command sink. Common Lisp has only forms: a list
  * whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
  * functions, and `parse/lisp.ts` reads the binding and clause forms by name.
+ * Clojure has no per-file namespace: `parse/clojure.ts` reads `defn`/`-main`,
+ * expands `:require` aliases for sink matching, and records `let` bindings as
+ * assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'r' | 'lisp';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'r' | 'lisp' | 'clj';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

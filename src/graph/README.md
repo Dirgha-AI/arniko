@@ -81,7 +81,7 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, R and Common Lisp. A JSON or XML
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, R, Common Lisp and Clojure. A JSON or XML
 document is data rather than a program, so it is read and validated but
 contributes no function, call, entry or sink. A YAML file is data rather than a
 program: `parse/yaml.ts` reads anchors and aliases as assignments and reads, and
@@ -90,8 +90,12 @@ a CI document's `run`/`script` text as a command sink. R defines functions with
 inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
 Common Lisp defines functions with `defun`, `defmethod` and `lambda`; its command
 line and standard-input readers are the process inputs and its process, eval,
-file, HTTP and SQL calls are sinks, read by `parse/lisp.ts`. Skipped: everything under
-`node_modules`, `dist`,
+file, HTTP and SQL calls are sinks, read by `parse/lisp.ts`. Clojure is read by
+the WebAssembly grammar in `tree-sitter-wasm` through `web-tree-sitter`, so it
+needs no compiler at install time; `defn`/`defn-`/`defmacro` and `def` with a
+`fn` define functions, `-main` is the CLI entry, a `:require` alias expands for
+sink matching, and `let`-style bindings are recorded as assignments. Skipped:
+everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
@@ -756,7 +760,8 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`,
   `@tree-sitter-grammars/tree-sitter-xml`, `@tree-sitter-grammars/tree-sitter-yaml`,
-  `@davisvaughan/tree-sitter-r` and `tree-sitter-commonlisp`.
+  `@davisvaughan/tree-sitter-r`, `tree-sitter-commonlisp`, `web-tree-sitter`
+  and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
   `ERR_PNPM_IGNORED_BUILDS`).

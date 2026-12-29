@@ -145,6 +145,13 @@ const LISP_SOURCE_PREFIXES = [
   'command-line-arguments',
 ];
 
+/**
+ * Clojure seeds the command line: `*command-line-args*` is a var every
+ * namespace reads, so the exact key is seeded. Stdin arrives through
+ * `read-line`, which the extractor records as a source call.
+ */
+const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -342,6 +349,8 @@ export class Tracer {
                       ? R_SOURCE_PREFIXES
                     : fn.file.endsWith('.lisp') || fn.file.endsWith('.lsp') || fn.file.endsWith('.asd')
                       ? LISP_SOURCE_PREFIXES
+                    : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
+                      ? CLJ_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
