@@ -50,6 +50,14 @@ over a surface nobody measured.
 *Forbids:* the token in any user-facing output; `src/contract/present.ts` throws
 rather than print it.
 
+**code lifecycle** — Workflow context for one run's ref: `production` only on
+an explicitly primary branch, `pre_production` on a change request, and `unknown`
+for every other ref or missing, invalid or conflicting scope.
+*Requires:* run/ref evidence supplied separately from the finding.
+*Forbids:* a branch-name convention, non-primary branch, rule, language or
+execution outcome supplying a default lifecycle; treating a primary-target
+change request as production; unknown lifecycle changing the finding's own state.
+
 **conformance annex** — One auditable document per run, written by `arniko annex`:
 the coverage, the findings with their reachability split, the SBOM, the resolved
 container digest, and a clause table for IEC 62443-4-2, the EU Machinery
@@ -113,6 +121,19 @@ beside it.
 unrun analysis presented as a scan that found nothing. Five instances shipped in
 one batch before `src/scanners/execution.ts` existed.
 *Forbids:* an empty findings list standing in for a broken tool.
+
+**finding-category metadata** — A caller-supplied value, separate from the
+finding document, that assigns exactly `security`, `correctness` or
+`maintainability` to a particular `ContractFinding` object. The category filter
+keys metadata by object identity, preserves each original finding, and accounts
+for every input as a match or an exclusion: `missing_metadata`,
+`unsupported_metadata` or `not_selected`. Multiple selected categories use OR;
+cross-facet AND requires explicitly composed independent filters.
+*Forbids:* inference from `ContractFinding.category`, severity, state, CWE,
+`rule`, `ruleSource` or `ruleSources`. It also forbids inference from analysis
+findings, `judgement`, confidence, evidence, failures or result counts.
+Normalization of invalid values and treating an exclusion as a finding state or
+a claim that other findings do not exist are forbidden.
 
 **gate** — The checks that must pass on the exact tree being shipped:
 `pnpm gate` (lint, typecheck, typecheck of tests, full suite), `pnpm gate:rust`
