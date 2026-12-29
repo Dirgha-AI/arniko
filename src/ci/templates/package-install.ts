@@ -24,7 +24,7 @@ ARNIKO_TARBALL="${RELEASE_TARBALL}"
 ARNIKO_SHA256="${RELEASE_SHA256}"
 
 command -v node >/dev/null 2>&1 || { echo "arniko needs Node.js >= 22.13.0; node is not on PATH" >&2; exit 3; }
-node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 13)) { console.error("arniko needs Node.js >= 22.13.0, found " + process.versions.node); process.exit(1); }'
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 13)) { console.error("arniko needs Node.js >= 22.13.0, found " + process.versions.node); process.exit(3); }'
 command -v npm >/dev/null 2>&1 || { echo "arniko needs npm on PATH to install the tarball" >&2; exit 3; }
 
 curl -fsSL "$ARNIKO_TARBALL_URL/$ARNIKO_TARBALL" -o "$ARNIKO_TARBALL"
