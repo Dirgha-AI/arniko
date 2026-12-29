@@ -81,11 +81,12 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity and YAML. A JSON document is
-data rather than a program, so it is read and validated but contributes no
-function, call, entry or sink. A YAML file is data rather than a program:
-`parse/yaml.ts` reads anchors and aliases as assignments and reads, and a CI
-document's `run`/`script` text as a command sink. Skipped: everything under `node_modules`, `dist`,
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML and YAML. A JSON or XML
+document is data rather than a program, so it is read and validated but
+contributes no function, call, entry or sink. A YAML file is data rather than a
+program: `parse/yaml.ts` reads anchors and aliases as assignments and reads, and
+a CI document's `run`/`script` text as a command sink. Skipped: everything under
+`node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
@@ -749,6 +750,7 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity` and
+  `@tree-sitter-grammars/tree-sitter-xml` and
   `@tree-sitter-grammars/tree-sitter-yaml`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences

@@ -25,16 +25,18 @@
  * through its table (`M.run`, `M:run`), and `parse/lua.ts` binds the call to
  * the qualified name it spells. JSON is data rather than a program:
  * `parse/json.ts` records no functions, calls or sinks, so a document is
- * analysed without pretending to be executable. Solidity has no free
- * functions in the module model: a contract, interface or library is a class
- * and its public or external functions are entries, read by `parse/solidity.ts`.
- * YAML is data: `parse/yaml.ts` reads anchors and aliases as assignments and
- * reads, and a CI document's `run`/`script` text as a command sink.
+ * analysed without pretending to be executable. XML is data for the same
+ * reason: `parse/xml.ts` validates the document and records no executable
+ * structure. Solidity has no free functions in the module model: a contract,
+ * interface or library is a class and its public or external functions are
+ * entries, read by `parse/solidity.ts`. YAML is data: `parse/yaml.ts` reads
+ * anchors and aliases as assignments and reads, and a CI document's
+ * `run`/`script` text as a command sink.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'yaml';
+  | 'json' | 'sol' | 'xml' | 'yaml';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

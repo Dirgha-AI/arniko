@@ -114,6 +114,7 @@
     "@hono/node-server": "^2.1.13",
     "@tree-sitter-grammars/tree-sitter-kotlin": "1.1.0",
     "@tree-sitter-grammars/tree-sitter-lua": "0.4.1",
+    "@tree-sitter-grammars/tree-sitter-xml": "0.7.0",
     "@tree-sitter-grammars/tree-sitter-yaml": "0.7.1",
     "ajv": "^8.20.0",
     "drizzle-orm": "^0.45.2",
