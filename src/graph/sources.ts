@@ -205,6 +205,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'circom') return false;
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -244,5 +245,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'circom') return false;
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

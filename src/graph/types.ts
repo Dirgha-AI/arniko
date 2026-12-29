@@ -28,11 +28,14 @@
  * analysed without pretending to be executable. Solidity has no free
  * functions in the module model: a contract, interface or library is a class
  * and its public or external functions are entries, read by `parse/solidity.ts`.
+ * Circom is read by `parse/circom.ts` with its own tokenizer and parser: a
+ * template and a function are functions, `include` is a file read and the main
+ * component is the entry.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol';
+  | 'json' | 'sol' | 'circom';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

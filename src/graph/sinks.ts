@@ -330,6 +330,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'rs') return rustMatcher();
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
+  if (ctx.lang === 'circom') return circomMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   return tsMatcher(ctx.imports);
 }
@@ -376,6 +377,18 @@ const LUA_SINKS: Record<string, SinkMatch> = {
   'os.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
   'io.open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
 };
+
+/**
+ * Circom's one file effect: `include "path";` reads a circuit source file at
+ * compile time. Circom runs no process and writes no file, so there is no
+ * command or write sink here.
+ */
+function circomMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    if (calleeText === 'include') return { kind: 'fs_read', cwe: SINK_CWE.fs_read };
+    return null;
+  };
+}
 
 function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {

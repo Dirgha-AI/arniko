@@ -81,7 +81,7 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON and Solidity. A JSON document is data rather than
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity and Circom. A JSON document is data rather than
 a program, so it is read and validated but contributes no function, call, entry
 or sink. Skipped: everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
@@ -178,6 +178,17 @@ in Slim. Rails dispatches to any public method of a class that inherits from
 registration the file writes. `__FILE__ == $0` is Ruby's script start, and a PHP
 file whose top-level code reads a superglobal or `$argv` is a script: that is the
 file `php-fpm` or a shell runs, and it is the only entry a legacy PHP tree has.
+
+Circom is read by `parse/circom.ts` with a tokenizer and a statement-level parser
+written for this module: no npm package ships a prebuilt Circom grammar, so the
+extractor reads the language itself and no compiler or vendored binary is
+needed. `template Name(params) { … }` and `function name(params) { … }` are
+functions, `include "path";` is an import and a file-read sink, and
+`component main = Name();` is the circuit's entry: the template it instantiates.
+Inside a body `<==`, `<--`, `=` and the compound assignments are assignments, a
+call is an identifier followed by arguments, a member chain `c.in` is one symbol
+reference, and `for`, `while` and `if` are recorded as control. Circom runs no
+process and writes no file, so it has no command or write sink.
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line
