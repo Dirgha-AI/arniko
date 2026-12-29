@@ -125,6 +125,13 @@ const ML_SOURCE_PREFIXES = ['Sys.argv', 'stdin', 'input_line', 'read_line'];
  * by the entry point that hands them over.
  */
 const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+/**
+ * YAML seeds nothing. A workflow expression such as `inputs.title` is recorded
+ * as a reference by the extractor, but whether an event field is attacker data
+ * depends on the trigger, which this graph does not model. Seeding it would
+ * turn an unproven shell interpolation into a proven injection.
+ */
+const YAML_SOURCE_PREFIXES: string[] = [];
 
 /**
  * Clojure seeds the command line: `*command-line-args*` is a var every
@@ -324,8 +331,10 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : fn.file.endsWith('.jl')
-                      ? JL_SOURCE_PREFIXES
+                    : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
+                      ? YAML_SOURCE_PREFIXES
+                      : fn.file.endsWith('.jl')
+                        ? JL_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.ml')
