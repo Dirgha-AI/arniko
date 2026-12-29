@@ -18,6 +18,11 @@ above it matches, and a run that selects nothing exits 2 before any scanner
 starts. The selected list is authoritative for `arniko-secrets` and
 `arniko-iac`; scanners that walk the target themselves (`dependencies`, the
 external binaries) and `arniko ci`/MCP do not use it yet.
+It also applies `--max-target-bytes` (default 1,000,000; zero or negative disables;
+KB/MB/GB decimal units), skips an explicit file with an unknown extension as
+`unknown-extension` unless `--scan-unknown-extensions` or `--lang` is given
+(directory walks are never filtered by extension), and normalizes `--lang` to
+the language name the engine adapter takes.
 
 The table is the only place those names are written for completion. One source,
 three shells, so they cannot disagree.

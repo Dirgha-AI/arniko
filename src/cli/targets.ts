@@ -6,7 +6,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { isSourceFile } from '../graph/languages.js';
 
 export const DEFAULT_SEMGREPIGNORE: readonly string[] = [
   '.git', '.svn', '.hg', '_darcs', 'CVS', 'build/', 'vendor/', 'dist/', '*.min.js', '.env/', '.tox/',
@@ -16,11 +17,104 @@ export const DEFAULT_SEMGREPIGNORE: readonly string[] = [
 
 export class TargetSelectionError extends Error {}
 
-export type SkipKind = 'git' | 'semgrepignore' | 'gitignore' | 'exclude' | 'include' | 'symlink' | 'unreadable';
+/** `--max-target-bytes` default: files larger than 1,000,000 bytes are skipped. */
+export const DEFAULT_MAX_TARGET_BYTES = 1_000_000;
+
+export type SkipKind =
+  | 'git'
+  | 'semgrepignore'
+  | 'gitignore'
+  | 'exclude'
+  | 'include'
+  | 'symlink'
+  | 'unreadable'
+  | 'size'
+  | 'unknown-extension';
+
+/**
+ * Extensions a native scanner or the engine reads, beside the source
+ * extensions the graph models. A file with an extension outside this set is
+ * `unknown-extension` when it is named directly on the command line: the
+ * operator has to say `--scan-unknown-extensions` or name the language with
+ * `--lang` before it is read. Files found by walking a directory are not
+ * filtered by extension.
+ */
+const CONFIG_EXTENSIONS = new Set([
+  '.yaml', '.yml', '.json', '.jsonc', '.toml', '.ini', '.cfg', '.conf', '.properties',
+  '.xml', '.gradle', '.tf', '.tfvars', '.hcl', '.template', '.sql', '.sh', '.bash', '.zsh',
+  '.ps1', '.bat', '.cmd', '.md', '.txt', '.lock', '.csv', '.html', '.htm', '.css', '.scss',
+  '.vue', '.svelte', '.proto', '.graphql', '.gql', '.ipynb', '.dockerfile', '.mk', '.cmake',
+  '.env', '.pem', '.key', '.crt', '.cer', '.p12', '.pfx', '.jks', '.keystore', '.asc', '.gpg',
+  '.pub', '.snap', '.log', '.rst', '.adoc', '.tex',
+]);
+
+const KNOWN_NAMES = new Set([
+  'Dockerfile', 'Containerfile', 'Makefile', 'GNUmakefile', 'Jenkinsfile', 'Procfile',
+  'Gemfile', 'Rakefile', 'Vagrantfile', 'Tiltfile', 'Justfile', 'BUILD', 'WORKSPACE',
+  'Brewfile', 'Podfile', 'Fastfile', 'Appfile', 'Deliverfile', 'Snapfile', 'Cartfile',
+  'CMakeLists.txt', 'LICENSE', 'NOTICE', 'README', 'CHANGELOG',
+]);
+
+/** True when the file's extension (or name) is one a scanner reads. */
+export function isKnownTargetFile(file: string): boolean {
+  const base = basename(file);
+  if (base.startsWith('.')) return true;
+  const ext = extname(file).toLowerCase();
+  if (ext === '') return KNOWN_NAMES.has(base);
+  if (isSourceFile(file)) return true;
+  return CONFIG_EXTENSIONS.has(ext);
+}
+
+/** Language names `--lang` accepts, mapped to the name the engine adapter takes. */
+export const LANG_ALIASES: Readonly<Record<string, string>> = {
+  py: 'python', python: 'python',
+  js: 'javascript', javascript: 'javascript',
+  ts: 'typescript', typescript: 'typescript',
+  java: 'java',
+  go: 'go',
+  rb: 'ruby', ruby: 'ruby',
+  php: 'php',
+  c: 'c',
+  cpp: 'cpp', 'c++': 'cpp',
+  cs: 'csharp', csharp: 'csharp',
+  kt: 'kotlin', kotlin: 'kotlin',
+  scala: 'scala',
+  swift: 'swift',
+  rs: 'rust', rust: 'rust',
+};
+
+/** The canonical language name, or null when `--lang` named one this build does not know. */
+export function normalizeLang(raw: string): string | null {
+  return LANG_ALIASES[raw.trim().toLowerCase()] ?? null;
+}
+
+/** Parses `--max-target-bytes`: bytes, or a number with KB, MB or GB (decimal). */
+export function parseMaxTargetBytes(raw: string): { value: number } | { error: string } {
+  const match = /^\s*(-?\d+(?:\.\d+)?)\s*(b|kb|mb|gb)?\s*$/i.exec(raw);
+  if (!match) {
+    return { error: `--max-target-bytes needs a byte count such as 1500000 or 1.5MB, got '${raw}'` };
+  }
+  const amount = Number.parseFloat(match[1] ?? '');
+  const unit = (match[2] ?? 'b').toLowerCase();
+  const multiplier = unit === 'gb' ? 1_000_000_000 : unit === 'mb' ? 1_000_000 : unit === 'kb' ? 1_000 : 1;
+  const value = Math.round(amount * multiplier);
+  if (!Number.isFinite(value)) {
+    return { error: `--max-target-bytes value '${raw}' is not a finite size` };
+  }
+  return { value };
+}
 
 export interface SkippedTarget { path: string; kind: SkipKind; reason: string }
 
-export interface TargetSelectionOptions { include?: readonly string[]; exclude?: readonly string[]; useGitIgnore?: boolean; projectRoot?: string | null }
+export interface TargetSelectionOptions {
+  include?: readonly string[]; exclude?: readonly string[]; useGitIgnore?: boolean; projectRoot?: string | null;
+  /** `--max-target-bytes`: files larger than this are skipped; zero or negative disables. */
+  maxTargetBytes?: number;
+  /** `--scan-unknown-extensions`: explicit files with an unknown extension are selected. */
+  scanUnknownExtensions?: boolean;
+  /** `--lang`: the language of explicit files with an unknown extension. */
+  lang?: string | null;
+}
 
 export interface TargetSelection {
   target: string; projectRoot: string; exists: boolean; explicitFile: boolean;
@@ -164,6 +258,9 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
   let target = resolve(targetInput);
   const include = options.include ?? [];
   const exclude = options.exclude ?? [];
+  const maxTargetBytes = options.maxTargetBytes ?? DEFAULT_MAX_TARGET_BYTES;
+  const scanUnknownExtensions = options.scanUnknownExtensions === true;
+  const lang = options.lang ?? null;
   let targetStat;
   try {
     targetStat = statSync(target);
@@ -242,6 +339,18 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
     if (excludeMatcher.ignored(relP, isDir, minDepth)) return { selected: false, kind: 'exclude', reason: 'excluded by --exclude' };
     if (isDir) return { selected: true };
     if (include.length > 0 && !includeMatcher.matches(relP)) return { selected: false, kind: 'include', reason: 'not matched by --include' };
+    if (maxTargetBytes > 0) {
+      let size = 0;
+      try {
+        size = statSync(abs).size;
+      } catch {
+        // A file that cannot be stat'ed is left for the scanner to report.
+      }
+      if (size > maxTargetBytes) return { selected: false, kind: 'size', reason: `larger than --max-target-bytes (${maxTargetBytes} bytes)` };
+    }
+    if (explicitFile && !scanUnknownExtensions && lang === null && !isKnownTargetFile(abs)) {
+      return { selected: false, kind: 'unknown-extension', reason: 'unknown extension; pass --scan-unknown-extensions or --lang to scan it' };
+    }
     return { selected: true };
   };
 

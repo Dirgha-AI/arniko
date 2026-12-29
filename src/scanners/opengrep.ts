@@ -690,6 +690,9 @@ export class OpenGrepScanner {
         args.push('--exclude-rule', ruleId);
       }
     }
+    if (this.config.lang) {
+      args.push('--lang', this.config.lang);
+    }
 
     if (this.config.maxFileSize) {
       args.push('--max-target-bytes', String(this.config.maxFileSize));
