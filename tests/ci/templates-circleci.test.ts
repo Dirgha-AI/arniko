@@ -50,6 +50,17 @@ describe('the CircleCI template', () => {
     expect(rendered.content).toContain('--fail-on exploitable:critical,reachable:critical');
   });
 
+  it('stores the artifacts before the job exits with the gate status', () => {
+    const gate = rendered.content.indexOf('arniko ci --base');
+    const store = rendered.content.indexOf('store_artifacts');
+    const report = rendered.content.indexOf('Report the gate result');
+    expect(gate).toBeGreaterThan(-1);
+    expect(store).toBeGreaterThan(gate);
+    expect(report).toBeGreaterThan(store);
+    expect(rendered.content).toContain('echo $? > arniko-exit-code');
+    expect(rendered.content).toContain('exit "$code"');
+  });
+
   it('passes the caller policy and tools through', () => {
     const custom = renderTemplate('circleci', { failOn: 'reachable:high', tools: ['opengrep'] });
     expect(custom.content).toContain('--fail-on reachable:high --tools opengrep');

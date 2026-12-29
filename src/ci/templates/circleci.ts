@@ -6,7 +6,9 @@ import type { TemplateOptions } from './index.js';
  *
  * The base ref defaults to main and can be set with ARNIKO_BASE_REF. The image
  * is CircleCI's own Node 22 image; the template name is not a compatibility
- * check for every execution environment.
+ * check for every execution environment. The gate step records its exit code
+ * and the job exits with it after the artifacts are stored, because CircleCI
+ * stops the job at the first failing step.
  */
 export function generateCircleCIConfig(options: TemplateOptions = {}): string {
   const failOn = options.failOn ?? 'exploitable:critical,reachable:critical';
@@ -38,13 +40,21 @@ jobs:
             set -eu
             BASE="\${ARNIKO_BASE_REF:-main}"
             git fetch --no-tags origin "$BASE"
+            set +e
             arniko ci --base "origin/$BASE" --head HEAD --fail-on ${failOn}${tools} --sarif arniko.sarif --summary arniko-ci.json --output comment.md
+            echo $? > arniko-exit-code
+            exit 0
       - store_artifacts:
           path: arniko.sarif
       - store_artifacts:
           path: arniko-ci.json
       - store_artifacts:
           path: comment.md
+      - run:
+          name: Report the gate result
+          command: |
+            code="$(cat arniko-exit-code)"
+            exit "$code"
 
 workflows:
   arniko:
