@@ -156,6 +156,12 @@ const ML_STDIN = new Set(['input_line', 'read_line', 'Stdlib.input_line', 'Stdli
 const JL_STDIN = new Set(['readline']);
 
 /**
+ * Jsonnet's external input: `std.extVar("name")` reads a value the caller
+ * passed in when the file was evaluated. A file with no ext vars has no input.
+ */
+const JSONNET_SOURCES = new Set(['std.extVar']);
+
+/**
  * R's process-level input: the script's arguments and the standard input.
  * `commandArgs` is what an `Rscript` invocation hands the program; `readline`
  * and a bare `scan()` read stdin. A `scan(file = ...)` or `readLines(path)` is
@@ -250,6 +256,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'cairo') return false;
+  if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
@@ -299,6 +306,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'cairo') return false;
+  if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);

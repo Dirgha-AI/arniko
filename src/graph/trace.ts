@@ -125,6 +125,14 @@ const ML_SOURCE_PREFIXES = ['Sys.argv', 'stdin', 'input_line', 'read_line'];
  * by the entry point that hands them over.
  */
 const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+
+/**
+ * Jsonnet seeds `std.extVar`: the call reads a value supplied by whoever
+ * evaluates the file, and the state is keyed on the callee text the extractor
+ * records.
+ */
+const JSONNET_SOURCE_PREFIXES = ['std.extVar'];
+
 /**
  * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
  * `read-line` / `read-char` read the current input port.
@@ -376,6 +384,8 @@ export class Tracer {
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
                         ? SCM_SOURCE_PREFIXES
+                      : fn.file.endsWith('.jsonnet') || fn.file.endsWith('.libsonnet')
+                        ? JSONNET_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
@@ -389,7 +399,7 @@ export class Tracer {
     for (const key of this.childByPrefix.keys()) {
       if (ownerOf(key) !== fn.id) continue;
       const text = textOf(key);
-      if (dotted.some((p) => text.startsWith(p))) seeds.push(key);
+      if (dotted.some((p) => text.startsWith(p) || p.startsWith(`${text}.`))) seeds.push(key);
     }
     return seeds;
   }

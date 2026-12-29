@@ -50,6 +50,9 @@
  * expands `:require` aliases for sink matching, and records `let` bindings as
  * assignments.
  * aliases for sink matching, and records `let` bindings as assignments.
+ * Jsonnet is read by `parse/jsonnet.ts` with its own tokenizer and parser:
+ * `local f(x) = …` is a function, `std.extVar` is a source and `std.parseJson`
+ * is a deserialization sink.
  * Cairo has
  * the same shape in its own syntax: an `#[external(v0)]` function is an entry and
  * `library_call_syscall` is a code-injection sink, read by `parse/cairo.ts`.
@@ -57,7 +60,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'cairo';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'cairo';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

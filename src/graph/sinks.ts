@@ -332,6 +332,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'lua') return luaMatcher();
   if (ctx.lang === 'scm') return scmMatcher();
   if (ctx.lang === 'cairo') return cairoMatcher();
+  if (ctx.lang === 'jsonnet') return jsonnetMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   if (ctx.lang === 'jl') return juliaMatcher();
   if (ctx.lang === 'ml') return ocamlMatcher();
@@ -432,6 +433,26 @@ function cairoMatcher() {
     const member = calleeText.slice(Math.max(calleeText.lastIndexOf('.'), calleeText.lastIndexOf('::')) + 1);
     if (member === 'library_call_syscall') return { kind: 'code_injection', cwe: SINK_CWE.code_injection };
     return null;
+  };
+}
+
+/**
+ * Jsonnet's effects. The three import forms read a file, and `std.parseJson`
+ * and `std.parseYaml` turn text into values. Jsonnet runs no process and writes
+ * no file, so there is no command or write sink here.
+ */
+const JSONNET_SINKS: Record<string, SinkMatch> = {
+  import: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  importstr: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  importbin: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'std.parseJson': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'std.parseYaml': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+};
+
+function jsonnetMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = JSONNET_SINKS[calleeText];
+    return rule ? { ...rule } : null;
   };
 }
 

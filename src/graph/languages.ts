@@ -343,6 +343,11 @@ const HTML_EXT = new Set(['.html', '.htm']);
 const YAML_EXT = new Set(['.yaml', '.yml']);
 /** R source files. The extension is matched case-insensitively, so `.R` too. */
 const R_EXT = new Set(['.r']);
+/**
+ * Jsonnet source files: a program (`.jsonnet`) and a library (`.libsonnet`).
+ * The extractor reads the text itself, so no grammar is loaded for it.
+ */
+const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -390,6 +395,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   json: [...JSON_EXT],
   scm: [...SCM_EXT],
   cairo: [...CAIRO_EXT],
+  jsonnet: [...JSONNET_EXT],
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
@@ -419,6 +425,7 @@ export function langOf(file: string): Lang | null {
   if (JSON_EXT.has(ext)) return 'json';
   if (SCM_EXT.has(ext)) return 'scm';
   if (CAIRO_EXT.has(ext)) return 'cairo';
+  if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
@@ -461,6 +468,7 @@ const SOURCE_EXT = new Set([
   ...ML_EXT,
   '.mli',
   ...CAIRO_EXT,
+  ...JSONNET_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

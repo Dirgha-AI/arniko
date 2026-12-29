@@ -75,6 +75,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'julia', lang: 'jl', aliases: [], grammar: 'tree-sitter-julia' },
   { id: 'ocaml', lang: 'ml', aliases: [], grammar: 'tree-sitter-ocaml' },
   { id: 'cairo', lang: 'cairo', aliases: [], grammar: null },
+  { id: 'jsonnet', lang: 'jsonnet', aliases: [], grammar: null },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
   {
     id: 'terraform',
