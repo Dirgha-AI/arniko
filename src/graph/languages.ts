@@ -140,6 +140,13 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'ml') {
+    // tree-sitter-ocaml ships prebuilt binaries for every platform this product
+    // installs on. The package carries three grammars; `.ml` implementation
+    // files use the `ocaml` one.
+    const mod = (await import('tree-sitter-ocaml')) as unknown as Record<string, unknown>;
+    const inner = (mod.default ?? mod) as Record<string, unknown>;
+    grammar = inner.ocaml;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -199,6 +206,13 @@ const LUA_EXT = new Set(['.lua']);
 const JSON_EXT = new Set(['.json']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
+/**
+ * OCaml implementation files.
+ *
+ * `.mli` is not here: an interface file declares signatures and no body, so it
+ * is counted as unmodelled source rather than read as implementation code.
+ */
+const ML_EXT = new Set(['.ml']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -245,6 +259,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
   sol: [...SOL_EXT],
+  ml: [...ML_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -264,6 +279,7 @@ export function langOf(file: string): Lang | null {
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
   if (SOL_EXT.has(ext)) return 'sol';
+  if (ML_EXT.has(ext)) return 'ml';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -287,6 +303,8 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...ML_EXT,
+  '.mli',
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

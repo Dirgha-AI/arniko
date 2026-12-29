@@ -331,6 +331,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
+  if (ctx.lang === 'ml') return ocamlMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -403,6 +404,44 @@ function solidityMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const member = calleeText.slice(calleeText.lastIndexOf('.') + 1);
     const rule = SOLIDITY_SINKS[member];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * OCaml's effects: the standard library's process, file and deserialisation
+ * calls. `|>` is recorded as a call by the extractor, so `x |> Sys.command`
+ * reaches the same entry as `Sys.command x`.
+ */
+const OCAML_SINKS: Record<string, SinkMatch> = {
+  'Sys.command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.system': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process_in': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process_out': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process_full': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execv': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execve': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execvp': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execvpe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.create_process': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.create_process_env': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Marshal.from_string': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'Marshal.from_channel': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  open_out: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open_out_bin: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open_out_gen: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'Sys.remove': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'Sys.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open_in: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  open_in_bin: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  open_in_gen: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function ocamlMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const name = calleeText.startsWith('Stdlib.') ? calleeText.slice(7) : calleeText;
+    const rule = OCAML_SINKS[name];
     return rule ? { ...rule } : null;
   };
 }

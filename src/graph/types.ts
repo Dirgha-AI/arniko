@@ -28,11 +28,13 @@
  * analysed without pretending to be executable. Solidity has no free
  * functions in the module model: a contract, interface or library is a class
  * and its public or external functions are entries, read by `parse/solidity.ts`.
+ * OCaml names a function with `let f x = ...` or `let f = fun x -> ...`, and a
+ * file's module name qualifies it (`Web.run_job`), read by `parse/ocaml.ts`.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol';
+  | 'json' | 'sol' | 'ml';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

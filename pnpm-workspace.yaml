@@ -44,4 +44,7 @@ allowBuilds:
   # scripts, which no install here runs.
   tree-sitter-solidity: false
   yarn: false
+  # `tree-sitter-ocaml` ships prebuilds for every supported platform, so its
+  # install script has nothing to compile.
+  tree-sitter-ocaml: false
   "@tree-sitter-grammars/tree-sitter-lua": false

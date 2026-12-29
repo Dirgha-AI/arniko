@@ -351,6 +351,8 @@ export class Resolver {
   private readonly libraryLocals = new Set<string>();
   /** PHP: classes and interfaces by the simple name of a base they extend or implement. */
   private readonly classesByBase = new Map<string, Array<{ file: string; name: string }>>();
+  /** OCaml: functions by their module-qualified name, across the repository. */
+  private readonly moduleQnames = new Map<string, FuncRec[]>();
   readonly unresolved: Array<{ call: CallRec; candidates: string[] }> = [];
 
   constructor(
@@ -445,6 +447,20 @@ export class Resolver {
           const list = this.cppQnames.get(fn.qname) ?? [];
           list.push(fn);
           this.cppQnames.set(fn.qname, list);
+        }
+      }
+      if (file.path.endsWith('.ml')) {
+        // OCaml names a function through its module (`Web.run_job`, `M.f`), and
+        // the module and the call often live in different files.
+        for (const fn of file.functions) {
+          if (fn.kind === 'module') continue;
+          const parts = fn.qname.split('.');
+          for (let start = 0; start < parts.length; start += 1) {
+            const key = parts.slice(start).join('.');
+            const list = this.moduleQnames.get(key) ?? [];
+            if (!list.includes(fn)) list.push(fn);
+            this.moduleQnames.set(key, list);
+          }
         }
       }
       for (const fn of file.functions) {
@@ -1212,6 +1228,11 @@ export class Resolver {
     // function the repository declares, so a site whose member exists here stays
     // open instead of becoming an external call with no edge.
     if (call.file.endsWith('.sol') && call.prop) return this.nameIndex.has(call.prop);
+    // OCaml names a function through its module (`Web.run_job`, `Unix.system`):
+    // a dotted call the resolver could not bind may still name a function the
+    // repository declares, so a site whose member exists here stays open
+    // instead of becoming library code with no edge.
+    if (call.file.endsWith('.ml') && call.prop) return this.nameIndex.has(call.prop);
     if (call.prop) return false;
     const name = call.calleeText;
     // `cls(...)` in a classmethod builds an instance of the class itself, the
@@ -1575,6 +1596,15 @@ export class Resolver {
     if (file.endsWith('.lua')) {
       const bound = this.luaCall(call);
       if (bound) return bound;
+    }
+
+    if (file.endsWith('.ml') && call.prop) {
+      // A module-qualified call (`Web.run_job`, `M.f`) names a function the
+      // repository declares under that qualified name; bind it when exactly one
+      // function carries the name, before the generic member lookup reads the
+      // module as an unknown object.
+      const candidates = this.moduleQnames.get(call.calleeText) ?? [];
+      if (candidates.length === 1) return candidates[0] ?? null;
     }
 
     if (prop) {
