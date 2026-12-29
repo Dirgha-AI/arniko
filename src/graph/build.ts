@@ -851,7 +851,10 @@ export class Resolver {
           if (forcedFn) {
             callee = forcedFn;
             how = 'forced';
-          } else if ((this.options.uniqueNames ?? true) && internal && !this.receiverIsKnownClass(file.path, call, caller)) {
+          } else if (
+            !file.path.endsWith('.move') && (this.options.uniqueNames ?? true) && internal &&
+            !this.receiverIsKnownClass(file.path, call, caller)
+          ) {
             const candidates = (this.nameIndex.get(target) ?? []).filter(
               (f) => f.id !== caller.id && this.inferable(file.path, f),
             );
@@ -1624,6 +1627,15 @@ export class Resolver {
     if (file.endsWith('.clj') || file.endsWith('.cljs') || file.endsWith('.cljc')) {
       const bound = this.cljCall(call);
       if (bound) return bound;
+    }
+    if (file.endsWith('.move')) {
+      if (call.dynamic) return null;
+      const local = this.fnsByFile.get(file) ?? [];
+      const candidates = local.filter(
+        (fn) => fn.id !== caller.id && fn.kind !== 'module' && (calleeText === fn.name || calleeText === fn.qname),
+      );
+      // Address linking and nonlocal dispatch are not inferred from a name.
+      return candidates.length === 1 ? (candidates[0] ?? null) : null;
     }
 
     if (prop) {

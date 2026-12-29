@@ -62,11 +62,8 @@ or explicitly unable to answer.
   by `--bind unique` or by a binder is recorded in `path.inferredEdges`; a route
   through one is `reachable` at most, never `exploitable`. The resolver may fail
   to resolve; it may not guess ("first file sorted", "the only candidate").
-- **The index belongs to the repository, not the working directory:**
-  `<target>/.arniko/graph.db`. The MCP server is the one exception and indexes
-  into `$XDG_CACHE_HOME/arniko/graph/<target key>`, because its tools are
-  advertised read-only. When the cache would sit inside the target, the analysis
-  reports `mcp_index_inside_target` and findings stay `present`.
+- **The index is `<target>/.arniko/graph.db`** unless MCP needs its read-only
+  cache; an index inside the MCP target reports `mcp_index_inside_target`.
 - **A handler factory's entries are what it returns, never the factory.**
   `app.use(login())` runs `login` once at registration; the request runs the
   literal it returns (`FuncRec.returnedBy`). An unresolved factory gives no
@@ -75,14 +72,17 @@ or explicitly unable to answer.
   `tests/graph/express-factories.test.ts` covers these and the above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
   Parse rows are reused by SHA, so a resolver bump alone never reparses them.
-- **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
-  the index signature. Without the bump, an incremental rebuild keeps answering
-  with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the
-  same job for the contract's provenance record.
+- **Resolver changes bump `RESOLVER_VERSION`.** `GRAPH_PROVIDER_VERSION` does
+  the same for the contract's provenance; both are part of their index signature.
 - **`node:sqlite` is loaded lazily.** Commands that never touch the graph do not
   load it; a missing builtin exits with a clear message, not a stack trace.
 - **The scan asks the graph; the graph never asks the scan.** One seam,
   `provider.ts`, implementing `ReachabilityProvider`.
+
+- **Move is local and dialect-neutral.** Only an exact/declared name in one file
+  binds; no other-file, address, object or generic inference. Entries are caller
+  evidence, never attacker/authorization/execution proof. Unknown dialects still
+  parse; malformed reads set `parseError` and are counted as `parse_failure`.
 
 ## Tests
 
@@ -96,7 +96,8 @@ pnpm vitest run tests/graph tests/e2e/graph.test.ts tests/graph/scan-contract.te
 `tests/graph/reachability.test.ts` covers the four states in both languages,
 cross-file parameter flow, callbacks, framework entries, incremental indexing
 including a deleted file, and the `not_analysed` path when a repository has no
-entry points. Tests skip when `node:sqlite` is absent.
+entry points. `tests/graph/parse/move.test.ts` covers Move and its failure and
+local-binding limits. Tests skip when `node:sqlite` is absent.
 
 **There is no coverage floor for this directory yet.** The figure has to come
 from the runner, not a local run; `vitest.config.ts` records that as a comment.
@@ -114,6 +115,5 @@ built on a missing edge, which looks like a considered verdict.
 - Never let an inferred edge produce `exploitable`, in the graph or downstream.
 - Never write the index into a directory the caller asked to scan from the MCP
   tools.
-- Never raise the number of bound calls as a goal in itself; the README shows
-  that name-unique inference adds 1,603 bindings and nine false `exploitable`
-  claims while recovering no true positive.
+- Never raise the number of bound calls as a goal in itself; the README measures
+  the false paths that name-unique inference adds.

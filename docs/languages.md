@@ -16,6 +16,9 @@ binding names the extractor that reads the file.
 
 - A name resolves by id, canonical name or alias, without regard to case.
 - An extension maps through `langOf` to exactly one identity.
+- `.move` maps to the `move` reader for both Aptos and Sui. Core parsing does not
+  infer a dialect, and `move-on-aptos` / `move-on-sui` are registry aliases.
+- A built-in reader is named `native:<path>` in the identity's `grammar` field.
 - An unknown name is refused with the known ids.
 - An unknown source extension is reported as `language_not_modelled`.
 - Extensions are partitioned across identities: `.jsx` is the `jsx` identity,
@@ -39,7 +42,7 @@ three values:
 
 | Lifecycle | What reads the files |
 |---|---|
-| `extractor` | A native tree-sitter grammar and graph extractor |
+| `extractor` | A tree-sitter grammar or declared native reader and graph extractor |
 | `infrastructure` | The IaC parser and check evaluator, not the code graph |
 | `data` | A grammar that validates the document, with no executable graph |
 
@@ -47,6 +50,13 @@ Each declared record carries ten capability flags: `parse`, `functions`,
 `classes`, `calls`, `imports`, `entries`, `sinks`, `sources`, `taint` and
 `crossFile`. A flag is true only when the conformance corpus proves it. The
 record also lists its limits and the test paths that prove the declaration.
+
+Move declares `parse`, `functions`, `classes`, `calls`, `imports` and `entries`.
+Resources count as type declarations, not object-oriented classes. Local values
+and calls do not establish nonlocal flow. Aptos events are observation calls,
+not vulnerability sinks; Sui object evidence is a separate dialect row. No sink,
+source, taint or cross-file maturity is established. Dialect-unknown input stays
+modelled Move core. A parse error is `parse_failure`, not an empty analysis.
 
 A maturity label does not promise a rule inventory or nonlocal analysis scope.
 Read the capability flags and the limits for what a language actually does.

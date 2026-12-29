@@ -327,6 +327,8 @@ const CPP_EXT = new Set([
 ]);
 
 /** Every file extension each native language reads, from the same sets `langOf` uses. */
+const MOVE_EXT = new Set(['.move']);
+
 export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   ts: [...TS_EXT],
   js: [...JS_EXT],
@@ -351,6 +353,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   xml: [...XML_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
+  move: [...MOVE_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -375,6 +378,7 @@ export function langOf(file: string): Lang | null {
   if (XML_EXT.has(ext)) return 'xml';
   if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
+  if (MOVE_EXT.has(ext)) return 'move';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -403,6 +407,7 @@ const SOURCE_EXT = new Set([
   ...HTML_EXT,
   ...CLJ_EXT,
   ...SCM_EXT,
+  ...MOVE_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

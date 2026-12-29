@@ -133,6 +133,9 @@ const YAML_SOURCE_PREFIXES: string[] = [];
  */
 const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
 
+/** Move entry evidence is not inferred from another language's source names. */
+const MOVE_SOURCE_PREFIXES: string[] = [];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -330,7 +333,9 @@ export class Tracer {
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
                         ? SCM_SOURCE_PREFIXES
-                      : isCFamilyPath(fn.file)
+                        : fn.file.endsWith('.move')
+                          ? MOVE_SOURCE_PREFIXES
+                          : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
                         ? CS_SOURCE_PREFIXES

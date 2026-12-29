@@ -71,6 +71,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'scheme', lang: 'scm', aliases: [], grammar: 'tree-sitter-wasm/scheme' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
+  { id: 'move', lang: 'move', aliases: ['move-on-aptos', 'move-on-sui'], grammar: 'native:src/graph/parse/move.ts' },
   {
     id: 'terraform',
     lang: null,

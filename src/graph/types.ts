@@ -37,12 +37,13 @@
  * `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a quoted form is
  * data, and `(command-line)` is the process argv. Clojure has no per-file
  * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
- * aliases for sink matching, and records `let` bindings as assignments.
+ * aliases for sink matching, and records `let` bindings as assignments. Move
+ * shares one core reader for Aptos and Sui, without nonlocal resolution.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'clj' | 'scm';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'clj' | 'scm' | 'move';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

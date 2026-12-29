@@ -78,6 +78,8 @@ design anything.
 | [0061](0061-bounded-external-comment-syntax.md) | External compatibility comments have a bounded syntax | `src/triage/externalComments.ts`, `tests/triage/externalComments.test.ts`, `docs/external-comment-syntax.md` | Accepted |
 | [0062](0062-inline-suppression-placement.md) | Source-line annotations place exclusions by exact comment evidence | `src/contract/inlinePlacement.ts`, `tests/contract/inlinePlacement.test.ts`, `docs/inline-suppression-placement.md` | Accepted |
 
+| [0063](0063-move-core-reader.md) | One deterministic Move reader and identity, bounded local binding and dialect evidence | `src/graph/`, `src/graph/parse/` | Accepted |
+
 ## Writing one
 
 1. Copy `TEMPLATE.md` to `NNNN-<slug>.md`, where `NNNN` is the next number.

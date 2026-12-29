@@ -31,6 +31,7 @@ import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseMoveFile } from './parse/move.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -168,8 +169,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 22 binds Clojure: a bare call to the `defn` of the same name in its own
  * namespace, a namespace-qualified call `demo.core/run` through the file that
  * declares that namespace, and a `:refer`red name through its import.
+ * 23 binds Move only to the exact declared name in its own file; other-file
+ * unique names are not address, object or generic evidence.
  */
-const RESOLVER_VERSION = 22;
+const RESOLVER_VERSION = 23;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -239,8 +242,10 @@ const RESOLVER_VERSION = 22;
  * becomes a parse failure rather than an unread file.
  * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
+ * 27 adds Move: `.move` files are read by the native Aptos/Sui core reader
+ * rather than being left outside the denominator.
  */
-const PARSER_VERSION = 26;
+const PARSER_VERSION = 27;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -544,7 +549,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                   ? await parseClojureFile(file.path, source)
                                                   : file.lang === 'scm'
                                                     ? await parseSchemeFile(file.path, source)
-                                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                    : file.lang === 'move'
+                                                      ? await parseMoveFile(file.path, source)
+                                                      : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);
