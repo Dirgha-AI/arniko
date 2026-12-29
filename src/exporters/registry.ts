@@ -171,7 +171,7 @@ export function formatNamesInUse(): string {
 export interface RenderOptions {
   /** The engine version the CLI knows, so a stand-alone projection names the same build. */
   toolVersion?: string;
-  /** Validated rule-defined fixes to attach to SARIF results, keyed by finding id. */
+  /** Validated rule-defined fixes to attach to SARIF results, matched by finding id. */
   ruleFixes?: readonly SarifRuleFix[];
 }
 

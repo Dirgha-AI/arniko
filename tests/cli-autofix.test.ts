@@ -165,16 +165,16 @@ describe('SARIF fixes', () => {
     const run = runCli(scanArgs(root, ['--format', 'sarif', '--fix-rules', rules]), root, scannerPathEnv(bin));
     expect(run.status, run.output).toBe(0);
     const sarif = JSON.parse(run.stdout) as {
-      runs: Array<{ results: Array<{ fixes?: Array<{ description: { text: string }; artifactChanges: Array<{ artifactLocation: { uri: string }; replacements: Array<{ deletedRegion: Record<string, number>; insertedContent: { text: string } }> }> }> }> }>;
+      runs: Array<{ results: Array<{ fixes?: Array<{ description: { text: string }; artifactChanges: Array<{ artifactLocation: { uri: string; uriBaseId?: string }; replacements: Array<{ deletedRegion: Record<string, number>; insertedContent: { text: string } }> }> }> }> }>;
     };
     const fix = sarif.runs[0]?.results?.[0]?.fixes?.[0];
     expect(fix?.description.text).toContain('arniko.test.eval');
     const change = fix?.artifactChanges[0];
-    expect(change?.artifactLocation.uri).toBe('src/app.py');
-    expect(change?.replacements[0]?.deletedRegion).toMatchObject({ startLine: 3, startColumn: 1, endLine: 3 });
+    expect(change?.artifactLocation).toMatchObject({ uri: 'src/app.py', uriBaseId: '%SRCROOT%' });
+    expect(change?.replacements[0]?.deletedRegion).toMatchObject({ startLine: 3, startColumn: 1, endLine: 3, endColumn: 17 });
     expect(change?.replacements[0]?.insertedContent.text).toBe('ast.literal_eval(user_input)');
     // A SARIF fix artifact is a suggestion: the scan did not write the file.
-    expect(readFileSync(join(root, 'src', 'app.py'), 'utf8')).toContain('eval(user_input)');
+    expect(readFileSync(join(root, 'src', 'app.py'), 'utf8')).toBe('import os\n\neval(user_input)\nprint("done")\n');
   });
 
   it('writes the same fixes to a --sarif file', () => {
@@ -188,7 +188,18 @@ describe('SARIF fixes', () => {
       runs: Array<{ results: Array<{ fixes?: Array<{ artifactChanges: Array<{ replacements: Array<{ deletedRegion: Record<string, number>; insertedContent: { text: string } }> }> }> }> }>;
     };
     const replacement = sarif.runs[0]?.results?.[0]?.fixes?.[0]?.artifactChanges[0]?.replacements[0];
-    expect(replacement?.deletedRegion).toMatchObject({ startLine: 3, startColumn: 1, endLine: 3 });
+    expect(replacement?.deletedRegion).toMatchObject({ startLine: 3, startColumn: 1, endLine: 3, endColumn: 17 });
     expect(replacement?.insertedContent.text).toBe('safe()');
+    expect(readFileSync(join(root, 'src', 'app.py'), 'utf8')).toContain('eval(user_input)');
+  });
+
+  it('attaches no fixes when the rule fix does not match the finding line', () => {
+    const root = target();
+    const rules = join(root, 'fixes.yml');
+    writeFileSync(rules, 'rules:\n  - id: arniko.test.eval\n    fix-regex:\n      regex: "never_matches"\n      replacement: x\n');
+    const run = runCli(scanArgs(root, ['--format', 'sarif', '--fix-rules', rules]), root, scannerPathEnv(bin));
+    expect(run.status, run.output).toBe(0);
+    const sarif = JSON.parse(run.stdout) as { runs: Array<{ results: Array<{ fixes?: unknown[] }> }> };
+    expect(sarif.runs[0]?.results?.[0]?.fixes).toBeUndefined();
   });
 });

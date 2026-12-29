@@ -10,7 +10,7 @@
  */
 
 import { buildContractDocument } from '../contract/normalise.js';
-import { sarifFromContract, sarifRun } from '../contract/sarif.js';
+import { encodeRelativeUri, normaliseArtifactPath, sarifFromContract, sarifRun } from '../contract/sarif.js';
 import type { ContractDocument, Severity } from '../contract/types.js';
 import { normaliseSeverity } from '../scanners/contract.js';
 import type { Finding } from '../orchestrator.js';
@@ -108,6 +108,8 @@ export function sarifWithRuleFixes(
   const sarif = sarifFromContract(document, options);
   const ruleFixes = options.ruleFixes ?? [];
   if (ruleFixes.length === 0) return sarif;
+  const scanTarget = document.scan.target;
+  const scanRoot = scanTarget.kind === 'path' ? scanTarget.value : null;
   const byFinding = new Map<string, SarifRuleFix[]>();
   for (const fix of ruleFixes) {
     const bucket = byFinding.get(fix.findingId) ?? [];
@@ -123,7 +125,7 @@ export function sarifWithRuleFixes(
         description: { text: fix.description },
         artifactChanges: [
           {
-            artifactLocation: { uri: fix.file },
+            artifactLocation: { uri: encodeRelativeUri(normaliseArtifactPath(fix.file, scanRoot).path), uriBaseId: '%SRCROOT%' },
             replacements: [{ deletedRegion: fix.deletedRegion, insertedContent: { text: fix.insertedContent } }],
           },
         ],
