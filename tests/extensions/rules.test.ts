@@ -473,6 +473,9 @@ describe('language selection', () => {
     expect(run.status).toBe('completed');
     expect(run.findings.map((finding) => finding.location?.file)).toEqual(['app.lua']);
     expect(run.examined.files).toBe(1);
+
+    const refused = parseRuleCollection(EVAL_RULES.replace('languages: [python]', 'languages: [apex]'), 'apex.rules.yaml');
+    expect(refused.issues[0]?.message).toContain('lua');
   });
 
   it('keeps the native identity of a rule finding', async () => {
