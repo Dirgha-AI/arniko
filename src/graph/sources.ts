@@ -150,6 +150,16 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
 /**
+ * R's process-level input: the script's arguments and the standard input.
+ * `commandArgs` is what an `Rscript` invocation hands the program; `readline`
+ * and a bare `scan()` read stdin. A `scan(file = ...)` or `readLines(path)` is
+ * not here, because the file it names is a path the program chose rather than
+ * the process boundary.
+ */
+const R_STDIN = new Set(['commandArgs', 'readline', 'scan']);
+const R_KNOWN_NAMESPACES = /^(?:base|utils|DBI|httr|curl)::/;
+
+/**
  * Scheme's process-level input: `(command-line)` returns the argv list, and
  * `read-line` / `read-char` read the current input port, which a script's is
  * stdin.
@@ -169,7 +179,7 @@ const CLJ_STDIN = new Set(['read-line', 'clojure.core/read-line']);
  * function that happens to call `req.get(...)` is not an entry point.
  */
 export function isProcessSource(lang: Lang, calleeText: string): boolean {
-  // No source or process boundary is established for Circom (ADR 0062).
+  // No source or process boundary is established for Circom (ADR 0063).
   if (lang === 'circom') return false;
   if (lang === 'java' || lang === 'kt' || lang === 'scala') {
     // A `main` is the one process-level entry Java has, and the extractor
@@ -225,6 +235,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
+  if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
@@ -268,6 +279,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'yaml') return false;
+  if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

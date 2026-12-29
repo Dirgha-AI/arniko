@@ -75,7 +75,7 @@ or explicitly unable to answer.
   `tests/graph/express-factories.test.ts` covers these and the above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
   Circom's native reader (`parse/circom.ts`) records the structural subset in
-  decision 0062. Parse rows are reused by SHA; resolver bumps never reparse them.
+  decision 0063. Parse rows are reused by SHA; resolver bumps never reparse them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the

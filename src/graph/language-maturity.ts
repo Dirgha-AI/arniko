@@ -167,6 +167,27 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/parse/html.test.ts'],
   },
+  r: {
+    id: 'r',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      calls: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+    },
+    limits: [
+      'A function is an assignment whose right-hand side is a `function` definition; S3, S4 and R6 class systems are not modelled.',
+      '`commandArgs`, `readline` and `scan` are the process inputs; a sink reached from them is `reachable`, never `exploitable`.',
+      'A call through a value (`get(name)(x)`, `do.call`, `fns[[1]](x)`) stays dynamic and is never called unreachable; cross-file binding and imports are not claimed.',
+    ],
+    conformance: ['tests/graph/parse/r.test.ts'],
+  },
   clojure: {
     id: 'clojure',
     state: 'declared',

@@ -1,4 +1,4 @@
-# 0062. Circom starts with a native structural reader and explicit capability limits
+# 0063. Circom starts with a native structural reader and explicit capability limits
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
@@ -32,8 +32,8 @@ ambiguous construction stays unresolved. Local references retain the exact owner
 
 Templates and functions are function records; construction is an ordinary call.
 Top-level wiring uses a synthetic module caller, never an entry. Existing fields
-carry source spans. No field is added: `PARSER_VERSION` moves to 28 (27 introduced
-Circom) and `RECORD_VERSION` remains 8.
+carry source spans. No field is added: `PARSER_VERSION` moves to 28 and
+`RECORD_VERSION` remains 8.
 
 Unsupported or malformed syntax in the bounded reader returns a source-line
 `parseError`; no partial records survive. No include-derived resolution, entry,

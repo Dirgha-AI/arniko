@@ -81,17 +81,20 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Clojure,
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Clojure,
 Scheme and Circom. A JSON or XML document is data and an HTML document is markup rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
 reads anchors and aliases as assignments and reads, and a CI document's
-`run`/`script` text as a command sink. Clojure is read by the WebAssembly grammar
-in `tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at
-install time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions,
-`-main` is the CLI entry, a `:require` alias expands for sink matching, and
-`let`-style bindings are recorded as assignments. `arniko graph languages` prints each
-language's identity, lifecycle and declared maturity (`docs/languages.md`).
+`run`/`script` text as a command sink. R defines functions with
+`name <- function(...)`; `commandArgs`, `readline` and `scan` are its process
+inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
+Clojure is read by the WebAssembly grammar in `tree-sitter-wasm` through
+`web-tree-sitter`, so it needs no compiler at install time; `defn`/`defn-`/`defmacro`
+and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
+alias expands for sink matching, and `let`-style bindings are recorded as
+assignments. `arniko graph languages` prints each language's identity, lifecycle
+and declared maturity (`docs/languages.md`).
 
 Circom (`.circom`) uses deterministic `parse/circom.ts`, not tree-sitter or an
 install-time toolchain. It reads declarations, includes, component construction
@@ -99,7 +102,7 @@ as calls, local assignments/constraints and `for`/`if` spans. Signals are not
 request input; `component main` is not an entry. The reader emits no entries,
 sources, sinks, taint or cross-file resolution evidence. Malformed or unsupported
 input yields a source-line `parseError`; ambiguous constructions stay unresolved.
-`PARSER_VERSION` is 28 and `RECORD_VERSION` stays 8. ADR 0062 records the absent
+`PARSER_VERSION` is 28 and `RECORD_VERSION` stays 8. ADR 0063 records the absent
 npm grammars and missing `tree-sitter-wasm` manifest entry.
 
 Skipped: everything under
@@ -780,8 +783,8 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`, `@tree-sitter-grammars/tree-sitter-xml`,
-  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`, `web-tree-sitter`
-  and `tree-sitter-wasm`.
+  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`,
+  `@davisvaughan/tree-sitter-r`, `web-tree-sitter` and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
   `ERR_PNPM_IGNORED_BUILDS`).

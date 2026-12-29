@@ -160,6 +160,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   } else if (lang === 'yaml') {
     const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'r') {
+    // r-lib/tree-sitter-r, MIT. The tarball carries a prebuilt binary for
+    // every platform this product installs on, so nothing compiles here.
+    const mod = await import('@davisvaughan/tree-sitter-r');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -301,6 +306,8 @@ const HTML_EXT = new Set(['.html', '.htm']);
  * Lockfiles are skipped by name; they are generated dependency data, not code.
  */
 const YAML_EXT = new Set(['.yaml', '.yml']);
+/** R source files. The extension is matched case-insensitively, so `.R` too. */
+const R_EXT = new Set(['.r']);
 const CIRCOM_EXT = new Set(['.circom']);
 const C_EXT = new Set(['.c']);
 /**
@@ -351,6 +358,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
+  r: [...R_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
   circom: [...CIRCOM_EXT],
@@ -376,6 +384,7 @@ export function langOf(file: string): Lang | null {
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
+  if (R_EXT.has(ext)) return 'r';
   if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
   if (CIRCOM_EXT.has(ext)) return 'circom';
