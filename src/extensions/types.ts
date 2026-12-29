@@ -67,6 +67,11 @@ export interface DeclarativeCheck {
     include: readonly string[];
     exclude?: readonly string[];
   };
+  /** Per-check path scope: narrows `targets` for this check alone. */
+  paths?: {
+    include?: readonly string[];
+    exclude?: readonly string[];
+  };
   match: {
     all?: readonly TextCondition[];
     any?: readonly TextCondition[];

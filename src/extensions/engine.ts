@@ -125,6 +125,10 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
 
   let candidates: string[];
   try {
+    // `paths` narrows the check's own file set: a file must match targets.include
+    // and, when paths.include is given, paths.include too. paths.exclude removes
+    // files from the set. Both are per check, unlike the CLI's target-wide filters.
+    const pathsExclude = check.paths?.exclude ?? [];
     if (check.languages && check.languages.length > 0) {
       const declared = new Set(check.languages);
       candidates = (await files.list())
@@ -133,8 +137,16 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
           return lang !== null && declared.has(lang);
         })
         .sort();
+      if (check.paths && (pathsExclude.length > 0 || check.paths.include)) {
+        const scoped = new Set(await files.match([...(check.paths.include ?? ['**'])], pathsExclude));
+        candidates = candidates.filter((file) => scoped.has(file));
+      }
     } else {
-      candidates = await files.match([...check.targets.include], check.targets.exclude ?? []);
+      candidates = await files.match([...check.targets.include], [...(check.targets.exclude ?? []), ...pathsExclude]);
+      if (check.paths?.include) {
+        const allowed = new Set(await files.match([...check.paths.include], []));
+        candidates = candidates.filter((file) => allowed.has(file));
+      }
     }
   } catch (error) {
     return {
@@ -144,11 +156,13 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
   }
 
   if (candidates.length === 0) {
-    const reason =
-      check.languages && check.languages.length > 0
-        ? `no file in the target is one of the declared languages (${check.languages.map(languageName).join(', ')})`
-        : `no file matched targets.include (${check.targets.include.join(', ')})`;
-    return outcome(check, 'skipped', reason, startedAt);
+    if (check.languages && check.languages.length > 0) {
+      return outcome(check, 'skipped', `no file in the target is one of the declared languages (${check.languages.map(languageName).join(', ')})`, startedAt);
+    }
+    const scope = check.paths?.include
+      ? `targets.include (${check.targets.include.join(', ')}) and paths.include (${check.paths.include.join(', ')})`
+      : `targets.include (${check.targets.include.join(', ')})`;
+    return outcome(check, 'skipped', `no file matched ${scope}`, startedAt);
   }
   if (conditions.length === 0) {
     return { ...outcome(check, 'failed', 'the check has no conditions', startedAt), failureKind: 'internal' };

@@ -11,6 +11,7 @@
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import { CHECK_DOCUMENT_VERSION, CHECK_DOCUMENT_VERSIONS } from './compat.js';
+import { compileGlob } from './glob.js';
 import type { CheckIssue, DeclarativeCheck, PluginDefinition } from './types.js';
 
 export const SeveritySchema = z.enum(['critical', 'high', 'medium', 'low', 'info']);
@@ -28,6 +29,42 @@ export const TextConditionSchema = z.strictObject({
 });
 
 const ConditionSchema = TextConditionSchema;
+
+/**
+ * `paths`: the per-check path scope, beside `targets`.
+ *
+ * `targets` names the files a check reads; `paths` narrows that set for this
+ * check alone, the way a rule's own include/exclude filters do. A file must
+ * match `targets.include` and, when `paths.include` is given, `paths.include`
+ * too; `paths.exclude` removes files from the set. At least one of the two is
+ * required, and a glob that does not compile fails at load.
+ */
+const PathsSchema = z
+  .strictObject({
+    include: z.array(GlobSchema).min(1).optional(),
+    exclude: z.array(GlobSchema).optional(),
+  })
+  .superRefine((paths, ctx) => {
+    if ((paths.include?.length ?? 0) === 0 && (paths.exclude?.length ?? 0) === 0) {
+      ctx.addIssue({ code: 'custom', path: [], message: 'paths needs include or exclude' });
+    }
+    for (const [key, globs] of [
+      ['include', paths.include],
+      ['exclude', paths.exclude],
+    ] as const) {
+      for (const glob of globs ?? []) {
+        try {
+          compileGlob(glob);
+        } catch (error) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `the glob '${glob}' does not compile: ${error instanceof Error ? error.message : String(error)}`,
+          });
+        }
+      }
+    }
+  });
 
 const ExpectedFindingSchema = z.strictObject({
   file: z.string().min(1),
@@ -63,6 +100,7 @@ const CheckDocumentSchema = z
       include: z.array(GlobSchema).min(1),
       exclude: z.array(GlobSchema).optional(),
     }),
+    paths: PathsSchema.optional(),
     match: z.strictObject({
       all: z.array(ConditionSchema).optional(),
       any: z.array(ConditionSchema).optional(),

@@ -272,6 +272,8 @@ export interface OpenGrepConfig {
   /** Rule ids the engine skips; each is passed as --exclude-rule. */
   excludeRules?: string[];
   includePatterns?: string[];
+  /** `--lang`: the language of explicit files with an unknown extension. */
+  lang?: string;
   maxFileSize?: number;     // Skip files larger than this (bytes)
   /** Respect `.gitignore` when the target is in a git repository. Default true. */
   useGitIgnore?: boolean;

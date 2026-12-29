@@ -58,7 +58,15 @@ import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
 import { SHELLS, completionScript } from './cli/completion.js';
-import { selectTargets, selectionSummary, TargetSelectionError, type TargetSelection } from './cli/targets.js';
+import {
+  DEFAULT_MAX_TARGET_BYTES,
+  normalizeLang,
+  parseMaxTargetBytes,
+  selectTargets,
+  selectionSummary,
+  TargetSelectionError,
+  type TargetSelection,
+} from './cli/targets.js';
 import { scanTree } from './ci/scan.js';
 import { resolveTreeSource } from './ci/tree.js';
 import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js';
@@ -258,6 +266,12 @@ interface ParsedArgs {
   exclude: string[];
   useGitIgnore: boolean;
   projectRoot: string | null;
+  /** `--max-target-bytes`: files larger than this are skipped; zero or negative disables. */
+  maxTargetBytes: number;
+  /** `--scan-unknown-extensions`: explicit files with an unknown extension are selected. */
+  scanUnknownExtensions: boolean;
+  /** `--lang`: the language of explicit files with an unknown extension. */
+  lang: string | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -459,6 +473,9 @@ function parseArgs(): ParsedArgs {
     exclude: [],
     useGitIgnore: true,
     projectRoot: null,
+    maxTargetBytes: DEFAULT_MAX_TARGET_BYTES,
+    scanUnknownExtensions: false,
+    lang: null,
     errors: [],
     base: null,
     head: null,
@@ -756,6 +773,38 @@ function parseArgs(): ParsedArgs {
       case '--no-git-ignore':
         result.useGitIgnore = false;
         break;
+      case '--max-target-bytes': {
+        const parsed =
+          nextArg === undefined
+            ? { error: '--max-target-bytes needs a byte count such as 1500000 or 1.5MB' }
+            : parseMaxTargetBytes(nextArg);
+        if ('error' in parsed) {
+          result.errors.push(parsed.error);
+        } else {
+          result.maxTargetBytes = parsed.value;
+          i++;
+        }
+        break;
+      }
+      case '--scan-unknown-extensions':
+        result.scanUnknownExtensions = true;
+        break;
+      case '--skip-unknown-extensions':
+        result.scanUnknownExtensions = false;
+        break;
+      case '--lang':
+      case '-l': {
+        const normalized = nextArg === undefined ? null : normalizeLang(nextArg);
+        if (normalized === null) {
+          result.errors.push(
+            `--lang needs a language name (python, javascript, typescript, java, go, ruby, php, c, cpp, csharp, kotlin, scala, swift, rust), got '${nextArg ?? ''}'`
+          );
+        } else {
+          result.lang = normalized;
+          i++;
+        }
+        break;
+      }
       case '--fast':
         result.fast = true;
         break;
@@ -1105,6 +1154,20 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --no-git-ignore        Do not consult .gitignore
   --project-root <dir>   Read .gitignore and .semgrepignore from this directory
                          and assume no VCS for it; must be an ancestor of the target
+  --max-target-bytes <n> Skip files larger than this. Bytes, or a number with
+                         KB, MB or GB (decimal): 1500000, 1.5MB. Zero or
+                         negative disables the filter. Default: 1000000
+  --scan-unknown-extensions
+                         Scan a file named directly on the command line even
+                         when its extension is unknown. Files found by walking
+                         a directory are not affected. Default: off
+  --skip-unknown-extensions
+                         Negates --scan-unknown-extensions; the default
+  --lang <language>, -l <language>
+                         The language of an explicit file with an unknown
+                         extension (python, javascript, typescript, java, go,
+                         ruby, php, c, cpp, csharp, kotlin, scala, swift, rust).
+                         Selects the file and passes --lang to the engine
 
 ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --baseline <file>      Read accepted findings from a baseline. Every exclusion
@@ -1828,6 +1891,9 @@ async function handleScan(args: ParsedArgs): Promise<number> {
         exclude: args.exclude,
         useGitIgnore: args.useGitIgnore,
         projectRoot: args.projectRoot,
+        maxTargetBytes: args.maxTargetBytes,
+        scanUnknownExtensions: args.scanUnknownExtensions,
+        lang: args.lang,
       });
     } catch (error) {
       if (error instanceof TargetSelectionError) {
@@ -1921,12 +1987,13 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast || args.excludeRules.length > 0 || selection
+            ...(args.fast || args.excludeRules.length > 0 || selection || args.lang
               ? {
                   opengrep: {
                     config: {
                       ...(args.fast ? { interprocedural: false } : {}),
                       ...(args.excludeRules.length > 0 ? { excludeRules: args.excludeRules } : {}),
+                      ...(args.lang ? { lang: args.lang } : {}),
                       ...(selection?.exists
                         ? {
                             ...(args.include.length > 0 ? { includePatterns: args.include } : {}),

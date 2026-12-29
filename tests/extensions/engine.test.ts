@@ -119,3 +119,60 @@ describe('a text check', () => {
     expect(outcome.reason).toContain('blob.tf');
   });
 });
+
+describe('per-check paths narrow the check\'s own file set', () => {
+  const withPaths = (paths: string): string => WILDCARD_DOCUMENT.replace('match:', `paths:\n${paths}match:`);
+
+  it('paths.exclude keeps the check off a matching file and still reports the others', async () => {
+    const root = await tree({ 'src/main.tf': VULNERABLE_TF, 'vendor/main.tf': VULNERABLE_TF });
+    const outcome = await evaluateDeclarative(check(withPaths('  exclude: ["vendor/**"]\n')), new FileSet(root));
+    expect(outcome.status).toBe('completed');
+    expect(outcome.findings.map((finding) => finding.location?.file)).toEqual(['src/main.tf']);
+  });
+
+  it('paths.include narrows targets.include to the named tree', async () => {
+    const root = await tree({ 'src/main.tf': VULNERABLE_TF, 'other/main.tf': VULNERABLE_TF });
+    const outcome = await evaluateDeclarative(check(withPaths('  include: ["src/**"]\n')), new FileSet(root));
+    expect(outcome.status).toBe('completed');
+    expect(outcome.findings.map((finding) => finding.location?.file)).toEqual(['src/main.tf']);
+  });
+
+  it('skips with both scopes named when no file matches paths.include', async () => {
+    const root = await tree({ 'other/main.tf': VULNERABLE_TF });
+    const outcome = await evaluateDeclarative(check(withPaths('  include: ["src/**"]\n')), new FileSet(root));
+    expect(outcome.status).toBe('skipped');
+    expect(outcome.reason).toContain('paths.include');
+    expect(outcome.findings).toEqual([]);
+  });
+});
+
+describe('per-check paths are validated when the document loads', () => {
+  const withPaths = (paths: string): string => WILDCARD_DOCUMENT.replace('match:', `paths:\n${paths}match:`);
+
+  it('accepts paths.exclude and paths.include beside targets', () => {
+    const excluded = parseCheckDocument(withPaths('  exclude: ["vendor/**"]\n'), 'paths-exclude.check.yaml');
+    expect(excluded.issues).toEqual([]);
+    expect(excluded.check?.paths?.exclude).toEqual(['vendor/**']);
+    const included = parseCheckDocument(withPaths('  include: ["src/**"]\n'), 'paths-include.check.yaml');
+    expect(included.issues).toEqual([]);
+    expect(included.check?.paths?.include).toEqual(['src/**']);
+  });
+
+  it('refuses an empty paths block', () => {
+    const result = parseCheckDocument(withPaths('  {}\n'), 'paths-empty.check.yaml');
+    expect(result.check).toBeNull();
+    expect(result.issues.some((issue) => issue.message.includes('paths needs include or exclude'))).toBe(true);
+  });
+
+  it('refuses an unknown key under paths instead of ignoring it', () => {
+    const result = parseCheckDocument(withPaths('  exlude: ["vendor/**"]\n'), 'paths-typo.check.yaml');
+    expect(result.check).toBeNull();
+    expect(result.issues.map((issue) => issue.message).join(' ')).toMatch(/unrecognized|exlude/i);
+  });
+
+  it('refuses a paths glob that does not compile', () => {
+    const result = parseCheckDocument(withPaths('  exclude: ["[unclosed"]\n'), 'paths-glob.check.yaml');
+    expect(result.check).toBeNull();
+    expect(result.issues.some((issue) => issue.path.includes('exclude'))).toBe(true);
+  });
+});

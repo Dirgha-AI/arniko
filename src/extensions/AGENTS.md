@@ -22,6 +22,10 @@ against a tree, prove them with fixtures, and report them as one scanner
 - **An unknown version is refused, never ignored.** A document that is not
   `arniko.check/1`, or a plugin whose `sdk` range excludes this build, fails to
   load with the version named.
+- **`paths` narrows one check, `targets` names its files.** A check's optional
+  `paths.include` / `paths.exclude` block narrows the check's own file set; at
+  least one is required, an unknown key is refused, and a glob that does not
+  compile fails at load. It never widens `targets.include`.
 - **A bundle is all or nothing.** One document that does not validate stops the
   run. Half a policy applied silently is worse than none.
 - **A rule collection is refused, not converted.** Structural pattern syntax is

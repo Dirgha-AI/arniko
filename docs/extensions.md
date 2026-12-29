@@ -103,6 +103,8 @@ dropped.
 | `metadata` | Optional free-form labels. Experimental. |
 | `targets.include` | Glob patterns naming the files the check reads. Required. |
 | `targets.exclude` | Optional glob patterns removed from the set. |
+| `paths.include` | Optional glob patterns that narrow `targets.include` for this check alone. |
+| `paths.exclude` | Optional glob patterns removed from this check's set. |
 | `match.all` | Conditions that must all hold. |
 | `match.any` | Conditions of which at least one must hold. |
 | `examples` | Fixtures the harness runs. See [Proving a check](#proving-a-check). |
@@ -134,7 +136,13 @@ match:
 time, and the finding lands on the line where the match starts. A pattern that
 does not compile fails when the bundle loads.
 
-The file set comes from `targets.include`.
+The file set comes from `targets.include`. A `paths` block narrows it for this
+check alone: a file must match `targets.include` and, when `paths.include` is
+given, `paths.include` too, and `paths.exclude` removes files from the set. At
+least one of `paths.include` and `paths.exclude` is required; an unknown key is
+refused and a glob that does not compile fails when the bundle loads. Unlike the
+CLI's `--include` and `--exclude`, which scope the whole scan, `paths` applies to
+one check.
 
 ### Rule collections
 
