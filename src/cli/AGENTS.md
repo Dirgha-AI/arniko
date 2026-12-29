@@ -60,8 +60,9 @@ script. `tests/cli-contract.test.ts` covers the bare-invocation welcome screen
 and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI. `tests/cli-metrics.test.ts` covers the opt-in
-metrics transport, aggregate-only payload, positional target beside bare
-`--metrics`, its shield prompt-content preservation, positional target beside bare
+metrics transport, aggregate-only payload, positional targeting beside the bare
+`--metrics` selector, and validation precedence. `tests/cli-shield.test.ts`
+covers the legacy shield metrics flag when the check content is `scan`.
 
 ## Owner
 
