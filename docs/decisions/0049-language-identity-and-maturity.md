@@ -1,4 +1,4 @@
-# 0048. Language identity is one mapping, and maturity is a declared capability set
+# 0049. Language identity is one mapping, and maturity is a declared capability set
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

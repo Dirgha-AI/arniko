@@ -1,26 +1,20 @@
 /**
  * Language identity mapping boundary (SEM-LANG-041).
  *
- * One record per language this build can name. The record says which reader a
- * file maps to: the tree-sitter grammar and extractor for a source language, or
- * the IaC evaluator for an infrastructure file. It makes no claim about
- * analysis scope, rule inventory or maturity — that is the maturity model's job
- * (`language-maturity.ts`), and a label here never implies one.
- *
- * An extension or name that maps to no record is an explicit unknown. The walk
- * reports it as `language_not_modelled`; a selector refuses it with the known
- * names; nothing falls back to a generic parser.
+ * One record per language this build can name, naming the reader a file maps
+ * to. It makes no claim about analysis scope, rule inventory or maturity —
+ * that is the maturity model's job (`language-maturity.ts`). An extension or
+ * name that maps to no record is an explicit unknown: the walk reports
+ * `language_not_modelled`, a selector refuses it, and nothing falls back.
  */
 
 import { LANG_EXTENSIONS, langOf } from './languages.js';
 import type { Lang } from './types.js';
 
 /**
- * What reads the files of a language identity.
- *
- * `extractor` — a native tree-sitter grammar and graph extractor.
- * `infrastructure` — the IaC parser and check evaluator, not the code graph.
- * `data` — a grammar that validates the document; no executable graph.
+ * What reads the files: an `extractor` (native grammar and graph extractor),
+ * `infrastructure` (the IaC evaluator, not the code graph) or `data` (a grammar
+ * that validates a document with no executable graph).
  */
 export type LanguageReader = 'extractor' | 'infrastructure' | 'data';
 
@@ -72,6 +66,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'lua', lang: 'lua', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-lua' },
   { id: 'json', lang: 'json', aliases: [], grammar: 'tree-sitter-json', reader: 'data' },
   { id: 'xml', lang: 'xml', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-xml', reader: 'data' },
+  { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
 ];
 

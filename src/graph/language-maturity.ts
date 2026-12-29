@@ -1,14 +1,11 @@
 /**
  * Language maturity model (SEM-LANG-046).
  *
- * A language's maturity is a declared, tested capability set — never a badge
- * that implies one. The record names the lifecycle kind of reader, the graph
- * capabilities its conformance corpus proves, and what it does not claim. A
- * language with no record is `undeclared` with a reason: consumers must not
- * infer support from the identity alone.
- *
- * The lifecycle vocabulary is distinct from product or feature maturity. A
- * label here does not promise a rule inventory or nonlocal analysis scope.
+ * A language's maturity is a declared, tested capability set: lifecycle kind,
+ * the capabilities its conformance corpus proves, and what it does not claim.
+ * A language with no record is `undeclared` with a reason. The lifecycle
+ * vocabulary is distinct from product maturity and promises no rule inventory
+ * or nonlocal analysis scope.
  */
 
 import {
@@ -154,6 +151,29 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
       'Only `.xml` is mapped; `.xsd`, `.xsl` and `.svg` stay outside the modelled set.',
     ],
     conformance: ['tests/graph/parse/xml.test.ts'],
+  },
+  clojure: {
+    id: 'clojure',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A Clojure namespace is not a class; `defn` defines a function and `-main` is the CLI entry.',
+      'A `:require` alias expands for sink matching, a `:refer` red helper binds across files, and `.edn` data is not mapped.',
+      'A call through a value stays open: the sink is `not_analysed`, never unreachable; a literal shell call is reachable, never exploitable.',
+    ],
+    conformance: ['tests/graph/clojure.test.ts'],
   },
   solidity: {
     id: 'solidity',
