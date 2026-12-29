@@ -132,7 +132,42 @@ exit `0` instead of `2`. The default is `--no-suppress-errors`: a scanner that
 stopped running must not make a build green unless the operator asked for it.
 The comment and the summary still report `inconclusive`, and the summary adds
 `verdict.errorsSuppressed: true` and `verdict.processExitCode: 0`. The flag does
-not change a policy failure (`1`) or a usage error (`3`).
+not change a policy failure (`1`) or a usage error (`3`). `2` remains the actual
+exit for a finding-policy block that also has execution errors.
+
+`execution.errors` in the `arniko.ci/2` summary records named execution failures:
+`scanner_failed`, `parser_error`, `source_error` and `canceled`. Each includes the base or head
+side, native source or scanner identifier, diagnostic and available native codes.
+A partial parser or per-source timeout error stays an error even when the same
+report supplies usable findings. A failed scanner is an error too, including when
+both comparison-side runs failed alike; absence of findings never converts it
+to an execution pass. Those errors make the outcome inconclusive and exit `2`
+under the closed default when a finding policy is requested; suppression only
+changes the process exit, keeping `execution.errors` and `verdict.exitCode: 2`
+in the summary.
+
+These native outcomes do not prove complete file coverage, complete rule coverage
+or semantic equivalence with a supplier implementation. Target non-coverage stays
+in `notCompared`, separate from source errors. An unfamiliar source error retains
+its diagnostic without being relabelled. Only an explicitly advisory level is a
+warning; a structured error at an error, unknown or absent level fails closed,
+including when its type is `MATCH_INSUFFICIENT_RULE`. Available native type,
+code, level, rule ID and path are retained. A diagnostic with no usable source
+ID is kept against the explicit label `(no native source ID recorded)`, never
+dropped or assigned an invented source name. A timeout names the configured bound
+when the wrapper records it; an operator cancellation is reported only when the
+orchestrator records `cancelled`, not inferred from every failure. See
+`docs/decisions/0063-ci-execution-outcome-suppression.md`.
+
+`execution.errors: []` is only this projection's lack of named errors. It is not
+proof of complete coverage or of any particular successful finding transition.
+`CiResult` retains it separately from the findings document; independent
+`CiScan` implementations may use it without extending `arniko.findings/2`.
+When the projection is empty, the existing finding and coverage gate remains
+unchanged, including unchanged findings and unchanged successful input.
+`--fail-on none` remains report-only, including its existing exit behavior; its
+summary records execution errors and `policy.inconclusive` reasons rather than
+silently turning them into a finding policy.
 
 `2` is not a failure of the pull request and not a pass. It is the outcome when a
 comparison cannot be made honestly:

@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_MESSAGE, clampMessage, normaliseScan } from '../../src/contract/normalise.js';
 import { contractIssues } from '../../src/contract/validate.js';
 import { MAX_REASON, clampReason, failedResult, skippedResult } from '../../src/scanners/contract.js';
+import { sourceErrorsFromMetadata } from '../../src/scanners/executionErrors.js';
 import { OpenGrepScanner } from '../../src/scanners/opengrep.js';
 import type { ScannerReport } from '../../src/types/index.js';
 
@@ -231,10 +232,18 @@ exit 0
     const { bin, tree } = stubOpengrep(payload);
 
     const result = await new OpenGrepScanner({ binary: bin }).run({ type: 'codebase', identifier: tree });
-    expect(result.status).toBe('skipped');
+    expect(result.status).toBe('failed');
     expect(result.reason).toContain('PartialParsing');
     expect(result.reason?.length ?? 0).toBeLessThanOrEqual(MAX_REASON);
     expect(result.reason).toMatch(/\[truncated\]$/);
+    // The human reason is bounded; CI still receives the structured native
+    // diagnostic rather than having to parse that reason or lose the failure.
+    expect(sourceErrorsFromMetadata(result.metadata)).toEqual([
+      expect.objectContaining({
+        id: 'arniko-core', nativeCode: 2, type: 'PartialParsing',
+        reason: expect.stringMatching(/^PartialParsing: could not parse /),
+      }),
+    ]);
 
     const document = await normaliseScan({
       scanId: 'scan-opengrep-long-reason',

@@ -25,6 +25,7 @@ import type { ContractDocument } from '../contract/types.js';
 import { censusFiles, familiesOf, isExcludedPath } from './census.js';
 import { diffDocuments } from './diff.js';
 import { evaluateGate } from './gate.js';
+import type { CiExecutionOutcome } from './execution.js';
 import { changedPaths, openTree, resolveTreeSource, type TreeIndex } from './tree.js';
 import type { RuleApplication } from './rules.js';
 import type {
@@ -53,6 +54,8 @@ export interface CiScanRequest {
 export interface CiScanOutput {
   document: ContractDocument;
   applied?: RuleApplication[];
+  /** Exact native per-source errors; file coverage is derived separately. */
+  execution?: CiExecutionOutcome;
 }
 
 export type CiScan = (request: CiScanRequest) => Promise<CiScanOutput>;
@@ -281,6 +284,9 @@ export async function runCi(request: CiRequest, scan: CiScan): Promise<CiResult>
     };
 
     const diff = diffDocuments(base.document, head.document, environment);
+    const execution: CiExecutionOutcome | undefined = baseScan.execution === undefined && headScan.execution === undefined
+      ? undefined
+      : { errors: [...(baseScan.execution?.errors ?? []), ...(headScan.execution?.errors ?? [])] };
     const gate = evaluateGate({
       base: base.document,
       head: head.document,
@@ -292,6 +298,7 @@ export async function runCi(request: CiRequest, scan: CiScan): Promise<CiResult>
       // comparison that read nothing. The headline says so, and the exit code has
       // to agree with it or a pipeline reads a pass.
       coverage: { comparable, treesDiffer },
+      ...(execution ? { execution } : {}),
     });
 
     return {
@@ -308,6 +315,7 @@ export async function runCi(request: CiRequest, scan: CiScan): Promise<CiResult>
         unreadEverywhere,
       },
       notCompared,
+      ...(execution ? { execution } : {}),
       gate,
       rules: headScan.applied ?? baseScan.applied ?? [],
       rulesSource: request.rulesSource,

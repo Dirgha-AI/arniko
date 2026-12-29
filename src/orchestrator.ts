@@ -45,6 +45,7 @@ import { scanners as scannerRegistry } from './scanners/index.js';
 import { blockedReason, deploymentFrom, type Deployment } from './scanners/licensing.js';
 import { ModelProvenance } from './scanners/slsaModel.js';
 import { recordedVersions } from './scanners/versions.js';
+import { sourceErrorsFromMetadata } from './scanners/executionErrors.js';
 import {
   UNKNOWN_REACHABILITY,
   deserializeDeployment,
@@ -1408,6 +1409,7 @@ export class ArnikoOrchestrator {
     let mapped: Finding[] = [];
     let accounting: Record<string, unknown> | undefined;
     let ruleSets: ScannerReport['ruleSets'];
+    let sourceErrors: ScannerReport['sourceErrors'];
 
     try {
       const raw = await this.runScanner(tool, targetId, targetType);
@@ -1421,6 +1423,7 @@ export class ArnikoOrchestrator {
         mapped = this.mapFindings(raw, tool);
         accounting = this.accountingOf(raw);
         ruleSets = ruleUsageOf(raw.metadata);
+        sourceErrors = sourceErrorsFromMetadata(raw.metadata);
       }
     } catch (error) {
       outcome = 'failed';
@@ -1447,6 +1450,7 @@ export class ArnikoOrchestrator {
         ...(failureKind ? { failureKind } : {}),
         ...(accounting ? { accounting } : {}),
         ...(ruleSets ? { ruleSets } : {}),
+        ...(sourceErrors && sourceErrors.length > 0 ? { sourceErrors } : {}),
       },
       findings: mapped,
     };

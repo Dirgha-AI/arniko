@@ -57,7 +57,7 @@ import {
 import { parseJobs } from './cli/workflow.js';
 import { loadRuleSet } from './detectors/ruleEngine.js';
 import { validateRuleFiles } from './rules/validate.js';
-import { runCi, parseFailOn, renderTemplate, TEMPLATE_NAMES } from './ci/index.js';
+import { runCi, parseFailOn, executionGatePolicy, renderTemplate, TEMPLATE_NAMES } from './ci/index.js';
 import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
@@ -3698,6 +3698,7 @@ async function runCiInRepository(
     ({ side, id, target, rules }) =>
       scanTree({
         target,
+        side,
         tools,
         graph: graphMode,
         scanId: `ci-${side}:${id.slice(0, 12)}`,
@@ -3707,14 +3708,14 @@ async function runCiInRepository(
       })
   );
 
-  // `--suppress-errors` (or SEMGREP_SUPPRESS_ERRORS=true) turns an inconclusive
-  // outcome into exit 0. The default is fail-closed: a scanner that stopped
-  // running must not make a build green unless the operator asked for it. The
-  // comment and summary still say inconclusive; only the process exit changes.
+  // ADR 0046's default stays fail-closed. Suppression applies to execution
+  // errors, not to a finding policy failure or a distinct target-coverage gap.
+  // Conservative coverage outcomes remain inconclusive on every side.
   const suppressErrors = ciSuppressErrors(args);
-  const errorsSuppressed = suppressErrors && result.gate.outcome === 'inconclusive';
+  const policy = executionGatePolicy(result.gate, result.execution, suppressErrors);
+  const errorsSuppressed = policy.errorsSuppressed;
 
-  const comment = renderCiComment(result, { summaryPath: args.summary });
+  const comment = renderCiComment(result, { summaryPath: args.summary, errorsSuppressed });
   if (args.summary) {
     writeFileSync(args.summary, renderCiSummary(result, { errorsSuppressed }));
     log(`${COLORS.dim}Summary written to ${args.summary}${COLORS.reset}`);
@@ -3738,7 +3739,7 @@ async function runCiInRepository(
       : result.gate.outcome === 'policy_failed'
         ? COLORS.critical
         : COLORS.high;
-  log(`${colour}${result.gate.outcome}${COLORS.reset} ${COLORS.dim}exit ${result.gate.exitCode}${COLORS.reset}`);
+  log(`${colour}${result.gate.outcome}${COLORS.reset} ${COLORS.dim}recorded gate exit ${result.gate.exitCode}; process exit ${policy.processExitCode}${COLORS.reset}`);
   log(`${COLORS.dim}${scannerCoverage(result.head.document)}${COLORS.reset}`);
   log(`${COLORS.dim}${fileCoverage(result)}${COLORS.reset}`);
   const testPaths = testPathSummary(result.head.document);
@@ -3748,10 +3749,10 @@ async function runCiInRepository(
 
   if (errorsSuppressed) {
     log(
-      `${COLORS.high}Errors suppressed: the gate is inconclusive (exit ${result.gate.exitCode}) and --suppress-errors is set, so this run exits 0. The comment and summary still report inconclusive.${COLORS.reset}`
+      `${COLORS.high}Errors suppressed: the gate is inconclusive (exit ${result.gate.exitCode}); execution errors and coverage evidence are retained; the process exit is ${policy.processExitCode}.${COLORS.reset}`
     );
   }
-  return errorsSuppressed ? CI_EXIT.pass : result.gate.exitCode;
+  return policy.processExitCode;
 }
 
 /**

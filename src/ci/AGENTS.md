@@ -34,6 +34,14 @@ compared.
 - **A report mode narrows the view and nothing else.** The summary, the SARIF
   projection and the gate keep every finding.
 
+- **Execution errors are distinct from findings and target coverage.**
+  `CiResult.execution.errors` preserves native source errors and failed/cancelled
+  runs. `--suppress-errors` changes the process exit only: it never erases the
+  error, turns execution into a pass, or suppresses a separately applicable
+  policy block. `--fail-on none` stays report-only with its existing process exit.
+  `tests/cli-targets.test.ts` covers local target selection, including cancellation
+  and timeouts. `tests/ci/execution-outcome.test.ts` covers CI's retained native
+  diagnostics and gate policy. See ADR 0063.
 - **Generated YAML is a deliverable, so it must be exercised.**
   `tests/ci/github-action.test.ts` renders the workflow and asserts the pieces
   that matter: pinned action versions, `permissions: contents: read`, and the

@@ -169,12 +169,35 @@ export interface RuleUsage {
   excluded: Array<{ id: string; reason: string }>;
 }
 
+/** A source the native engine could not apply, with its own diagnostic.
+ * These stay on the internal scanner report; the public scanner document has
+ * its own unchanged schema and CI carries the named execution outcome. */
+export interface RuleSourceExecutionError {
+  /** Requested ID, or the explicit no-ID label; never an inferred source name. */
+  id: string;
+  /** The source's bounded, taboo-screened diagnostic; never a fabricated file count. */
+  reason: string;
+  configId?: string;
+  configVersion?: string;
+  /** Native type/code identifiers, stringified; not operator-configured policy values. */
+  reasonCodes?: string[];
+  /** Native fields retained separately from CI's local error classification. */
+  level?: string;
+  type?: string;
+  /** The native `code` value; CI's own classification occupies `code`. */
+  nativeCode?: string | number;
+  path?: string;
+  rule_id?: string;
+}
+
 export interface ScannerReport {
   tool: string;
   status: 'completed' | 'skipped' | 'failed';
   durationMs: number;
   findings: number;
   reason?: string;
+  /** Errors the tool reported for a requested rule source, when it has them. */
+  sourceErrors?: RuleSourceExecutionError[];
   /** How a failed run stopped, when the adapter classified it. */
   failureKind?: 'timeout' | 'exit_nonzero' | 'parse_error' | 'crash' | 'service_unavailable' | 'internal' | 'version_unverified';
   /**

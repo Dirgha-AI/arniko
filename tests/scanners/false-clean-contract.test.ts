@@ -23,6 +23,7 @@ import { scanners } from '../../src/scanners/index.js';
 import { TOOL_VERSIONS } from '../../src/scanners/versions.js';
 import { SIGNALS } from '../../src/scanners/signals.js';
 import { runTool, type ToolSignals } from '../../src/scanners/execution.js';
+import { sourceErrorsFromMetadata } from '../../src/scanners/executionErrors.js';
 import type { ScanResult } from '../../src/types/index.js';
 
 // The tool id, taken from the registry's own `signals` key rather than from the
@@ -730,15 +731,50 @@ describe('a rule that did not load is not a rule that found nothing', () => {
   it('refuses to call the scan complete', async () => {
     const result = await runShape('opengrep', { name: 'rule-schema-error-with-results', body: withRuleFailure, exitCode: 0 });
     expect(result.status).not.toBe('completed');
-    expect(result.status).toBe('skipped');
+    expect(result.status, 'a rule that failed to load means failed partial execution, not an absent scanner').toBe('failed');
     expect(result.reason).toContain('could not apply its rules');
-    expect(result.findings).toEqual([]);
+    expect(result.findings).toHaveLength(1);
+    expect(result.metadata?.['ruleSources']).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        errors: [expect.objectContaining({
+          reason: expect.stringContaining('Invalid rule schema'),
+          reasonCodes: ['InvalidRuleSchemaError'],
+          type: 'InvalidRuleSchemaError',
+          level: 'error',
+        })],
+      }),
+    ]));
   }, 20_000);
 
-  it('still completes when the report carries only warnings', async () => {
+  it.each(['error', 'unexpected', undefined])(
+    'does not convert MATCH_INSUFFICIENT_RULE at non-advisory level %s into success',
+    async (level) => {
+      const result = await runShape('opengrep', {
+        name: `non-advisory-${String(level)}`,
+        body: JSON.stringify({
+          results: [{ check_id: 'python.sqli', path: 'app.py', start: { line: 3 }, extra: { message: 'sql injection', severity: 'ERROR' } }],
+          errors: [{ ...(level ? { level } : {}), type: 'MATCH_INSUFFICIENT_RULE', message: 'rule evidence was insufficient' }],
+          paths: { scanned: ['app.py'] },
+        }),
+        exitCode: 0,
+        answerFor: 'rules/first-party',
+      });
+      expect(result.status, 'a native execution error must fail closed, not become an advisory warning').toBe('failed');
+      expect(result.findings).toHaveLength(1);
+      expect(sourceErrorsFromMetadata(result.metadata)).toEqual([expect.objectContaining({
+        type: 'MATCH_INSUFFICIENT_RULE', reasonCodes: ['MATCH_INSUFFICIENT_RULE'],
+        ...(level ? { level } : {}),
+      })]);
+    }, 20_000,
+  );
+
+  it('retains findings beside a source parse warning without calling it failed', async () => {
     const warned = JSON.stringify({
       results: [{ check_id: 'python.sqli', path: 'app.py', start: { line: 3 }, extra: { message: 'sql injection', severity: 'ERROR' } }],
-      errors: [{ level: 'warn', type: 'SyntaxError', message: 'app/legacy.py could not be parsed' }],
+      errors: [
+        { level: 'warn', type: 'SyntaxError', message: 'app/legacy.py could not be parsed' },
+        { level: 'warn', type: 'MATCH_INSUFFICIENT_RULE', message: 'a finding needs more rule evidence' },
+      ],
       paths: { scanned: ['app.py'] },
     });
     const result = await runShape('opengrep', {
@@ -748,6 +784,27 @@ describe('a rule that did not load is not a rule that found nothing', () => {
       answerFor: 'rules/first-party',
     });
     expect(result.status).toBe('completed');
+    expect(result.metadata?.['ruleSources']).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        warnings: [
+          expect.objectContaining({
+            reason: expect.stringContaining('could not be parsed'), type: 'SyntaxError',
+            reasonCodes: ['SyntaxError'], level: 'warn',
+          }),
+          expect.objectContaining({
+            reason: expect.stringContaining('more rule evidence'), type: 'MATCH_INSUFFICIENT_RULE',
+            reasonCodes: ['MATCH_INSUFFICIENT_RULE'], level: 'warn',
+          }),
+        ],
+      }),
+    ]));
+    const sources = result.metadata?.['ruleSources'];
+    expect(Array.isArray(sources)).toBe(true);
+    (sources as Array<Record<string, unknown>>).forEach((source) => {
+      expect(source['errors']).toBeUndefined();
+    });
+    expect(sourceErrorsFromMetadata(result.metadata)).toEqual([]);
+    expect(result.metadata?.['warnings']).toContain('could not be parsed');
     expect(result.findings).toHaveLength(1);
   }, 20_000);
 });

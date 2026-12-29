@@ -2,11 +2,11 @@
  * Opengrep's rule resolution, and the two ways it reports a scan of nothing.
  *
  * Opengrep fetches its rules from a registry unless it is pointed at a local
- * ruleset, and it exits 0 whether the rules failed to resolve or the tree was
- * simply all excluded. Both produce `{"results": [], "errors": [...]}` or an
- * empty `paths.scanned`, and both must land as `skipped` with the tool's own
- * words: a completed scan with no findings says the target was examined and is
- * clean, which is the one thing those two runs did not establish.
+ * ruleset. An empty `paths.scanned` means it excluded the tree and is `skipped`,
+ * never a completed no-finding scan. A native error-level diagnostic is
+ * different: the engine ran but did not establish a successful result, so the
+ * adapter retains it as `failed` execution evidence rather than erasing it as an
+ * unavailable scanner or calling the result clean.
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
@@ -222,14 +222,14 @@ describe('opengrep rule resolution', () => {
   });
 });
 
-describe('opengrep reports a scan of nothing as skipped, never as clean', () => {
-  it('skips with the tool\'s own reason when the rules could not be resolved', async () => {
+describe('opengrep distinguishes native execution errors from an unread tree', () => {
+  it('fails with the tool\'s own reason when native rule resolution reports an error', async () => {
     const { OpenGrepScanner } = await import('../../src/scanners/opengrep.js');
     const result = await new OpenGrepScanner({
       binary: stub('opengrep-no-config', MISSING_CONFIG_OUTPUT).bin,
     }).run({ type: 'codebase', identifier: 'tests/fixtures/scan' });
 
-    expect(result.status).toBe('skipped');
+    expect(result.status).toBe('failed');
     expect(result.findings).toEqual([]);
     expect(result.reason).toContain('Missing config');
     expect(result.reason).toContain('does not exist');
