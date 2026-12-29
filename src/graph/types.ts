@@ -139,6 +139,8 @@ export interface ClassRec {
   endLine: number;
   /** Base class names as written at each `extends` / `(Base)` position. */
   bases: string[];
+  /** Literal Move abilities following `has`; no ownership or authorization claim. */
+  abilities?: string[];
 }
 
 /**

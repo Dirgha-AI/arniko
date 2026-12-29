@@ -254,8 +254,10 @@ const RESOLVER_VERSION = 24;
  * constant declarations instead of silently omitting them.
  * 30 integrates the concurrent Move and R reader branches, which both allocated
  * parser version 27, so unchanged files from either branch are parsed again.
+ * 31 retains Sui visibility-prefixed structs, canonical scoped function
+ * visibility and literal struct abilities at unchanged file SHAs.
  */
-const PARSER_VERSION = 30;
+const PARSER_VERSION = 31;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -275,8 +277,10 @@ const PARSER_VERSION = 30;
  * `AssignRec.holdsClosure`, and `ParsedFile.fields` for PHP: without them a
  * row written before it has no type for a receiver and no record of what a
  * value was assigned.
+ * 9 adds `ClassRec.abilities`: a row written before it carries no literal Move
+ * `has` evidence even when its source SHA is unchanged.
  */
-const RECORD_VERSION = 8;
+const RECORD_VERSION = 9;
 
 interface Scanned {
   path: string;
