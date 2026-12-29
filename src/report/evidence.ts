@@ -321,7 +321,7 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
   if (slsa.advisory !== true) add(6, 'slsa_not_advisory', 'SLSA verification is advisory');
   if (slsa.errors.length > 0 && slsa.verified) add(6, 'slsa_errors_ignored', 'SLSA verification has errors but is marked verified');
   if (slsa.verified && slsa.tuples.length === 0) add(6, 'slsa_failed_open', 'SLSA verification is marked verified with no tuples');
-  for (const tuple of slsa.tuples) if ((!tuple.builder_id || !tuple.subject_digest || tuple.dependency_digests.length === 0) && slsa.verified) add(6, 'slsa_failed_open', 'SLSA verification is marked verified with an incomplete builder, subject or dependency tuple');
+  for (const tuple of slsa.tuples) if (slsa.verified && (!tuple.builder_id?.trim() || !tuple.subject_digest?.trim() || tuple.dependency_digests.length === 0 || tuple.dependency_digests.some((digest) => !digest.trim()))) add(6, 'slsa_failed_open', 'SLSA verification is marked verified with an incomplete or blank builder, subject or dependency tuple');
   if (admin.disclaimer !== EVIDENCE_DISCLAIMER) add(7, 'disclaimer_mismatch', 'Section 2 disclaimer is not the approved wording');
   const complete = admin.review_status === 'complete' || admin.report_marker === 'completed' || admin.report_marker === 'signed_assurance';
   if (complete) {
@@ -345,7 +345,7 @@ export function buildEvidenceEnvelope(input: EvidenceEnvelopeInput): EvidenceEnv
     revocation_reason: null, amendment_record: [], identity_id: null, posture_attestation_digest: null, avatar_delegation_chain: [],
     identity_binding_status: 'placeholder', ...input.integrity,
   };
-  if (integrity.identity_binding_status === 'placeholder' && (integrity.identity_id || integrity.posture_attestation_digest || integrity.avatar_delegation_chain.length > 0)) {
+  if (input.integrity.identity_binding_status === undefined && (integrity.identity_id || integrity.posture_attestation_digest || integrity.avatar_delegation_chain.length > 0)) {
     integrity.identity_binding_status = 'attested';
   }
   const administration: ReportAdministration = {

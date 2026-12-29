@@ -194,6 +194,9 @@ const GATE_CASES: Array<{ gate: number; code: string; mutate: (envelope: Evidenc
   { gate: 6, code: 'slsa_errors_ignored', mutate: (e) => { e.appendices.slsa_verification.errors = ['incompleteMaterials: true']; } },
   { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples[0]!.builder_id = null; } },
   { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples = []; } },
+  { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples[0]!.builder_id = '   '; } },
+  { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples[0]!.subject_digest = '  '; } },
+  { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples[0]!.dependency_digests = ['']; } },
   { gate: 6, code: 'engine_verdict_attached', mutate: (e) => { (e.appendices.slsa_verification as unknown as { engine_verdict: string }).engine_verdict = 'pass'; } },
   { gate: 7, code: 'identity_attested_without_evidence', mutate: (e) => { e.document_integrity.identity_binding_status = 'attested'; } },
 ];
@@ -212,6 +215,8 @@ describe('the seven acceptance gates', () => {
     })).toThrow(EvidenceAcceptanceError);
     expect(() => buildEvidenceEnvelope({ ...completeInput(), integrity: { ...validInput().integrity, signature: null } })).toThrow(EvidenceAcceptanceError);
     expect(() => buildEvidenceEnvelope({ ...validInput(), integrity: { ...validInput().integrity, identity_binding_status: 'attested' } })).toThrow(EvidenceAcceptanceError);
+    expect(() => buildEvidenceEnvelope({ ...validInput(), integrity: { ...validInput().integrity, identity_binding_status: 'placeholder', identity_id: 'id_workstation_01', posture_attestation_digest: HASH('f') } })).toThrow(EvidenceAcceptanceError);
+    expect(validate({ ...good(), appendices: { ...good().appendices, slsa_verification: { ...good().appendices.slsa_verification, tuples: [{ builder_id: 'https://b', subject_digest: HASH('d'), dependency_digests: [''] }] } } })).toBe(false);
     expect(() => buildEvidenceEnvelope({ ...validInput(), target: { ...validInput().target, excluded_files: [], excluded_patterns: [] } })).not.toThrow();
   });
   it('gate 7: complete means contract-faithful evidence, not tool-authored assurance or auto-passed controls', () => {
