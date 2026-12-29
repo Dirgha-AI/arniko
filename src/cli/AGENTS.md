@@ -37,8 +37,7 @@ that value and the input count. Results retain input order rather than
 completion order. A rejection stops new admission without cancelling started
 work; every started task settles before the error escapes.
 
-The table is the only place those names are written for completion. One source,
-three shells, so they cannot disagree.
+The table is the only place those names are written for completion. One source, three shells, so they cannot disagree.
 
 ## Invariants
 
@@ -89,7 +88,6 @@ usage error, not discovery. Only `--no-baseline-commit` or explicit error
 suppression turns it into a labeled discovery run. Contradictory flags and
 selection failures stay errors under suppression. Explicit `--base`/`--head`
 full-tree scans remain separate with the same fields and rules (ADR-0057).
-
 
 `tests/packaging/completion.test.ts` covers the table, both directions of the
 command list, the flag-acceptance check against the real parser, a case that
