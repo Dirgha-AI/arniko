@@ -181,6 +181,7 @@ rules:
 | `severity` | Author-assigned: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`. The older `ERROR`, `WARNING` and `INFO` spellings remain accepted and map to `high`, `medium` and `low`; native lowercase `critical`, `high`, `medium`, `low` and `info` are also accepted. A mixed-case or unknown severity is refused with the accepted spellings named; a non-string severity is refused at the same path. |
 | `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`, `lua`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
+| `paths` | Optional `paths.include` / `paths.exclude` globs that narrow the rule's own file set after language selection. Same shape and glob dialect as a check document's `paths`; at least one is required, an unknown key is refused, and a glob that does not compile fails at load. |
 | `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
 
 The severity is the rule author's assignment, not the platform's risk or
@@ -189,10 +190,16 @@ reachability rating: a finding from a rule collection enters the contract as
 
 A rule collection is a native document, not an import of another engine's rule
 format. Structural pattern syntax (`pattern`, `patterns`, `pattern-either`,
-`pattern-regex`, metavariable constraints, `mode`, `fix`, `paths`) is refused
-with the key named rather than converted into a text match. A rule selects the
-files whose native language is one of its `languages`; a target with no such file
-is `skipped`, never clean. A language this build has no native parser for is
+`pattern-regex`, metavariable constraints, `mode`, `fix`) is refused with the key
+named rather than converted into a text match. A rule selects the files whose
+native language is one of its `languages`; a target with no such file is
+`skipped`, never clean. A rule's `paths` block narrows that set further: a file
+must match the rule's language extensions and, when `paths.include` is given,
+`paths.include` too; `paths.exclude` removes files. A slashless pattern matches a
+file name at any depth, a pattern with `/` anchors at the target, `**` crosses
+directories, `{a,b}` alternates and `[abc]` is a character class. `paths` never
+widens language selection or the CLI's target selection, and a rule scope that
+selects no file is `skipped` with the language and paths named. A language this build has no native parser for is
 refused with the supported languages named. A collection is read from the local
 bundle only; nothing fetches a rule from a registry or a URL. `arniko check
 lint`, `test`, `list` and `run` read `*.rules.yaml` and `*.rules.json`; a
