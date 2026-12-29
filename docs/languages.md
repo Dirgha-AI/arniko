@@ -20,6 +20,8 @@ binding names the extractor that reads the file.
 - An unknown source extension is reported as `language_not_modelled`.
 - Extensions are partitioned across identities: `.jsx` is the `jsx` identity,
   read by the JavaScript grammar and never folded into `javascript`.
+- A `.h` header is the `cpp` identity, read by the C++ grammar; a `.c` file is
+  the `c` identity.
 
 A file whose extension maps to no identity is never parsed by a fallback
 grammar. The walk counts it in the census under the reason

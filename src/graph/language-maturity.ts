@@ -234,6 +234,53 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/dockerfile.test.ts'],
   },
+  c: {
+    id: 'c',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'C and C++ are read by two grammars; a `.h` header is the `cpp` identity and a `.c` file is the `c` identity.',
+      'A `static` function is not bound from a call in another file; the sink stays `not_analysed` with an unknown reason, never unreachable.',
+      'Preprocessor macros are not expanded; a macro call stays an open call site.',
+      'This corpus records no request or stdin source; entry parameters are the source it proves.',
+    ],
+    conformance: ['tests/graph/languages/c.test.ts'],
+  },
+  cpp: {
+    id: 'cpp',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A `.h` header is read with the C++ grammar and counted as a `cpp` file; a `.c` file is the `c` identity.',
+      'Templates and macros are not instantiated or expanded; a call through a template stays an open call site.',
+      'A call is bound across files only through a declared type or a definition; an unresolved call stays open, never an absence claim.',
+      'This corpus records no request or stdin source; entry parameters are the source it proves.',
+    ],
+    conformance: ['tests/graph/languages/cpp.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
