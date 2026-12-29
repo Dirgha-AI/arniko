@@ -13,7 +13,7 @@
 
 import { parseCron } from '../../operator/schedule.js';
 import { parseFailOn } from '../gate.js';
-import { generateGitHubAction, type GitHubActionOptions } from '../github-action.js';
+import { generateGitHubAction, generateGitLabCI, type GitHubActionOptions } from '../github-action.js';
 import { generateJenkinsfile } from './jenkins.js';
 import { generateBuildkitePipeline } from './buildkite.js';
 import { CiUsageError } from '../types.js';
@@ -34,7 +34,7 @@ export interface RenderedTemplate {
   content: string;
 }
 
-export const TEMPLATE_NAMES = ['github', 'jenkins', 'buildkite'] as const;
+export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'buildkite'] as const;
 export type TemplateName = (typeof TEMPLATE_NAMES)[number];
 
 /** A template request the command cannot honour. Exits 3 like any usage error. */
@@ -58,6 +58,11 @@ const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     file: '.github/workflows/arniko.yml',
     acceptsSchedule: true,
     render: (options) => generateGitHubAction(options),
+  },
+  gitlab: {
+    file: '.gitlab-ci.yml',
+    acceptsSchedule: true,
+    render: (options) => generateGitLabCI(options),
   },
   'jenkins': {
     file: 'Jenkinsfile',
