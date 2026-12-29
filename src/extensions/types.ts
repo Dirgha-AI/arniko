@@ -92,6 +92,9 @@ export interface DeclarativeCheck {
 export interface RuleCollection {
   version: string;
   source: string;
+  /** Inclusive Arniko versions; distinct from the document version and plugin SDK range. */
+  'min-version'?: string | undefined;
+  'max-version'?: string | undefined;
   rules: DeclarativeCheck[];
 }
 

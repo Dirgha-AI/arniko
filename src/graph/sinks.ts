@@ -337,6 +337,7 @@ export function createSinkMatcher(
   // `script` key is a command and an alias is a value, neither of which is a
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
+  if (ctx.lang === 'r') return rMatcher();
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
@@ -520,6 +521,62 @@ function juliaMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const name = calleeText.startsWith('Base.') ? calleeText.slice(5) : calleeText;
     const rule = JULIA_SINKS[name];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * R's effects: the base process, evaluation, serialisation and file calls.
+ *
+ * R spells a standard-library call with or without its namespace, so
+ * `base::system` and `system` are the same effect and the matcher strips a
+ * known base namespace before looking the name up. `file` is refined by the
+ * extractor, because its `open` argument decides whether it reads or writes.
+ */
+const R_SINKS: Record<string, SinkMatch> = {
+  system: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  system2: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  shell: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'shell.exec': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  evalq: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  source: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'sys.source': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  load: { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  readRDS: { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  unserialize: { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  dget: { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  writeLines: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'write.csv': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'write.table': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  saveRDS: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  save: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'file.remove': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'file.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'file.copy': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  unlink: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'dir.create': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  file: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  readLines: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'read.csv': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'read.table': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'download.file': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  url: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  GET: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  POST: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  dbGetQuery: { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  dbExecute: { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  dbSendQuery: { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  dbSendStatement: { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+};
+
+/** Namespaces whose standard-library name the table above names without one. */
+const R_KNOWN_NAMESPACES = /^(?:base|utils|DBI|httr|curl)::/;
+
+function rMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const bare = calleeText.replace(R_KNOWN_NAMESPACES, '');
+    const rule = R_SINKS[bare];
     return rule ? { ...rule } : null;
   };
 }

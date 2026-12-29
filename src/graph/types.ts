@@ -15,6 +15,10 @@
  * `yaml` are here for the same reason `java` is: a repository in one of them
  * gets the six-state treatment rather than a `language_not_modelled` line.
  *
+ * `r` is the R language: `name <- function(...)` defines the function `name`,
+ * `commandArgs` is the script's command line, and `system`/`system2`/`eval`
+ * are effects. `parse/r.ts` reads it.
+ *
  * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
  * Jakarta annotations, servlet and Play controller bases — through
  * `parse/jvm.ts`, and keep their own AST walks. Rust has its own module model:
@@ -44,7 +48,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'clj' | 'scm';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'clj' | 'scm';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
