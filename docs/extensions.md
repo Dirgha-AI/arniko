@@ -187,8 +187,9 @@ rules:
 
 ### Nested metadata limits (SEM-RULE-030)
 
-`metadata` is authoring data only: it does not alter file selection, language,
-severity or finding state. Entries and retained containers share a per-rule
+`metadata` is authoring data only: it never alters file selection, language or
+finding state, and only the separately configured `likelihood` and `impact`
+entries feed computed severity. Entries and retained containers share a per-rule
 allowance of 1,024: one per container, including the root map, plus one per own
 property or reserved array entry. Independently, no more than 16 containers may
 be retained, including the root; alias reuse is charged for each occurrence.
