@@ -126,28 +126,41 @@ describe('SEM-LANG-044 Sui declaration evidence', () => {
 });
 
 describe('SEM-LANG-044 Sui cache invalidation', () => {
+  it('rejects a malformed function instead of fabricating a struct', async () => {
+    const parsed = await parseMoveFile(
+      'bad-function.move',
+      'module 0x2::bad { public fun struct Ghost() {} }',
+    );
+    expect(parsed.parseError).toMatch(/invalid parameters for struct/);
+    expect(parsed.functions).toEqual([]);
+    expect(parsed.classes).toEqual([]);
+  });
+
   it.each([
-    { stale: 'parser', parser: '30', record: '9' },
-    { stale: 'record shape', parser: '31', record: '8' },
+    { stale: 'parser', parser: '30', record: 'current' },
+    { stale: 'record shape', parser: 'current', record: '8' },
   ])('reparses an unchanged source after the $stale version changes', async ({ parser, record }) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'move-sui-stale-index-'));
     const store = new GraphStore(path.join(root, 'graph.sqlite'));
     try {
       fs.writeFileSync(path.join(root, 'vault.move'), SOURCE);
       await buildIndex({ root, dbPath: path.join(root, 'graph.sqlite') });
-      expect(store.getMeta('parser_version')).toBe('31');
-      expect(store.getMeta('record_version')).toBe('9');
+      const currentParser = store.getMeta('parser_version');
+      const currentRecord = store.getMeta('record_version');
+      if (!currentParser || !currentRecord) throw new Error('index cache versions were not recorded');
 
       const stale = await parseMoveFile('vault.move', SOURCE);
       for (const cls of stale.classes) delete cls.abilities;
       const helper = stale.functions.find((fn) => fn.name === 'helper');
       if (helper) helper.decorators = [];
       store.writeFile(stale, store.files().get('vault.move')?.sha ?? '', Buffer.byteLength(SOURCE));
-      store.setMeta('parser_version', parser);
-      store.setMeta('record_version', record);
+      store.setMeta('parser_version', parser === 'current' ? currentParser : parser);
+      store.setMeta('record_version', record === 'current' ? currentRecord : record);
       expect(store.loadParsed().get('vault.move')?.classes[0]?.abilities).toBeUndefined();
 
       expect((await buildIndex({ root, dbPath: path.join(root, 'graph.sqlite') })).reparsed).toBe(1);
+      expect(store.getMeta('parser_version')).toBe('31');
+      expect(store.getMeta('record_version')).toBe('9');
       const restored = store.loadParsed().get('vault.move');
       expect(restored?.classes[0]?.abilities).toEqual(['key', 'store']);
       expect(restored?.functions.find((fn) => fn.name === 'helper')?.decorators).toEqual(['public(package)']);

@@ -192,7 +192,12 @@ class Reader {
         continue;
       }
       const bodyEnd = this.end(headerEnd);
-      const structAt = token === 'struct' ? at : this.index('struct', at, headerEnd);
+      const structAt =
+        token === 'struct'
+          ? at
+          : token === 'public' && this.tokens[at + 1]?.text === 'struct'
+            ? at + 1
+            : -1;
       if (structAt >= 0) this.struct(ns, structAt, headerEnd, bodyEnd);
       else if (this.index('fun', at, headerEnd) >= 0) this.fun(ns, at, bodyEnd);
       at = this.pairs.get(headerEnd) ?? at;
