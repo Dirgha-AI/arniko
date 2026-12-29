@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <!-- a comment is trivia, not code -->
+  <appender name="console" class="example.ConsoleAppender">
+    <param name="target">System.out</param>
+  </appender>
+  <root level="info">
+    <appender-ref ref="console"/>
+  </root>
+</configuration>
