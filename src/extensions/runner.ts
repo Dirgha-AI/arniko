@@ -16,6 +16,7 @@ import { loadIacFile, runIacPack, type IacPackFile } from './iac.js';
 import type { TsParser } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import { parseRuleCollection } from './rules.js';
+import { collectionVersionIssue } from './version.js';
 import { parseCheckDocument } from './spec.js';
 import type { CheckIssue, CheckOutcome, CheckRun, DeclarativeCheck, PluginDefinition } from './types.js';
 
@@ -48,7 +49,12 @@ export function isCheckFile(file: string): boolean {
  * Problems are collected rather than thrown, so `arniko check lint` can report
  * all of them at once. `runCheckSet` still refuses to run a set with any issue.
  */
-export async function loadCheckSet(target: string): Promise<CheckSet> {
+export interface LoadCheckSetOptions {
+  /** Injects the running version in tests; an explicit null or empty value is unknown. */
+  arnikoVersion?: string | null;
+}
+
+export async function loadCheckSet(target: string, options: LoadCheckSetOptions = {}): Promise<CheckSet> {
   const resolved = path.resolve(target);
   const set: CheckSet = { directory: resolved, declarative: [], plugins: [], iac: [], issues: [], sources: [] };
 
@@ -122,8 +128,11 @@ export async function loadCheckSet(target: string): Promise<CheckSet> {
 
     if (RULES_FILE.test(file)) {
       const parsed = parseRuleCollection(text, source);
-      if (!parsed.collection) {
-        set.issues.push(...parsed.issues);
+      set.issues.push(...parsed.issues);
+      if (parsed.collection === null || parsed.issues.length > 0) continue;
+      const versionIssue = collectionVersionIssue(parsed.collection, source, options.arnikoVersion);
+      if (versionIssue !== undefined) {
+        set.issues.push(versionIssue);
         continue;
       }
       const clash = parsed.collection.rules.find((rule) => seen.has(rule.id));

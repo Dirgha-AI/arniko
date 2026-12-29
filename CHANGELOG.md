@@ -2,6 +2,11 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Added
+- **Native collection Arniko-version gates (SEM-RULE-034).** `arniko.rules/1` accepts optional top-level `min-version` and `max-version` bounds against the installed Arniko version. `src/extensions/version.ts` applies inclusive strict SemVer ordering, including prereleases and build metadata, and rejects malformed bounds, inverted intervals, unknown versions and incompatible installations. `src/extensions/runner.ts` validates each bounded collection as it loads, records an issue for an unsupported version instead of loading rules or reporting findings, and accepts an injected version for tests; `src/extensions/rules.ts` and `types.ts` retain only the two optional fields. `docs/decisions/0049-native-collection-version-compatibility.md` records the product's compatibility boundary.
+
 ## [0.3.1] — 2026-12-28
 
 ### Fixed

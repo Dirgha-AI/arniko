@@ -28,6 +28,13 @@ against a tree, prove them with fixtures, and report them as one scanner
   compile fails at load. It never widens `targets.include`.
 - **A bundle is all or nothing.** One document that does not validate stops the
   run. Half a policy applied silently is worse than none.
+- **A collection's version bounds can always be checked.** Top-level
+  `min-version` / `max-version` are strict SemVer, inclusive, and compared with
+  this Arniko installation's package version. An invalid or unknown version,
+  an inverted interval or an out-of-range version loads no collection rules.
+  `loadCheckSet` accepts an injected version for tests; only omission uses the
+  package manifest. No environment flag or external-runtime version bypasses
+  the gate.
 - **A rule collection is refused, not converted.** Structural pattern syntax is
   not read; a rule selects files by its native `languages`; an unknown or
   unsupported language is an error naming the supported set.
@@ -57,7 +64,9 @@ pnpm vitest run tests/extensions
 
 `spec.test.ts`, `rules.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
 `runner.test.ts`, `harness.test.ts`, `scanner.test.ts`, `compat.test.ts`,
-`cli.test.ts`. No coverage floor is pinned yet; the suites cover every branch that
+`cli.test.ts`, `rule-version.test.ts`. No coverage floor is pinned yet; the
+version-gate suite also imports the emitted loader from a source-less temporary
+install. The suites cover every branch that
 decides clean, skipped or failed.
 
 ## Owner

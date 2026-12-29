@@ -137,6 +137,8 @@ const RuleSchema = z.strictObject({
 
 const RuleCollectionSchema = z.strictObject({
   version: z.string().min(1),
+  'min-version': z.string().optional(),
+  'max-version': z.string().optional(),
   rules: z.array(RuleSchema).min(1, 'a rule collection holds at least one rule under rules'),
 });
 
@@ -309,5 +311,14 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
   });
 
   if (issues.length > 0) return { collection: null, issues };
-  return { collection: { version: result.data.version, source, rules }, issues: [] };
+  return {
+    collection: {
+      version: result.data.version,
+      source,
+      'min-version': result.data['min-version'],
+      'max-version': result.data['max-version'],
+      rules,
+    },
+    issues: [],
+  };
 }
