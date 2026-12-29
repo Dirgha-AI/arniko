@@ -169,7 +169,8 @@ describe("the bounded Cairo 1 extractor", () => {
 		const malformedSource = [
 			"fn first(input: felt252) -> felt252 {",
 			"generic::<felt252!{ hidden(input) }; > stray();",
-			"}",			"fn second() { resumed(); }",
+			"}",
+			"fn second() { resumed(); }",
 			"",
 		].join("\n");
 		const malformed = parseCairoFile("malformed.cairo", malformedSource);
@@ -184,14 +185,40 @@ describe("the bounded Cairo 1 extractor", () => {
 		expect(balanced.parseError).toBeUndefined();
 		expect(balanced.calls.map((call) => call.calleeText)).toEqual(["after"]);
 
+		const noDelimiterSource = [
+			"fn hidden(input: felt252) {}",
+			"fn first(input: felt252) { generic::<felt252 hidden(input); }",
+			"fn second() { resumed(); }",
+			"",
+		].join("\n");
+		const noDelimiter = parseCairoFile("without-delimiter.cairo", noDelimiterSource);
+		expect(noDelimiter.parseError).toContain("generic macro");
+		expect(noDelimiter.calls.map((call) => call.calleeText)).toEqual(["resumed"]);
+
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-generic-"));
 		try {
 			fs.writeFileSync(path.join(root, "malformed.cairo"), malformedSource);
+			fs.writeFileSync(path.join(root, "without-delimiter.cairo"), noDelimiterSource);
 			const result = await buildIndex({ root, dbPath: path.join(root, "index.sqlite") });
 			expect(result.census.indexed).toBe(0);
 			expect(result.census.notAnalysed).toMatchObject([
-				{ files: ["malformed.cairo"], reason: "parse_failure" },
+				{
+					files: ["malformed.cairo", "without-delimiter.cairo"],
+					reason: "parse_failure",
+				},
 			]);
+			const store = new GraphStore(path.join(root, "index.sqlite"));
+			try {
+				expect(
+					store
+						.loadParsed()
+						.get("without-delimiter.cairo")
+						?.calls.map((call) => call.calleeText),
+				).toEqual(["resumed"]);
+				expect(store.loadGraph(root).callEdges).toEqual([]);
+			} finally {
+				store.close();
+			}
 		} finally {
 			fs.rmSync(root, { recursive: true, force: true });
 		}
@@ -575,11 +602,11 @@ describe("the bounded Cairo 1 extractor", () => {
 			const old = new GraphStore(dbPath);
 			const oldGraph = old.loadGraph(root);
 			expect(oldGraph.entries).toEqual([]);
-			expect(PARSER_VERSION).toBe(33);
-			expect(old.getMeta("parser_version")).toBe("33");
+			expect(PARSER_VERSION).toBe(34);
+			expect(old.getMeta("parser_version")).toBe("34");
 			expect(old.getMeta("resolver_signature")).toBe("resolver-v26|unique|");
 			const oldParsed = old.loadParsed();
-			old.setMeta("parser_version", "32");
+			old.setMeta("parser_version", "33");
 			old.setMeta("resolver_signature", "resolver-v25|unique|");
 			old.close();
 			const refreshed = await buildIndex({ root, dbPath });

@@ -557,8 +557,8 @@ export class CairoExtractor {
 					this.errors.push(
 						`L${line}: malformed unclosed generic macro prefix`,
 					);
-				// A missing `>` does not make the macro's body ordinary dispatch.
-				// Preserve only a balanced body and continue after that boundary.
+				// A missing `>` makes the affected line unverifiable, including a
+				// balanced macro body or a delimiter-less remainder. Later lines resume.
 				return this.malformedMacroBodyEnd(cursor + 1, b);
 			}
 			cursor = typeEnd;
@@ -571,26 +571,31 @@ export class CairoExtractor {
 			return undefined;
 		return this.pairs.get(open);
 	}
-	private malformedMacroBodyEnd(a: number, b: number): number | undefined {
+	private malformedMacroBodyEnd(a: number, b: number): number {
 		for (let i = a; i < b; i = this.skip(i) + 1) {
 			if (!this.match(i, "!")) continue;
 			const open = this.match(i + 1, "!") ? i + 2 : i + 1;
 			if (CLOSE[this.token(open)?.text as string]) {
 				const end = this.pairs.get(open);
-				if (end === undefined) return undefined;
-				// The missing `>` can leave a stray one after the body. Discard
-				// this line's unverifiable remainder rather than minting its calls;
-				// independent declarations on later lines may still be extracted.
-				let lineEnd = end;
-				while (
-					lineEnd + 1 < b &&
-					this.token(lineEnd + 1)?.line === this.token(end)?.line
-				)
-					lineEnd = this.skip(lineEnd + 1);
-				return lineEnd;
+				if (end === undefined) return this.lineRemainderEnd(a, b);
+				// A paired body bounds a malformed macro first. With neither a
+				// closing `>` nor a delimiter, discard the unverifiable line too.
+				return this.lineRemainderEnd(end, b);
 			}
 		}
-		return undefined;
+		// Returning undefined would expose a delimiter-less malformed prefix to
+		// ordinary expression extraction and could invent resolved call edges.
+		return this.lineRemainderEnd(a, b);
+	}
+	private lineRemainderEnd(a: number, b: number): number {
+		const line = this.token(a)?.line;
+		let end = a;
+		for (let i = a; i < b; i = this.skip(i) + 1) {
+			if (this.token(i)?.line !== line) break;
+			// A multiline balanced construct is consumed as one opaque unit.
+			end = this.skip(i);
+		}
+		return end;
 	}
 	private macroTypeEnd(a: number, b: number): number | undefined {
 		if (!this.match(a, "<")) return undefined;

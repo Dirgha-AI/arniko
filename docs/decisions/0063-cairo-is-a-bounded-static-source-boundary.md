@@ -29,9 +29,11 @@ entry evidence, since this reader establishes no contract or executable
 lifecycle. Binary operand reads are retained. Macro calls, including explicit
 `::<...>` generic prefixes, and their whole balanced `()`, `{}` and `[]`
 argument trees are skipped, not expanded. An unclosed generic macro prefix
-records a line-tagged `parseError` rather than exposing its body or `>` suffix
-as ordinary calls; balanced nested type arguments and optional `!!` remain
-inside the macro boundary.
+records a line-tagged `parseError` and treats the remainder of its line as
+unverifiable, with or without a macro delimiter. No body, `>` suffix or other
+call in that remainder becomes ordinary dispatch; later declarations resume.
+Balanced nested type arguments and optional `!!` remain inside the macro
+boundary.
 Parameter declarators are deliberately narrow; a missing name or type is
 malformed rather than silently accepted. Zero extracted functions is not an
 entry-point penalty, and parser acceptance is not parity. Cairo spans are

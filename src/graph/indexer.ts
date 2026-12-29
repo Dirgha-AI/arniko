@@ -262,9 +262,10 @@ const RESOLVER_VERSION = 26;
  * 32 recognizes explicit `::<...>` generic macro prefixes as part of the same
  * balanced argument-tree boundary.
  * 33 diagnoses an unclosed generic macro prefix rather than accepting it or
- * exposing its body as ordinary dispatch.
+ * exposing its body as ordinary dispatch. 34 also suppresses delimiter-less
+ * generic failures and the unverifiable same-line remainder.
  */
-export const PARSER_VERSION = 33;
+export const PARSER_VERSION = 34;
 
 /**
  * Bump when a persisted record's *shape* changes.
