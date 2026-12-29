@@ -32,7 +32,9 @@ describe('the Azure Pipelines template', () => {
   it('names the file and the pull request trigger', () => {
     expect(rendered.name).toBe('azure');
     expect(rendered.file).toBe('azure-pipelines.yml');
-    expect(rendered.content).toContain('System.PullRequest.TargetBranch');
+    expect(rendered.content).toContain('SYSTEM_PULLREQUEST_TARGETBRANCH');
+    expect(rendered.content).not.toContain('$(System.PullRequest.TargetBranch)');
+    expect(rendered.content).toContain('--scope head');
     expect(rendered.content).toContain('fetchDepth: 0');
     expect(rendered.content).toContain('PublishBuildArtifacts@1');
     expect(rendered.content).toContain('arniko ci');
