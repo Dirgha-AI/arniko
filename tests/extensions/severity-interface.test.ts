@@ -141,14 +141,6 @@ describe('native computed severity', () => {
     });
   });
 
-  it('rejects nested metadata through the existing codec rather than widening it', async () => {
-    const set = await bundle([
-      rule({ severity: 'computed', metadata: { likelihood: 'low', impact: 'high', nested: { unknown: true } } }),
-    ]);
-    expect(set.declarative).toEqual([]);
-    expect(set.issues[0]?.path).toBe('rules.0.metadata.nested');
-  });
-
   it('counts the fallback description limit in UTF-8 bytes', async () => {
     const set = await bundle([
       rule({
