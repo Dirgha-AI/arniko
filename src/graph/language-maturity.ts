@@ -531,6 +531,31 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/python.test.ts'],
   },
+  rust: {
+    id: 'rust',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'An Axum, Actix, Rocket, Warp or Tonic route and `main` are entry points; a function no entry point reaches is reported unreachable, never clean.',
+      'A call binds across files through a `crate::` module path or an `impl` method; a trait-object dispatch stays an open call site.',
+      '`std::env::args` is the process source; an `unsafe` block is a code-injection sink.',
+      'A tree with no entry point answers `not_analysed` with an unknown reason, never unreachable.',
+    ],
+    conformance: ['tests/graph/languages/rust.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
