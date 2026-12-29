@@ -1207,6 +1207,11 @@ export class Resolver {
     // defines the method's name; reading it as external code is how a
     // `require`d handler became an unreachable sink.
     if (call.file.endsWith('.lua') && call.prop) return this.nameIndex.has(call.prop);
+    // Solidity's contract calls are the same shape: a call the resolver could
+    // not bind (`token.transfer(x)` on an imported interface) may still name a
+    // function the repository declares, so a site whose member exists here stays
+    // open instead of becoming an external call with no edge.
+    if (call.file.endsWith('.sol') && call.prop) return this.nameIndex.has(call.prop);
     if (call.prop) return false;
     const name = call.calleeText;
     // `cls(...)` in a classmethod builds an instance of the class itself, the
@@ -3540,6 +3545,24 @@ function entryPointsFor(
         kind: 'cli',
         detail: `library export ${fn.qname}`,
         paramsTainted: false,
+      });
+    }
+  }
+  if (file.lang === 'sol') {
+    // A contract has no process start and no HTTP router. Its attack surface is
+    // every function another account can call: public and external, including
+    // `receive` and `fallback`. Their arguments are chosen by the caller, so the
+    // parameters are tainted and a sink behind one can be proven reachable
+    // through them.
+    for (const fn of file.functions) {
+      if (fn.kind === 'module' || fn.kind === 'constructor' || !fn.exported) continue;
+      out.push({
+        fnId: fn.id,
+        file: file.path,
+        line: fn.startLine,
+        kind: 'http',
+        detail: `solidity external ${fn.qname}`,
+        paramsTainted: true,
       });
     }
   }
