@@ -15,6 +15,7 @@ import { getParser, hasErrorDeep, langOf, type TsParser } from '../graph/languag
 import type { Lang } from '../graph/types.js';
 import type { ScanFinding } from '../types/index.js';
 import { BinaryFileError, UnreadableFileError, type FileSet } from './files.js';
+import { selectRulePaths } from './rule-paths.js';
 import { languageName } from './rules.js';
 import type { CheckOutcome, CheckStatus, DeclarativeCheck, MemberOutcome, TextCondition } from './types.js';
 
@@ -229,7 +230,7 @@ export async function evaluateDeclarative(
     const parserFor = options.parserFor ?? getParser;
     let listing: string[];
     try {
-      listing = await files.list();
+      listing = selectRulePaths(await files.list(), check.paths);
     } catch (error) {
       return {
         ...outcome(check, 'failed', error instanceof Error ? error.message : String(error), startedAt),
@@ -246,6 +247,13 @@ export async function evaluateDeclarative(
     const skipped: Array<{ file: string; reason: string }> = [];
     let examined = 0;
     let failure: { reason: string; failureKind: FailureKind } | null = null;
+
+    const pathScope = [
+      check.paths?.include ? `paths.include (${check.paths.include.join(', ')})` : null,
+      check.paths?.exclude ? `paths.exclude (${check.paths.exclude.join(', ')})` : null,
+    ]
+      .filter((scope): scope is string => scope !== null)
+      .join(' and ');
 
     for (const lang of declaredLanguages) {
       const name = languageName(lang);
@@ -266,7 +274,9 @@ export async function evaluateDeclarative(
         members.push({
           language: name,
           status: 'skipped',
-          reason: `no file in the target is one of the declared languages (${name})`,
+          reason: pathScope
+            ? `no file matched declared language (${name}) within ${pathScope}`
+            : `no file in the target is one of the declared languages (${name})`,
           examined: { files: 0 },
           findings: 0,
         });

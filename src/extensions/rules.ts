@@ -14,6 +14,7 @@ import type { Severity } from '../contract/types.js';
 import { LANG_EXTENSIONS } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
+import { validateRulePath } from './rule-paths.js';
 import { CheckIdSchema, ExampleSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
 
@@ -109,7 +110,6 @@ const UNREAD_RULE_KEYS: Readonly<Record<string, string>> = Object.fromEntries([
   ['mode', 'rule modes are not read by this build; a rule collection rule is a text-condition rule'],
   ['options', 'rule options are not read by this build'],
   ['fix', 'automatic fixes are not read by this build'],
-  ['paths', 'per-rule paths are not read by this build; a rule collection rule selects its files with languages'],
   ['min-version', 'rule version gates are not read by this build'],
   ['max-version', 'rule version gates are not read by this build'],
   ['targets', 'a rule collection rule selects its files with languages; targets is a check document field'],
@@ -117,11 +117,39 @@ const UNREAD_RULE_KEYS: Readonly<Record<string, string>> = Object.fromEntries([
   ['check', 'rule fields sit immediately below the `rules` key, not nested under a check key'],
 ]);
 
+const RulePathsSchema = z
+  .strictObject({
+    include: z.array(z.string().min(1)).min(1).optional(),
+    exclude: z.array(z.string().min(1)).optional(),
+  })
+  .superRefine((paths, ctx) => {
+    if ((paths.include?.length ?? 0) === 0 && (paths.exclude?.length ?? 0) === 0) {
+      ctx.addIssue({ code: 'custom', path: [], message: 'paths needs include or exclude' });
+    }
+    for (const [key, globs] of [
+      ['include', paths.include],
+      ['exclude', paths.exclude],
+    ] as const) {
+      globs?.forEach((glob, index) => {
+        try {
+          validateRulePath(glob);
+        } catch (error) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key, index],
+            message: `the glob '${glob}' does not compile: ${error instanceof Error ? error.message : String(error)}`,
+          });
+        }
+      });
+    }
+  });
+
 const RuleSchema = z.strictObject({
   id: CheckIdSchema,
   message: z.string().min(1),
   severity: z.string(),
   languages: z.array(z.string().min(1)).min(1, 'a rule names at least one language in languages'),
+  paths: RulePathsSchema.optional(),
   match: z.strictObject({
     all: z.array(TextConditionSchema).optional(),
     any: z.array(TextConditionSchema).optional(),
@@ -200,6 +228,7 @@ function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>, severity: Severity
     references: rule.references,
     metadata: rule.metadata,
     targets: { include },
+    paths: rule.paths,
     match: rule.match,
     examples: rule.examples,
     languages,
