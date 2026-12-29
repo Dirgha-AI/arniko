@@ -47,13 +47,17 @@ or explicitly unable to answer.
   everywhere instead of `unreachable`.
 - **C and C++ bind by linkage, not by name alone.** A free function is visible
   to every translation unit, so a call binds to the one definition with that
-  name *when that definition has external linkage*. A `static` function, or one
+  name _when that definition has external linkage_. A `static` function, or one
   inside an anonymous namespace, belongs to its own file; binding another file's
   private function is a wrong edge, and a wrong edge is a path that does not
   exist. A member call the resolver cannot place is a call through a value, not
   an external call, because in C a member call is a field.
 - **Declared types and scoped evidence place a call; a name guess does not.**
   PHP types, scoped values, call sites, C fields, Python chains (decision 0035).
+- **Cairo is bounded static-source extraction, not an absence claim.**
+  `parse/cairo.ts` emits local structural records and parse diagnostics without
+  expanding macros, inferring entry points, or resolving namespaced/dynamic
+  dispatch. Do not reuse another language's source or sink table for Cairo.
 - **A tree with no `main` is a library, and its exports are its entries.**
   Exported symbols are entries with `paramsTainted: false`: control enters there,
   and the caller's data is not proven. A sink inside one is `reachable`, never
@@ -100,7 +104,9 @@ entry points. Tests skip when `node:sqlite` is absent.
 
 **There is no coverage floor for this directory yet.** The figure has to come
 from the runner, not a local run; `vitest.config.ts` records that as a comment.
-Adding one is an open item in `docs/testing.md`.
+Adding one is an open item in `docs/testing.md`. Cairo's focused conformance
+command is `pnpm exec vitest run tests/graph/parse/cairo.test.ts`; parsing a
+Cairo file never implies an effect or nonlocal-dataflow claim.
 
 ## Owner
 

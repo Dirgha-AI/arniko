@@ -339,6 +339,8 @@ export function createSinkMatcher(
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'r') return rMatcher();
   if (ctx.lang === 'clj') return cljMatcher();
+  // No Cairo effect is claimed by another language's sink table.
+  if (ctx.lang === 'cairo') return () => null;
   return tsMatcher(ctx.imports);
 }
 

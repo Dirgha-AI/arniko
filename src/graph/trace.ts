@@ -146,6 +146,9 @@ const R_SOURCE_PREFIXES = ['commandArgs', 'readline', 'scan', 'base::commandArgs
  */
 const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
 
+/** No name alone establishes a Cairo process or contract-caller input. */
+const CAIRO_SOURCE_PREFIXES: string[] = [];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -347,6 +350,8 @@ export class Tracer {
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
                         ? SCM_SOURCE_PREFIXES
+                    : fn.file.endsWith('.cairo')
+                      ? CAIRO_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')

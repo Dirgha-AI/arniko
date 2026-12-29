@@ -239,6 +239,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
+  if (lang === 'cairo') return false;
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -283,5 +284,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
+  // Cairo declares no process input or framework accessor in this boundary.
+  if (lang === 'cairo') return false;
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

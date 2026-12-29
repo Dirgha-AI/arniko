@@ -209,6 +209,7 @@ async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
 }
 
 export async function getParser(lang: Lang): Promise<TsParser> {
+  if (lang === 'cairo') throw new Error('Cairo has no tree-sitter grammar; use parseCairoFile');
   const wasmName = WASM_GRAMMARS[lang];
   if (wasmName) {
     const { Parser } = await import('web-tree-sitter');
@@ -269,6 +270,8 @@ const LUA_EXT = new Set(['.lua']);
  * file whose syntax we never matched.
  */
 const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
+/** Cairo source uses a native token reader, not a tree-sitter grammar. */
+const CAIRO_EXT = new Set(['.cairo']);
 /**
  * Clojure source files: a JVM program, a ClojureScript program, and a file a
  * reader loads from both. `.edn` is data notation rather than code, so it is
@@ -360,6 +363,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
   scm: [...SCM_EXT],
+  cairo: [...CAIRO_EXT],
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
@@ -386,6 +390,7 @@ export function langOf(file: string): Lang | null {
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
   if (SCM_EXT.has(ext)) return 'scm';
+  if (CAIRO_EXT.has(ext)) return 'cairo';
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
@@ -422,6 +427,7 @@ const SOURCE_EXT = new Set([
   ...JL_EXT,
   ...CLJ_EXT,
   ...SCM_EXT,
+  ...CAIRO_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

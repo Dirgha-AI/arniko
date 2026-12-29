@@ -1,0 +1,309 @@
+/**
+ * Regression coverage for the bounded Cairo 1 reader. It must emit structural
+ * records and explicit diagnostics without implying grammar or taint parity.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildIndex, PARSER_VERSION } from "../../../src/graph/indexer.js";
+import { getParser, langOf } from "../../../src/graph/languages.js";
+import type { Graph } from "../../../src/graph/types.js";
+import { parseCairoFile } from "../../../src/graph/parse/cairo.js";
+import { createSinkMatcher } from "../../../src/graph/sinks.js";
+import { isProcessSource, isSourceCall } from "../../../src/graph/sources.js";
+import { Tracer } from "../../../src/graph/trace.js";
+import { GraphStore } from "../../../src/graph/store.js";
+
+const CORPUS = path.join(__dirname, "../fixtures/lang-corpus/cairo");
+const read = (file: string) => fs.readFileSync(path.join(CORPUS, file), "utf8");
+const extract = (file: string) => parseCairoFile(file, read(file));
+
+describe("the bounded Cairo 1 extractor", () => {
+	it("registers canonical identity and records calls, arguments, returns and declarations", () => {
+		const parsed = extract("establishing.cairo");
+		expect(langOf("contract.CAIRO")).toBe("cairo");
+		expect(PARSER_VERSION).toBeGreaterThan(25);
+		expect(parsed.parseError).toBeUndefined();
+		expect(parsed.lang).toBe("cairo");
+		expect(parsed.imports).toEqual([
+			{
+				source: "demo::math",
+				names: [{ imported: "math", local: "math" }],
+				line: 1,
+			},
+		]);
+		expect(parsed.functions.map((f) => f.qname)).toEqual([
+			"__module",
+			"normalize",
+			"dispatch",
+		]);
+		expect(parsed.functions.find((f) => f.name === "normalize")).toMatchObject({
+			startLine: 5,
+			endLine: 8,
+			params: [{ name: "value", index: 0, line: 5 }],
+		});
+		const call = parsed.calls.find((c) => c.calleeText === "double");
+		expect(call?.args[0]?.refs).toEqual([
+			"establishing.cairo:normalize:5::value",
+		]);
+		expect(call?.root).toBe("double");
+		expect(
+			call?.id.startsWith("establishing.cairo:normalize:5:6:double:"),
+		).toBe(true);
+		expect(parsed.calls.find((c) => c.calleeText === "normalize")?.line).toBe(
+			12,
+		);
+		expect(parsed.returns[0]?.value.refs).toEqual([
+			"establishing.cairo:normalize:5::doubled",
+		]);
+		expect(
+			parsed.assigns.find((a) => a.target === "doubled")?.value.calls,
+		).toEqual([call?.id]);
+	});
+
+	it("records module/struct/trait/impl identities, attributes, mutation and aliases", () => {
+		const parsed = extract("mutating.cairo");
+		expect(parsed.classes.map((c) => [c.name, c.startLine, c.endLine])).toEqual(
+			[
+				["Counter", 3, 5],
+				["CounterOps", 7, 9],
+				["CounterImpl", 11, 16],
+			],
+		);
+		expect(
+			parsed.functions.find(
+				(f) => f.name === "read" && f.qname === "CounterImpl.read",
+			),
+		).toMatchObject({
+			kind: "method",
+			className: "CounterImpl",
+			params: [{ name: "self", index: 0, line: 12 }],
+		});
+		expect(
+			parsed.assigns.find((a) => a.target === "current")?.value.refs,
+		).toEqual(["mutating.cairo:CounterImpl.read:12::self.value"]);
+		expect(parsed.classes.find((c) => c.name === "CounterImpl")?.bases).toEqual(
+			["CounterOps"],
+		);
+		const generic = extract("generic.cairo");
+		expect(generic.functions.find((f) => f.name === "select")).toMatchObject({
+			qname: "outer.select",
+			exported: true,
+			decorators: ["#[executable]"],
+		});
+		expect(generic.imports[0]?.names).toContainEqual({
+			imported: "normalize",
+			local: "canonical",
+		});
+		expect(
+			generic.assigns.find((a) => a.target === "output" && a.line === 8)?.value
+				.refs,
+		).toEqual(["generic.cairo:outer.select:5::input"]);
+		expect(
+			generic.calls.find((c) => c.calleeText === "outer::index")?.root,
+		).toBe("outer");
+	});
+
+	it("keeps macro argument trees out of calls and does not consume later declarations", () => {
+		const parsed = extract("unsupported.cairo");
+		expect(parsed.parseError).toBeUndefined();
+		expect(parsed.calls.map((c) => c.calleeText)).toEqual(["drop_call"]);
+		const macros = parseCairoFile(
+			"macro.cairo",
+			'fn first() { assert!(left == right, "x); lost()"); }\nfn second() { known(); }\nlet OUTSIDE: felt252 = 1;\n',
+		);
+		expect(macros.functions.map((f) => f.qname)).toEqual([
+			"__module",
+			"first",
+			"second",
+		]);
+		expect(macros.calls.map((c) => c.calleeText)).toEqual(["known"]);
+		expect(
+			parseCairoFile(
+				"empty.cairo",
+				"const ONLY: felt252 = 1;\n",
+			).functions.filter((f) => f.kind !== "module"),
+		).toEqual([]);
+	});
+
+	it("owns the source spans of all four conformance fixtures", () => {
+		let functions = 0;
+		for (const file of [
+			"establishing.cairo",
+			"mutating.cairo",
+			"generic.cairo",
+			"unsupported.cairo",
+		]) {
+			const parsed = extract(file),
+				lines = read(file).split("\n");
+			expect(parsed.parseError).toBeUndefined();
+			for (const fn of parsed.functions.filter((f) => f.kind !== "module")) {
+				functions++;
+				expect(lines[fn.startLine - 1], file).toContain(`fn ${fn.name}`);
+				expect(fn.endLine).toBeGreaterThanOrEqual(fn.startLine);
+			}
+			for (const cls of parsed.classes) {
+				expect(lines[cls.startLine - 1], file).toContain(cls.name);
+				expect(lines[cls.endLine - 1], file).toContain("}");
+			}
+		}
+		expect(functions).toBe(6);
+	});
+
+	it("indexes parsed zero-function files, local calls and explicitly open callees", async () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-"));
+		try {
+			fs.writeFileSync(
+				path.join(root, "program.cairo"),
+				"fn used(value: felt252) -> felt252 { value }\nfn invoke(input: felt252) -> felt252 { used(input) + used(input) }\nfn open(input: felt252, callback: felt252) { callback(input) }\n",
+			);
+			fs.writeFileSync(
+				path.join(root, "empty.cairo"),
+				"const ONLY: felt252 = 1;\n",
+			);
+			for (const file of ["a.cairo", "b.cairo"])
+				fs.writeFileSync(
+					path.join(root, file),
+					"fn duplicate() -> felt252 { 1 }",
+				);
+			fs.writeFileSync(
+				path.join(root, "choose.cairo"),
+				"fn choose() -> felt252 { duplicate() }",
+			);
+			const dbPath = path.join(root, "index.sqlite");
+			const index = await buildIndex({ root, dbPath, uniqueNames: false });
+			expect(index.census.notAnalysed).toEqual([]);
+			expect(index.stats).toMatchObject({ files: 5, entries: 0 });
+			const store = new GraphStore(dbPath),
+				graph = store.loadGraph(root);
+			expect(graph.callEdges.map((e) => [e.caller, e.callee])).toEqual([
+				["program.cairo:invoke:2", "program.cairo:used:1"],
+				["program.cairo:invoke:2", "program.cairo:used:1"],
+			]);
+			expect(new Set(graph.calls.map((c) => c.id)).size).toBe(
+				graph.calls.length,
+			);
+			expect(
+				graph.unresolved?.some((u) => u.call.calleeText === "callback"),
+			).toBe(true);
+			expect(
+				graph.unresolved?.some(
+					(u) => u.call.calleeText === "duplicate" && u.candidates.length === 2,
+				),
+			).toBe(true);
+			const records = store.loadParsed();
+			expect(records.get("empty.cairo")?.functions).toHaveLength(1);
+			expect(records.get("program.cairo")?.calls[0]?.args[0]?.refs).toEqual([
+				"program.cairo:invoke:2::input",
+			]);
+			store.close();
+			const cached = await buildIndex({ root, dbPath, uniqueNames: false });
+			const cachedStore = new GraphStore(dbPath);
+			expect(cachedStore.loadParsed().get("empty.cairo")?.sha).toBe(
+				records.get("empty.cairo")?.sha,
+			);
+			expect(cachedStore.loadParsed().get("program.cairo")?.functions).toEqual(
+				records.get("program.cairo")?.functions,
+			);
+			cachedStore.close();
+			fs.writeFileSync(path.join(root, "broken.cairo"), "fn broken( {");
+			await buildIndex({ root, dbPath, uniqueNames: false }).then((result) =>
+				expect(
+					result.census.notAnalysed.find(
+						(group) => group.reason === "parse_failure",
+					)?.files,
+				).toEqual(["broken.cairo"]),
+			);
+			expect(cached).toMatchObject({ reparsed: 0, reused: 5 });
+			expect(cached.census).toMatchObject({ indexed: 5, notAnalysed: [] });
+		} finally {
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	it("reports malformed headers and unbalanced input, with no grammar loader or fallback", async () => {
+		const header = parseCairoFile(
+			"bad.cairo",
+			"fn read(value felt252 { helper(value)\n}\n",
+		);
+		expect(header.parseError).toContain("L1");
+		expect(header.functions.filter((f) => f.kind !== "module")).toEqual([]);
+		for (const source of [
+			"/* not closed",
+			"fn read() { missing();",
+			"fn read() { call((x); }",
+			"fn f() { use(foo); }",
+		])
+			expect(parseCairoFile("bad.cairo", source).parseError).toBeDefined();
+		await expect(getParser("cairo")).rejects.toThrow(
+			"Cairo has no tree-sitter grammar; use parseCairoFile",
+		);
+		expect(langOf("unknown.cairo.txt")).toBeNull();
+		const repeatSource = read("establishing.cairo");
+		expect(parseCairoFile("x.cairo", repeatSource)).toEqual(
+			parseCairoFile("x.cairo", repeatSource),
+		);
+	});
+
+	it("leaves argument/local/destructuring records explicit, with no effect, entry or nonlocal claim", () => {
+		const parsed = parseCairoFile(
+			"flow.cairo",
+			"fn apply(input: felt252, callback: felt252) -> felt252 {\nlet (result, unused) = callback(missing(input));\nresult\n}",
+		);
+		expect(parsed.parseError).toBeUndefined();
+		expect(
+			parsed.calls.find((c) => c.calleeText === "missing")?.args[0]?.refs,
+		).toEqual(["flow.cairo:apply:1::input"]);
+		expect(parsed.returns.at(-1)?.value.refs).toEqual([
+			"flow.cairo:apply:1::result",
+		]);
+		const shadow = parseCairoFile(
+			"shadow.cairo",
+			"fn run() {\nlet outer = helper();\nlet x = outer::index(value);\n}",
+		);
+		expect(shadow.assigns.find((a) => a.target === "x")?.value.refs).toEqual([
+			"shadow.cairo:run:1::value",
+		]);
+		expect(
+			createSinkMatcher({ lang: "cairo", imports: [] })(
+				"process.exec",
+				"process",
+				"exec",
+			),
+		).toBeNull();
+		expect(
+			createSinkMatcher({ lang: "cairo", imports: [] })(
+				"std::process::Command::new",
+				"std",
+				"new",
+			),
+		).toBeNull();
+		expect(isSourceCall("cairo", "std::env::args")).toBe(false);
+		expect(isProcessSource("cairo", "process.argv")).toBe(false);
+		const graph = {
+			root: "",
+			files: new Map([["flow.cairo", parsed]]),
+			fns: new Map(),
+			fnByFile: new Map([
+				[
+					"flow.cairo",
+					new Map([
+						["apply", parsed.functions.filter((f) => f.name === "apply")],
+					]),
+				],
+			]),
+			calls: parsed.calls,
+			callsByFile: new Map(),
+			valueEdges: [],
+			callEdgeByCaller: new Map(),
+			valueEdgeByDst: new Map(),
+			edgesBySrc: new Map(),
+			entries: [],
+			sinks: [],
+		} as unknown as Graph;
+		expect(
+			new Tracer(graph).trace({ file: "flow.cairo", line: 2 }),
+		).toMatchObject({ state: "not_analysed" });
+	});
+});

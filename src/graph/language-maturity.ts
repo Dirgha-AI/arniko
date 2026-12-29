@@ -64,6 +64,18 @@ const NO_CAPABILITIES: LanguageCapabilities = {
  * explicit unsupported or unresolved states the declaration relies on.
  */
 export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
+  cairo: {
+    id: 'cairo',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: { ...NO_CAPABILITIES, parse: true, functions: true, classes: true, calls: true, imports: true },
+    limits: [
+      'A bounded native token reader covers imports, modules, functions, structs, traits, impls, constants, local bindings, calls, attributes and returns; it is not a tree-sitter grammar.',
+      'Only a unique same-file function name binds through the existing resolver. Macro expansion, trait selection, dynamic dispatch, import resolution and cross-file binding are not established.',
+      'No entry, source, sink or nonlocal dataflow claim is made. Malformed syntax records parseError; parsed files without functions remain in the index census.',
+    ],
+    conformance: ['tests/graph/parse/cairo.test.ts'],
+  },
   bash: {
     id: 'bash',
     state: 'declared',

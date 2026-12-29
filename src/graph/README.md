@@ -82,7 +82,16 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Clojure
-and Scheme. A JSON or XML document is data and an HTML document is markup rather
+and Scheme. Cairo 1 uses a bounded native token reader (`parse/cairo.ts`) for
+imports, declarations, local references, calls, assignments, attributes and
+returns. It has no tree-sitter grammar and no entry, source, sink or nonlocal
+flow claim. Attributes and exports remain source records rather than inferred
+entry points. Malformed input records `parseError`, macros are not expanded,
+and only unique same-file bindings are used. The four-file corpus in
+`tests/graph/fixtures/lang-corpus/cairo/` proves structural and span identity,
+not parser or nonlocal-dataflow parity. See decision 0063.
+
+A JSON or XML document is data and an HTML document is markup rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
 reads anchors and aliases as assignments and reads, and a CI document's
