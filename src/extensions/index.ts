@@ -52,7 +52,15 @@ export {
   type RuleLanguage,
 } from './rules.js';
 export { parseCheckDocument, validatePlugin } from './spec.js';
-export { CheckSetError, isCheckFile, loadCheckSet, runCheckSet, type CheckSet, type RunOptions } from './runner.js';
+export {
+  CheckSetError,
+  isCheckFile,
+  loadCheckSet,
+  runCheckSet,
+  type CheckSet,
+  type LoadCheckSetOptions,
+  type RunOptions,
+} from './runner.js';
 export { runHarness, type ConformanceResult, type ExampleResult, type HarnessReport } from './harness.js';
 export { handleCheckCommand } from './cli.js';
 export { loadIacFile, runIacPack, type IacExample, type IacPackFile } from './iac.js';
