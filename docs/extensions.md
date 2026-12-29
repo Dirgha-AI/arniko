@@ -175,6 +175,40 @@ The severity is the rule author's assignment, not the platform's risk or
 reachability rating: a finding from a rule collection enters the contract as
 `present` with `scanner_output` support whatever severity the rule names.
 
+#### Computed severity from configured inputs
+
+`severity: computed` requires both `metadata.likelihood` and `metadata.impact`,
+each exactly `low`, `medium` or `high`. The pair may also replace the severity
+field; omitting severity without any computed input remains an error. Existing
+literal spellings are unchanged, and neither input may accompany a literal.
+
+| Likelihood | low impact | medium impact | high impact |
+| --- | --- | --- | --- |
+| low | low | low | medium |
+| medium | low | medium | high |
+| high | medium | high | critical |
+
+```yaml
+severity: computed
+metadata:
+  likelihood: high
+  impact: high
+  description: Rule-specific context supplied by the author.
+```
+
+A missing, incomplete or unknown pair is a collection issue, never a default or
+a silently literal severity. A conflict stops every rule in the collection from
+running. For a computed rule without a `description`, a non-empty
+`metadata.description` of at most 16,384 UTF-8 bytes is the fallback; an
+explicit rule description wins. `arniko.check/1` retains literal severity and
+its required description. General native and check metadata codecs are
+unchanged, including their refusal of unsupported value shapes.
+
+Likelihood and impact are configured rule-author inputs, not independent
+platform measurements. The result is not a risk or reachability rating: a
+finding from a rule collection enters the contract as `present` with
+`scanner_output` support whatever severity the rule names.
+
 A rule collection is a native document, not an import of another engine's rule
 format. Structural pattern syntax (`pattern`, `patterns`, `pattern-either`,
 `pattern-regex`, metavariable constraints, `mode`, `fix`, `paths`) is refused

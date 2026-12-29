@@ -2,6 +2,11 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Added
+- **Native rule computed severity (SEM-PLAT-012).** `src/extensions/rules.ts` and `src/extensions/severity.ts` accept a native rule's `computed` likelihood/impact pair and apply the fixed nine-cell severity matrix. Existing literal spellings remain accepted; incomplete pairs and literal conflicts fail the whole collection, while a bounded metadata description may supply a computed rule's missing description. `arniko.check/1` and the established risk-factor derivation are unchanged. Tests, the module contract and ADR 0049 document the boundary.
+
 ## [0.3.1] — 2026-12-28
 
 ### Fixed
