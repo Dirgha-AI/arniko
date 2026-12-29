@@ -15,7 +15,7 @@ import { getParser, hasErrorDeep, langOf, type TsParser } from '../graph/languag
 import type { Lang } from '../graph/types.js';
 import type { ScanFinding } from '../types/index.js';
 import { BinaryFileError, UnreadableFileError, type FileSet } from './files.js';
-import { selectRulePaths } from './rule-paths.js';
+import { compileGlobs, matchesAny } from './glob.js';
 import { languageName } from './rules.js';
 import type { CheckOutcome, CheckStatus, DeclarativeCheck, MemberOutcome, TextCondition } from './types.js';
 
@@ -230,7 +230,11 @@ export async function evaluateDeclarative(
     const parserFor = options.parserFor ?? getParser;
     let listing: string[];
     try {
-      listing = selectRulePaths(await files.list(), check.paths);
+      const pathsExclude = compileGlobs(check.paths?.exclude ?? []);
+      const pathsInclude = check.paths?.include ? compileGlobs(check.paths.include) : null;
+      listing = (await files.list()).filter(
+        (file) => !matchesAny(file, pathsExclude) && (pathsInclude === null || matchesAny(file, pathsInclude))
+      );
     } catch (error) {
       return {
         ...outcome(check, 'failed', error instanceof Error ? error.message : String(error), startedAt),

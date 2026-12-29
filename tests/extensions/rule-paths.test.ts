@@ -75,23 +75,24 @@ afterEach(async () => {
 describe('the public native rule paths interface', () => {
   it('parses include and exclude scopes without replacing language-derived targets', () => {
     const rule = validRule({
-      include: ['/src/**', '!/src/generated/**'],
-      exclude: ['vendor/**', '!vendor/keep.py'],
+      include: ['src/**', 'src/generated/keep.py'],
+      exclude: ['vendor/**'],
     });
 
     expect(rule.paths).toEqual({
-      include: ['/src/**', '!/src/generated/**'],
-      exclude: ['vendor/**', '!vendor/keep.py'],
+      include: ['src/**', 'src/generated/keep.py'],
+      exclude: ['vendor/**'],
     });
     expect(rule.languages).toEqual(['py']);
     expect(rule.targets).toEqual({ include: ['**/*.py'] });
   });
 
-  it('refuses an empty or unknown paths shape and a bad negated glob at its exact field', () => {
+  it('refuses an empty or unknown paths shape and a bad glob at its exact field', () => {
     const cases: Array<{ paths: unknown; path: string; message: RegExp }> = [
       { paths: {}, path: 'rules.0.paths', message: /include or exclude/ },
       { paths: { include: ['src/**'], exlude: ['vendor/**'] }, path: 'rules.0.paths', message: /unrecognized|exlude/i },
-      { paths: { include: ['![unclosed'] }, path: 'rules.0.paths.include.0', message: /does not compile/ },
+      { paths: { include: ['[unclosed'] }, path: 'rules.0.paths.include', message: /does not compile/ },
+      { paths: { exclude: ['{unclosed'] }, path: 'rules.0.paths.exclude', message: /does not compile/ },
     ];
     for (const fixture of cases) {
       const parsed = parseRuleCollection(document(fixture.paths), 'invalid-paths.rules.json');
@@ -105,7 +106,7 @@ describe('the public native rule paths interface', () => {
 });
 
 describe('native rule path selection', () => {
-  it('anchors rooted globs and applies include negations with the last match winning', async () => {
+  it('anchors a glob with a slash at the target and applies exclude after include', async () => {
     const { outcome, fileSet } = await evaluate(
       {
         'src/app.py': SOURCE,
@@ -113,19 +114,7 @@ describe('native rule path selection', () => {
         'src/generated/keep.py': SOURCE,
         'other.py': SOURCE,
       },
-      { include: ['/src/**', '!/src/generated/**', '/src/generated/keep.py'] }
-    );
-
-    expect(outcome.status).toBe('completed');
-    expect(outcome.findings.map((finding) => finding.location?.file)).toEqual(['src/app.py', 'src/generated/keep.py']);
-    expect(outcome.examined.files).toBe(2);
-    expect(fileSet.examined).toEqual(['src/app.py', 'src/generated/keep.py']);
-  });
-
-  it('lets a later exclude negation re-include without restoring other excluded files', async () => {
-    const { outcome, fileSet } = await evaluate(
-      { 'src/app.py': SOURCE, 'src/drop.py': SOURCE, 'other.py': SOURCE },
-      { exclude: ['src/**', '!src/app.py', 'other.py'] }
+      { include: ['src/**'], exclude: ['src/generated/**', 'src/generated/keep.py'] }
     );
 
     expect(outcome.status).toBe('completed');
@@ -134,13 +123,37 @@ describe('native rule path selection', () => {
     expect(fileSet.examined).toEqual(['src/app.py']);
   });
 
+  it('matches a slashless pattern at any depth and keeps language selection', async () => {
+    const { outcome, fileSet } = await evaluate(
+      { 'src/app.py': SOURCE, 'other.py': SOURCE, 'src/app.ts': 'eval(user_input)\n' },
+      { include: ['app.py'] }
+    );
+
+    expect(outcome.status).toBe('completed');
+    expect(outcome.findings.map((finding) => finding.location?.file)).toEqual(['src/app.py']);
+    expect(outcome.examined.files).toBe(1);
+    expect(fileSet.examined).toEqual(['src/app.py']);
+  });
+
+  it('removes files with an exclude-only scope without touching other languages', async () => {
+    const { outcome, fileSet } = await evaluate(
+      { 'src/app.py': SOURCE, 'other.py': SOURCE, 'src/app.ts': 'eval(user_input)\n' },
+      { exclude: ['src/**'] }
+    );
+
+    expect(outcome.status).toBe('completed');
+    expect(outcome.findings.map((finding) => finding.location?.file)).toEqual(['other.py']);
+    expect(outcome.examined.files).toBe(1);
+    expect(fileSet.examined).toEqual(['other.py']);
+  });
+
   it('reports an empty rule scope as skipped with the language and paths named', async () => {
-    const { outcome } = await evaluate({ 'other.py': SOURCE }, { include: ['/missing/**'] });
+    const { outcome } = await evaluate({ 'other.py': SOURCE }, { include: ['missing/**'] });
 
     expect(outcome.status).toBe('skipped');
     expect(outcome.reason).toContain('python');
     expect(outcome.reason).toContain('paths.include');
-    expect(outcome.reason).toContain('/missing/**');
+    expect(outcome.reason).toContain('missing/**');
     expect(outcome.findings).toEqual([]);
     expect(outcome.examined.files).toBe(0);
   });
