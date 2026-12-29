@@ -263,8 +263,10 @@ const RESOLVER_VERSION = 25;
  * implicit-result methods, while retaining subsequent ordinary calls.
  * 31 recognizes explicit `::<...>` generic macro prefixes as part of the same
  * balanced argument-tree boundary.
+ * 32 diagnoses an unclosed generic macro prefix rather than accepting it or
+ * exposing its body as ordinary dispatch.
  */
-export const PARSER_VERSION = 31;
+export const PARSER_VERSION = 32;
 
 /**
  * Bump when a persisted record's *shape* changes.

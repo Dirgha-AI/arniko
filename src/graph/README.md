@@ -90,7 +90,8 @@ is emitted. Attributes and exports, including `#[external]` and
 `#[executable]`, remain source records rather than inferred entry points.
 Cairo spans are line-based; byte offsets are not published or claimed.
 Malformed headers and unbalanced input record `parseError`; malformed parameter
-declarators are rejected. Binary operands keep their references; macros,
+declarators and unclosed `::<...>` generic macro prefixes are rejected. Binary
+operands keep their references; macros,
 including explicit generic prefixes, and their balanced `()`, `{}` and `[]`
 argument trees are skipped rather than expanded. Only a unique
 same-file bare name or exact same-file `::` path binds, even with global unique-

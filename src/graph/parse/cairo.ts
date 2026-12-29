@@ -549,8 +549,18 @@ export class CairoExtractor {
 			}
 			// Cairo's explicit generic suffix precedes the bang and is part of
 			// the macro path, not a comparison expression to collect reads from.
+			if (!this.match(cursor + 1, "<")) break;
 			const typeEnd = this.macroTypeEnd(cursor + 1, b);
-			if (typeEnd === undefined) break;
+			if (typeEnd === undefined) {
+				const line = this.token(a)?.line ?? 1;
+				if (!this.errors.some((error) => error.startsWith(`L${line}:`)))
+					this.errors.push(
+						`L${line}: malformed unclosed generic macro prefix`,
+					);
+				// A missing `>` does not make the macro's body ordinary dispatch.
+				// Preserve only a balanced body and continue after that boundary.
+				return this.malformedMacroBodyEnd(cursor + 1, b);
+			}
 			cursor = typeEnd;
 		}
 		const open = this.match(cursor + 1, "!") ? cursor + 2 : cursor + 1;
@@ -561,10 +571,34 @@ export class CairoExtractor {
 			return undefined;
 		return this.pairs.get(open);
 	}
+	private malformedMacroBodyEnd(a: number, b: number): number | undefined {
+		for (let i = a; i < b; i = this.skip(i) + 1) {
+			if (!this.match(i, "!")) continue;
+			const open = this.match(i + 1, "!") ? i + 2 : i + 1;
+			if (CLOSE[this.token(open)?.text as string]) {
+				const end = this.pairs.get(open);
+				if (end === undefined) return undefined;
+				// The missing `>` can leave a stray one after the body. Discard
+				// this line's unverifiable remainder rather than minting its calls;
+				// independent declarations on later lines may still be extracted.
+				let lineEnd = end;
+				while (
+					lineEnd + 1 < b &&
+					this.token(lineEnd + 1)?.line === this.token(end)?.line
+				)
+					lineEnd = this.skip(lineEnd + 1);
+				return lineEnd;
+			}
+		}
+		return undefined;
+	}
 	private macroTypeEnd(a: number, b: number): number | undefined {
 		if (!this.match(a, "<")) return undefined;
 		let depth = 0;
 		for (let i = a; i < b; i = this.skip(i) + 1) {
+			// A macro delimiter is not a type argument. Stopping here also
+			// prevents a stray `>` after the body from closing the prefix.
+			if (this.match(i, "!")) return undefined;
 			if (this.match(i, "<")) depth++;
 			if (this.match(i, ">") && --depth === 0) return i + 1;
 		}

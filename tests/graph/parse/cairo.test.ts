@@ -165,6 +165,38 @@ describe("the bounded Cairo 1 extractor", () => {
 		]);
 	});
 
+	it("diagnoses unclosed generic macro prefixes, without discovering their bodies", async () => {
+		const malformedSource = [
+			"fn first(input: felt252) -> felt252 {",
+			"generic::<felt252!{ hidden(input) }; > stray();",
+			"}",			"fn second() { resumed(); }",
+			"",
+		].join("\n");
+		const malformed = parseCairoFile("malformed.cairo", malformedSource);
+		expect(malformed.parseError).toContain("L2");
+		expect(malformed.parseError).toContain("generic macro");
+		expect(malformed.calls.map((call) => call.calleeText)).toEqual(["resumed"]);
+
+		const balanced = parseCairoFile(
+			"balanced.cairo",
+			'fn run() { generic::<Box<Array<(felt252, u32)>>>!![hidden(input)]; after(); }',
+		);
+		expect(balanced.parseError).toBeUndefined();
+		expect(balanced.calls.map((call) => call.calleeText)).toEqual(["after"]);
+
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-generic-"));
+		try {
+			fs.writeFileSync(path.join(root, "malformed.cairo"), malformedSource);
+			const result = await buildIndex({ root, dbPath: path.join(root, "index.sqlite") });
+			expect(result.census.indexed).toBe(0);
+			expect(result.census.notAnalysed).toMatchObject([
+				{ files: ["malformed.cairo"], reason: "parse_failure" },
+			]);
+		} finally {
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	});
+
 	it("owns the source spans of all four conformance fixtures", () => {
 		let functions = 0;
 		for (const file of [
@@ -543,10 +575,11 @@ describe("the bounded Cairo 1 extractor", () => {
 			const old = new GraphStore(dbPath);
 			const oldGraph = old.loadGraph(root);
 			expect(oldGraph.entries).toEqual([]);
-			expect(old.getMeta("parser_version")).toBe("31");
+			expect(PARSER_VERSION).toBe(32);
+			expect(old.getMeta("parser_version")).toBe("32");
 			expect(old.getMeta("resolver_signature")).toBe("resolver-v25|unique|");
 			const oldParsed = old.loadParsed();
-			old.setMeta("parser_version", "30");
+			old.setMeta("parser_version", "31");
 			old.setMeta("resolver_signature", "resolver-v24|unique|");
 			old.close();
 			const refreshed = await buildIndex({ root, dbPath });
