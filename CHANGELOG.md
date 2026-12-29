@@ -2,6 +2,11 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Added
+- **Native engine resource limits (SEM-RUN-080, SEM-RUN-081, SEM-RUN-082).** `src/scanners/opengrep.ts` validates and forwards per-rule timeout, timeout threshold and memory-budget values without conflating them with the finite process deadline. Invalid inputs stop before binary availability probing. `src/types/index.ts`, `src/scanners/AGENTS.md` and three focused test files preserve failed-versus-completed execution reporting.
+
 ## [0.3.1] — 2026-12-28
 
 ### Fixed
