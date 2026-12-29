@@ -1,12 +1,14 @@
 /**
  * tree-sitter loading and file selection.
  *
- * The grammars ship prebuilt binaries inside their npm tarballs, so this needs
- * no compiler at install time. Everything is loaded lazily: a Python-only repo
+ * The native grammars ship prebuilt binaries inside their npm tarballs, and the
+ * WebAssembly ones ship as `.wasm` inside `tree-sitter-wasm`, so this needs no
+ * compiler at install time. Everything is loaded lazily: a Python-only repo
  * never loads the TypeScript grammar.
  */
 
 import path from 'node:path';
+import type { Language } from 'web-tree-sitter';
 import type { Lang } from './types.js';
 
 export interface TsNode {
@@ -165,7 +167,49 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   return grammar;
 }
 
+/**
+ * Grammars that ship only as WebAssembly, keyed by the language and named by
+ * their directory in `tree-sitter-wasm` (MIT). `web-tree-sitter` loads the
+ * `.wasm` with its own runtime, so a grammar with no native prebuild needs no
+ * compiler at install time. Its syntax nodes expose the same fields the
+ * extractors read (`type`, `text`, positions, named children, field names,
+ * `hasError`), so the same `TsNode` walk reads them.
+ */
+const WASM_GRAMMARS: Partial<Record<Lang, string>> = {
+  clj: 'clojure',
+};
+
+let wasmRuntime: Promise<void> | null = null;
+const wasmLanguages = new Map<Lang, Language>();
+
+async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
+  const cached = wasmLanguages.get(lang);
+  if (cached) return cached;
+  const mod = await import('web-tree-sitter');
+  if (!wasmRuntime) wasmRuntime = mod.Parser.init();
+  await wasmRuntime;
+  const { getWasmPath } = await import('tree-sitter-wasm');
+  const language = await mod.Language.load(getWasmPath(name as 'clojure'));
+  wasmLanguages.set(lang, language);
+  return language;
+}
+
 export async function getParser(lang: Lang): Promise<TsParser> {
+  const wasmName = WASM_GRAMMARS[lang];
+  if (wasmName) {
+    const { Parser } = await import('web-tree-sitter');
+    const language = await loadWasmGrammar(lang, wasmName);
+    const parser = new Parser();
+    parser.setLanguage(language);
+    return {
+      setLanguage: (language: unknown) => parser.setLanguage(language as Language | null),
+      parse: (source: string) => {
+        const tree = parser.parse(source);
+        if (!tree) throw new Error(`tree-sitter grammar unavailable for ${lang}`);
+        return tree as unknown as { rootNode: TsNode };
+      },
+    };
+  }
   const Ctor = await loadParser();
   const parser = new Ctor();
   parser.setLanguage(await loadGrammar(lang));
@@ -204,6 +248,12 @@ const RS_EXT = new Set(['.rs']);
  */
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
+/**
+ * Clojure source files: a JVM program, a ClojureScript program, and a file a
+ * reader loads from both. `.edn` is data notation rather than code, so it is
+ * not mapped.
+ */
+const CLJ_EXT = new Set(['.clj', '.cljs', '.cljc']);
 /**
  * JSON documents.
  *
@@ -278,6 +328,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sol: [...SOL_EXT],
   xml: [...XML_EXT],
   html: [...HTML_EXT],
+  clj: [...CLJ_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -299,6 +350,7 @@ export function langOf(file: string): Lang | null {
   if (SOL_EXT.has(ext)) return 'sol';
   if (XML_EXT.has(ext)) return 'xml';
   if (HTML_EXT.has(ext)) return 'html';
+  if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -324,6 +376,7 @@ const SOURCE_EXT = new Set([
   ...JSON_EXT,
   ...XML_EXT,
   ...HTML_EXT,
+  ...CLJ_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

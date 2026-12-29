@@ -31,12 +31,14 @@
  * interface or library is a class and its public or external functions are
  * entries, read by `parse/solidity.ts`. HTML is markup rather than a program:
  * `parse/html.ts` records no functions, calls or sinks, so a document is read
- * and validated without pretending to be executable.
+ * and validated without pretending to be executable. Clojure has no per-file
+ * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
+ * aliases for sink matching, and records `let` bindings as assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'html';
+  | 'json' | 'sol' | 'xml' | 'html' | 'clj';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
