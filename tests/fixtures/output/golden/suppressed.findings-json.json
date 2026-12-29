@@ -1,0 +1,304 @@
+{
+  "schema": "arniko.findings-json/1",
+  "engine_kind": "native",
+  "results": [
+    {
+      "check_id": "aws-access-key",
+      "path": "app/billing.env",
+      "start": {
+        "line": 3,
+        "col": null
+      },
+      "end": {
+        "line": 3,
+        "col": null
+      },
+      "extra": {
+        "message": "AWS access key: A key is committed in plaintext",
+        "severity": "critical",
+        "metadata": {
+          "scanner": "betterleaks",
+          "rule": "aws-access-key",
+          "cwe": "CWE-798",
+          "owasp": null,
+          "category": null,
+          "state": "unknown",
+          "confidence": "low",
+          "judgement": "unanalysed"
+        },
+        "fix": null,
+        "lines": "AWS_ACCESS_KEY_ID=[redacted]"
+      },
+      "engine_kind": "native",
+      "fix": null,
+      "message": "AWS access key: A key is committed in plaintext",
+      "metadata": {
+        "scanner": "betterleaks",
+        "rule": "aws-access-key",
+        "cwe": "CWE-798",
+        "owasp": null,
+        "category": null,
+        "state": "unknown",
+        "confidence": "low",
+        "judgement": "unanalysed"
+      },
+      "severity": "critical",
+      "lines": "AWS_ACCESS_KEY_ID=[redacted]",
+      "metavars": {},
+      "is_ignored": false,
+      "fingerprint": "fnd_b8dd7d7f5d8d9cb2",
+      "state": "unknown"
+    },
+    {
+      "check_id": "python.lang.security.audit.sqli",
+      "path": "src/db.ts",
+      "start": {
+        "line": 12,
+        "col": null
+      },
+      "end": {
+        "line": 12,
+        "col": null
+      },
+      "extra": {
+        "message": "SQL injection: User input concatenated into a query",
+        "severity": "high",
+        "metadata": {
+          "scanner": "opengrep",
+          "rule": "python.lang.security.audit.sqli",
+          "cwe": "CWE-89",
+          "owasp": null,
+          "category": null,
+          "state": "reachable",
+          "confidence": "medium",
+          "judgement": "graph_reachable"
+        },
+        "fix": "Parameterise the query.",
+        "lines": null
+      },
+      "engine_kind": "native",
+      "fix": "Parameterise the query.",
+      "message": "SQL injection: User input concatenated into a query",
+      "metadata": {
+        "scanner": "opengrep",
+        "rule": "python.lang.security.audit.sqli",
+        "cwe": "CWE-89",
+        "owasp": null,
+        "category": null,
+        "state": "reachable",
+        "confidence": "medium",
+        "judgement": "graph_reachable"
+      },
+      "severity": "high",
+      "lines": null,
+      "metavars": {},
+      "is_ignored": false,
+      "fingerprint": "fnd_00b8f6ec8e957f7d",
+      "state": "reachable"
+    },
+    {
+      "check_id": "javascript.lang.security.audit.path-traversal",
+      "path": "src/files.ts",
+      "start": {
+        "line": 20,
+        "col": null
+      },
+      "end": {
+        "line": 20,
+        "col": null
+      },
+      "extra": {
+        "message": "Path traversal: A request parameter reaches readFile",
+        "severity": "medium",
+        "metadata": {
+          "scanner": "opengrep",
+          "rule": "javascript.lang.security.audit.path-traversal",
+          "cwe": "CWE-22",
+          "owasp": null,
+          "category": null,
+          "state": "reachable",
+          "confidence": "medium",
+          "judgement": "graph_reachable"
+        },
+        "fix": null,
+        "lines": null
+      },
+      "engine_kind": "native",
+      "fix": null,
+      "message": "Path traversal: A request parameter reaches readFile",
+      "metadata": {
+        "scanner": "opengrep",
+        "rule": "javascript.lang.security.audit.path-traversal",
+        "cwe": "CWE-22",
+        "owasp": null,
+        "category": null,
+        "state": "reachable",
+        "confidence": "medium",
+        "judgement": "graph_reachable"
+      },
+      "severity": "medium",
+      "lines": null,
+      "metavars": {},
+      "is_ignored": true,
+      "fingerprint": "fnd_f9fa1f11f20eebbf",
+      "state": "reachable"
+    },
+    {
+      "check_id": "CVE-2021-23337",
+      "path": "pnpm-lock.yaml",
+      "start": {
+        "line": 42,
+        "col": null
+      },
+      "end": {
+        "line": 42,
+        "col": null
+      },
+      "extra": {
+        "message": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337",
+        "severity": "medium",
+        "metadata": {
+          "scanner": "trivy",
+          "rule": "CVE-2021-23337",
+          "cwe": null,
+          "owasp": null,
+          "category": null,
+          "state": "not_applicable",
+          "confidence": "low",
+          "judgement": "exclusion_rule"
+        },
+        "fix": "Upgrade lodash to 4.17.21 or later.",
+        "lines": null
+      },
+      "engine_kind": "native",
+      "fix": "Upgrade lodash to 4.17.21 or later.",
+      "message": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337",
+      "metadata": {
+        "scanner": "trivy",
+        "rule": "CVE-2021-23337",
+        "cwe": null,
+        "owasp": null,
+        "category": null,
+        "state": "not_applicable",
+        "confidence": "low",
+        "judgement": "exclusion_rule"
+      },
+      "severity": "medium",
+      "lines": null,
+      "metavars": {},
+      "is_ignored": true,
+      "fingerprint": "fnd_5dc0a203a848eed8",
+      "state": "not_applicable"
+    },
+    {
+      "check_id": "javascript.lang.security.audit.hardcoded-password",
+      "path": "src/inline.ts",
+      "start": {
+        "line": 6,
+        "col": null
+      },
+      "end": {
+        "line": 6,
+        "col": null
+      },
+      "extra": {
+        "message": "Hard-coded password: A test fixture uses a fixed password",
+        "severity": "low",
+        "metadata": {
+          "scanner": "opengrep",
+          "rule": "javascript.lang.security.audit.hardcoded-password",
+          "cwe": "CWE-259",
+          "owasp": null,
+          "category": null,
+          "state": "present",
+          "confidence": "low",
+          "judgement": "scanner_reported"
+        },
+        "fix": null,
+        "lines": null
+      },
+      "engine_kind": "native",
+      "fix": null,
+      "message": "Hard-coded password: A test fixture uses a fixed password",
+      "metadata": {
+        "scanner": "opengrep",
+        "rule": "javascript.lang.security.audit.hardcoded-password",
+        "cwe": "CWE-259",
+        "owasp": null,
+        "category": null,
+        "state": "present",
+        "confidence": "low",
+        "judgement": "scanner_reported"
+      },
+      "severity": "low",
+      "lines": null,
+      "metavars": {},
+      "is_ignored": true,
+      "fingerprint": "fnd_a9191e7c68b763aa",
+      "state": "present"
+    },
+    {
+      "check_id": "python.lang.security.audit.weak-hash",
+      "path": "src/hash.ts",
+      "start": {
+        "line": 4,
+        "col": null
+      },
+      "end": {
+        "line": 4,
+        "col": null
+      },
+      "extra": {
+        "message": "Weak hash: md5 is used to hash a password",
+        "severity": "low",
+        "metadata": {
+          "scanner": "opengrep",
+          "rule": "python.lang.security.audit.weak-hash",
+          "cwe": "CWE-328",
+          "owasp": null,
+          "category": null,
+          "state": "unreachable",
+          "confidence": "high",
+          "judgement": "j0_veto"
+        },
+        "fix": null,
+        "lines": null
+      },
+      "engine_kind": "native",
+      "fix": null,
+      "message": "Weak hash: md5 is used to hash a password",
+      "metadata": {
+        "scanner": "opengrep",
+        "rule": "python.lang.security.audit.weak-hash",
+        "cwe": "CWE-328",
+        "owasp": null,
+        "category": null,
+        "state": "unreachable",
+        "confidence": "high",
+        "judgement": "j0_veto"
+      },
+      "severity": "low",
+      "lines": null,
+      "metavars": {},
+      "is_ignored": false,
+      "fingerprint": "fnd_d6e95a71dbdab039",
+      "state": "unreachable"
+    }
+  ],
+  "errors": [
+    {
+      "scanner": "bandit",
+      "status": "failed",
+      "reason": "bandit exited with status 2",
+      "failure_kind": "exit_nonzero",
+      "skip_reason": null
+    },
+    {
+      "scanner": "semgrep",
+      "status": "skipped",
+      "reason": "semgrep: not found on PATH",
+      "failure_kind": null,
+      "skip_reason": "binary_missing"
+    }
+  ]
+}

@@ -77,6 +77,15 @@ packages whose licence the tree does not state. A missing version or licence is
 `MIT OR Apache-2.0`; a lockfile entry with no version disappearing from the
 document.
 
+**deliberation** — One local human or policy action — `accept`, `override` or
+`ignore` — recorded over an imported external finding. The record keeps the
+native finding's id and state unchanged, keeps the external finding's own id,
+source, model and verdict in a separate namespace, and keeps the actor, purpose,
+rationale and time apart from both. A refusal, cancellation or failure is a
+record with a reason. *Forbids:* changing a native finding's state, closing a
+finding on a failed or cancelled action, sharing an external finding id with a
+native finding, and treating an external model's verdict as a deliberation actor.
+
 **entry point** — A function from which attacker-controlled input can enter the
 program: an HTTP route registration, a CLI that reads argv or stdin, a message
 handler. Discovered syntactically by `src/graph/build.ts`.

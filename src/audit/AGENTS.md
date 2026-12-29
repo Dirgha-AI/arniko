@@ -22,6 +22,11 @@ owns the hash chain that makes tampering visible.
   stored rows and reports the first index that fails.
 - **A failed audit write is logged at error level** and does not crash the
   request; the log line is the record of the loss.
+- **A deliberation is one audit action, not a state change.**
+  `deliberationAuditInput` maps a `DeliberationRecord` to one
+  `finding.deliberate` row with the actor, purpose, role and trust;
+  `AuditService.recordDeliberation` appends it. The row never derives a finding
+  state or carries raw source text.
 
 ## Tests
 
@@ -29,7 +34,7 @@ The five conditions a module must meet to count as tested are in
 `docs/testing.md`; the floor, where one exists, is in `vitest.config.ts`.
 
 ```bash
-pnpm vitest run tests/api-identity.test.ts tests/api-scan-integration.test.ts
+pnpm vitest run tests/api-identity.test.ts tests/api-scan-integration.test.ts tests/triage/deliberation.test.ts
 ```
 
 The audit rows are asserted through the HTTP tests, which read them back after a

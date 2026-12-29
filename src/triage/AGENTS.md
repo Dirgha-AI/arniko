@@ -48,6 +48,14 @@ findings are one. Pure and offline; no scanner runs here.
 - **Fixture, mock, stub and snapshot files are test paths.** `testPaths.ts`
   covers `*.fixture.*`, `*.mock.*`, `*.stub.*`, `*.snap`, `__mocks__/`,
   `mocks/` and `__snapshots__/` beside the test directories and test file names.
+- **A deliberation is an observation, not a closure.** `deliberation.ts` records
+  one local `accept`, `override` or `ignore` over an imported external finding:
+  the native finding keeps its id and state, the external finding keeps its own
+  id, source, model and verdict, and the actor, purpose, rationale and time stay
+  apart from both. `deliberationPolicy.ts` enforces the local
+  `DeliberationPermission` (default deny; a finding-gate decision is not
+  authorization). A refusal, cancellation, conflict, partial observation or
+  failure is a record with a reason and a failure code, never a state change.
 
 ## Tests
 
@@ -57,7 +65,10 @@ permutation invariance, merge/correlate behaviour, pinned metrics and the
 false-merge estimate with a planted fault; the crypto-role classifier and
 exclusion on non-security and security snippets; the public-client-key
 classifier and exclusion on client and server fixtures; the test-path filter
-on the fixture corpus.
+on the fixture corpus; `tests/triage/deliberation.test.ts` covers accept,
+override and ignore, default-deny permission, missing context, malformed and
+partial external terms, identity conflicts, cross-tenant redaction, failure and
+cancellation retention, and the audit row.
 
 ## Owner
 
