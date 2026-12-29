@@ -81,11 +81,12 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, R, Common Lisp and Clojure. A JSON or XML
-document is data rather than a program, so it is read and validated but
-contributes no function, call, entry or sink. A YAML file is data rather than a
-program: `parse/yaml.ts` reads anchors and aliases as assignments and reads, and
-a CI document's `run`/`script` text as a command sink. R defines functions with
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Common Lisp and Clojure. A
+JSON or XML document is data and an HTML document is markup rather than a
+program, so all three are read and validated but contribute no function, call,
+entry or sink. A YAML file is data rather than a program: `parse/yaml.ts` reads
+anchors and aliases as assignments and reads, and a CI document's `run`/`script`
+text as a command sink. R defines functions with
 `name <- function(...)`; `commandArgs`, `readline` and `scan` are its process
 inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
 Common Lisp defines functions with `defun`, `defmethod` and `lambda`; its command
@@ -760,7 +761,8 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`,
   `@tree-sitter-grammars/tree-sitter-xml`, `@tree-sitter-grammars/tree-sitter-yaml`,
-  `@davisvaughan/tree-sitter-r`, `tree-sitter-commonlisp`, `web-tree-sitter`
+  `tree-sitter-html`, `@davisvaughan/tree-sitter-r`, `tree-sitter-commonlisp`,
+  `web-tree-sitter` and `tree-sitter-wasm`.
   and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
