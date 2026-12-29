@@ -13,7 +13,8 @@
       "!src/scanners/**",
       "!website/**",
       "!tests/fixtures/iac/unreadable/**",
-      "!tests/fixtures/iac/review/json-manifest/charts/**"
+      "!tests/fixtures/iac/review/json-manifest/charts/**",
+      "!tests/fixtures/graph/json/broken.json"
     ]
   },
   "linter": {

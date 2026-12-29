@@ -129,6 +129,12 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // entry file is the same module the package's `main` names.
     const mod = await import('@tree-sitter-grammars/tree-sitter-lua/bindings/node/index.js');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'json') {
+    // tree-sitter/tree-sitter-json, MIT, 0.24.8. The tarball carries a prebuilt
+    // binary for every platform this product installs on, so nothing compiles
+    // at install time.
+    const mod = await import('tree-sitter-json');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -178,6 +184,14 @@ const RS_EXT = new Set(['.rs']);
  */
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
+/**
+ * JSON documents.
+ *
+ * `.jsonc` is not here: many JSON-with-comments files also carry trailing
+ * commas, which the JSON grammar refuses, and reading one would report a parse
+ * failure for a dialect we never claimed to read.
+ */
+const JSON_EXT = new Set(['.json']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -222,6 +236,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   cs: [...CS_EXT],
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
+  json: [...JSON_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -239,6 +254,7 @@ export function langOf(file: string): Lang | null {
   if (RS_EXT.has(ext)) return 'rs';
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
+  if (JSON_EXT.has(ext)) return 'json';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -261,6 +277,7 @@ const SOURCE_EXT = new Set([
   ...RS_EXT,
   ...SH_EXT,
   ...LUA_EXT,
+  ...JSON_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

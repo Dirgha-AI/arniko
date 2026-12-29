@@ -258,9 +258,11 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: a scan states what it analysed', () => {
     const analysis = document.coverage.analysis;
     expect(analysis).not.toBeNull();
     if (!analysis) throw new Error('no analysis coverage');
-    // Four Python files and the Rust firmware were all parsed.
-    expect(analysis.indexed).toBe(5);
-    expect(analysis.seen).toBe(5);
+    // Four Python files, the Rust firmware and the package manifest were all
+    // parsed: JSON is a modelled data language, so the manifest is read without
+    // contributing a function, call or sink.
+    expect(analysis.indexed).toBe(6);
+    expect(analysis.seen).toBe(6);
     expect(analysis.notAnalysed.find((group) => group.reason === 'language_not_modelled')).toBeUndefined();
 
     // The graph read the file — Rust is a modelled language, so there is no
@@ -286,9 +288,16 @@ describe.skipIf(!HAS_SQLITE)('ARNI-42: a scan states what it analysed', () => {
     const analysis = document.coverage.analysis;
     expect(analysis?.indexed).toBe(0);
     const notRun = analysis?.notAnalysed.find((group) => group.reason === 'analysis_not_run');
-    expect(notRun?.count).toBe(5);
+    expect(notRun?.count).toBe(6);
     expect(notRun?.files).toEqual(
-      ['svc/__init__.py', 'svc/api.py', 'svc/router.py', 'launch/hermes.launch.py', 'firmware/motor_link.rs'].sort(),
+      [
+        'package.json',
+        'svc/__init__.py',
+        'svc/api.py',
+        'svc/router.py',
+        'launch/hermes.launch.py',
+        'firmware/motor_link.rs',
+      ].sort(),
     );
   }, 240_000);
 

@@ -23,11 +23,14 @@
  * parameters (`$1`..`$9`, `$@`, `$*`) rather than declared names, and a
  * command word is a call; `parse/bash.ts` reads both. Lua names a function
  * through its table (`M.run`, `M:run`), and `parse/lua.ts` binds the call to
- * the qualified name it spells.
+ * the qualified name it spells. JSON is data rather than a program:
+ * `parse/json.ts` records no functions, calls or sinks, so a document is
+ * analysed without pretending to be executable.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
-  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua';
+  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
+  | 'json';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

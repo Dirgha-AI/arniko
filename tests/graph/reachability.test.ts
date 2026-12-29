@@ -1146,9 +1146,9 @@ describe('the file census', () => {
       'build/manifest.json': '{"name":"x"}',
     });
     const walk = walkRepository(root);
-    // `build/` holds no source, so it adds nothing to the denominator: an asset
-    // in a skipped directory is not a file the analysis failed to read.
-    expect(walk.excludedDirs).toEqual([]);
+    // A `.json` file is now a modelled data language, so the manifest in the
+    // skipped directory is one source file; the image beside it is not.
+    expect(walk.excludedDirs).toEqual([{ path: 'build/', count: 1 }]);
   });
 });
 
