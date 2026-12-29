@@ -166,7 +166,9 @@ exit 0
       break;
     }
 
-    const args = block.join(' ').replace('$CI_MERGE_REQUEST_TARGET_BRANCH_NAME', 'main').split(/\s+/);
+    const arnikoIndex = block.findIndex((line) => line.startsWith('arniko '));
+    expect(arnikoIndex, 'the GitLab script has no arniko command').toBeGreaterThan(-1);
+    const args = block.slice(arnikoIndex).join(' ').replace('$CI_MERGE_REQUEST_TARGET_BRANCH_NAME', 'main').split(/\s+/);
     expect(args[0]).toBe('arniko');
     return args.slice(1);
   }
