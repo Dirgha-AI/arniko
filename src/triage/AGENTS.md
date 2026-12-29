@@ -57,6 +57,20 @@ findings are one. Pure and offline; no scanner runs here.
   authorization). A refusal, cancellation, conflict, partial observation or
   failure is a record with a reason and a failure code, never a state change.
 
+- **Confidence filtering uses explicit rule-author metadata.**
+  `confidenceFilter.ts` reads a finding-id-keyed side dictionary whose entries
+  declare `kind: "rule_author"` and `low`, `medium` or `high`. Selected labels
+  use OR. Missing or malformed values require an explained exclusion; native
+  judgement confidence is never a fallback. Findings and evidence are unchanged.
+- **Finding-time filtering is a local presentation, not a detection filter.**
+  `findingTime.ts` selects separately supplied observation or deliberation
+  timestamps and deliberation statuses. Only a recorded or partial local
+  deliberation qualifies as triage; unsuccessful deliberations retain
+  `triaged_not_recorded` before any timestamp reason. Calendar, clock and offset
+  components are validated rather than normalized into evidence; `-00:00` is
+  not a known instant. Invalid, future and absent selected timestamps retain
+  their action-specific reasons, without editing a finding or inventing history.
+
 ## Tests
 
 `tests/triage/`: CVSS against known vectors (v4 values from the specification's
@@ -69,6 +83,15 @@ on the fixture corpus; `tests/triage/deliberation.test.ts` covers accept,
 override and ignore, default-deny permission, missing context, malformed and
 partial external terms, identity conflicts, cross-tenant redaction, failure and
 cancellation retention, and the audit row.
+`tests/triage/confidenceFilter.test.ts` covers exact author-confidence matching,
+missing and malformed context, identity and frozen inputs. The package-root
+runtime and type consumer is `tests/triage/confidenceFilter.public.test.ts`.
+`tests/triage/findingTime.test.ts`
+covers independent opened/triaged actions, exact windows, invalid and missing
+history, all six deliberation statuses with timestamp-reason precedence,
+component-valid instants and unchanged finding evidence.
+`tests/triage/findingTimePackage.test.ts` covers the package-root function and
+type exports.
 
 ## Owner
 
