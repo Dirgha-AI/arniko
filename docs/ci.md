@@ -299,6 +299,33 @@ as a resolution. A suppressed finding loses any executable proof it carried. The
 resolver reads a proof before an exclusion, and a proof about code the policy has
 taken out of scope is no longer a claim we make.
 
+## Workflow templates
+
+`arniko ci --template <name>` prints a CI workflow for one provider or adapter.
+Write it to the path the command names on stderr, or pass `--output`.
+
+```sh
+arniko ci --template github > .github/workflows/arniko.yml
+arniko ci --template github --output .github/workflows/arniko.yml
+```
+
+| Name | File | What it runs |
+| --- | --- | --- |
+| `github` | `.github/workflows/arniko.yml` | GitHub Actions pull request check |
+| `gitlab` | `.gitlab-ci.yml` | GitLab CI/CD merge request check |
+| `jenkins` | `Jenkinsfile` | Jenkins declarative pipeline |
+| `bitbucket` | `bitbucket-pipelines.yml` | Bitbucket Pipelines pull request and main steps |
+| `buildkite` | `.buildkite/pipeline.yml` | Buildkite pipeline step |
+| `circleci` | `.circleci/config.yml` | CircleCI job and workflow |
+
+The template pins the release tarball and checks its sha256 before npm sees it.
+It embeds the `--fail-on` policy and the `--tools` list you pass.
+`--schedule <cron>` adds a scheduled full scan, with the cron validated in UTC.
+An unknown name exits `3` and lists the names that exist.
+
+A template is a starting point, not a hosted integration. It creates no
+credentials and configures no app policy. The provider's runner executes it.
+
 ## In a pipeline
 
 The install step takes the tarball from `ARNIKO_TARBALL_URL` and checks the sha256

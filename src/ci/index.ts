@@ -39,3 +39,5 @@ export type { ScanTreeOptions, ScanTreeResult } from './scan.js';
 export { ciSarif } from './sarif.js';
 export { generateGitHubAction, generateGitLabCI } from './github-action.js';
 export type { GitHubActionOptions } from './github-action.js';
+export { TEMPLATE_NAMES, TemplateError, renderTemplate } from './templates/index.js';
+export type { RenderedTemplate, TemplateName, TemplateOptions } from './templates/index.js';
