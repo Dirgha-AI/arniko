@@ -270,7 +270,23 @@ export class LuaExtractor {
       const target = text(targetNode);
       this.out.assigns.push({ func: this.currentFunc(), target, value, line: line(node) });
       if (targetNode.type === 'identifier') this.scopes[this.scopes.length - 1]?.locals.add(target);
+      this.recordRequire(targetNode, exprs[index] ?? (exprs.length === 1 ? exprs[0] : undefined));
     });
+  }
+
+  /** `local M = require("a")` names the module `a` as `M`. */
+  private recordRequire(targetNode: TsNode, expr: TsNode | undefined): void {
+    if (!expr || expr.type !== 'function_call' || targetNode.type !== 'identifier') return;
+    const callee = expr.namedChildren.find((child) => child.type !== 'arguments' && child.type !== 'comment');
+    if (!callee || text(callee) !== 'require') return;
+    const arg =
+      expr.namedChildren.find((child) => child.type === 'arguments')?.namedChildren.find((child) => child.type !== 'comment') ??
+      expr.namedChildren.find((child) => child.type === 'string');
+    if (!arg || arg.type !== 'string') return;
+    const source = arg.namedChildren.find((child) => child.type === 'string_content')?.text;
+    if (!source) return;
+    const local = text(targetNode);
+    this.out.imports.push({ source, names: [{ imported: 'default', local }], namespace: local, line: line(expr) });
   }
 
   private recordReturn(node: TsNode): void {

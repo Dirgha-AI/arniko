@@ -10,7 +10,8 @@
  * (`function M:run`) are distinct qualified names; `arg` is the command line
  * and `io.read` is stdin; `os.execute`, `loadstring` and `io.open` are sinks,
  * with `io.open` a write when its mode says so; `H["run"]` is the call
- * `H.run`, and a computed key `H[k]` stays an open call site.
+ * `H.run`, a computed key `H[k]` stays an open call site, and
+ * `local M = require("a")` binds `M.run` to `a.lua`'s `function M.run`.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -25,7 +26,9 @@ import { GraphStore, sqliteAvailable } from '../../src/graph/store.js';
 
 const HAS_SQLITE = sqliteAvailable();
 const FIXTURE = path.join(__dirname, '..', 'fixtures', 'graph', 'lua-scripts');
+const MODULES = path.join(__dirname, '..', 'fixtures', 'graph', 'lua-modules');
 const read = (name: string): string => fs.readFileSync(path.join(FIXTURE, name), 'utf8');
+const readModule = (name: string): string => fs.readFileSync(path.join(MODULES, name), 'utf8');
 const CLI = read('cli.lua');
 const IO = read('io.lua');
 const LITERAL = read('literal.lua');
@@ -33,6 +36,9 @@ const BROKEN = read('broken.lua');
 const WEB = read('web.lua');
 const BRACKET = read('bracket.lua');
 const COMPUTED = read('computed.lua');
+const MAIN = readModule('main.lua');
+const MODULE_A = readModule('a.lua');
+const ALIAS = readModule('alias.lua');
 
 function copyTree(from: string, to: string): void {
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
@@ -68,6 +74,11 @@ async function index(): Promise<void> {
     store.close();
   }
   tracer = new Tracer(graph);
+}
+
+async function indexFrom(dir: string): Promise<void> {
+  copyTree(dir, root);
+  await index();
 }
 
 beforeEach(() => {
@@ -131,6 +142,13 @@ describe('the Lua extractor', () => {
     const dynamic = computed.calls.find((call) => call.calleeText === 'H[k]');
     expect(dynamic?.dynamic).toBe(true);
   });
+
+  it('records `local M = require("a")` as the module import `M`', async () => {
+    const parsed = await parseLuaFile('main.lua', MAIN);
+    expect(parsed.imports).toEqual([
+      { source: 'a', names: [{ imported: 'default', local: 'M' }], namespace: 'M', line: 1 },
+    ]);
+  });
 });
 
 describe('the walk counts Lua files as modelled', () => {
@@ -179,5 +197,22 @@ describe.skipIf(!HAS_SQLITE)('Lua in the graph', () => {
     const result = tracer.trace({ file: 'computed.lua', line: lineIn(COMPUTED, 'os.execute(cmd)'), cwe: 'CWE-78' });
     expect(result.state).toBe('not_analysed');
     expect(result.reason).toMatch(/^unknown: .*H\[k\]/);
+  });
+});
+
+describe.skipIf(!HAS_SQLITE)('Lua modules in the graph', () => {
+  it('binds `local M = require("a"); M.run(arg[1])` to `a.lua` and proves the taint path', async () => {
+    await indexFrom(MODULES);
+    const result = tracer.trace({ file: 'a.lua', line: lineIn(MODULE_A, 'os.execute(cmd)'), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+    expect(result.evidence).toBe('taint');
+    expect(new Set(result.path.map((hop) => hop.function)).size).toBeGreaterThan(1);
+  });
+
+  it('keeps an aliased table call `A["H"]["run"](arg[1])` open, never unreachable', async () => {
+    await indexFrom(MODULES);
+    const result = tracer.trace({ file: 'alias.lua', line: lineIn(ALIAS, 'os.execute(cmd)'), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+    expect(result.reason).toMatch(/^unknown: .*A\.H\.run/);
   });
 });

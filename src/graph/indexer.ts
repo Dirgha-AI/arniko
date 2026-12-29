@@ -155,8 +155,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * follows an alias or a closure a call is made through before giving up.
  * 20 binds Lua's table calls, `M.run(...)` and `M:run(...)`, to the function
  * whose qualified name they spell.
+ * 21 binds a Lua call through a `require`d module to the function in that file,
+ * and keeps an unbound Lua dotted call open when the repository defines the
+ * method's name.
  */
-const RESOLVER_VERSION = 20;
+const RESOLVER_VERSION = 21;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -207,8 +210,9 @@ const RESOLVER_VERSION = 20;
  * no functions, calls or sinks for those files.
  * 18 adds Lua: `.lua` files are parsed by `parse/lua.ts` instead of being filed
  * under `language_not_modelled`.
+ * 19 records Lua's `require` imports, so a module local names the file it loads.
  */
-const PARSER_VERSION = 18;
+const PARSER_VERSION = 19;
 
 /**
  * Bump when a persisted record's *shape* changes.
