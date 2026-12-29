@@ -43,8 +43,8 @@ to pass or fail.
   stays local. No engine type is reported: this scan configuration does not contain a requested engine selector.
 - Finding, ignored-finding and reported-finding counts, plus counts by finding
   state.
-- Only the count of distinct non-empty rule ids with findings; absent rule ids
-  are not rules. Rule ids and digests of those ids are excluded; a digest can confirm a predictable private rule name.
+- Only the count of distinct non-blank rule ids with findings; absent or
+  whitespace-only ids are not rules. Rule ids and digests of those ids are excluded; a digest can confirm a predictable private rule name.
 - Scanner failure and skip classes, and a count of scanner-accounting warnings.
 - Targeted and parsed file counts by language only when the analysis census can
   be partitioned exactly. Otherwise `parsed` is null; absence of a per-language

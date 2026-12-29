@@ -101,14 +101,15 @@ describe('aggregate metrics payload', () => {
 
   it('counts named rules rather than treating an absent rule id as a rule', () => {
     const document = scanDocument();
-    document.findings.push(...([
-      { id: 'no-rule', rule: null, state: 'present', suppression: null },
-      { id: 'empty-rule', rule: '', state: 'present', suppression: null },
-    ] as unknown as ContractDocument['findings']));
-    document.states.present = 5;
+    document.findings.push(
+      { ...document.findings[0]!, id: 'no-rule', rule: null, suppression: null },
+      { ...document.findings[0]!, id: 'empty-rule', rule: '', suppression: null },
+      { ...document.findings[0]!, id: 'blank-rule', rule: ' \t ', suppression: null },
+    );
+    document.states.present = 6;
     const payload = buildScanMetrics({ document, targetFiles: [], selectedTools: [], knownToolIds, warnings: 0 });
     expect(payload.rules).toEqual({ matched: 2 });
-    expect(payload.counts).toEqual({ findings: 5, ignored: 1, reported: 4 });
+    expect(payload.counts).toEqual({ findings: 6, ignored: 1, reported: 5 });
   });
 
   it('emits only registered scanner ids, never arbitrary command-line text', () => {

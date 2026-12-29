@@ -113,7 +113,13 @@ export function buildScanMetrics(input: {
       not_applicable: document.states.not_applicable,
       unknown: document.states.unknown,
     },
-    rules: { matched: new Set(document.findings.map((finding) => finding.rule).filter((rule) => rule)).size },
+    rules: {
+      matched: new Set(
+        document.findings
+          .map((finding) => finding.rule)
+          .filter((rule): rule is string => typeof rule === 'string' && rule.trim().length > 0),
+      ).size,
+    },
     features: [...new Set(input.selectedTools.filter((tool) => input.knownToolIds.includes(tool)))].sort(),
     languages: languageStats(input.targetFiles, document.coverage.analysis),
     outcomes: {
