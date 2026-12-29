@@ -1,19 +1,4 @@
-/**
- * Julia extractor.
- *
- * Same contract as the other extractors: one pass over a tree-sitter AST
- * producing functions, calls, assignments, returns, classes and sinks. The
- * grammar is upstream (`tree-sitter-julia`, MIT).
- *
- * A file's body is its entry and `ARGS` is the command line. `function f(x) ...
- * end` and `f(x) = expr` declare a function; a module qualifies it
- * (`Web.run_job`). `run` executes a command, `read`/`open` execute a command
- * handed a backtick literal and read or write a file otherwise, `eval`,
- * `include` and `@eval` execute code, `Downloads.download` and `HTTP.get` make
- * an outbound request, and the SQL clients execute a statement. Nothing here
- * decides a finding's state: the tracer walks the structure, and the contract
- * caps a graph path at `reachable`.
- */
+/** Julia extractor: one pass over the tree-sitter AST into the graph record contract (tree-sitter-julia, MIT). */
 
 import { createSinkMatcher, SINK_CWE, type SinkMatch } from '../sinks.js';
 import { isSourceCall } from '../sources.js';
