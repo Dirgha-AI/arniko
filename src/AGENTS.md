@@ -13,7 +13,7 @@ exports. Nothing else belongs here; a new module gets a directory.
 | `orchestrator.ts` | Fan-out across the registry, licence gate, graph reachability, policy rules, scoring, persistence, and the one `ScanResult` |
 | `app.ts` | The Hono application, built entirely from injected dependencies |
 | `server.ts` | Process lifecycle: configuration, auth mode, listening, graceful shutdown |
-| `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify) |
+| `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify, explicit finding-category filtering) |
 | `versionCheck.ts` | The automatic version check: one registry request a day, cached, off with `SEMGREP_ENABLE_VERSION_CHECK=0` |
 
 ## Invariants

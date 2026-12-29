@@ -1,4 +1,4 @@
-# 0052. Native collection bounds name the running Arniko version
+# 0055. Native collection bounds name the running Arniko version
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
