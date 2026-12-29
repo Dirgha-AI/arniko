@@ -47,6 +47,7 @@ const GOLDEN_FILES: Record<OutputFormat, string> = {
   csv: 'suppressed.csv',
   text: 'suppressed.text.txt',
   table: 'suppressed.table.txt',
+  'findings-json': 'suppressed.findings-json.json',
   emacs: 'suppressed.emacs.txt',
   vim: 'suppressed.vim.txt',
   'gitlab-sast': 'suppressed.gitlab-sast.json',
@@ -59,6 +60,7 @@ describe('every format renders the document it was given', () => {
     expect(resolveFormat('gitlab-code-quality')).toBe('gitlab');
     expect(resolveFormat('gh-annotations')).toBe('github');
     expect(resolveFormat('human')).toBe('text');
+    expect(resolveFormat('json-fields')).toBe('findings-json');
     expect(resolveFormat('gitlab-sast-report')).toBe('gitlab-sast');
     expect(resolveFormat('rdjson')).toBeNull();
     expect(resolveFormat('')).toBeNull();
@@ -440,6 +442,54 @@ describe('GitLab SAST report', () => {
     expect(report.scan.status).toBe('success');
     expect(report.vulnerabilities[0]?.location.file).toBeTruthy();
     expect(report.vulnerabilities[0]?.description).toContain('scan-wide');
+  });
+});
+
+describe('the findings JSON projection', () => {
+  it('carries the documented field set, UTF-16 columns and scanner errors', async () => {
+    const document = await suppressedDocument();
+    const projected = JSON.parse(renderReport(document, 'findings-json').body) as {
+      schema: string;
+      engine_kind: string;
+      results: Array<Record<string, unknown>>;
+      errors: Array<{ scanner: string; status: string; reason: string | null }>;
+    };
+    expect(projected.schema).toBe('arniko.findings-json/1');
+    expect(projected.engine_kind).toBe('native');
+    expect(projected.results).toHaveLength(document.findings.length);
+    for (const [index, finding] of document.findings.entries()) {
+      const result = projected.results[index] as Record<string, any>;
+      for (const field of [
+        'check_id',
+        'start',
+        'end',
+        'extra',
+        'engine_kind',
+        'fix',
+        'message',
+        'metadata',
+        'severity',
+        'lines',
+        'metavars',
+        'is_ignored',
+        'fingerprint',
+      ]) {
+        expect(Object.hasOwn(result, field), `${field} missing`).toBe(true);
+      }
+      expect(result.check_id).toBe(finding.rule ?? finding.scanner);
+      expect(result.fingerprint).toBe(finding.id);
+      expect(result.start).toEqual({ line: finding.location?.line ?? null, col: finding.location?.column ?? null });
+      expect(result.end).toEqual(result.start);
+      expect(result.metavars).toEqual({});
+      expect(result.is_ignored).toBe(finding.suppression !== null);
+      expect(result.extra.message).toBe(finding.message);
+      expect(result.extra.severity).toBe(finding.severity);
+      expect(result.lines).toBe(finding.excerpt ?? null);
+      expect(result.fix).toBe(finding.remediation ?? null);
+    }
+    expect(projected.errors.map((entry) => entry.scanner)).toEqual(['bandit', 'semgrep']);
+    expect(projected.errors[0]?.status).toBe('failed');
+    expect(projected.errors[1]?.status).toBe('skipped');
   });
 });
 
