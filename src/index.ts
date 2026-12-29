@@ -276,6 +276,11 @@ export {
   CI_SUMMARY_SCHEMA,
   CI_EXIT,
   CiUsageError,
+  buildCiExecutionOutcome,
+  executionFromScan,
+  executionGatePolicy,
+  policyForExecutionOutcome,
+  sourceErrorsFromMetadata,
 } from './ci/index.js';
 export type {
   CiResult,
@@ -288,6 +293,13 @@ export type {
   FailOnRule,
   GateScope,
   ChangedFiles,
+  CiExecutionCode,
+  CiExecutionError,
+  CiExecutionInput,
+  CiExecutionOutcome,
+  ExecutionPolicy,
+  ExecutionScan,
+  ExecutionGatePolicy,
 } from './ci/index.js';
 
 export {

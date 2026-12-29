@@ -20,6 +20,7 @@
 import { severityRank } from '../scanners/contract.js';
 import { FINDING_STATES, SEVERITIES, type ContractDocument, type FindingState, type Severity } from '../contract/types.js';
 import { gateCandidates } from './diff.js';
+import type { CiExecutionOutcome } from './execution.js';
 import {
   CI_EXIT,
   CiUsageError,
@@ -93,11 +94,51 @@ export interface GateInput {
    * for the wrong reason.
    */
   coverage?: { comparable: number; treesDiffer: boolean };
+  /** Native per-source failures, not a generic warning or file-coverage claim. */
+  execution?: CiExecutionOutcome;
+}
+
+function sideFailures(
+  execution: CiExecutionOutcome | undefined,
+  side: 'base' | 'head',
+): CiExecutionOutcome['errors'] {
+  return (execution?.errors ?? []).filter((error) => error.side === side);
+}
+
+function failureFor(
+  errors: CiExecutionOutcome['errors'],
+  scanner: ContractDocument['scanners'][number],
+): boolean {
+  return scanner.status === 'failed' && errors.some((error) => error.tool === scanner.id);
+}
+
+/** No unavailable/scanner-input condition is silently included as an execution failure. */
+function executionAccountsForSide(
+  document: ContractDocument,
+  errors: CiExecutionOutcome['errors'],
+): boolean {
+  if (document.scanners.length === 0) {
+    return errors.some((error) => error.code === 'canceled' && error.tool === undefined);
+  }
+  return errors.length > 0 && document.scanners.every(
+    (scanner) => scanner.status === 'completed' || failureFor(errors, scanner),
+  );
+}
+
+function executionDerivation(
+  derived: boolean,
+): Pick<GateInconclusive, 'executionDerived'> {
+  return derived ? { executionDerived: true } : {};
 }
 
 /** A scanner that produced a result against the base and nothing at head. */
-function coverageRegressions(base: ContractDocument, head: ContractDocument): GateInconclusive[] {
+function coverageRegressions(
+  base: ContractDocument,
+  head: ContractDocument,
+  execution?: CiExecutionOutcome,
+): GateInconclusive[] {
   const headStatus = new Map(head.scanners.map((scanner) => [scanner.id, scanner]));
+  const headErrors = sideFailures(execution, 'head');
   const regressions: GateInconclusive[] = [];
 
   for (const scanner of base.scanners) {
@@ -107,7 +148,11 @@ function coverageRegressions(base: ContractDocument, head: ContractDocument): Ga
     const detail = atHead
       ? `${scanner.id} completed against the base and was ${atHead.status} (${atHead.skipReason ?? atHead.failureKind ?? 'no reason given'}) at head`
       : `${scanner.id} completed against the base and was not requested at head`;
-    regressions.push({ code: 'coverage_regressed', detail });
+    regressions.push({
+      code: 'coverage_regressed',
+      detail,
+      ...(atHead && failureFor(headErrors, atHead) ? { executionDerived: true as const } : {}),
+    });
   }
 
   return regressions;
@@ -150,18 +195,25 @@ function matchesRule(rule: FailOnRule, state: FindingState, severity: Severity):
 }
 
 export function evaluateGate(input: GateInput): GateResult {
-  const inconclusive: GateInconclusive[] = [];
+  const headErrors = sideFailures(input.execution, 'head');
+  const headExecutionFailure = executionAccountsForSide(input.head, headErrors);
+  const noCompletedScannerFromExecution = input.head.coverage.completed === 0 && headExecutionFailure;
+  const inconclusive: GateInconclusive[] = (input.execution?.errors ?? []).map(
+    (error) => ({ code: error.code, detail: error.detail, executionDerived: true }),
+  );
 
   if (input.head.scan.status !== 'completed') {
     inconclusive.push({
       code: 'scan_incomplete',
       detail: `the head scan did not complete: ${input.head.scan.error ?? 'no reason recorded'}`,
+      ...executionDerivation(headExecutionFailure),
     });
   }
   if (input.head.coverage.completed === 0) {
     inconclusive.push({
       code: 'no_scanners_completed',
       detail: `no scanner completed at head, so the head findings are not a result`,
+      ...executionDerivation(headExecutionFailure),
     });
   }
   // A change nothing looked at has an empty result for a reason that is not a
@@ -174,6 +226,7 @@ export function evaluateGate(input: GateInput): GateResult {
     inconclusive.push({
       code: 'changed_files_not_analysed',
       detail: `nothing this change touched was read by a completed scanner (${kinds.join(', ')})`,
+      ...executionDerivation(noCompletedScannerFromExecution),
     });
   }
   // Nothing readable on either side of two different trees. The report says the
@@ -183,9 +236,10 @@ export function evaluateGate(input: GateInput): GateResult {
     inconclusive.push({
       code: 'nothing_comparable',
       detail: 'the two trees differ and no completed scanner read a file on both sides, so the comparison established nothing',
+      ...executionDerivation(noCompletedScannerFromExecution),
     });
   }
-  inconclusive.push(...coverageRegressions(input.base, input.head));
+  inconclusive.push(...coverageRegressions(input.base, input.head, input.execution));
   inconclusive.push(...analysisLosses(input.diff));
   inconclusive.push(...unverifiedDisappearances(input.diff));
 

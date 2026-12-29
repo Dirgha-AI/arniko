@@ -35,6 +35,7 @@ import {
 import type { ContractDocument, ContractFinding } from '../contract/types.js';
 import { introducedChanges, unprovenChanges } from './diff.js';
 import { formatFailOn } from './gate.js';
+import { executionGatePolicy } from './execution.js';
 import type { AnalysedGap, CiResult, FindingChange, NotCompared, ReportMode } from './types.js';
 
 export interface CommentOptions {
@@ -44,6 +45,8 @@ export interface CommentOptions {
   summaryPath?: string | null;
   /** Overrides the result's own report mode, for a caller that renders both. */
   report?: ReportMode;
+  /** Suppression changes only the process exit, never the execution verdict. */
+  errorsSuppressed?: boolean;
 }
 
 const DEFAULT_MAX = 10;
@@ -326,7 +329,7 @@ function disappearedEntry(change: FindingChange): string {
   }.`;
 }
 
-function gateLines(result: CiResult): string[] {
+function gateLines(result: CiResult, options: Pick<CommentOptions, 'errorsSuppressed'>): string[] {
   const gate = result.gate;
   const scope = result.scope === 'head' ? 'the head scan' : 'the diff';
   const policy = formatFailOn(result.failOn);
@@ -339,10 +342,21 @@ function gateLines(result: CiResult): string[] {
     return lines;
   }
 
+  if ((result.execution?.errors ?? []).length > 0) {
+    lines.push('Execution errors (not a proof of missing or complete file coverage):');
+    for (const error of (result.execution?.errors ?? [])) lines.push(`- ${error.side}: ${error.id} (${error.code}): ${error.detail}`);
+  }
+
   if (gate.outcome === 'inconclusive') {
     lines.push('Gate: inconclusive. The result could not be judged:');
     for (const reason of gate.inconclusive) lines.push(`- ${reason.detail}.`);
-    lines.push('', `Exit code ${gate.exitCode}.`);
+    lines.push('', `${options.errorsSuppressed ? 'Recorded gate exit' : 'Exit code'} ${gate.exitCode}.`);
+    if (options.errorsSuppressed) {
+      lines.push(
+        '',
+        'Error suppression is enabled: execution errors, coverage evidence and the inconclusive gate are retained; the process exit is 0.',
+      );
+    }
     return lines;
   }
 
@@ -460,7 +474,9 @@ export function renderCiComment(result: CiResult, options: CommentOptions = {}):
   const withheld = withheldLine(result, mode);
   if (withheld) lines.push('', withheld);
 
-  lines.push(...gateLines(result));
+  lines.push(...gateLines(result, {
+    errorsSuppressed: options.errorsSuppressed && executionGatePolicy(result.gate, result.execution, true).errorsSuppressed,
+  }));
   if (result.rulesSource) {
     lines.push(`Rules: \`${result.rulesSource}\` applied to both sides.`);
   }

@@ -181,6 +181,7 @@ export async function ciResultFor(options: {
   report?: CiResult['report'];
   /** What the comparison could not cover, when a case is about that block. */
   notCompared?: Partial<CiResult['notCompared']>;
+  execution?: CiResult['execution'];
 }): Promise<CiResult> {
   const base = await documentFor(options.base);
   const head = await documentFor(options.head);
@@ -228,7 +229,8 @@ export async function ciResultFor(options: {
   const diff = diffDocuments(base, head, environment);
   const failOn = parseFailOn(options.failOn ?? 'reachable:critical');
   const scope = options.scope ?? 'diff';
-  const gate = evaluateGate({ base, head, diff, failOn, scope, changed });
+  const execution = options.execution ?? { errors: [] };
+  const gate = evaluateGate({ base, head, diff, failOn, scope, changed, execution });
 
   return {
     base: { kind: 'commit', label: 'origin/main', id: 'a'.repeat(40), document: base },
@@ -240,6 +242,7 @@ export async function ciResultFor(options: {
       (path) => census.readers(path).size > 0 && baseCensus.readers(path).size > 0,
     ).length,
     changed,
+    execution,
     notCompared: {
       baseUnread: [],
       headUnread: changed.unread,

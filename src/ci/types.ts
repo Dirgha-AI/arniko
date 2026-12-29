@@ -22,6 +22,7 @@
 
 import type { Confidence, ContractDocument, ContractFinding, FindingState, Severity } from '../contract/types.js';
 import type { ResolvedCiBaseline } from './baseline.js';
+import type { CiExecutionOutcome } from './execution.js';
 
 export type ChangeKind = 'new' | 'state_changed' | 'disappeared' | 'unchanged';
 
@@ -190,8 +191,14 @@ export interface GateInconclusive {
     | 'analysis_lost'
     | 'changed_files_not_analysed'
     | 'disappearance_not_verified'
-    | 'nothing_comparable';
+    | 'nothing_comparable'
+    | 'scanner_failed'
+    | 'parser_error'
+    | 'source_error'
+    | 'canceled';
   detail: string;
+  /** Internal process-policy provenance, not a finding or coverage claim. */
+  executionDerived?: true;
 }
 
 export interface GateResult {
@@ -319,6 +326,9 @@ export interface CiResult {
   comparable: number;
   changed: ChangedFiles;
   notCompared: NotCompared;
+  /** Native per-source errors on either side, retained even when suppression
+   * changes the process exit. This is not a file-coverage claim. */
+  execution?: CiExecutionOutcome;
   gate: GateResult;
   rules: Array<{ ruleId: string; action: 'suppress' | 'escalate'; matched: number }>;
   rulesSource: string | null;
