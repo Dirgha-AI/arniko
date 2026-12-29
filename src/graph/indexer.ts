@@ -27,6 +27,7 @@ import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseYamlFile } from './parse/yaml.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
 import { assembleGraph, resolveBindings } from './build.js';
@@ -229,10 +230,13 @@ const RESOLVER_VERSION = 22;
  * failure rather than an unread file.
  * 23 adds Clojure: `.clj`, `.cljs` and `.cljc` files are parsed by
  * `parse/clojure.ts` instead of being filed under `language_not_modelled`.
- * 24 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
+ * 24 adds YAML: `.yaml` and `.yml` files are parsed by `parse/yaml.ts` instead
+ * of being outside the denominator, so a row written before it has no
+ * assignments, sinks or entry for those files.
+ * 25 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 24;
+const PARSER_VERSION = 25;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -528,11 +532,13 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                           ? await parseSolidityFile(file.path, source)
                                           : file.lang === 'xml'
                                             ? await parseXmlFile(file.path, source)
-                                          : file.lang === 'clj'
-                                            ? await parseClojureFile(file.path, source)
-                                            : file.lang === 'scm'
-                                              ? await parseSchemeFile(file.path, source)
-                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                            : file.lang === 'yaml'
+                                              ? await parseYamlFile(file.path, source)
+                                              : file.lang === 'clj'
+                                                ? await parseClojureFile(file.path, source)
+                                                : file.lang === 'scm'
+                                                  ? await parseSchemeFile(file.path, source)
+                                                  : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

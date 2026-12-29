@@ -11,9 +11,9 @@
 /**
  * A language the graph has a grammar and an extractor for.
  *
- * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift`, `rs` and `sh`
- * are here for the same reason `java` is: a repository in one of them gets the
- * six-state treatment rather than a `language_not_modelled` line.
+ * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift`, `rs`, `sh` and
+ * `yaml` are here for the same reason `java` is: a repository in one of them
+ * gets the six-state treatment rather than a `language_not_modelled` line.
  *
  * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
  * Jakarta annotations, servlet and Play controller bases — through
@@ -29,7 +29,9 @@
  * reason: `parse/xml.ts` validates the document and records no executable
  * structure. Solidity has no free functions in the module model: a contract,
  * interface or library is a class and its public or external functions are
- * entries, read by `parse/solidity.ts`. Scheme is a Lisp-1 read by
+ * entries, read by `parse/solidity.ts`. YAML is data: `parse/yaml.ts` reads
+ * anchors and aliases as assignments and reads, and a CI document's
+ * `run`/`script` text as a command sink. Scheme is a Lisp-1 read by
  * `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a quoted form is
  * data, and `(command-line)` is the process argv. Clojure has no per-file
  * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
@@ -38,7 +40,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'clj' | 'scm';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'clj' | 'scm';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
