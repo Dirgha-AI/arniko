@@ -1,6 +1,6 @@
 import { parseCron } from '../../operator/schedule.js';
 import { RELEASE_SHA256, RELEASE_TARBALL, RELEASE_VERSION } from '../github-action.js';
-import type { TemplateOptions } from './index.js';
+import { TemplateError, type TemplateOptions } from './index.js';
 
 /** The default schedule: 03:00 UTC every day. */
 export const DEFAULT_SCHEDULE = '0 3 * * *';
@@ -16,7 +16,7 @@ export const DEFAULT_SCHEDULE = '0 3 * * *';
 export function generateScheduledWorkflow(options: TemplateOptions = {}): string {
   const expression = options.schedule ?? DEFAULT_SCHEDULE;
   const parsed = parseCron(expression);
-  if (!parsed.ok) throw new Error(`--schedule: ${parsed.message}`);
+  if (!parsed.ok) throw new TemplateError(`--schedule: ${parsed.message}`);
   const failOn = options.failOn ?? 'exploitable:critical,reachable:critical';
   const tools = options.tools && options.tools.length > 0 ? ` --tools ${options.tools.join(',')}` : '';
   return `# Arniko CI — scheduled full scan template (GitHub Actions).
