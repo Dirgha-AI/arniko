@@ -265,10 +265,12 @@ const RESOLVER_VERSION = 27;
  * filed under `language_not_modelled`.
  * 30 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
  * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
- * 31 adds the bounded native Jsonnet reader on `.jsonnet` and `.libsonnet`, and
- * records which methods are direct fields of a file's outermost object.
+ * 31 adds the upstream Jsonnet tokenizer and parser on `.jsonnet` and
+ * `.libsonnet`.
+ * 32 replaces that first Jsonnet reader with its conformance-tested bounded
+ * native implementation and unsupported-construct refusal (ADR 0063).
  */
-const PARSER_VERSION = 31;
+const PARSER_VERSION = 32;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -585,7 +587,7 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                             ? await parseOcamlFile(file.path, source)
                                                             : file.lang === 'jsonnet'
                                                               ? await parseJsonnetFile(file.path, source)
-                                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                              : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

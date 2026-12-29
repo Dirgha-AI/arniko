@@ -125,6 +125,7 @@ const ML_SOURCE_PREFIXES = ['Sys.argv', 'stdin', 'input_line', 'read_line'];
  * by the entry point that hands them over.
  */
 const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+
 /**
  * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
  * `read-line` / `read-char` read the current input port.
@@ -398,7 +399,7 @@ export class Tracer {
     for (const key of this.childByPrefix.keys()) {
       if (ownerOf(key) !== fn.id) continue;
       const text = textOf(key);
-      if (dotted.some((p) => text.startsWith(p))) seeds.push(key);
+      if (dotted.some((p) => text.startsWith(p) || p.startsWith(`${text}.`))) seeds.push(key);
     }
     return seeds;
   }

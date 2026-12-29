@@ -4,6 +4,9 @@ import { parseJsonnetFile } from '../../../src/graph/parse/jsonnet.js';
 import { langOf } from '../../../src/graph/languages.js';
 import { walkRepository } from '../../../src/graph/indexer.js';
 import { isProcessSource, isSourceCall } from '../../../src/graph/sources.js';
+import { buildIndex } from '../../../src/graph/indexer.js';
+import { GraphStore, sqliteAvailable } from '../../../src/graph/store.js';
+import { Tracer } from '../../../src/graph/trace.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -174,6 +177,8 @@ describe('native Jsonnet extraction', () => {
     expect(isProcessSource('jsonnet', 'sys.stdin')).toBe(false);
     expect(isSourceCall('jsonnet', 'process.argv.slice')).toBe(false);
     expect(isSourceCall('jsonnet', 'sys.stdin')).toBe(false);
+    expect(isProcessSource('jsonnet', 'std.extVar')).toBe(false);
+    expect(isSourceCall('jsonnet', 'std.extVar')).toBe(false);
   });
 
   it('distinguishes outermost object fields from nested and object-local functions', async () => {
@@ -207,5 +212,84 @@ describe('native Jsonnet extraction', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+/** Cases first added by the upstream native reader, with its evidence narrowed by ADR 0063. */
+const UPSTREAM_DIR = path.join(__dirname, '..', '..', 'fixtures', 'graph', 'jsonnet');
+const UPSTREAM_APP = fs.readFileSync(path.join(UPSTREAM_DIR, 'app.jsonnet'), 'utf8');
+
+describe('the upstream Jsonnet conformance corpus', () => {
+  it('reads a local function, object fields, imports and calls', async () => {
+    const parsed = await parseJsonnetFile('app.jsonnet', UPSTREAM_APP);
+    expect(parsed.parseError).toBeUndefined();
+    expect(parsed.lang).toBe('jsonnet');
+    expect(parsed.imports.map((entry) => entry.source)).toEqual(['lib.libsonnet', 'static.txt']);
+    const fn = parsed.functions.find((entry) => entry.qname === 'format');
+    expect(fn?.params.map((param) => param.name)).toEqual(['cmd']);
+    expect(fn?.kind).toBe('function');
+    expect(parsed.assigns.find((entry) => entry.target === 'lib')?.value.calls).toEqual([]);
+    // An object field's call is executable evidence; it is not a JS-style local `run` assignment.
+    expect(parsed.assigns.find((entry) => entry.target === 'run')).toBeUndefined();
+    const call = parsed.calls.find((entry) => entry.calleeText === 'format');
+    expect(call?.caller).toBe('app.jsonnet:__module:1');
+    expect(call?.args[0]?.calls).toHaveLength(1);
+  });
+
+  it('recognises deserialization without declaring extVar a hostile source', async () => {
+    const parsed = await parseJsonnetFile('app.jsonnet', UPSTREAM_APP);
+    const extVarCalls = parsed.calls.filter((call) => call.calleeText === 'std.extVar');
+    expect(extVarCalls).toHaveLength(2);
+    expect(extVarCalls.every((call) => call.source !== true && [call.root, call.prop].join('.') === 'std.extVar')).toBe(true);
+    expect(parsed.sources).toEqual([]);
+    const parseJson = parsed.sinks.find((sink) => sink.text === 'std.parseJson');
+    expect(parseJson).toMatchObject({ kind: 'deserialization', cwe: 'CWE-502', dynamic: true });
+    expect(parseJson?.args.calls).toHaveLength(1);
+    const extVarLine = lineOf(UPSTREAM_APP, "std.extVar('payload')");
+    expect(parseJson?.line).toBe(extVarLine);
+    const reads = parsed.sinks.filter((sink) => sink.kind === 'fs_read');
+    expect(reads).toHaveLength(1);
+    expect(reads.every((sink) => !sink.dynamic)).toBe(true);
+  });
+
+  it('reports the upstream syntax error without retaining partial functions', async () => {
+    const parsed = await parseJsonnetFile('broken.jsonnet', '{ a: [1, 2 ');
+    expect(parsed.parseError).toBeDefined();
+    expect(parsed.functions).toEqual([]);
+    expect(parsed.calls).toEqual([]);
+  });
+
+  it('rejects rather than treating an empty or only-comment expression as analyzed', async () => {
+    expect((await parseJsonnetFile('empty.jsonnet', '')).parseError).toBeDefined();
+    expect((await parseJsonnetFile('comment.jsonnet', '// comment\n# other comment')).parseError).toBeDefined();
+  });
+});
+
+describe.skipIf(!sqliteAvailable())('the upstream fixture in the bounded graph', () => {
+  it('supports the fixture without inventing an extVar-to-sink taint path', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arniko-jsonnet-upstream-'));
+    try {
+      for (const name of ['app.jsonnet', 'lib.libsonnet']) {
+        fs.copyFileSync(path.join(UPSTREAM_DIR, name), path.join(root, name));
+      }
+      fs.writeFileSync(path.join(root, 'static.txt'), 'not executable code');
+      const dbPath = path.join(root, '.arniko', 'graph.db');
+      await buildIndex({ root, dbPath, full: true });
+      const store = new GraphStore(dbPath);
+      try {
+        const graph = store.loadGraph(root);
+        const tracer = new Tracer(graph);
+        const deserialization = tracer.trace({
+          file: 'app.jsonnet', line: lineOf(UPSTREAM_APP, "std.extVar('payload')"), cwe: 'CWE-502',
+        });
+        expect(deserialization).toMatchObject({ state: 'reachable', evidence: 'callgraph' });
+        expect(deserialization.state).not.toBe('exploitable');
+        expect(deserialization.sink?.kind).toBe('deserialization');
+        const literal = tracer.trace({
+          file: 'app.jsonnet', line: lineOf(UPSTREAM_APP, "importstr 'static.txt'"), cwe: 'CWE-73',
+        });
+        expect(literal).toMatchObject({ state: 'reachable', evidence: 'callgraph' });
+      } finally { store.close(); }
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
 });

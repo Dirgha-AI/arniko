@@ -331,6 +331,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
   if (ctx.lang === 'scm') return scmMatcher();
+  if (ctx.lang === 'jsonnet') return jsonnetMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   if (ctx.lang === 'jl') return juliaMatcher();
   if (ctx.lang === 'ml') return ocamlMatcher();
@@ -340,9 +341,6 @@ export function createSinkMatcher(
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'r') return rMatcher();
   if (ctx.lang === 'lisp') return lispMatcher();
-  // Jsonnet's literal importstr is read by the extractor with the arguments it
-  // actually has. No JS effect vocabulary transfers to its standard library.
-  if (ctx.lang === 'jsonnet') return (calleeText) => calleeText === 'importstr' ? { kind: 'fs_read', cwe: SINK_CWE.fs_read } : null;
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
@@ -419,6 +417,26 @@ const SCM_SINKS: Record<string, SinkMatch> = {
 function scmMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = SCM_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Jsonnet's effects. The three import forms read a file, and `std.parseJson`
+ * and `std.parseYaml` turn text into values. Jsonnet runs no process and writes
+ * no file, so there is no command or write sink here.
+ */
+const JSONNET_SINKS: Record<string, SinkMatch> = {
+  import: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  importstr: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  importbin: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'std.parseJson': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'std.parseYaml': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+};
+
+function jsonnetMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = JSONNET_SINKS[calleeText];
     return rule ? { ...rule } : null;
   };
 }

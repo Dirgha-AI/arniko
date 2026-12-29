@@ -50,8 +50,10 @@
  * expands `:require` aliases for sink matching, and records `let` bindings as
  * assignments.
  * aliases for sink matching, and records `let` bindings as assignments.
- * Jsonnet is a configuration language parsed by `parse/jsonnet.ts`; its
- * supported core is distinct from both JSON data and YAML workflows.
+ * Jsonnet is a configuration language with its own tokenizer and bounded
+ * native parser. `std.parseJson` is a deserialization sink, but `std.extVar`
+ * alone does not establish attacker-controlled input. Unlike a JSON
+ * deserializer, empty and malformed inputs are failures, not empty graphs.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'

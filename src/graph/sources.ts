@@ -249,12 +249,12 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
+  if (lang === 'jsonnet') return false;
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
-  if (lang === 'jsonnet') return false;
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
@@ -298,10 +298,10 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
+  if (lang === 'jsonnet') return false;
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
-  if (lang === 'jsonnet') return false;
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

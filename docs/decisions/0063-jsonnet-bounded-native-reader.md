@@ -55,3 +55,16 @@ A maintained grammar plus a tested extraction boundary that covers Jsonnet's
 object, import, standard-library, and evaluation semantics would justify a wider
 reader. A narrower implementation must revise the maturity declaration instead
 of leaving the old capability flags in place.
+
+## Convergence with the previous reader
+
+The previous parser allowed partial executable output after a root error,
+recorded `std.extVar` as a source, and retained only per-file source/sink
+switches. The converged reader is all-or-failed, retains the two deserialization
+call mechanisms, and stops treating `std.extVar` as proof of attacker input.
+That restriction retains the earlier fixture corpus as conformance tests rather
+than preserving an unsupported `exploitable` assertion.
+
+The native `std.parseJson` and `std.parseYaml` calls are deserialization sinks. A file read remains a mechanism, not a claim that the file was opened.
+The resulting paths can support `reachable`, not `exploitable`, unless a future
+executed check supplies the evidence required for the latter.

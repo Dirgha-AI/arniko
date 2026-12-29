@@ -389,6 +389,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
   scm: [...SCM_EXT],
+  jsonnet: [...JSONNET_EXT],
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
@@ -398,9 +399,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   jl: [...JL_EXT],
   clj: [...CLJ_EXT],
   ml: [...ML_EXT],
-  jsonnet: [...JSONNET_EXT],
 };
-
 export function langOf(file: string): Lang | null {
   const ext = path.extname(file).toLowerCase();
   if (TS_EXT.has(ext)) return 'ts';
@@ -418,13 +417,13 @@ export function langOf(file: string): Lang | null {
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
   if (SCM_EXT.has(ext)) return 'scm';
+  if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
   if (R_EXT.has(ext)) return 'r';
   if (LISP_EXT.has(ext)) return 'lisp';
   if (HTML_EXT.has(ext)) return 'html';
-  if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (JL_EXT.has(ext)) return 'jl';
   if (CLJ_EXT.has(ext)) return 'clj';
   if (ML_EXT.has(ext)) return 'ml';
@@ -460,6 +459,7 @@ const SOURCE_EXT = new Set([
   ...SCM_EXT,
   ...ML_EXT,
   '.mli',
+  ...JSONNET_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
