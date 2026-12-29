@@ -105,6 +105,13 @@ const RUST_SOURCE_PREFIXES = ['std::env::args', 'env::args', 'req', 'request'];
  */
 const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
 
+/**
+ * Lua seeds the `arg` table (the command line) and the `io` table, whose
+ * `io.read`/`io.lines` calls are the stdin sources the extractor records. A
+ * function's parameters are seeded by the entry point that hands them over.
+ */
+const LUA_SOURCE_PREFIXES = ['arg', 'io'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -294,11 +301,13 @@ export class Tracer {
                 ? RUST_SOURCE_PREFIXES
                 : fn.file.endsWith('.sh') || fn.file.endsWith('.bash')
                   ? SH_SOURCE_PREFIXES
-                  : isCFamilyPath(fn.file)
-                    ? C_SOURCE_PREFIXES
-                    : fn.file.endsWith('.cs')
-                      ? CS_SOURCE_PREFIXES
-                      : TS_SOURCE_PREFIXES;
+                  : fn.file.endsWith('.lua')
+                    ? LUA_SOURCE_PREFIXES
+                    : isCFamilyPath(fn.file)
+                      ? C_SOURCE_PREFIXES
+                      : fn.file.endsWith('.cs')
+                        ? CS_SOURCE_PREFIXES
+                        : TS_SOURCE_PREFIXES;
     for (const prefix of prefixes) {
       if (prefix.includes('.')) continue;
       seeds.push(`${fn.id}::${prefix}`);
