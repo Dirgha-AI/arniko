@@ -45,6 +45,7 @@ and that department answers for its invariants wherever they are used.
 | `src/pool/` | 4 — Contract and reporting |
 | `src/exporters/` | 4 — Contract and reporting |
 | `src/compliance/` | 4 — Contract and reporting |
+| `src/report/` | 4 — Contract and reporting |
 | `src/vex/` | 4 — Contract and reporting |
 | `src/robotics/` | 4 — Contract and reporting |
 | `src/types/` | 4 — Contract and reporting |

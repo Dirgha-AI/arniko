@@ -34,6 +34,27 @@ happened: it found something, it ran and found nothing, or it broke.
   directory exists to prevent.
 - **Severity is normalised once**, by `normaliseSeverity` in `contract.ts`, which
   maps numeric CVSS and the dozen label spellings tools use onto five levels.
+- **A rule directory is expanded recursively to its rule YAMLs, never to its
+  fixtures.** Opengrep loads a directory recursively, so `src/scanners/opengrep.ts`
+  passes each rule YAML under a directory at any depth (nested `audit/` packs
+  included) and leaves out `fixtures/` directories and `*.test.yaml`/`*.test.yml`
+  test fixtures. Loading only top-level YAMLs silently drops nested upstream
+  rules, and passing fixture YAML exits 7 with "Invalid YAML".
+- **The native memory limit keeps its own unit and scope.** Opengrep's
+  `maxMemoryMb` is its engine processing limit in MiB. It is not a total
+  process cap. It accepts only a non-negative safe integer, including the
+  engine's explicit zero value. Bad settings fail before the version probe.
+- **The native per-rule timeout is not a total deadline.** `timeoutSeconds`
+  limits one rule on one file and accepts a non-negative safe integer, including
+  zero for no native per-rule clock. The separate `timeoutMs` remains an
+  enforced whole-process deadline, even when it is shorter. Invalid values fail
+  before the version probe rather than disabling that deadline.
+- **The per-file timeout threshold stays distinct from process deadlines.**
+  `timeoutThreshold` controls when the engine skips a file after rule timeouts.
+  It accepts a non-negative safe integer; zero forwards the engine's disabled
+  setting instead of asking the adapter to skip files. Recoverable per-file
+  errors keep their findings and named errors rather than becoming success with
+  an unexplained reduction in coverage.
 - **A licence is a field on the registry entry.** A hosted deployment
   (`ARNIKO_DEPLOYMENT=hosted`) does not run a tool whose licence forbids it, and
   reports `skipped` with the licence named. A missing licence record is not

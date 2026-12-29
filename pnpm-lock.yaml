@@ -175,6 +175,9 @@ importers:
       '@tree-sitter-grammars/tree-sitter-lua':
         specifier: 0.4.1
         version: 0.4.1(tree-sitter@0.25.1)
+      '@tree-sitter-grammars/tree-sitter-xml':
+        specifier: 0.7.0
+        version: 0.7.0(tree-sitter@0.25.1)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -244,6 +247,12 @@ importers:
       tree-sitter-typescript:
         specifier: 0.23.2
         version: 0.23.2(tree-sitter@0.25.1)
+      tree-sitter-wasm:
+        specifier: 2.0.5
+        version: 2.0.5
+      web-tree-sitter:
+        specifier: 0.27.3
+        version: 0.27.3
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1370,6 +1379,15 @@ packages:
       tree-sitter: ^0.22.4
     peerDependenciesMeta:
       tree-sitter:
+        optional: true
+
+  '@tree-sitter-grammars/tree-sitter-xml@0.7.0':
+    resolution: {integrity: sha512-AZHPPHEffNECqe1j6SGtgrQryPymKxniIbwI/9FQHvfhHe2Ug/aec51sJr2JWhE8do1Keaul5Yw2U2AiiPEm8Q==}
+    peerDependencies:
+      tree-sitter: ^0.21.1
+      tree_sitter: '*'
+    peerDependenciesMeta:
+      tree_sitter:
         optional: true
 
   '@types/babel__core@7.20.5':
@@ -3066,6 +3084,9 @@ packages:
       tree-sitter:
         optional: true
 
+  tree-sitter-wasm@2.0.5:
+    resolution: {integrity: sha512-aBpAQT6mm1ARdBq8sD2ynKk01GPDwmq7F8sZsz5CbfVi8ucYFfAF/IkZlHyGMfa13LSnjvSERcWHWgQmrYO8Yg==}
+
   tree-sitter@0.25.1:
     resolution: {integrity: sha512-mrcEdkYtHfrK1A6fs3O6FxkBo0Qig5XUXqHhxUOQu0bmPo00QF4XaSx4edpazdHwxnSCjlGKGgIqWdaN4dvTLA==}
 
@@ -3225,6 +3246,9 @@ packages:
         optional: true
       jsdom:
         optional: true
+
+  web-tree-sitter@0.27.3:
+    resolution: {integrity: sha512-SBd9kag4k16bwomKQ/vMEEAZGsgJkIGaDErvOrCPgRM9W1pPe5C3YOnmQnvEWovAEGEVccm+qgdt3rWkD8Q0pA==}
 
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
@@ -4147,6 +4171,12 @@ snapshots:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
     optionalDependencies:
+      tree-sitter: 0.25.1
+
+  '@tree-sitter-grammars/tree-sitter-xml@0.7.0(tree-sitter@0.25.1)':
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
       tree-sitter: 0.25.1
 
   '@types/babel__core@7.20.5':
@@ -5769,6 +5799,8 @@ snapshots:
     optionalDependencies:
       tree-sitter: 0.25.1
 
+  tree-sitter-wasm@2.0.5: {}
+
   tree-sitter@0.25.1:
     dependencies:
       node-addon-api: 8.9.2
@@ -5914,6 +5946,8 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+
+  web-tree-sitter@0.27.3: {}
 
   which@2.0.2:
     dependencies:
