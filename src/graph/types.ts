@@ -11,9 +11,9 @@
 /**
  * A language the graph has a grammar and an extractor for.
  *
- * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift`, `rs` and `sh`
- * are here for the same reason `java` is: a repository in one of them gets the
- * six-state treatment rather than a `language_not_modelled` line.
+ * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift`, `rs`, `sh` and
+ * `yaml` are here for the same reason `java` is: a repository in one of them
+ * gets the six-state treatment rather than a `language_not_modelled` line.
  *
  * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
  * Jakarta annotations, servlet and Play controller bases — through
@@ -33,14 +33,16 @@
  * `parse/html.ts` records no functions, calls or sinks, so a document is read
  * and validated without pretending to be executable. Julia names a function
  * with `function f(x) ... end` or `f(x) = expr`, and a module qualifies it
- * (`Web.run_job`), read by `parse/julia.ts`. Clojure has no per-file
- * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
- * aliases for sink matching, and records `let` bindings as assignments.
+ * (`Web.run_job`), read by `parse/julia.ts`. YAML is data: `parse/yaml.ts`
+ * reads anchors and aliases as assignments and reads, and a CI document's
+ * `run`/`script` text as a command sink. Clojure has no per-file namespace:
+ * `parse/clojure.ts` reads `defn`/`-main`, expands `:require` aliases for sink
+ * matching, and records `let` bindings as assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'html' | 'jl' | 'clj';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'clj';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

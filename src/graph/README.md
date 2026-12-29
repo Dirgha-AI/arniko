@@ -81,13 +81,15 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, HTML, Julia and Clojure. A
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia and Clojure. A
 JSON or XML document is data and an HTML document is markup rather than a
 program, so all three are read and validated but contribute no function, call,
-entry or sink. Clojure is read by the WebAssembly grammar in `tree-sitter-wasm`
-through `web-tree-sitter`, so it needs no compiler at install time;
-`defn`/`defn-`/`defmacro` and `def` with a `fn` define functions, `-main` is the
-CLI entry, a `:require` alias expands for sink matching, and `let`-style
+entry or sink. A YAML file is data rather than a program: `parse/yaml.ts` reads
+anchors and aliases as assignments and reads, and a CI document's `run`/`script`
+text as a command sink. Clojure is read by the WebAssembly grammar in
+`tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at install
+time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions, `-main`
+is the CLI entry, a `:require` alias expands for sink matching, and `let`-style
 bindings are recorded as assignments. Skipped: everything under `node_modules`,
 `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
@@ -753,7 +755,8 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`, `@tree-sitter-grammars/tree-sitter-xml`,
-  `tree-sitter-html`, `tree-sitter-julia`, `web-tree-sitter` and `tree-sitter-wasm`.
+  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`, `tree-sitter-julia`,
+  `web-tree-sitter` and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
   `ERR_PNPM_IGNORED_BUILDS`).

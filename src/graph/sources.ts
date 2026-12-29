@@ -215,6 +215,9 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
+  // YAML has no process input: a workflow's expressions are read by the
+  // extractor as references, not as calls, so none of them is a process start.
+  if (lang === 'yaml') return false;
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
@@ -256,6 +259,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
+  if (lang === 'yaml') return false;
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }
