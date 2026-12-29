@@ -52,7 +52,8 @@ or explicitly unable to answer.
   private function is a wrong edge, and a wrong edge is a path that does not
   exist. A member call the resolver cannot place is a call through a value, not
   an external call, because in C a member call is a field.
-- **Declared types and scoped evidence place a call; a name guess does not.** PHP types, scoped values, call sites, C fields, Python chains (decision 0035).
+- **Declared types and scoped evidence place a call; a name guess does not.**
+  PHP types, scoped values, call sites, C fields, Python chains (decision 0035).
 - **A tree with no `main` is a library, and its exports are its entries.**
   Exported symbols are entries with `paramsTainted: false`: control enters there,
   and the caller's data is not proven. A sink inside one is `reachable`, never
@@ -72,29 +73,30 @@ or explicitly unable to answer.
   entry. Every handler of a registration is an entry, so Express's `next()` in
   one is the router, not a value (decision 0028); `next` elsewhere stays open.
   `tests/graph/express-factories.test.ts` covers these and the above.
-- **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.** Parse rows are reused by SHA, so a resolver bump alone never reparses them.
+- **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
+  Parse rows are reused by SHA, so a resolver bump alone never reparses them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the
   same job for the contract's provenance record.
-- **`node:sqlite` is loaded lazily.** Commands that never touch the graph do not load it; a missing builtin exits with a clear message, not a stack trace.
-- **The scan asks the graph; the graph never asks the scan.** One seam, `provider.ts`, implementing `ReachabilityProvider`.
-- **Identity is one mapping; maturity is a declared, tested capability set.**
-  `language-identity.ts` maps names and extensions to a reader; an unknown
-  extension stays `language_not_modelled`. `language-maturity.ts` declares
-  lifecycle, capabilities, limits and corpus; an undeclared language claims
-  nothing. `arniko graph languages` prints both. `tests/graph/language-identity.test.ts`
-  and `tests/graph/language-maturity.test.ts` hold the registry and records.
+- **`node:sqlite` is loaded lazily.** Commands that never touch the graph do not
+  load it; a missing builtin exits with a clear message, not a stack trace.
+- **The scan asks the graph; the graph never asks the scan.** One seam,
+  `provider.ts`, implementing `ReachabilityProvider`.
 
 ## Tests
 
-The five conditions a module must meet to count as tested are in `docs/testing.md`; the floor, where one exists, is in `vitest.config.ts`.
+The five conditions a module must meet to count as tested are in
+`docs/testing.md`; the floor, where one exists, is in `vitest.config.ts`.
 
 ```bash
 pnpm vitest run tests/graph tests/e2e/graph.test.ts tests/graph/scan-contract.test.ts
 ```
 
-`tests/graph/reachability.test.ts` covers the four states in both languages, cross-file parameter flow, callbacks, framework entries, incremental indexing including a deleted file, and the `not_analysed` path when a repository has no entry points. Tests skip when `node:sqlite` is absent.
+`tests/graph/reachability.test.ts` covers the four states in both languages,
+cross-file parameter flow, callbacks, framework entries, incremental indexing
+including a deleted file, and the `not_analysed` path when a repository has no
+entry points. Tests skip when `node:sqlite` is absent.
 
 **There is no coverage floor for this directory yet.** The figure has to come
 from the runner, not a local run; `vitest.config.ts` records that as a comment.
