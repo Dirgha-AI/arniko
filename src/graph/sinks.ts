@@ -333,11 +333,13 @@ export function createSinkMatcher(
   if (ctx.lang === 'scm') return scmMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   if (ctx.lang === 'jl') return juliaMatcher();
+  if (ctx.lang === 'ml') return ocamlMatcher();
   // A YAML document's effects are recorded by the extractor itself: a `run`/
   // `script` key is a command and an alias is a value, neither of which is a
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'r') return rMatcher();
+  if (ctx.lang === 'lisp') return lispMatcher();
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
@@ -526,6 +528,45 @@ function juliaMatcher() {
 }
 
 /**
+ * OCaml's effects: the standard library's process, file and deserialisation
+ * calls. `|>` is recorded as a call by the extractor, so `x |> Sys.command`
+ * reaches the same entry as `Sys.command x`.
+ */
+const OCAML_SINKS: Record<string, SinkMatch> = {
+  'Sys.command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.system': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process_in': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process_out': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.open_process_full': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execv': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execve': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execvp': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.execvpe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.create_process': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Unix.create_process_env': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'Marshal.from_string': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'Marshal.from_channel': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'Marshal.from_bytes': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  open_out: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open_out_bin: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open_out_gen: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'Sys.remove': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'Sys.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open_in: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  open_in_bin: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  open_in_gen: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function ocamlMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const name = calleeText.startsWith('Stdlib.') ? calleeText.slice(7) : calleeText;
+    const rule = OCAML_SINKS[name];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
  * R's effects: the base process, evaluation, serialisation and file calls.
  *
  * R spells a standard-library call with or without its namespace, so
@@ -577,6 +618,54 @@ function rMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const bare = calleeText.replace(R_KNOWN_NAMESPACES, '');
     const rule = R_SINKS[bare];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Common Lisp's effects, named the way the standard library and the common
+ * portability layers spell them. `uiop:run-program` and `sb-ext:run-program`
+ * spawn a process, `eval`/`compile`/`load` run text, the file calls read or
+ * write a path, and the HTTP and SQL clients carry a value to a driver. `open`
+ * is refined by the extractor, because its `:direction` decides read or write.
+ */
+const LISP_SINKS: Record<string, SinkMatch> = {
+  'uiop:run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'uiop:launch-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'uiop:run-shell-command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'sb-ext:run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'run-shell-command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'cl:eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  compile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'cl:load': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'uiop:delete-file-if-exists': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'rename-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'uiop:rename-file-overwriting-target': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'uiop:read-file-string': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'uiop:read-file-lines': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'uiop:read-file-form': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  open: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'cl:open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'drakma:http-request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:put': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:delete': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'postmodern:query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'postmodern:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clsql:execute-command': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'dbi:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'cl-dbi:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+};
+
+function lispMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = LISP_SINKS[calleeText];
     return rule ? { ...rule } : null;
   };
 }
