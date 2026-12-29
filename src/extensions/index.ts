@@ -32,15 +32,25 @@ export {
   EXPERIMENTAL_API,
   EXTENSION_SDK_VERSION,
   PLUGIN_SDK_RANGE,
+  RULES_DOCUMENT_VERSION,
+  RULES_DOCUMENT_VERSIONS,
   STABLE_API,
   compatibilityStatement,
   documentVersionSupported,
+  ruleDocumentVersionSupported,
   satisfies,
   type SdkStatement,
 } from './compat.js';
 export { compileGlob } from './glob.js';
 export { BinaryFileError, FileSet, UnreadableFileError } from './files.js';
 export { defineCheck, evaluatePlugin, IncompatibleSdkError, loadPlugin, PluginLoadError } from './plugin.js';
+export {
+  parseRuleCollection,
+  resolveRuleLanguage,
+  RULE_LANGUAGES,
+  type RuleCollectionOutcome,
+  type RuleLanguage,
+} from './rules.js';
 export { parseCheckDocument, validatePlugin } from './spec.js';
 export { CheckSetError, isCheckFile, loadCheckSet, runCheckSet, type CheckSet, type RunOptions } from './runner.js';
 export { runHarness, type ConformanceResult, type ExampleResult, type HarnessReport } from './harness.js';
@@ -57,5 +67,6 @@ export type {
   ExpectedFinding,
   PluginDefinition,
   PluginFinding,
+  RuleCollection,
   TextCondition,
 } from './types.js';

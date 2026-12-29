@@ -13,11 +13,13 @@ import { evaluateDeclarative } from './engine.js';
 import { evaluatePlugin, loadPlugin, PluginLoadError, IncompatibleSdkError } from './plugin.js';
 import { FileSet, type FileSetOptions } from './files.js';
 import { loadIacFile, runIacPack, type IacPackFile } from './iac.js';
+import { parseRuleCollection } from './rules.js';
 import { parseCheckDocument } from './spec.js';
 import type { CheckIssue, CheckOutcome, CheckRun, DeclarativeCheck, PluginDefinition } from './types.js';
 
 const CHECK_FILE = /\.check\.(ya?ml|json|m?js)$/i;
 const IAC_FILE = /\.iac\.ya?ml$/i;
+const RULES_FILE = /\.rules\.(ya?ml|json)$/i;
 
 export interface CheckSet {
   directory: string;
@@ -35,7 +37,7 @@ export class CheckSetError extends Error {}
 /** Whether a path names a check the loader would read. */
 export function isCheckFile(file: string): boolean {
   const base = path.basename(file);
-  return CHECK_FILE.test(base) || IAC_FILE.test(base);
+  return CHECK_FILE.test(base) || IAC_FILE.test(base) || RULES_FILE.test(base);
 }
 
 /**
@@ -116,6 +118,29 @@ export async function loadCheckSet(target: string): Promise<CheckSet> {
       continue;
     }
 
+    if (RULES_FILE.test(file)) {
+      const parsed = parseRuleCollection(text, source);
+      if (!parsed.collection) {
+        set.issues.push(...parsed.issues);
+        continue;
+      }
+      const clash = parsed.collection.rules.find((rule) => seen.has(rule.id));
+      if (clash) {
+        set.issues.push({
+          source,
+          path: 'rules',
+          message: `'${clash.id}' is already declared in ${seen.get(clash.id)}`,
+          severity: 'error',
+        });
+        continue;
+      }
+      for (const rule of parsed.collection.rules) {
+        seen.set(rule.id, source);
+        set.declarative.push(rule);
+      }
+      continue;
+    }
+
     if (/\.m?js$/i.test(file)) {
       try {
         const plugin = await loadPlugin(file);
@@ -164,7 +189,7 @@ export async function loadCheckSet(target: string): Promise<CheckSet> {
     set.issues.push({
       source: path.basename(resolved),
       path: '(directory)',
-      message: `no check files found; a check is named *.check.yaml, *.check.json, *.check.mjs or *.iac.yaml`,
+      message: `no check files found; a check is named *.check.yaml, *.check.json, *.check.mjs, *.iac.yaml or *.rules.yaml`,
       severity: 'error',
     });
   }
