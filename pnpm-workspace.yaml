@@ -51,3 +51,6 @@ allowBuilds:
   # `@tree-sitter-grammars/tree-sitter-yaml` ships the same prebuilds for every
   # supported platform; its install script has nothing to compile.
   "@tree-sitter-grammars/tree-sitter-yaml": false
+  # `@davisvaughan/tree-sitter-r` ships the same prebuilds for every supported
+  # platform; its install script has nothing to compile.
+  "@davisvaughan/tree-sitter-r": false

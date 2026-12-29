@@ -28,6 +28,7 @@ import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
 import { parseYamlFile } from './parse/yaml.js';
+import { parseRFile } from './parse/r.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -226,8 +227,11 @@ const RESOLVER_VERSION = 21;
  * 23 adds YAML: `.yaml` and `.yml` files are parsed by `parse/yaml.ts` instead
  * of being outside the denominator, so a row written before it has no
  * assignments, sinks or entry for those files.
+ * 24 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
+ * `language_not_modelled`, so a row written before it has no functions, calls or
+ * sinks for those files.
  */
-const PARSER_VERSION = 23;
+const PARSER_VERSION = 24;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -525,7 +529,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                             ? await parseXmlFile(file.path, source)
                                             : file.lang === 'yaml'
                                               ? await parseYamlFile(file.path, source)
-                                              : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                              : file.lang === 'r'
+                                                ? await parseRFile(file.path, source)
+                                                : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

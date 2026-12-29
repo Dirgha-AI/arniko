@@ -150,6 +150,16 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
 /**
+ * R's process-level input: the script's arguments and the standard input.
+ * `commandArgs` is what an `Rscript` invocation hands the program; `readline`
+ * and a bare `scan()` read stdin. A `scan(file = ...)` or `readLines(path)` is
+ * not here, because the file it names is a path the program chose rather than
+ * the process boundary.
+ */
+const R_STDIN = new Set(['commandArgs', 'readline', 'scan']);
+const R_KNOWN_NAMESPACES = /^(?:base|utils)::/;
+
+/**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
  * function that happens to call `req.get(...)` is not an entry point.
@@ -208,6 +218,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
+  if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -248,5 +259,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'yaml') return false;
+  if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

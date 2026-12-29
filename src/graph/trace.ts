@@ -120,6 +120,13 @@ const LUA_SOURCE_PREFIXES = ['arg', 'io'];
  */
 const YAML_SOURCE_PREFIXES: string[] = [];
 
+/**
+ * R seeds the process boundary: `commandArgs` is what `Rscript` hands the
+ * program, and `readline`/`scan` read stdin. A function's parameters are seeded
+ * by the entry point that calls it, not by name.
+ */
+const R_SOURCE_PREFIXES = ['commandArgs', 'readline', 'scan', 'base::commandArgs', 'base::readline', 'base::scan'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -313,6 +320,8 @@ export class Tracer {
                     ? LUA_SOURCE_PREFIXES
                     : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
                       ? YAML_SOURCE_PREFIXES
+                    : fn.file.toLowerCase().endsWith('.r')
+                      ? R_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
