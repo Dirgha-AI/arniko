@@ -312,6 +312,7 @@ arniko ci --template github --output .github/workflows/arniko.yml
 | Name | File | What it runs |
 | --- | --- | --- |
 | `github` | `.github/workflows/arniko.yml` | GitHub Actions pull request check |
+| `docker` | `arniko-ci-docker.sh` | direct Docker adapter using the published image |
 
 The template pins the release tarball and checks its sha256 before npm sees it.
 It embeds the `--fail-on` policy and the `--tools` list you pass.
