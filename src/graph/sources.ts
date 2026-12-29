@@ -149,6 +149,9 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 /** Lua's process-level input: the standard library's stdin readers. */
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
+/** OCaml's process-level input: the standard library's stdin readers. */
+const ML_STDIN = new Set(['input_line', 'read_line', 'Stdlib.input_line', 'Stdlib.read_line']);
+
 /** Julia's process-level input: `readline()` with no stream reads stdin. */
 const JL_STDIN = new Set(['readline']);
 
@@ -232,6 +235,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   // YAML has no process input: a workflow's expressions are read by the
@@ -279,6 +283,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'yaml') return false;

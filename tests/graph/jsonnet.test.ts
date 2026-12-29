@@ -109,8 +109,8 @@ describe.skipIf(!sqliteAvailable())('Jsonnet graph integration', () => {
     const store = new GraphStore(dbPath);
     try {
       expect(store.getMeta('record_version')).toBe('10');
-      expect(store.getMeta('parser_version')).toBe('29');
-      expect(store.getMeta('resolver_signature')).toMatch(/^resolver-v25\|unique\|/);
+      expect(store.getMeta('parser_version')).toBe('30');
+      expect(store.getMeta('resolver_signature')).toMatch(/^resolver-v26\|unique\|/);
       expect(store.loadParsed().get('main/app.jsonnet')?.imports.map((item) => item.kind)).toEqual(['code', 'importstr']);
     } finally { store.close(); }
   });

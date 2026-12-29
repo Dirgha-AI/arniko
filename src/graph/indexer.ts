@@ -28,6 +28,7 @@ import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
 import { parseJuliaFile } from './parse/julia.js';
+import { parseOcamlFile } from './parse/ocaml.js';
 import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
 import { parseRFile } from './parse/r.js';
@@ -174,10 +175,13 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 23 binds a Julia module-qualified call to the function the repository
  * declares under that name, and keeps an unbound module-qualified call open
  * when the repository defines the member's name.
- * 24-25 bind Jsonnet lexically: only an unambiguous local or a direct method of
+ * 24 adds OCaml: a module-qualified call binds to the function the repository
+ * declares under that name, and an unbound module-qualified call stays open
+ * when the repository defines the member's name.
+ * 25-26 bind Jsonnet lexically: only an unambiguous local or a direct method of
  * the imported file's outermost object resolves; duplicates and nesting stay open.
  */
-const RESOLVER_VERSION = 25;
+const RESOLVER_VERSION = 26;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -252,10 +256,12 @@ const RESOLVER_VERSION = 25;
  * sinks for those files.
  * 28 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
  * filed under `language_not_modelled`.
- * 29 adds the bounded native Jsonnet reader on `.jsonnet` and `.libsonnet`, and
+ * 29 adds OCaml: `.ml` files are parsed by `parse/ocaml.ts` instead of being
+ * filed under `language_not_modelled`.
+ * 30 adds the bounded native Jsonnet reader on `.jsonnet` and `.libsonnet`, and
  * records which methods are direct fields of a file's outermost object.
  */
-const PARSER_VERSION = 29;
+const PARSER_VERSION = 30;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -566,9 +572,11 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                       ? await parseClojureFile(file.path, source)
                                                       : file.lang === 'scm'
                                                         ? await parseSchemeFile(file.path, source)
-                                                        : file.lang === 'jsonnet'
-                                                          ? await parseJsonnetFile(file.path, source)
-                                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                        : file.lang === 'ml'
+                                                          ? await parseOcamlFile(file.path, source)
+                                                          : file.lang === 'jsonnet'
+                                                            ? await parseJsonnetFile(file.path, source)
+                                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);
