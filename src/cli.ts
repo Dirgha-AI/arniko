@@ -282,6 +282,12 @@ interface ParsedArgs {
   scanUnknownExtensions: boolean;
   /** `--lang`: the language of explicit files with an unknown extension. */
   lang: string | null;
+  /** `--max-memory`: native engine memory budget in MiB; 0 disables the engine limit. */
+  maxMemoryMb: number | null;
+  /** `--timeout`: native per-rule per-file timeout in whole seconds; 0 disables it. */
+  timeoutSeconds: number | null;
+  /** `--timeout-threshold`: timed-out rules on one file before the engine skips it; 0 disables it. */
+  timeoutThreshold: number | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -414,6 +420,19 @@ const COLORS = {
   dim: '\x1b[2m'
 };
 
+/** A non-negative safe integer for an engine resource limit; zero keeps the engine's disabled value. */
+function parseEngineLimit(flag: string, raw: string | undefined, label: string): { value: number } | { error: string } {
+  if (raw === undefined || raw.trim() === '') {
+    return { error: `${flag} needs ${label} (a non-negative safe integer), got nothing` };
+  }
+  const text = raw.trim();
+  const value = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+  if (!Number.isSafeInteger(value) || value < 0) {
+    return { error: `${flag} needs ${label} (a non-negative safe integer), got '${raw}'` };
+  }
+  return { value };
+}
+
 // Parse CLI arguments manually
 function parseArgs(): ParsedArgs {
   const args = process.argv.slice(2);
@@ -488,6 +507,9 @@ function parseArgs(): ParsedArgs {
     maxTargetBytes: DEFAULT_MAX_TARGET_BYTES,
     scanUnknownExtensions: false,
     lang: null,
+    maxMemoryMb: null,
+    timeoutSeconds: null,
+    timeoutThreshold: null,
     errors: [],
     base: null,
     head: null,
@@ -815,6 +837,27 @@ function parseArgs(): ParsedArgs {
           result.maxTargetBytes = parsed.value;
           i++;
         }
+        break;
+      }
+      case '--max-memory': {
+        const parsed = parseEngineLimit(arg, nextArg, 'a memory budget in MiB');
+        if ('error' in parsed) result.errors.push(parsed.error);
+        else result.maxMemoryMb = parsed.value;
+        if (nextArg !== undefined && !nextArg.startsWith('--')) i++;
+        break;
+      }
+      case '--timeout': {
+        const parsed = parseEngineLimit(arg, nextArg, 'a per-rule timeout in whole seconds');
+        if ('error' in parsed) result.errors.push(parsed.error);
+        else result.timeoutSeconds = parsed.value;
+        if (nextArg !== undefined && !nextArg.startsWith('--')) i++;
+        break;
+      }
+      case '--timeout-threshold': {
+        const parsed = parseEngineLimit(arg, nextArg, 'a timeout threshold in rules');
+        if ('error' in parsed) result.errors.push(parsed.error);
+        else result.timeoutThreshold = parsed.value;
+        if (nextArg !== undefined && !nextArg.startsWith('--')) i++;
         break;
       }
       case '--scan-unknown-extensions':
@@ -1208,6 +1251,16 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --max-target-bytes <n> Skip files larger than this. Bytes, or a number with
                          KB, MB or GB (decimal): 1500000, 1.5MB. Zero or
                          negative disables the filter. Default: 1000000
+  --max-memory <MiB>     Native engine memory budget in MiB for interfile
+                         analysis or one rule on one file; not a cap on the
+                         whole scanner process. 0 disables the engine limit.
+                         Default: unset, the engine's own default
+  --timeout <seconds>    Maximum whole seconds one rule may spend on one file.
+                         0 disables the native per-rule clock; the process
+                         deadline is unchanged. Default: unset
+  --timeout-threshold <n> Rules allowed to time out on one file before the
+                         engine skips that file. 0 disables the threshold.
+                         Default: unset
   --scan-unknown-extensions
                          Scan a file named directly on the command line even
                          when its extension is unknown. Files found by walking
@@ -2047,17 +2100,23 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.writeSecretsBaseline ||
     args.includeTests ||
     args.excludeRules.length > 0 ||
+    args.maxMemoryMb !== null ||
+    args.timeoutSeconds !== null ||
+    args.timeoutThreshold !== null ||
     selection ||
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast || args.excludeRules.length > 0 || selection || args.lang
+            ...(args.fast || args.excludeRules.length > 0 || args.lang || args.maxMemoryMb !== null || args.timeoutSeconds !== null || args.timeoutThreshold !== null
               ? {
                   opengrep: {
                     config: {
                       ...(args.fast ? { interprocedural: false } : {}),
                       ...(args.excludeRules.length > 0 ? { excludeRules: args.excludeRules } : {}),
                       ...(args.lang ? { lang: args.lang } : {}),
+                      ...(args.maxMemoryMb !== null ? { maxMemoryMb: args.maxMemoryMb } : {}),
+                      ...(args.timeoutSeconds !== null ? { timeoutSeconds: args.timeoutSeconds } : {}),
+                      ...(args.timeoutThreshold !== null ? { timeoutThreshold: args.timeoutThreshold } : {}),
                       ...(selection?.exists
                         ? {
                             ...(args.include.length > 0 ? { includePatterns: args.include } : {}),
@@ -3558,7 +3617,7 @@ function ciSuppressErrors(args: ParsedArgs): boolean {
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -3872,6 +3931,7 @@ const SELF_PARSING = new Set([
   'licenses',
   'aggregate',
   'policy',
+  'robotics',
 ]);
 
 async function main(): Promise<void> {
@@ -4027,6 +4087,9 @@ async function main(): Promise<void> {
         break;
       case 'policy':
         exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
+        break;
+      case 'robotics':
+        exitCode = await (await import('./robotics/cli.js')).handleRoboticsCommand(process.argv.slice(3));
         break;
       case 'pool':
         exitCode = await (await import('./pool/cli.js')).handlePoolCommand(process.argv.slice(3));
