@@ -216,3 +216,18 @@ describe('--lang names the language of an explicit file with an unknown extensio
     expect(result.stderr).toContain("got 'cobol'");
   });
 });
+
+describe('paths and language selection never combine', () => {
+  it('refuses paths in a rule collection and languages on a check document', async () => {
+    const { parseRuleCollection } = await import('../src/extensions/rules.js');
+    const { parseCheckDocument } = await import('../src/extensions/spec.js');
+    const { WILDCARD_DOCUMENT } = await import('./extensions/fixtures.js');
+    const rule = "version: arniko.rules/1\nrules:\n  - id: acme/one-rule\n    message: one rule\n    severity: high\n    languages: [python]\n    paths:\n      include: ['**/*.py']\n    match:\n      all:\n        - kind: text\n          pattern: eval\n";
+    const collection = parseRuleCollection(rule, 'paths.rules.yaml');
+    expect(collection.collection).toBeNull();
+    expect(collection.issues.some((issue) => issue.path === 'rules.0.paths' && /languages/.test(issue.message))).toBe(true);
+    const check = parseCheckDocument(WILDCARD_DOCUMENT.replace('match:', 'languages: [typescript]\nmatch:'), 'languages.check.yaml');
+    expect(check.check).toBeNull();
+    expect(check.issues.map((issue) => issue.message).join(' ')).toMatch(/languages/i);
+  });
+});
