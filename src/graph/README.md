@@ -83,7 +83,8 @@ points at the outer function's key.
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON and Solidity. A JSON document is data rather than
 a program, so it is read and validated but contributes no function, call, entry
-or sink. Skipped: everything under `node_modules`, `dist`,
+or sink. `arniko graph languages` prints each language's identity, lifecycle and
+declared maturity (`docs/languages.md`). Skipped: everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.

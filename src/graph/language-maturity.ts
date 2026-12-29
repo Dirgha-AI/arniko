@@ -1,0 +1,231 @@
+/**
+ * Language maturity model (SEM-LANG-046).
+ *
+ * A language's maturity is a declared, tested capability set — never a badge
+ * that implies one. The record names the lifecycle kind of reader, the graph
+ * capabilities its conformance corpus proves, and what it does not claim. A
+ * language with no record is `undeclared` with a reason: consumers must not
+ * infer support from the identity alone.
+ *
+ * The lifecycle vocabulary is distinct from product or feature maturity. A
+ * label here does not promise a rule inventory or nonlocal analysis scope.
+ */
+
+import {
+  IDENTITY_BOUNDARY,
+  LANGUAGE_IDENTITIES,
+  languageIdentity,
+  type LanguageIdentity,
+  type LanguageReader,
+} from './language-identity.js';
+
+export type MaturityState = 'declared' | 'undeclared';
+
+/** What a declared language proves, one flag per graph capability. */
+export interface LanguageCapabilities {
+  /** A grammar parses the files, and a document it rejects is a parse error. */
+  parse: boolean;
+  /** Functions and methods with qualified names and start and end lines. */
+  functions: boolean;
+  /** Classes or types with base names. */
+  classes: boolean;
+  /** Call sites with callee text, arguments and line. */
+  calls: boolean;
+  /** Import or include records. */
+  imports: boolean;
+  /** Entry points: framework routes, process starts, exported library symbols. */
+  entries: boolean;
+  /** Sink records with CWE, line and span. */
+  sinks: boolean;
+  /** Request, argv or stdin sources. */
+  sources: boolean;
+  /** Value flow from a source to a sink, as far as the graph models it. */
+  taint: boolean;
+  /** The resolver binds a call to a function declared in another file. */
+  crossFile: boolean;
+}
+
+export interface LanguageMaturity {
+  /** The identity id this record describes. */
+  id: string;
+  state: 'declared';
+  /** Lifecycle kind of reader: extractor, infrastructure or data. */
+  lifecycle: LanguageReader;
+  capabilities: LanguageCapabilities;
+  /** What this declaration does not claim, in sentences a reader can act on. */
+  limits: readonly string[];
+  /** Test paths whose corpus proves the declaration. */
+  conformance: readonly string[];
+}
+
+/** The explicit reason an undeclared identity carries instead of a capability claim. */
+export const UNDECLARED_REASON = 'no conformance corpus is recorded for this language; no capability is claimed';
+
+const NO_CAPABILITIES: LanguageCapabilities = {
+  parse: false,
+  functions: false,
+  classes: false,
+  calls: false,
+  imports: false,
+  entries: false,
+  sinks: false,
+  sources: false,
+  taint: false,
+  crossFile: false,
+};
+
+/**
+ * Declared maturity records, keyed by identity id.
+ *
+ * A record lands in the same change as the conformance corpus that proves it.
+ * The corpus must exercise the grammar and source and span identity, and the
+ * explicit unsupported or unresolved states the declaration relies on.
+ */
+export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
+  bash: {
+    id: 'bash',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      calls: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+    },
+    limits: [
+      'A shell script is modelled as commands and functions; it has no classes and no import records.',
+      'A command word that is an expansion stays an open call site; it never supports an absence claim.',
+      'Calls into a sourced file are not bound across files by this corpus.',
+    ],
+    conformance: ['tests/graph/bash.test.ts'],
+  },
+  lua: {
+    id: 'lua',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'Lua tables are not classes; a function named through a table is a qualified function name.',
+      'A computed table key stays an open call site rather than a guessed function.',
+      'A required module binds a call to the function it names; other module loading stays unresolved.',
+    ],
+    conformance: ['tests/graph/lua.test.ts'],
+  },
+  json: {
+    id: 'json',
+    state: 'declared',
+    lifecycle: 'data',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+    },
+    limits: [
+      'A JSON document is validated data, not a program; it contributes no function, call, entry or sink.',
+      'A document the grammar rejects is a parse failure, never an empty and apparently clean file.',
+    ],
+    conformance: ['tests/graph/parse/json.test.ts'],
+  },
+  solidity: {
+    id: 'solidity',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+    },
+    limits: [
+      'A contract, interface or library is a class; a public or external function is an entry whose arguments are caller input.',
+      'Calls across files are not claimed by this corpus; named imports record their alias.',
+      'A literal sink argument is reachable, never exploitable.',
+    ],
+    conformance: ['tests/graph/parse/solidity.test.ts'],
+  },
+};
+
+/** One identity with its maturity state: declared record or explicit unknown. */
+export interface LanguageStatus {
+  identity: LanguageIdentity;
+  maturity: LanguageMaturity | null;
+  undeclaredReason: string | null;
+}
+
+export function languageStatus(idOrName: string): LanguageStatus | null {
+  const identity = languageIdentity(idOrName);
+  if (!identity) return null;
+  const maturity = LANGUAGE_MATURITY[identity.id] ?? null;
+  return {
+    identity,
+    maturity,
+    undeclaredReason: maturity ? null : UNDECLARED_REASON,
+  };
+}
+
+export function languageStatuses(): LanguageStatus[] {
+  return LANGUAGE_IDENTITIES.map((identity) => {
+    const maturity = LANGUAGE_MATURITY[identity.id] ?? null;
+    return { identity, maturity, undeclaredReason: maturity ? null : UNDECLARED_REASON };
+  });
+}
+
+/** One language as `arniko graph languages --json` prints it. */
+export interface LanguageReportEntry extends LanguageIdentity {
+  maturity: MaturityState;
+  capabilities: LanguageCapabilities | null;
+  limits: readonly string[] | null;
+  conformance: readonly string[] | null;
+  undeclaredReason: string | null;
+}
+
+export interface LanguageReport {
+  version: 1;
+  boundary: string;
+  languages: LanguageReportEntry[];
+}
+
+function reportEntry(status: LanguageStatus): LanguageReportEntry {
+  return {
+    ...status.identity,
+    maturity: status.maturity ? 'declared' : 'undeclared',
+    capabilities: status.maturity ? status.maturity.capabilities : null,
+    limits: status.maturity ? status.maturity.limits : null,
+    conformance: status.maturity ? status.maturity.conformance : null,
+    undeclaredReason: status.undeclaredReason,
+  };
+}
+
+/** The full identity and maturity report, deterministic and versioned. */
+export function languageReport(): LanguageReport {
+  return {
+    version: 1,
+    boundary: IDENTITY_BOUNDARY,
+    languages: languageStatuses().map(reportEntry),
+  };
+}
+
+export function languageReportEntry(idOrName: string): LanguageReportEntry | null {
+  const status = languageStatus(idOrName);
+  return status ? reportEntry(status) : null;
+}

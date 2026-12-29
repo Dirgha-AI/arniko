@@ -12,6 +12,7 @@ import { GRAPH_INDEX_ENV, indexLocation } from './index-location.js';
 import { GraphStore } from './store.js';
 import { Tracer, normalizePath, stateLabel } from './trace.js';
 import { annotateFindings, summarize, type FindingLike, type GraphAnnotation } from './classify.js';
+import { languageReport, languageReportEntry, type LanguageReportEntry } from './language-maturity.js';
 import type { PathHop, ReachState, TraceResult } from './types.js';
 
 interface Flags {
@@ -196,6 +197,44 @@ function readFindings(file: string): FindingLike[] {
 
 const STATE_ORDER: ReachState[] = ['exploitable', 'reachable', 'unreachable', 'not_modelled', 'not_analysed'];
 
+function printLanguages(languages: LanguageReportEntry[], boundary: string): void {
+  console.log('Language identity and declared maturity.');
+  console.log(boundary);
+  console.log('');
+  const idWidth = Math.max('language'.length, ...languages.map((language) => language.id.length));
+  const readerWidth = Math.max('reader'.length, ...languages.map((language) => language.reader.length));
+  const maturityWidth = Math.max('maturity'.length, ...languages.map((language) => language.maturity.length));
+  console.log(
+    `${'language'.padEnd(idWidth)}  ${'reader'.padEnd(readerWidth)}  ${'maturity'.padEnd(maturityWidth)}  ${'extensions'.padEnd(30)}  grammar`
+  );
+  for (const language of languages) {
+    console.log(
+      `${language.id.padEnd(idWidth)}  ${language.reader.padEnd(readerWidth)}  ${language.maturity.padEnd(maturityWidth)}  ${language.extensions.join(' ').padEnd(30)}  ${language.grammar ?? '-'}`
+    );
+  }
+}
+
+function printLanguage(language: LanguageReportEntry): void {
+  console.log(`${language.id}  (${language.reader}, ${language.maturity})`);
+  console.log(`  aliases     ${language.aliases.length > 0 ? language.aliases.join(', ') : '-'}`);
+  console.log(`  extensions  ${language.extensions.join(' ')}`);
+  console.log(`  grammar     ${language.grammar ?? '-'}`);
+  if (!language.capabilities) {
+    console.log(`  maturity    undeclared — ${language.undeclaredReason}`);
+    return;
+  }
+  const proven = Object.entries(language.capabilities)
+    .filter(([, value]) => value)
+    .map(([name]) => name);
+  const absent = Object.entries(language.capabilities)
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  console.log(`  proven      ${proven.join(', ') || '-'}`);
+  console.log(`  not claimed ${absent.join(', ') || '-'}`);
+  for (const limit of language.limits ?? []) console.log(`  limit       ${limit}`);
+  for (const corpus of language.conformance ?? []) console.log(`  corpus      ${corpus}`);
+}
+
 export async function handleGraphCommand(argv: string[]): Promise<number> {
   const { positional, flags } = parseFlags(argv);
   const unknown = unknownFlags(flags);
@@ -217,6 +256,7 @@ USAGE
   arniko graph classify --findings <scan.json|-> [--db <path>] [--out <file>] [--target <dir>] [--json]
   arniko graph candidates [--db <path>] [--limit <n>] [--out <file>] [--json]
   arniko graph stats    [--db <path>] [--json]
+  arniko graph languages [language] [--json]
 
 Index location: <target>/.arniko/graph.db by default, so build and trace of
 the same directory read the same file whatever the working directory is.
@@ -231,6 +271,25 @@ States: exploitable (proven value path), reachable (call path only),
 unreachable (no entry reaches it, and no unresolved call could),
 not_modelled (no sink kind for this weakness class),
 not analysed (the graph cannot say).`);
+    return 0;
+  }
+
+  if (sub === 'languages') {
+    const raw = positional[1];
+    if (raw !== undefined) {
+      const entry = languageReportEntry(raw);
+      if (!entry) {
+        console.error(`arniko graph languages: unknown language '${raw}'`);
+        console.error(`Known languages: ${languageReport().languages.map((language) => language.id).join(', ')}`);
+        return 2;
+      }
+      if (json) console.log(JSON.stringify(entry, null, 2));
+      else printLanguage(entry);
+      return 0;
+    }
+    const report = languageReport();
+    if (json) console.log(JSON.stringify(report, null, 2));
+    else printLanguages(report.languages, report.boundary);
     return 0;
   }
 

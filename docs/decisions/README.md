@@ -61,6 +61,7 @@ design anything.
 | [0045](0045-rule-selection-and-validation-are-native.md) | Rule selection and validation are native CLI behavior | `src/rules/validate.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `src/iac/scan.ts`, `src/secrets/index.ts`, `src/orchestrator.ts`, `tests/cli-rules.test.ts` | Accepted |
 | [0046](0046-cli-invocation-error-suppression-and-log-lists.md) | CLI invocation, error suppression and log lists are native behavior | `src/cli.ts`, `src/cli/logList.ts`, `src/versionCheck.ts`, `src/rules/cli.ts`, `src/ci/summary.ts`, `tests/cli-contract.test.ts` | Accepted |
 | [0047](0047-per-check-paths-and-target-size-extension-controls.md) | Per-check paths and target size, extension and language controls | `src/extensions/spec.ts`, `src/extensions/engine.ts`, `src/cli/targets.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `tests/cli-target-scope.test.ts` | Accepted |
+| [0048](0048-language-identity-and-maturity.md) | Language identity is one mapping, and maturity is a declared capability set | `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `src/graph/cli.ts`, `docs/languages.md`, `tests/graph/language-identity.test.ts`, `tests/graph/language-maturity.test.ts` | Accepted |
 
 ## Writing one
 
