@@ -35,6 +35,7 @@ import { parseRFile } from './parse/r.js';
 import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseCircomFile } from './parse/circom.js';
 import { parseJsonnetFile } from './parse/jsonnet.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
@@ -265,12 +266,15 @@ const RESOLVER_VERSION = 27;
  * filed under `language_not_modelled`.
  * 30 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
  * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
- * 31 adds the upstream Jsonnet tokenizer and parser on `.jsonnet` and
- * `.libsonnet`.
- * 32 replaces that first Jsonnet reader with its conformance-tested bounded
- * native implementation and unsupported-construct refusal (ADR 0063).
+ * 31 adds Jsonnet: `.jsonnet` and `.libsonnet` files are parsed by
+ * `parse/jsonnet.ts` instead of being filed under `language_not_modelled`.
+ * 33 converges two independent histories that each reached 32 without
+ * selecting one and silently reusing its cached rows: it adds the Circom
+ * tokenizer and parser on `.circom` while retaining the bounded Jsonnet reader.
+ * An index from either parent therefore reparses rather than mixing old and new
+ * parser semantics.
  */
-const PARSER_VERSION = 32;
+const PARSER_VERSION = 33;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -585,9 +589,11 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                           ? await parseSchemeFile(file.path, source)
                                                           : file.lang === 'ml'
                                                             ? await parseOcamlFile(file.path, source)
-                                                            : file.lang === 'jsonnet'
-                                                              ? await parseJsonnetFile(file.path, source)
-                                                              : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                            : file.lang === 'circom'
+                                                              ? parseCircomFile(file.path, source)
+                                                              : file.lang === 'jsonnet'
+                                                                ? await parseJsonnetFile(file.path, source)
+                                                                : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

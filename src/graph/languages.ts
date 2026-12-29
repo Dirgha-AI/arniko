@@ -285,6 +285,11 @@ const LUA_EXT = new Set(['.lua']);
 /** Jsonnet programs and libraries; the bounded reader maps both to the same language. */
 const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
 /**
+ * Circom circuit files. `.circom` is the extension the compiler reads; the
+ * extractor parses the text itself, so no grammar is loaded for it.
+ */
+const CIRCOM_EXT = new Set(['.circom']);
+/**
  * Scheme source files: a program (`.scm`), a Chez or Racket script (`.ss`) and
  * an R7RS library definition (`.sld`). `.sc` is not here: Ammonite and
  * SuperCollider use it, and reading one as Scheme would claim an analysis of a
@@ -389,6 +394,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
   scm: [...SCM_EXT],
+  circom: [...CIRCOM_EXT],
   jsonnet: [...JSONNET_EXT],
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
@@ -417,6 +423,7 @@ export function langOf(file: string): Lang | null {
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
   if (SCM_EXT.has(ext)) return 'scm';
+  if (CIRCOM_EXT.has(ext)) return 'circom';
   if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
@@ -459,6 +466,7 @@ const SOURCE_EXT = new Set([
   ...SCM_EXT,
   ...ML_EXT,
   '.mli',
+  ...CIRCOM_EXT,
   ...JSONNET_EXT,
   ...C_EXT,
   ...CPP_EXT,

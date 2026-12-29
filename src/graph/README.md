@@ -82,19 +82,19 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R,
-Common Lisp, Clojure, Scheme, OCaml and Jsonnet. A JSON or XML document is data
-and an HTML document is markup rather than a program, so all three are read and
-validated but contribute no function, call, entry or sink. A YAML file is data
-rather than a program: `parse/yaml.ts` reads anchors and aliases as assignments
-and reads, and a CI document's `run`/`script` text as a command sink. R defines
-functions with `name <- function(...)`; `commandArgs`, `readline` and `scan` are
-its process inputs and `system`, `eval`, file and SQL calls its sinks, read by
-`parse/r.ts`. Common Lisp defines functions with `defun`, `defmethod` and
-`lambda`; its command line and standard-input readers are the process inputs
-and its process, eval, file, HTTP and SQL calls are sinks, read by
-`parse/lisp.ts`. Clojure is read by the WebAssembly grammar in `tree-sitter-wasm`
-through `web-tree-sitter`, so it needs no compiler at install time;
-`defn`/`defn-`/`defmacro`
+Common Lisp, Clojure, Scheme, OCaml, Jsonnet and Circom. A JSON or XML document
+is data and an HTML document is markup rather than a program, so all three are
+read and validated but contribute no function, call, entry or sink. A YAML file
+is data rather than a program: `parse/yaml.ts` reads anchors and aliases as
+assignments and reads, and a CI document's `run`/`script` text as a command
+sink. R defines functions with `name <- function(...)`; `commandArgs`, `readline`
+and `scan` are its process inputs and `system`, `eval`, file and SQL calls its
+sinks, read by `parse/r.ts`. Common Lisp defines functions with `defun`,
+`defmethod` and `lambda`; its command line and standard-input readers are the
+process inputs and its process, eval, file, HTTP and SQL calls are sinks, read
+by `parse/lisp.ts`. Clojure is read by the WebAssembly grammar in
+`tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at install
+time; `defn`/`defn-`/`defmacro`
 and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
 alias expands for sink matching, and `let`-style bindings are records.
 Jsonnet uses the bounded native reader (ADR 0063)
@@ -221,6 +221,18 @@ process argv and `(read-line)` / `(read-char)` read stdin. A quoted form is data
 and contributes no call. A call to a function another file defines stays unbound
 until the graph can name that file, so it answers `unknown` rather than being
 guessed.
+
+Circom is read by `parse/circom.ts` with a tokenizer and a statement-level parser
+written for this module: no npm package ships a prebuilt Circom grammar, so the
+extractor reads the language itself and no compiler or vendored binary is
+needed. `template Name(params) { … }` and `function name(params) { … }` are
+functions, `include "path";` is an import and a file-read sink, and
+`component main = Name();` is the circuit's entry: the template it instantiates.
+Inside a body `<==`, `<--`, `=` and the compound assignments are assignments, a
+call is an identifier followed by arguments, a member chain `c.in` is one symbol
+reference, and `for`, `while` and `if` are recorded as control. Circom runs no
+process and writes no file, so it has no command or write sink.
+
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line

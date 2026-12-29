@@ -54,11 +54,14 @@
  * native parser. `std.parseJson` is a deserialization sink, but `std.extVar`
  * alone does not establish attacker-controlled input. Unlike a JSON
  * deserializer, empty and malformed inputs are failures, not empty graphs.
+ * Circom is read by `parse/circom.ts` with its own tokenizer and parser: a
+ * template and a function are functions, `include` is a file read and the main
+ * component is the entry.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'circom';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

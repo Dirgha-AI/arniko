@@ -68,3 +68,20 @@ than preserving an unsupported `exploitable` assertion.
 The native `std.parseJson` and `std.parseYaml` calls are deserialization sinks. A file read remains a mechanism, not a claim that the file was opened.
 The resulting paths can support `reachable`, not `exploitable`, unless a future
 executed check supplies the evidence required for the latter.
+
+## Convergence with the independent Circom reader
+
+The later `main` history independently introduced `parse/circom.ts` at
+`PARSER_VERSION = 32`, the same version this history used for the converged
+bounded Jsonnet reader. Keeping `32` would therefore let rows from either
+parser history masquerade as rows written by the merged parser. The integrated
+version is `33`. Both readers and both extension identities remain registered
+exactly once, and `parse/circom.ts` plus its fixture and tests remain intact.
+
+This convergence does not change Jsonnet lexical call binding or persisted
+record shapes: `RESOLVER_VERSION` stays `27` and `RECORD_VERSION` stays `10`.
+Jsonnet and Circom both decline call-name process sources. That retains the
+bounded rule that `std.extVar` is not automatically attacker-controlled rather
+than restoring the former Jsonnet source table. The native Circom matcher and
+bounded Jsonnet matcher are selected separately; this adds no Jsonnet rule
+pack, execution proof, general evaluator or wider maturity claim.
