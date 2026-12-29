@@ -2,12 +2,6 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
-### Added
-- **Opt-in aggregate scan telemetry (SEM-OPS-014/015/016/017/019/020).** `arniko scan --metrics auto|on|off` defaults to off and sends only to an explicitly configured collector. Automatic mode requires planned registry rules and an explicitly confirmed authenticated registry context. `src/cli/metrics.ts` projects an allowlisted set of language counts, finding/suppression/state counts, scanner outcome classes and registered selected tool features; it excludes absent rule ids from the distinct-rule count and unrecognized tool selectors from features, and it excludes every rule identifier and digest, path, source excerpt, repository identity, finding identity and raw error. A missing endpoint, rejection, timeout or projection failure is a named diagnostic that cannot alter findings or the scan exit code. `docs/metrics.md` documents delivery semantics and the deliberate absence of unrequested identifiers; ADR 0048 records the privacy boundary.
-
-### Fixed
-- **`arniko scan --metrics auto|on|off` is parsed separately from `arniko shield --metrics`,** so telemetry never attempts to load a finding input. An invalid selection fails before any scanner runs.
-
 ## [0.3.1] — 2026-12-28
 
 ### Fixed
@@ -121,6 +115,12 @@ Public suite release reconciling the `v0.3.0-pilot.1` security, reachability, Ia
 - **v0.3.0-pilot release (never published on GitHub; superseded by 0.3.0).** The queue that was blocked on verification landed: the benchmark corpus and the OWASP suite scorer, request-level proof, the loop report, the first-party rule pack with provenance, and the crypto rules. Known limitations are in `RELEASE-NOTES-v0.3.0.md`, including that the web UI and the reachability-evidence branch are not in this tag.
 
 ## [Unreleased]
+
+### Changed
+- **Opt-in aggregate scan telemetry (SEM-OPS-014/015/016/017/019/020).** `arniko scan --metrics auto|on|off` defaults to off and sends only to an explicitly configured endpoint. Automatic mode requires registry rules and an explicitly confirmed authenticated context. `src/cli/metrics.ts` projects aggregate counts and registered tool IDs; it excludes absent rule ids, unrecognized tool selectors, rule identifiers and digests, paths, source, repository and finding identity and raw errors. A missing endpoint, rejection, timeout or projection failure is a named diagnostic that cannot alter findings or the scan exit code. `docs/metrics.md` documents delivery; ADR 0048 records the privacy boundary.
+
+### Fixed
+- **Scan and shield `--metrics` stay separate.** A prompt whose text is `scan` remains shield content; only the actual `scan` command accepts a telemetry selector. Bare scan `--metrics` consumes only `auto`, `on` or `off`, leaving a positional target unchanged. Invalid selectors fail before scanners run.
 
 ### Added
 - **Per-check path scope and target size, extension and language controls (SANC-455).** A declarative check document (`arniko.check/1`) accepts an optional `paths` block beside `targets`: `paths.include` narrows the check's own file set to files matching both `targets.include` and `paths.include`, `paths.exclude` removes files from it, at least one of the two is required, an unknown key is refused, and a glob that does not compile fails at load (`src/extensions/spec.ts`, `src/extensions/engine.ts`). `arniko scan --max-target-bytes <n>` skips files larger than the cap: bytes or a number with KB, MB or GB (decimal, `1.5MB` = 1,500,000), default 1,000,000, zero or negative disables the filter, a non-size value is a usage error (exit 3), and the skipped files are counted as `size` in the `Targets:` line. `--scan-unknown-extensions` selects a file named directly on the command line even when its extension is unknown (default off: such a file is skipped as `unknown-extension` and the run exits 2 with the reason); `--skip-unknown-extensions` negates it, and files found by walking a directory are never filtered by extension. `--lang <language>` (`-l`) names the language of an explicit file with an unknown extension: it selects the file and passes `--lang` to the engine adapter; an unknown language name is a usage error. `src/cli/targets.ts` carries the size, extension and language rules; `tests/cli-target-scope.test.ts`, `tests/extensions/spec.test.ts` and `tests/extensions/engine.test.ts` cover them; ADR 0047 records the decision.

@@ -53,6 +53,14 @@ describe('shield --metrics reports no figure it did not compute', () => {
 });
 
 describe('shield --check runs the real shield', () => {
+  it('does not treat a prompt named scan as the scan command', () => {
+    const run = shield(['--check', 'scan', '--metrics']);
+
+    expect(run.status, run.stdout + run.stderr).toBe(2);
+    expect(run.stdout + run.stderr).toContain('shield keeps no metrics');
+    expect(run.stdout + run.stderr).not.toContain('scan metrics selection');
+  });
+
   it('allows a benign input and prints only what it measured', () => {
     const text = 'please summarise this invoice for the accounts team';
     const run = shield(['--check', text]);
