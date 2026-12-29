@@ -10,7 +10,7 @@ import { RULES_ENV } from './scanners/opengrep.js';
 import { planRuleSources, rulePackCitations } from './scanners/ruleSources.js';
 import { packIdentity } from './secrets/pack.js';
 import { classifySource, scrubUrl } from './secrets/git.js';
-import { deliverScanMetrics, buildScanMetrics, resolveMetricsPreference } from './cli/metrics.js';
+import { deliverScanMetrics, buildScanMetrics, metricsFlagValue, resolveMetricsPreference } from './cli/metrics.js';
 import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
@@ -419,7 +419,7 @@ const COLORS = {
 
 // Parse CLI arguments manually
 function parseArgs(): ParsedArgs {
-  const args = process.argv.slice(2).flatMap((arg) => arg.startsWith('--metrics=') ? ['--metrics', arg.slice('--metrics='.length)] : [arg]);
+  const args = process.argv.slice(2);
   const result: ParsedArgs = {
     command: null,
     tools: [],
@@ -510,7 +510,11 @@ function parseArgs(): ParsedArgs {
   };
 
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
+    const originalArg = args[i];
+    const inlineMetrics = result.command === 'scan' && originalArg.startsWith('--metrics=')
+      ? originalArg.slice('--metrics='.length)
+      : null;
+    const arg = inlineMetrics !== null ? '--metrics' : originalArg;
     const nextArg = args[i + 1];
 
     switch (arg) {
@@ -741,12 +745,17 @@ function parseArgs(): ParsedArgs {
         break;
       case '--metrics':
         if (result.command === 'scan') {
-          // A selection is a value, not the next target or flag. Bare --metrics
-          // means auto; the legacy shield boolean keeps its old meaning.
-          const value = !nextArg || nextArg.startsWith('-') ? 'auto' : nextArg;
-          if (value === 'auto' || value === 'on' || value === 'off') result.metricsChoice = value;
-          else result.errors.push(`--metrics accepts auto, on or off; got '${value}'`);
-          if (nextArg && !nextArg.startsWith('-')) i++;
+          // Optional-value flags take only their declared vocabulary. Otherwise
+          // `--metrics ./src` would eat the target instead of selecting auto.
+          const selected = inlineMetrics !== null || nextArg === 'auto' || nextArg === 'on' || nextArg === 'off';
+          try {
+            result.metricsChoice = metricsFlagValue(inlineMetrics ?? (selected ? nextArg ?? null : null));
+            if (inlineMetrics === null && selected) i++;
+          } catch (error) {
+            result.errors.push(error instanceof Error ? error.message : String(error));
+          }
+        } else if (args.includes('scan')) {
+          result.errors.push('scan metrics selection must follow the scan command');
         } else {
           result.metrics = true;
         }
@@ -1040,6 +1049,12 @@ function parseArgs(): ParsedArgs {
           result.unknownFlags.push(arg);
         } else if (!result.command) {
           result.command = arg;
+        } else if (result.command === 'scan' && !result.targetGiven) {
+          // A positional scan path must not disappear after an optional-value
+          // flag leaves it unconsumed. Explicit --target keeps its precedence;
+          // validation still reads the direct path through this same field.
+          result.target = arg;
+          result.targetGiven = true;
         } else if (result.positional === null) {
           result.positional = arg;
         }
@@ -1186,7 +1201,9 @@ ${COLORS.bold}OPTIONS:${COLORS.reset}
 
 ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --tools <list>         Comma-separated scanner names (opengrep,bearer,betterleaks,...)
-  --target <path>        Target directory to scan (default: .)
+  --target <path>        Target directory to scan (default: .). The first
+                         positional path after "scan" is also a target; an
+                         explicit --target takes precedence
   --image <ref>          Scan a container image instead of a directory, e.g.
                          alpine:3.19 or myregistry/app@sha256:... Trivy is the
                          default and the only tool that reads an image; the run
@@ -1868,19 +1885,22 @@ function projectProduct(target: string, explicit: string | null): { purl?: strin
 // Handle scan command
 async function handleScan(args: ParsedArgs): Promise<number> {
   let metricsPreference;
-  try {
-    metricsPreference = resolveMetricsPreference(args.metricsChoice, process.env);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    return SCAN_EXIT.usage;
+  if (!args.validate) {
+    try {
+      metricsPreference = resolveMetricsPreference(args.metricsChoice, process.env);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return SCAN_EXIT.usage;
+    }
   }
   // `--validate` checks rule configuration and runs no search: no scanner
-  // starts, no target is read, and the exit code is the validation verdict.
+  // starts, no target is read, telemetry settings are irrelevant, and the
+  // exit code is the validation verdict.
   if (args.validate) {
-    const paths = args.positional
-      ? [args.positional]
-      : args.targetGiven
-        ? [args.target]
+    const paths = args.targetGiven
+      ? [args.target]
+      : args.positional
+        ? [args.positional]
         : process.env[RULES_ENV]
           ? process.env[RULES_ENV].split(',').map((entry) => entry.trim()).filter(Boolean)
           : planRuleSources({}).used.map((planned) => planned.locator);
@@ -2470,18 +2490,22 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     gate.tripped || failed ? COLORS.critical : exitCode === SCAN_EXIT.inconclusive ? COLORS.high : COLORS.low;
   process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
 
-  // Telemetry is a separately failing operation. Neither a rejected request nor
-  // an absent endpoint can rewrite the findings or their already-decided exit code.
+  // Projection is lazy: off and endpoint-free runs do not touch telemetry data.
+  // Even an unexpected projection failure cannot change the already-written result.
   const metricsDelivery = await deliverScanMetrics({
     preference: metricsPreference,
     context: {
-      registryRules: planRuleSources({}).used.some((planned) => planned.source.origin === 'registry') && process.env.ARNIKO_REGISTRY_AUTHENTICATED === '1',
-      // This build has no hosted CLI login. Do not mistake API-server keys for one.
-      authenticated: false,
+      registryRules: selectedTools.includes('opengrep') && planRuleSources({}).used.some((planned) => planned.source.origin === 'registry'),
+      // Operator-declared context is not inferred from unrelated API-server credentials.
+      authenticated: process.env.ARNIKO_REGISTRY_AUTHENTICATED === '1',
     },
     endpoint: process.env.ARNIKO_METRICS_URL,
-    payload: buildScanMetrics({
-      document: reported, targetFiles: selection?.relative ?? [], selectedTools, engine: 'native', warnings: metricsWarnings,
+    authToken: process.env.ARNIKO_METRICS_TOKEN,
+    payload: () => buildScanMetrics({
+      // An explicit file has an empty relative path by design. Its selected
+      // absolute path supplies only an extension here; it is never transmitted.
+      document: reported, targetFiles: selection?.explicitFile ? selection.files : selection?.relative ?? [], selectedTools, warnings: metricsWarnings,
+      projectionFault: process.env.VITEST === 'true' && process.env.ARNIKO_TEST_METRICS_PROJECTION_FAILURE === '1',
     }),
   });
   if (metricsDelivery.sent) process.stderr.write(`${COLORS.dim}Metrics: delivered (HTTP ${metricsDelivery.status}).${COLORS.reset}\n`);

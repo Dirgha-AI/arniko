@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto';
 import type { ContractDocument } from '../contract/types.js';
 import { langOf } from '../graph/languages.js';
 
-/** No means none: metrics start only after the operator opts in. */
+/** Telemetry is off unless a selector or an authenticated registry context enables it. */
 export type MetricsPreference = 'auto' | 'on' | 'off';
 export interface ConnectedContext { registryRules: boolean; authenticated: boolean }
 
@@ -16,27 +15,34 @@ function preference(value: string, legacy = false): MetricsPreference {
   throw new Error(`--metrics and ARNIKO_METRICS accept auto, on or off; the compatibility variable also accepts yes/no, true/false, 1/0 and always/never; got '${value}'`);
 }
 
+/** Only a named selection can follow the optional-value flag. */
+export function metricsFlagValue(value: string | null): MetricsPreference {
+  return preference(value ?? 'auto');
+}
+
 /** Native settings take precedence; the compatibility spelling is a fallback. */
 export function resolveMetricsPreference(
-  cli: string | null,
+  cli: MetricsPreference | null,
   env: Record<string, string | undefined> | NodeJS.ProcessEnv = process.env,
 ): MetricsPreference {
-  if (cli !== null) return preference(cli);
-  const configured = env.ARNIKO_METRICS?.trim() ? env.ARNIKO_METRICS : env.SEMGREP_SEND_METRICS;
-  return configured?.trim() ? preference(configured, true) : 'off';
+  if (cli !== null) return cli;
+  const configured = env.ARNIKO_METRICS?.trim()
+    ? { value: env.ARNIKO_METRICS, legacy: false }
+    : { value: env.SEMGREP_SEND_METRICS, legacy: true };
+  return configured.value?.trim() ? preference(configured.value, configured.legacy) : 'off';
 }
 
 export function metricsEnabled(mode: MetricsPreference, context: ConnectedContext): boolean {
-  return mode === 'on' || (mode === 'auto' && (context.registryRules || context.authenticated));
+  return mode === 'on' || (mode === 'auto' && context.registryRules && context.authenticated);
 }
 
 export interface ScanMetrics {
   schema: 'arniko.metrics/1';
   counts: { findings: number; ignored: number; reported: number };
-  states: ContractDocument['states'];
-  rules: { matched: number; hashes: string[] };
+  states: { exploitable: number; reachable: number; present: number; unreachable: number; not_applicable: number; unknown: number };
+  /** Only a count. A digest of a predictable private rule id is still correlatable. */
+  rules: { matched: number };
   features: string[];
-  engine: { requested: string; reported: 'arniko' };
   languages: Array<{ language: string; targeted: number; parsed: number | null }>;
   outcomes: {
     scannerFailures: Record<string, number>;
@@ -82,25 +88,31 @@ function languageStats(files: readonly string[], analysis: ContractDocument['cov
   }));
 }
 
-/** Only deliberately projected fields cross the transport boundary. */
+/** The findings document never crosses the transport boundary. */
 export function buildScanMetrics(input: {
   document: ContractDocument;
   targetFiles: readonly string[];
   selectedTools: readonly string[];
-  engine: string;
   warnings: number;
+  /** Available only in a test child process, after the scan has produced its result. */
+  projectionFault?: boolean;
 }): ScanMetrics {
   const { document } = input;
+  if (input.projectionFault) throw new Error('injected projection fault');
   const ignored = document.suppressions?.total ?? 0;
-  const ruleIds = new Set(document.findings.map((finding) => finding.rule).filter((rule): rule is string => typeof rule === 'string'));
-  const hashes = [...ruleIds].map((rule) => `sha256:${createHash('sha256').update(rule).digest('hex')}`).sort();
   return {
     schema: 'arniko.metrics/1',
     counts: { findings: document.findings.length, ignored, reported: document.findings.length - ignored },
-    states: { ...document.states },
-    rules: { matched: hashes.length, hashes },
+    states: {
+      exploitable: document.states.exploitable,
+      reachable: document.states.reachable,
+      present: document.states.present,
+      unreachable: document.states.unreachable,
+      not_applicable: document.states.not_applicable,
+      unknown: document.states.unknown,
+    },
+    rules: { matched: new Set(document.findings.map((finding) => finding.rule)).size },
     features: [...new Set(input.selectedTools)].sort(),
-    engine: { requested: input.engine, reported: 'arniko' },
     languages: languageStats(input.targetFiles, document.coverage.analysis),
     outcomes: {
       scannerFailures: classes(document.scanners.filter((scanner) => scanner.status === 'failed').map((scanner) => scanner.failureKind)),
@@ -110,37 +122,53 @@ export function buildScanMetrics(input: {
   };
 }
 
-export type MetricsDelivery = { sent: true; status: number } | { sent: false; reason: string };
+type MetricsDelivery = { sent: true; status: number } | { sent: false; reason: string };
 
 /** Bounded POST, with raw responses and raw transport errors kept out of logs. */
 export async function deliverScanMetrics(input: {
   preference: MetricsPreference;
   context: ConnectedContext;
   endpoint: string | undefined;
-  payload: ScanMetrics;
+  /** Optional configured endpoint credential. Never read from the URL or logged. */
+  authToken?: string | undefined;
+  /** Lazy: off or endpoint-free runs do not build a payload. */
+  payload: () => ScanMetrics;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }): Promise<MetricsDelivery> {
-  if (!metricsEnabled(input.preference, input.context)) return { sent: false, reason: 'disabled' };
-  if (!input.endpoint?.trim()) return { sent: false, reason: 'endpoint_missing' };
-  let endpoint: URL;
   try {
-    endpoint = new URL(input.endpoint);
-    if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password) throw new Error('invalid');
+    if (!metricsEnabled(input.preference, input.context)) return { sent: false, reason: 'disabled' };
+    if (!input.endpoint?.trim()) return { sent: false, reason: 'endpoint_missing' };
+    let endpoint: URL;
+    try {
+      endpoint = new URL(input.endpoint);
+      if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password) throw new Error('invalid');
+    } catch {
+      return { sent: false, reason: 'endpoint_invalid' };
+    }
+    let payload: ScanMetrics;
+    try {
+      payload = input.payload();
+    } catch {
+      return { sent: false, reason: 'projection_failed' };
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 2_000);
+    try {
+      const response = await (input.fetchImpl ?? fetch)(endpoint.toString(), {
+        method: 'POST', redirect: 'error', signal: controller.signal,
+        headers: {
+          'content-type': 'application/json',
+          ...(input.authToken?.trim() ? { authorization: `Bearer ${input.authToken.trim()}` } : {}),
+        }, body: JSON.stringify(payload),
+      });
+      return response.ok ? { sent: true, status: response.status } : { sent: false, reason: `http_${response.status}` };
+    } catch {
+      return { sent: false, reason: 'request_failed' };
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch {
-    return { sent: false, reason: 'endpoint_invalid' };
-  }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 2_000);
-  try {
-    const response = await (input.fetchImpl ?? fetch)(endpoint.toString(), {
-      method: 'POST', redirect: 'error', signal: controller.signal,
-      headers: { 'content-type': 'application/json' }, body: JSON.stringify(input.payload),
-    });
-    return response.ok ? { sent: true, status: response.status } : { sent: false, reason: `http_${response.status}` };
-  } catch {
-    return { sent: false, reason: 'request_failed' };
-  } finally {
-    clearTimeout(timeout);
+    return { sent: false, reason: 'metrics_failed' };
   }
 }

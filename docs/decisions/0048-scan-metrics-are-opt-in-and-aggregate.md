@@ -1,4 +1,4 @@
-# 0056. Scan metrics are opt-in, aggregate and independently failing
+# 0048. Scan metrics are opt-in, aggregate and independently failing
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
@@ -27,13 +27,17 @@ an environment flag is an explicit operator declaration, not a login discovery.
 
 `src/cli/metrics.ts` builds a separate `arniko.metrics/1` allowlisted projection.
 It contains aggregate counts, scanner feature ids, failure and warning classes,
-and sorted SHA-256 hashes of rule ids with findings. Per-language parsed counts
+and the count of distinct rule ids with findings. Per-language parsed counts
 are emitted only when the analysis census partitions the selection exactly;
 otherwise they are null. No source, paths, repository identity, finding identity,
-rule body or raw error is sent.
+rule id, rule-id digest, rule body or raw error is sent. A predictable private
+rule id must not be correlatable through telemetry. No engine type is invented
+when the scan configuration has no such selector.
 
 Delivery requires an operator-configured HTTP or HTTPS endpoint. It is a bounded
-POST with no redirects and no credentials in the URL. Missing endpoints,
+POST with no redirects and no credentials in the URL. An optional token in
+`ARNIKO_METRICS_TOKEN` becomes only the configured receiver's Bearer authorization
+header, and is never projected or logged as an error. Missing endpoints,
 unsuccessful responses and transport errors are named diagnostics and do not
 change the scan result or exit code.
 

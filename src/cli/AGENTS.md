@@ -42,6 +42,11 @@ three shells, so they cannot disagree.
   cmd.exe` exits 2 and prints why.
 - **The rendered files in `packaging/completions/` match the binary byte for
   byte.** A drift here is a suggestion the CLI no longer makes.
+- **A positional scan path stays a target beside the optional metrics selector.**
+  Bare `--metrics` selects automatic mode and consumes only a following
+  `auto`, `on` or `off`. The positional path is not its value; explicit
+  `--target` takes precedence and `scan --validate` reads that path as a rule
+  source, not a scan.
 
 ## Tests
 
@@ -51,7 +56,9 @@ proves that check would notice a refused flag, and the syntax of each shell
 script. `tests/cli-contract.test.ts` covers the bare-invocation welcome screen
 and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
-selection through the built CLI.
+selection through the built CLI. `tests/cli-metrics.test.ts` covers the opt-in
+metrics transport, aggregate-only payload, positional target beside bare
+`--metrics`, and unchanged findings and exit codes when delivery fails.
 
 ## Owner
 
