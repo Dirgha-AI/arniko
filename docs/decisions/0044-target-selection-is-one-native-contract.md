@@ -1,4 +1,4 @@
-# 0043. Target selection is one native contract before any scanner reads a file
+# 0044. Target selection is one native contract before any scanner reads a file
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

@@ -197,6 +197,25 @@ const CPP_EXT = new Set([
   '.ixx',
 ]);
 
+/** Every file extension each native language reads, from the same sets `langOf` uses. */
+export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
+  ts: [...TS_EXT],
+  js: [...JS_EXT],
+  py: [...PY_EXT],
+  java: [...JAVA_EXT],
+  kt: [...KT_EXT],
+  scala: [...SCALA_EXT],
+  go: [...GO_EXT],
+  rb: [...RB_EXT],
+  php: [...PHP_EXT],
+  swift: [...SWIFT_EXT],
+  rs: [...RS_EXT],
+  cpp: [...CPP_EXT],
+  c: [...C_EXT],
+  cs: [...CS_EXT],
+  sh: [...SH_EXT],
+};
+
 export function langOf(file: string): Lang | null {
   const ext = path.extname(file).toLowerCase();
   if (TS_EXT.has(ext)) return 'ts';
