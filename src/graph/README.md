@@ -81,7 +81,7 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Common Lisp, Clojure
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure
 and Scheme. A JSON or XML document is data and an HTML document is markup rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
@@ -775,7 +775,7 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`, `@tree-sitter-grammars/tree-sitter-xml`,
-  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`,
+  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`, `tree-sitter-julia`,
   `@davisvaughan/tree-sitter-r`, `tree-sitter-commonlisp`, `web-tree-sitter` and
   `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including

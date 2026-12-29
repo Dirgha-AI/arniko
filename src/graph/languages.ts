@@ -152,6 +152,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'jl') {
+    // tree-sitter-julia ships prebuilt binaries for every platform this product
+    // installs on, so the grammar needs no compiler at install time.
+    const mod = await import('tree-sitter-julia');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else if (lang === 'html') {
     // tree-sitter-html ships prebuilt binaries for every platform this product
     // installs on, so the grammar needs no compiler at install time.
@@ -301,6 +306,8 @@ const JSON_EXT = new Set(['.json']);
 const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
+/** Julia source files. `.jmd` is a literate notebook and is not source. */
+const JL_EXT = new Set(['.jl']);
 /**
  * HTML documents.
  *
@@ -372,6 +379,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   r: [...R_EXT],
   lisp: [...LISP_EXT],
   html: [...HTML_EXT],
+  jl: [...JL_EXT],
   clj: [...CLJ_EXT],
 };
 
@@ -398,6 +406,7 @@ export function langOf(file: string): Lang | null {
   if (R_EXT.has(ext)) return 'r';
   if (LISP_EXT.has(ext)) return 'lisp';
   if (HTML_EXT.has(ext)) return 'html';
+  if (JL_EXT.has(ext)) return 'jl';
   if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
@@ -426,6 +435,7 @@ const SOURCE_EXT = new Set([
   ...XML_EXT,
   ...LISP_EXT,
   ...HTML_EXT,
+  ...JL_EXT,
   ...CLJ_EXT,
   ...SCM_EXT,
   ...C_EXT,

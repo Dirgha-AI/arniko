@@ -72,6 +72,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'lisp', lang: 'lisp', aliases: [], grammar: 'tree-sitter-commonlisp' },
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'scheme', lang: 'scm', aliases: [], grammar: 'tree-sitter-wasm/scheme' },
+  { id: 'julia', lang: 'jl', aliases: [], grammar: 'tree-sitter-julia' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
   {
     id: 'terraform',
