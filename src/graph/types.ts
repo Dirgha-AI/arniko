@@ -63,7 +63,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'circom' | 'cairo' | 'move';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'circom' | 'cairo' | 'move' | 'hack';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

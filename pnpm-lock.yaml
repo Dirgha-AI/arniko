@@ -172,6 +172,9 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.13
         version: 2.1.13(hono@5.0.3)
+      '@mmissey/tree-sitter-hacklang':
+        specifier: 0.1.1
+        version: 0.1.1
       '@tree-sitter-grammars/tree-sitter-kotlin':
         specifier: 1.1.0
         version: 1.1.0(tree-sitter@0.25.1)
@@ -1178,6 +1181,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@mmissey/tree-sitter-hacklang@0.1.1':
+    resolution: {integrity: sha512-IV5HHxkGOYoKVl/pOB3VvB0LbwExgkUp29/iER+QKK597iSxPL1xeTpq+4Rhyj5TNrvW1vFw9f7lNp2vdloRAQ==}
+    engines: {node: '>=14.7.0'}
 
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
@@ -4101,6 +4108,11 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@mmissey/tree-sitter-hacklang@0.1.1':
+    dependencies:
+      node-addon-api: 7.1.1
+      node-gyp-build: 4.8.4
 
   '@nodable/entities@3.1.0': {}
 
