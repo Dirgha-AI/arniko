@@ -134,6 +134,26 @@ export function walkTextFiles(root: string, options: DetectOptions = {}): { file
   const files: string[] = [];
   const skipped: DetectResult['skipped'] = [];
 
+  // The target selection is the one contract: read exactly the files it chose,
+  // even one under a directory this walker would skip on its own.
+  if (selected) {
+    for (const file of [...selected].sort()) {
+      let size = 0;
+      try {
+        size = statSync(file).size;
+      } catch {
+        skipped.push({ file, reason: 'unreadable file' });
+        continue;
+      }
+      if (size > limit) {
+        skipped.push({ file, reason: `${size} bytes is above the ${limit}-byte scan limit` });
+        continue;
+      }
+      files.push(file);
+    }
+    return { files, skipped };
+  }
+
   const visit = (current: string): void => {
     let entries;
     try {
@@ -158,7 +178,6 @@ export function walkTextFiles(root: string, options: DetectOptions = {}): { file
         continue;
       }
       if (!entry.isFile()) continue;
-      if (selected && !selected.has(resolve(path))) continue;
       if (isSkippedPath(inTree, extra)) continue;
       const size = statSync(path).size;
       if (size > limit) {

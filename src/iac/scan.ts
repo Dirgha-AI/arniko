@@ -159,6 +159,17 @@ function isCandidate(rel: string): boolean {
 export function scanIac(options: ScanOptions): IacScanResult {
   const target = path.resolve(options.target);
   const selected = options.files ? new Set(options.files.map((file) => path.resolve(file))) : null;
+  // A selected file under a directory this walker skips on its own (a hidden
+  // directory, `build/`) still has to be read: the selection is the contract.
+  const selectedDirs = new Set<string>();
+  if (selected) {
+    for (const file of selected) {
+      for (let dir = path.dirname(file); dir.length >= target.length && !selectedDirs.has(dir); dir = path.dirname(dir)) {
+        selectedDirs.add(dir);
+        if (dir === target) break;
+      }
+    }
+  }
   const resources: IacGraph['resources'] = [];
   const sources: IacSource[] = [];
   const unreadable: IacUnreadable[] = [];
@@ -179,7 +190,7 @@ export function scanIac(options: ScanOptions): IacScanResult {
       const absolute = path.join(directory, entry.name);
       const relPath = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue;
+        if (selected ? !selectedDirs.has(absolute) : entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue;
         walk(absolute, relPath);
         continue;
       }

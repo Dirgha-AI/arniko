@@ -31,7 +31,9 @@ export function analysisCoverage(
   description: GraphDescription | null,
   selectedFiles?: readonly string[] | null
 ): AnalysisCoverage {
-  if (description?.status === 'ready') return { ...description.census, graph: { status: 'ready', reason: null } };
+  if (description?.status === 'ready' && !selectedFiles) {
+    return { ...description.census, graph: { status: 'ready', reason: null } };
+  }
   try {
     const walk = walkRepository(target);
     if (selectedFiles) {
@@ -43,8 +45,20 @@ export function analysisCoverage(
       walk.unanalysed = walk.unanalysed.filter((file) => selected.has(resolve(target, file.path)));
       walk.excludedDirs = [];
     }
+    const census = notRunCensus(walk);
+    if (description?.status === 'ready') {
+      // A ready graph indexed the modelled files; only the rest is not analysed.
+      const indexed = walk.modelled.length;
+      const notAnalysed = census.notAnalysed.filter((group) => group.reason !== 'analysis_not_run');
+      return {
+        seen: indexed + notAnalysed.reduce((total, group) => total + group.count, 0),
+        indexed,
+        notAnalysed,
+        graph: { status: 'ready', reason: null },
+      };
+    }
     return {
-      ...notRunCensus(walk),
+      ...census,
       graph: description?.status === 'unavailable'
         ? { status: 'failed', reason: description.reason }
         : { status: description?.status === 'idle' ? 'idle' : 'off', reason: null },

@@ -1633,7 +1633,9 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // blobs to read, so it is not short-circuited on an empty tree selection.
     if (selection.exists && selection.files.length === 0 && !args.history) {
       const reason =
-        selection.skippedReason ?? selection.skipped[0]?.reason ?? 'no file matched the target selection';
+        selection.skippedReason ??
+        selection.skipped.find((entry) => entry.kind !== 'git')?.reason ??
+        'no file matched the target selection';
       log(`${COLORS.critical}Scan did not run: ${reason}${COLORS.reset}\n`);
       return SCAN_EXIT.inconclusive;
     }
