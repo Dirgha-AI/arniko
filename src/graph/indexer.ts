@@ -35,6 +35,7 @@ import { parseRFile } from './parse/r.js';
 import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseJsonnetFile } from './parse/jsonnet.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -262,8 +263,10 @@ const RESOLVER_VERSION = 25;
  * filed under `language_not_modelled`.
  * 30 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
  * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
+ * 31 adds Jsonnet: `.jsonnet` and `.libsonnet` files are parsed by
+ * `parse/jsonnet.ts` instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 30;
+const PARSER_VERSION = 31;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -575,7 +578,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                           ? await parseSchemeFile(file.path, source)
                                                           : file.lang === 'ml'
                                                             ? await parseOcamlFile(file.path, source)
-                                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                            : file.lang === 'jsonnet'
+                                                              ? parseJsonnetFile(file.path, source)
+                                                              : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);
