@@ -25,6 +25,7 @@ import { parseRustFile } from './parse/rust.js';
 import { parseBashFile } from './parse/bash.js';
 import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
+import { parseXmlFile } from './parse/xml.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -215,8 +216,11 @@ const RESOLVER_VERSION = 21;
  * 20 adds JSON: `.json` files are parsed by `parse/json.ts` instead of being
  * left outside the denominator, and a document the grammar rejects becomes a
  * parse failure rather than an unread file.
+ * 21 adds XML: `.xml` files are parsed by `parse/xml.ts` instead of being left
+ * outside the denominator, and a document the grammar rejects becomes a parse
+ * failure rather than an unread file.
  */
-const PARSER_VERSION = 20;
+const PARSER_VERSION = 21;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -508,7 +512,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                       ? await parseLuaFile(file.path, source)
                                       : file.lang === 'json'
                                         ? await parseJsonFile(file.path, source)
-                                        : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                        : file.lang === 'xml'
+                                          ? await parseXmlFile(file.path, source)
+                                          : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

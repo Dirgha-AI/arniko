@@ -135,6 +135,16 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // at install time.
     const mod = await import('tree-sitter-json');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'xml') {
+    // tree-sitter-grammars/tree-sitter-xml, MIT, 0.7.0. The package carries two
+    // grammars, `xml` and `dtd`; a repository file is a document, so the XML
+    // grammar is the one that reads it. Prebuilds ship for every platform this
+    // product installs on.
+    const mod = (await import('@tree-sitter-grammars/tree-sitter-xml')) as unknown as {
+      default?: { xml?: unknown };
+      xml?: unknown;
+    };
+    grammar = mod.default?.xml ?? mod.xml;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -192,6 +202,14 @@ const LUA_EXT = new Set(['.lua']);
  * failure for a dialect we never claimed to read.
  */
 const JSON_EXT = new Set(['.json']);
+/**
+ * XML documents.
+ *
+ * Only `.xml` is mapped. A dialect extension (`.xsd`, `.xsl`, `.svg`) names a
+ * schema, a transformation or a drawing, and reading one with the XML grammar
+ * would claim an analysis of a file whose syntax this build never declared.
+ */
+const XML_EXT = new Set(['.xml']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -237,6 +255,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  xml: [...XML_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -255,6 +274,7 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (XML_EXT.has(ext)) return 'xml';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -278,6 +298,7 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...XML_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
