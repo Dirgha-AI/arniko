@@ -464,6 +464,17 @@ describe('language selection', () => {
     expect(run.findings.map((finding) => finding.location?.file)).toEqual(['direct.py']);
   });
 
+  it('reads a lua rule with the native lua parser and does not refuse lua as unsupported', async () => {
+    const bundle = await tree({
+      'acme.rules.yaml': pythonRule('os\\.execute\\(').replace('languages: [python]', 'languages: [lua]'),
+    });
+    const target = await tree({ 'app.lua': 'local ok = os.execute(cmd)\n', 'app.py': 'os.execute(cmd)\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['app.lua']);
+    expect(run.examined.files).toBe(1);
+  });
+
   it('keeps the native identity of a rule finding', async () => {
     const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
     const run = await runCheckSet(await loadCheckSet(bundle), await tree({ 'app.py': 'value = eval(user_input)\n' }));

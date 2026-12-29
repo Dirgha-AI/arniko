@@ -159,7 +159,7 @@ rules:
 | `id` | Stable identifier, unique in the bundle. Appears as `ruleId` on every finding. |
 | `message` | The finding's title. Required. |
 | `severity` | Author-assigned: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`. The older `ERROR`, `WARNING` and `INFO` spellings remain accepted and map to `high`, `medium` and `low`; native lowercase `critical`, `high`, `medium`, `low` and `info` are also accepted. A mixed-case or unknown severity is refused with the accepted spellings named; a non-string severity is refused at the same path. |
-| `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
+| `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`, `lua`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
 | `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
 
