@@ -15,6 +15,7 @@ import { buildContractDocument } from '../../src/contract/normalise.js';
 import { commands } from '../../src/extensions/cli.js';
 import { runHarness } from '../../src/extensions/harness.js';
 import { parseRuleCollection } from '../../src/extensions/rules.js';
+import { getParser } from '../../src/graph/languages.js';
 import { loadCheckSet, runCheckSet } from '../../src/extensions/runner.js';
 import type { Finding } from '../../src/orchestrator.js';
 import { WILDCARD_DOCUMENT } from './fixtures.js';
@@ -488,5 +489,171 @@ describe('language selection', () => {
       severity: 'high',
     });
     expect(run.checks[0]?.id).toBe('acme/no-eval-call');
+  });
+});
+
+function multiRule(languages: string, pattern: string, flags?: string): string {
+  return `version: arniko.rules/1
+rules:
+  - id: acme/multi-rule
+    message: multi-language rule
+    severity: high
+    languages: [${languages}]
+    match:
+      all:
+        - kind: text
+          pattern: '${pattern.replace(/'/g, "''")}'
+${flags ? `          flags: ${flags}\n` : ''}`;
+}
+
+describe('multiple-language search rules', () => {
+  it('dispatches each language member separately and records a receipt for every member', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('python, javascript', 'eval\\s*\\(') });
+    const target = await tree({
+      'app.py': 'value = eval(user_input)\n',
+      'app.js': 'eval(userInput);\n',
+      'other.rb': 'eval(user_input)\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['app.js', 'app.py']);
+    expect(run.examined.files).toBe(2);
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.status, member.examined.files, member.findings])).toEqual([
+      ['python', 'completed', 1, 1],
+      ['javascript', 'completed', 1, 1],
+    ]);
+  });
+
+  it('names a member that had no file to read while another member completed', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('python, javascript', 'eval\\s*\\(') });
+    const target = await tree({ 'app.py': 'value = eval(user_input)\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings).toHaveLength(1);
+    expect(run.checks[0]?.reason).toContain('javascript');
+    expect(run.checks[0]?.reason).toContain('no file in the target');
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.status])).toEqual([
+      ['python', 'completed'],
+      ['javascript', 'skipped'],
+    ]);
+  });
+
+  it('fails the rule naming the member that failed and keeps the other member in the receipt', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('python, javascript', 'eval\\s*\\(') });
+    const target = await tree({
+      'broken.py': 'def broken(:\n  pass\n',
+      'app.js': 'eval(userInput);\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('failed');
+    expect(run.checks[0]?.failureKind).toBe('parse_error');
+    expect(run.checks[0]?.reason).toContain('python');
+    expect(run.checks[0]?.reason).toContain('broken.py');
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['app.js']);
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.status, member.findings])).toEqual([
+      ['python', 'failed', 0],
+      ['javascript', 'completed', 1],
+    ]);
+  });
+
+  it('fails the rule naming the member whose native parser could not be loaded', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('python, javascript', 'eval\\s*\\(') });
+    const target = await tree({ 'app.py': 'value = eval(user_input)\n', 'app.js': 'eval(userInput);\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target, {
+      parserFor: async (lang) => {
+        if (lang === 'js') throw new Error('grammar unavailable');
+        return getParser(lang);
+      },
+    });
+    expect(run.status).toBe('failed');
+    expect(run.checks[0]?.failureKind).toBe('internal');
+    expect(run.checks[0]?.reason).toContain('javascript');
+    expect(run.checks[0]?.reason).toContain('grammar unavailable');
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.status])).toEqual([
+      ['python', 'completed'],
+      ['javascript', 'failed'],
+    ]);
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['app.py']);
+  });
+
+  it('refuses a mixture with an unsupported language, an invalid name, an empty set or a duplicate', () => {
+    const unsupported = parseRuleCollection(
+      EVAL_RULES.replace('languages: [python]', 'languages: [python, apex]'),
+      'mixed-unsupported.rules.yaml'
+    );
+    expect(unsupported.collection).toBeNull();
+    expect(
+      unsupported.issues.some((issue) => issue.path === 'rules.0.languages.1' && /apex.*not supported/.test(issue.message))
+    ).toBe(true);
+
+    const invalid = parseRuleCollection(
+      EVAL_RULES.replace('languages: [python]', 'languages: [python, cobol]'),
+      'mixed-invalid.rules.yaml'
+    );
+    expect(invalid.collection).toBeNull();
+    expect(
+      invalid.issues.some((issue) => issue.path === 'rules.0.languages.1' && /unknown language 'cobol'/.test(issue.message))
+    ).toBe(true);
+
+    const empty = parseRuleCollection(EVAL_RULES.replace('languages: [python]', 'languages: []'), 'mixed-empty.rules.yaml');
+    expect(empty.collection).toBeNull();
+    expect(empty.issues.some((issue) => /at least one language/.test(issue.message))).toBe(true);
+
+    const duplicate = parseRuleCollection(
+      EVAL_RULES.replace('languages: [python]', 'languages: [python, py]'),
+      'mixed-duplicate.rules.yaml'
+    );
+    expect(duplicate.collection).toBeNull();
+    expect(duplicate.issues.some((issue) => /named twice/.test(issue.message))).toBe(true);
+  });
+
+  it('dispatches colliding extensions to exactly one member and never counts a file twice', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('c, cpp', 'eval\\s*\\(') });
+    const target = await tree({
+      'a.c': 'int eval(const char *input);\n',
+      'a.h': 'int eval(const char *input);\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.examined.files).toBe(2);
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['a.c', 'a.h']);
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.examined.files, member.findings])).toEqual([
+      ['c', 1, 1],
+      ['cpp', 1, 1],
+    ]);
+  });
+
+  it('reads a Unicode text condition in each member and keeps the comment boundary', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('python, javascript', 'naïve\\s*\\(', 'u') });
+    const target = await tree({
+      'app.py': '# naïve(user_input)\nvalue = naïve(user_input)\n',
+      'app.js': 'const x = naïve(userInput);\nconst y = naive(userInput);\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => [finding.location?.file, finding.location?.line])).toEqual([
+      ['app.js', 1],
+      ['app.py', 1],
+    ]);
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.findings])).toEqual([
+      ['python', 1],
+      ['javascript', 1],
+    ]);
+  });
+
+  it('skips a multi-language rule when no member has a file, naming every member, and keeps the native identity', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': multiRule('python, javascript', 'eval\\s*\\(') });
+    const run = await runCheckSet(await loadCheckSet(bundle), await tree({ 'app.rb': 'eval(user_input)\n' }));
+    expect(run.status).toBe('skipped');
+    expect(run.reason).toContain('python');
+    expect(run.reason).toContain('javascript');
+    expect(run.findings).toEqual([]);
+    expect(run.checks[0]?.members?.map((member) => [member.language, member.status])).toEqual([
+      ['python', 'skipped'],
+      ['javascript', 'skipped'],
+    ]);
+
+    const found = await runCheckSet(await loadCheckSet(bundle), await tree({ 'app.py': 'value = eval(user_input)\n' }));
+    expect(found.findings[0]).toMatchObject({ tool: 'custom', ruleId: 'acme/multi-rule', category: 'extension' });
   });
 });

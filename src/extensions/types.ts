@@ -128,6 +128,15 @@ export interface PluginDefinition {
   examples?: readonly CheckExample[];
 }
 
+/** One language member of a rule collection rule that names several languages. */
+export interface MemberOutcome {
+  language: string;
+  status: CheckStatus;
+  reason?: string;
+  examined: { files: number };
+  findings: number;
+}
+
 /** What one check produced. */
 export interface CheckOutcome {
   id: string;
@@ -148,6 +157,11 @@ export interface CheckOutcome {
    */
   undecided: number;
   durationMs: number;
+  /**
+   * Per-language accounting for a rule collection rule that names more than one
+   * language: each member is dispatched and accounted for separately.
+   */
+  members?: ReadonlyArray<MemberOutcome>;
 }
 
 /** The aggregate of every check in a bundle. */
