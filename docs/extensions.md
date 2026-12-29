@@ -189,6 +189,21 @@ interpolation, scopes and import aliases are not resolved. Language identity
 follows the native extension map: `.tsx` and `.mts` are TypeScript, `.h` is C++,
 `.kts` is Kotlin, and `.rake` and `.ru` are Ruby.
 
+A rule may name more than one language. Each language member is dispatched and
+accounted for separately. The check outcome carries a `members` list with one
+entry per declared language: `language`, `status`, `reason`, `examined` and
+`findings`. A member that had no file to read or failed is never hidden behind
+another member's answer.
+
+A member with no file of its language is `skipped` and named in the check's
+reason. A member whose parser cannot be loaded or whose file does not parse
+fails the rule naming the member. The findings the other members established
+are still reported.
+
+A rule that names a language this build does not read, an empty list, an
+unknown name or the same language twice is refused as a whole. Nothing falls
+back to another engine.
+
 ### Infrastructure checks
 
 A text pattern cannot see that an S3 bucket's ACL is public, and it cannot tell a

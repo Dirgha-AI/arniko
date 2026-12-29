@@ -10,13 +10,13 @@
 
 import { randomUUID } from 'node:crypto';
 import { redactExcerpt } from '../contract/normalise.js';
-import type { Severity } from '../contract/types.js';
+import type { FailureKind, Severity } from '../contract/types.js';
 import { getParser, hasErrorDeep, langOf, type TsParser } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import type { ScanFinding } from '../types/index.js';
 import { BinaryFileError, UnreadableFileError, type FileSet } from './files.js';
 import { languageName } from './rules.js';
-import type { CheckOutcome, DeclarativeCheck, TextCondition } from './types.js';
+import type { CheckOutcome, CheckStatus, DeclarativeCheck, MemberOutcome, TextCondition } from './types.js';
 
 const MAX_EVIDENCE = 200;
 
@@ -116,12 +116,103 @@ function outcome(
   };
 }
 
+interface LanguageRun {
+  status: CheckStatus;
+  reason?: string;
+  failureKind?: FailureKind;
+  examined: number;
+  findings: ScanFinding[];
+  skipped: Array<{ file: string; reason: string }>;
+}
+
+/** Runs one language member of a rule collection rule over the files of that language. */
+async function evaluateLanguage(
+  check: DeclarativeCheck,
+  files: FileSet,
+  lang: Lang,
+  parser: TsParser,
+  candidates: readonly string[],
+  conditions: readonly TextCondition[],
+  all: readonly TextCondition[],
+  any: readonly TextCondition[]
+): Promise<LanguageRun> {
+  const findings: ScanFinding[] = [];
+  const skipped: Array<{ file: string; reason: string }> = [];
+  let examined = 0;
+  for (const file of candidates) {
+    let content: string;
+    try {
+      content = await files.read(file);
+    } catch (error) {
+      if (error instanceof BinaryFileError) {
+        skipped.push({ file, reason: 'binary' });
+        continue;
+      }
+      if (error instanceof UnreadableFileError) {
+        return { status: 'failed', reason: error.message, failureKind: 'internal', examined, findings, skipped };
+      }
+      throw error;
+    }
+    const tree = parser.parse(content);
+    if (hasErrorDeep(tree.rootNode)) {
+      return {
+        status: 'failed',
+        reason: `${file} does not parse as ${languageName(lang)}`,
+        failureKind: 'parse_error',
+        examined,
+        findings,
+        skipped,
+      };
+    }
+    examined += 1;
+    const hits = conditions.map((condition) => textHit(content, condition));
+    const allHit = all.every((_, index) => hits[index] !== null);
+    const anyHit = any.length === 0 || any.some((_, index) => hits[all.length + index] !== null);
+    if (!allHit || !anyHit) continue;
+    const trigger = hits.find((hit): hit is Hit => hit !== null);
+    if (trigger) findings.push(buildFinding(check, file, trigger));
+  }
+  if (examined === 0) {
+    return {
+      status: 'skipped',
+      reason:
+        skipped.length > 0
+          ? `every matched file was skipped (${skipped.map((entry) => entry.file).join(', ')})`
+          : 'no file matched the check',
+      examined,
+      findings,
+      skipped,
+    };
+  }
+  return {
+    status: 'completed',
+    reason:
+      skipped.length > 0
+        ? `${skipped.length} file(s) were not read: ${skipped.map((entry) => `${entry.file} (${entry.reason})`).join(', ')}`
+        : undefined,
+    examined,
+    findings,
+    skipped,
+  };
+}
+
+function sortFindings(findings: ScanFinding[]): ScanFinding[] {
+  return findings.sort(
+    (a, b) =>
+      (a.location?.file ?? '').localeCompare(b.location?.file ?? '') ||
+      (a.location?.line ?? 0) - (b.location?.line ?? 0)
+  );
+}
+
 /**
  * Runs one declarative check.
  *
  * Conditions combine per file: every condition in `match.all` and at least one in
  * `match.any` must hit that same file, so a check naming two patterns reports a
- * file only where both hold.
+ * file only where both hold. A rule collection rule that names several languages
+ * dispatches each language member separately and records one receipt entry per
+ * member, so a member that failed or had nothing to read is never hidden behind
+ * another member's answer.
  */
 export async function evaluateDeclarative(
   check: DeclarativeCheck,
@@ -134,41 +225,113 @@ export async function evaluateDeclarative(
   const conditions: TextCondition[] = [...all, ...any];
   const declaredLanguages = check.languages && check.languages.length > 0 ? check.languages : null;
 
-  const parsers = new Map<Lang, TsParser>();
   if (declaredLanguages) {
     const parserFor = options.parserFor ?? getParser;
+    let listing: string[];
+    try {
+      listing = await files.list();
+    } catch (error) {
+      return {
+        ...outcome(check, 'failed', error instanceof Error ? error.message : String(error), startedAt),
+        failureKind: 'internal',
+      };
+    }
+    if (conditions.length === 0) {
+      return { ...outcome(check, 'failed', 'the check has no conditions', startedAt), failureKind: 'internal' };
+    }
+
+    const several = declaredLanguages.length > 1;
+    const members: MemberOutcome[] = [];
+    const findings: ScanFinding[] = [];
+    const skipped: Array<{ file: string; reason: string }> = [];
+    let examined = 0;
+    let failure: { reason: string; failureKind: FailureKind } | null = null;
+
     for (const lang of declaredLanguages) {
+      const name = languageName(lang);
+      let parser: TsParser;
       try {
-        parsers.set(lang, await parserFor(lang));
+        parser = await parserFor(lang);
       } catch (error) {
-        return {
-          ...outcome(
-            check,
-            'failed',
-            `the native parser for ${languageName(lang)} could not be loaded: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-            startedAt
-          ),
-          failureKind: 'internal',
-        };
+        const reason = `the native parser for ${name} could not be loaded: ${
+          error instanceof Error ? error.message : String(error)
+        }`;
+        members.push({ language: name, status: 'failed', reason, examined: { files: 0 }, findings: 0 });
+        failure ??= { reason: several ? `${name}: ${reason}` : reason, failureKind: 'internal' };
+        continue;
+      }
+
+      const candidates = listing.filter((file) => langOf(file) === lang).sort();
+      if (candidates.length === 0) {
+        members.push({
+          language: name,
+          status: 'skipped',
+          reason: `no file in the target is one of the declared languages (${name})`,
+          examined: { files: 0 },
+          findings: 0,
+        });
+        continue;
+      }
+
+      const run = await evaluateLanguage(check, files, lang, parser, candidates, conditions, all, any);
+      members.push({
+        language: name,
+        status: run.status,
+        reason: run.reason,
+        examined: { files: run.examined },
+        findings: run.findings.length,
+      });
+      examined += run.examined;
+      skipped.push(...run.skipped);
+      findings.push(...run.findings);
+      if (run.status === 'failed') {
+        const reason = run.reason ?? 'failed without a reason';
+        failure ??= { reason: several ? `${name}: ${reason}` : reason, failureKind: run.failureKind ?? 'internal' };
       }
     }
+
+    const receipt = several ? { members } : {};
+    if (failure) {
+      return {
+        ...outcome(check, 'failed', failure.reason, startedAt),
+        failureKind: failure.failureKind,
+        findings: sortFindings(findings),
+        examined: { files: examined, documents: 0 },
+        skipped,
+        ...receipt,
+      };
+    }
+
+    const completed = members.filter((member) => member.status === 'completed');
+    const reasons = members
+      .filter((member) => member.reason !== undefined)
+      .map((member) => (several ? `${member.language}: ${member.reason}` : (member.reason as string)));
+    if (completed.length === 0) {
+      return {
+        ...outcome(check, 'skipped', reasons.join('; ') || 'no check ran', startedAt),
+        examined: { files: examined, documents: 0 },
+        skipped,
+        ...receipt,
+      };
+    }
+    return {
+      id: check.id,
+      name: check.name,
+      severity: check.severity,
+      status: 'completed',
+      reason: reasons.length > 0 ? reasons.join('; ') : undefined,
+      findings: sortFindings(findings),
+      examined: { files: examined, documents: 0 },
+      skipped,
+      undecided: 0,
+      durationMs: Date.now() - startedAt,
+      ...receipt,
+    };
   }
 
   let candidates: string[];
   try {
-    if (declaredLanguages) {
-      const declared = new Set(declaredLanguages);
-      candidates = (await files.list())
-        .filter((file) => {
-          const lang = langOf(file);
-          return lang !== null && declared.has(lang);
-        })
-        .sort();
-    } else {
-      candidates = await files.match([...check.targets.include], check.targets.exclude ?? []);
-    }
+    candidates = await files.match([...check.targets.include], check.targets.exclude ?? []);
   } catch (error) {
     return {
       ...outcome(check, 'failed', error instanceof Error ? error.message : String(error), startedAt),
@@ -177,10 +340,7 @@ export async function evaluateDeclarative(
   }
 
   if (candidates.length === 0) {
-    const reason = declaredLanguages
-      ? `no file in the target is one of the declared languages (${declaredLanguages.map(languageName).join(', ')})`
-      : `no file matched targets.include (${check.targets.include.join(', ')})`;
-    return outcome(check, 'skipped', reason, startedAt);
+    return outcome(check, 'skipped', `no file matched targets.include (${check.targets.include.join(', ')})`, startedAt);
   }
   if (conditions.length === 0) {
     return { ...outcome(check, 'failed', 'the check has no conditions', startedAt), failureKind: 'internal' };
@@ -204,28 +364,6 @@ export async function evaluateDeclarative(
       }
       throw error;
     }
-
-    if (declaredLanguages) {
-      const lang = langOf(file);
-      const parser = lang ? parsers.get(lang) : undefined;
-      if (!lang || !parser) {
-        return {
-          ...outcome(check, 'failed', `no native parser was loaded for ${file}`, startedAt),
-          failureKind: 'internal',
-          examined,
-          skipped,
-        };
-      }
-      const tree = parser.parse(content);
-      if (hasErrorDeep(tree.rootNode)) {
-        return {
-          ...outcome(check, 'failed', `${file} does not parse as ${languageName(lang)}`, startedAt),
-          failureKind: 'parse_error',
-          examined,
-          skipped,
-        };
-      }
-    }
     examined.files += 1;
 
     const hits = conditions.map((condition) => textHit(content, condition));
@@ -236,11 +374,7 @@ export async function evaluateDeclarative(
     if (trigger) findings.push(buildFinding(check, file, trigger));
   }
 
-  findings.sort(
-    (a, b) =>
-      (a.location?.file ?? '').localeCompare(b.location?.file ?? '') ||
-      (a.location?.line ?? 0) - (b.location?.line ?? 0)
-  );
+  sortFindings(findings);
 
   if (examined.files === 0) {
     return {
