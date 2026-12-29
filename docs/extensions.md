@@ -136,6 +136,18 @@ match:
 time, and the finding lands on the line where the match starts. A pattern that
 does not compile fails when the bundle loads.
 
+A text condition may set `captures: true` to opt into display-bound capture
+rendering. The finding title then substitutes each `$NAME` with the text
+matched by the named regex group `(?<NAME>...)` of the matched condition; `$$`
+writes a literal dollar. The substituted text is redacted and the title is
+bounded to 200 characters, while the evidence line stays the raw matched line.
+`captures` never changes which files match or which condition fires. A capture
+condition that declares no named group fails when the bundle loads, and so
+does a `$NAME` in the title that no capture-enabled condition binds. An
+optional named group that did not participate fails the check naming the file
+and the capture. A title with no capture-enabled condition keeps `$NAME` and
+`$$` literal.
+
 The file set comes from `targets.include`. A `paths` block narrows it for this
 check alone: a file must match `targets.include` and, when `paths.include` is
 given, `paths.include` too, and `paths.exclude` removes files from the set. At
@@ -169,18 +181,59 @@ rules:
 | `severity` | Author-assigned: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`. The older `ERROR`, `WARNING` and `INFO` spellings remain accepted and map to `high`, `medium` and `low`; native lowercase `critical`, `high`, `medium`, `low` and `info` are also accepted. A mixed-case or unknown severity is refused with the accepted spellings named; a non-string severity is refused at the same path. |
 | `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`, `lua`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
+| `paths` | Optional `paths.include` / `paths.exclude` globs that narrow the rule's own file set after language selection. Same shape and glob dialect as a check document's `paths`; at least one is required, an unknown key is refused, and a glob that does not compile fails at load. |
 | `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
 
 The severity is the rule author's assignment, not the platform's risk or
 reachability rating: a finding from a rule collection enters the contract as
 `present` with `scanner_output` support whatever severity the rule names.
 
+#### Computed severity from configured inputs
+
+`severity: computed` requires both `metadata.likelihood` and `metadata.impact`,
+each exactly `low`, `medium` or `high`. The pair may also replace the severity
+field; omitting severity without any computed input remains an error. Existing
+literal spellings are unchanged, and neither input may accompany a literal.
+
+| Likelihood | low impact | medium impact | high impact |
+| --- | --- | --- | --- |
+| low | low | low | medium |
+| medium | low | medium | high |
+| high | medium | high | critical |
+
+```yaml
+severity: computed
+metadata:
+  likelihood: high
+  impact: high
+  description: Rule-specific context supplied by the author.
+```
+
+A missing, incomplete or unknown pair is a collection issue, never a default or
+a silently literal severity. A conflict stops every rule in the collection from
+running. For a computed rule without a `description`, a non-empty
+`metadata.description` of at most 16,384 UTF-8 bytes is the fallback; an
+explicit rule description wins. `arniko.check/1` retains literal severity and
+its required description. General native and check metadata codecs are
+unchanged, including their refusal of unsupported value shapes.
+
+Likelihood and impact are configured rule-author inputs, not independent
+platform measurements. The result is not a risk or reachability rating: a
+finding from a rule collection enters the contract as `present` with
+`scanner_output` support whatever severity the rule names.
+
 A rule collection is a native document, not an import of another engine's rule
 format. Structural pattern syntax (`pattern`, `patterns`, `pattern-either`,
-`pattern-regex`, metavariable constraints, `mode`, `fix`, `paths`) is refused
-with the key named rather than converted into a text match. A rule selects the
-files whose native language is one of its `languages`; a target with no such file
-is `skipped`, never clean. A language this build has no native parser for is
+`pattern-regex`, metavariable constraints, `mode`, `fix`) is refused with the key
+named rather than converted into a text match. A rule selects the files whose
+native language is one of its `languages`; a target with no such file is
+`skipped`, never clean. A rule's `paths` block narrows that set further: a file
+must match the rule's language extensions and, when `paths.include` is given,
+`paths.include` too; `paths.exclude` removes files. A slashless pattern matches a
+file name at any depth, a pattern with `/` anchors at the target, `**` crosses
+directories, `{a,b}` alternates and `[abc]` is a character class. `paths` never
+widens language selection or the CLI's target selection, and a rule scope that
+selects no file is `skipped` with the language and paths named. A language this build has no native parser for is
 refused with the supported languages named. A collection is read from the local
 bundle only; nothing fetches a rule from a registry or a URL. `arniko check
 lint`, `test`, `list` and `run` read `*.rules.yaml` and `*.rules.json`; a

@@ -1,12 +1,14 @@
 /**
  * tree-sitter loading and file selection.
  *
- * The grammars ship prebuilt binaries inside their npm tarballs, so this needs
- * no compiler at install time. Everything is loaded lazily: a Python-only repo
+ * The native grammars ship prebuilt binaries inside their npm tarballs, and the
+ * WebAssembly ones ship as `.wasm` inside `tree-sitter-wasm`, so this needs no
+ * compiler at install time. Everything is loaded lazily: a Python-only repo
  * never loads the TypeScript grammar.
  */
 
 import path from 'node:path';
+import type { Language } from 'web-tree-sitter';
 import type { Lang } from './types.js';
 
 export interface TsNode {
@@ -150,7 +152,14 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
-
+  } else if (lang === 'html') {
+    // tree-sitter-html ships prebuilt binaries for every platform this product
+    // installs on, so the grammar needs no compiler at install time.
+    const mod = await import('tree-sitter-html');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'yaml') {
+    const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -161,7 +170,50 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   return grammar;
 }
 
+/**
+ * Grammars that ship only as WebAssembly, keyed by the language and named by
+ * their directory in `tree-sitter-wasm` (MIT). `web-tree-sitter` loads the
+ * `.wasm` with its own runtime, so a grammar with no native prebuild needs no
+ * compiler at install time. Its syntax nodes expose the same fields the
+ * extractors read (`type`, `text`, positions, named children, field names,
+ * `hasError`), so the same `TsNode` walk reads them.
+ */
+const WASM_GRAMMARS: Partial<Record<Lang, string>> = {
+  clj: 'clojure',
+  scm: 'scheme',
+};
+
+let wasmRuntime: Promise<void> | null = null;
+const wasmLanguages = new Map<Lang, Language>();
+
+async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
+  const cached = wasmLanguages.get(lang);
+  if (cached) return cached;
+  const mod = await import('web-tree-sitter');
+  if (!wasmRuntime) wasmRuntime = mod.Parser.init();
+  await wasmRuntime;
+  const { getWasmPath } = await import('tree-sitter-wasm');
+  const language = await mod.Language.load(getWasmPath(name as 'clojure' | 'scheme'));
+  wasmLanguages.set(lang, language);
+  return language;
+}
+
 export async function getParser(lang: Lang): Promise<TsParser> {
+  const wasmName = WASM_GRAMMARS[lang];
+  if (wasmName) {
+    const { Parser } = await import('web-tree-sitter');
+    const language = await loadWasmGrammar(lang, wasmName);
+    const parser = new Parser();
+    parser.setLanguage(language);
+    return {
+      setLanguage: (language: unknown) => parser.setLanguage(language as Language | null),
+      parse: (source: string) => {
+        const tree = parser.parse(source);
+        if (!tree) throw new Error(`tree-sitter grammar unavailable for ${lang}`);
+        return tree as unknown as { rootNode: TsNode };
+      },
+    };
+  }
   const Ctor = await loadParser();
   const parser = new Ctor();
   parser.setLanguage(await loadGrammar(lang));
@@ -201,10 +253,18 @@ const RS_EXT = new Set(['.rs']);
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
 /**
- * Jsonnet source files: a program (`.jsonnet`) and a library (`.libsonnet`).
- * The extractor reads the text itself, so no grammar is loaded for it.
+ * Scheme source files: a program (`.scm`), a Chez or Racket script (`.ss`) and
+ * an R7RS library definition (`.sld`). `.sc` is not here: Ammonite and
+ * SuperCollider use it, and reading one as Scheme would claim an analysis of a
+ * file whose syntax we never matched.
  */
-const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
+const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
+/**
+ * Clojure source files: a JVM program, a ClojureScript program, and a file a
+ * reader loads from both. `.edn` is data notation rather than code, so it is
+ * not mapped.
+ */
+const CLJ_EXT = new Set(['.clj', '.cljs', '.cljc']);
 /**
  * JSON documents.
  *
@@ -223,6 +283,28 @@ const JSON_EXT = new Set(['.json']);
 const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
+/**
+ * HTML documents.
+ *
+ * `.xhtml` is not here: XHTML is an XML dialect with its own well-formedness
+ * rules, and reading one with the HTML grammar would accept a document the
+ * dialect rejects.
+ */
+const HTML_EXT = new Set(['.html', '.htm']);
+/**
+ * YAML documents.
+ *
+ * A YAML file is data rather than a program, but a CI document holds the
+ * commands it runs and a configuration's anchors are its value flow, so the
+ * extractor reads that structure instead of filing the file as unmodelled.
+ * Lockfiles are skipped by name; they are generated dependency data, not code.
+ */
+const YAML_EXT = new Set(['.yaml', '.yml']);
+/**
+ * Jsonnet source files: a program (`.jsonnet`) and a library (`.libsonnet`).
+ * The extractor reads the text itself, so no grammar is loaded for it.
+ */
+const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -268,9 +350,13 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  scm: [...SCM_EXT],
   jsonnet: [...JSONNET_EXT],
   sol: [...SOL_EXT],
+  yaml: [...YAML_EXT],
   xml: [...XML_EXT],
+  html: [...HTML_EXT],
+  clj: [...CLJ_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -289,9 +375,13 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (SCM_EXT.has(ext)) return 'scm';
   if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (SOL_EXT.has(ext)) return 'sol';
+  if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
+  if (HTML_EXT.has(ext)) return 'html';
+  if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -315,7 +405,11 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...YAML_EXT,
   ...XML_EXT,
+  ...HTML_EXT,
+  ...CLJ_EXT,
+  ...SCM_EXT,
   ...JSONNET_EXT,
   ...C_EXT,
   ...CPP_EXT,
@@ -343,6 +437,9 @@ const SOURCE_EXT = new Set([
   '.pl',
   '.pm',
   '.lua',
+  '.scm',
+  '.ss',
+  '.sld',
   '.dart',
   '.ex',
   '.exs',
@@ -356,6 +453,8 @@ const SOURCE_EXT = new Set([
   '.sh',
   '.bash',
   '.zsh',
+  '.yaml',
+  '.yml',
   '.ps1',
   '.sol',
   '.vue',
@@ -426,6 +525,9 @@ const SKIP_FILE_SUFFIX = [
   '.spec.ts',
   '.test.tsx',
   '.spec.tsx',
+  '.lock.yaml',
+  '.lock.yml',
+  'pnpm-lock.yaml',
   '_test.py',
   '_test.go',
   '_tests.py',

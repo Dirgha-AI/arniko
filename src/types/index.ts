@@ -256,7 +256,24 @@ export interface OpenGrepConfig {
   rules?: string[];
   configPath?: string;      // One explicit --config, taking precedence over rules
   binary?: string;          // Opengrep executable, defaults to 'opengrep'
+  /** Whole-process execution-wrapper deadline, independent of native per-rule timeouts. */
   timeoutMs?: number;
+  /**
+   * Native `--max-memory`: engine working memory in MiB for interfile analysis
+   * or one rule on one file, not a cap on the total scanner process.
+   * A non-negative safe integer; zero disables the engine's memory limit.
+   */
+  maxMemoryMb?: number;
+  /**
+   * Native `--timeout`: whole seconds for one rule on one file. This does not
+   * alter `timeoutMs`; zero disables only the native per-rule timeout.
+   */
+  timeoutSeconds?: number;
+  /**
+   * Native `--timeout-threshold`: timed-out rules allowed on one file before
+   * the engine skips that file. A non-negative safe integer; zero disables it.
+   */
+  timeoutThreshold?: number;
   /**
    * Follow a tainted value through functions in the same file, and across files.
    *
@@ -275,6 +292,8 @@ export interface OpenGrepConfig {
   /** `--lang`: the language of explicit files with an unknown extension. */
   lang?: string;
   maxFileSize?: number;     // Skip files larger than this (bytes)
+  /** Maximum parallel SAST engine workers. Not a limit on other helper processes. */
+  jobs?: number;
   /** Respect `.gitignore` when the target is in a git repository. Default true. */
   useGitIgnore?: boolean;
   /** The project root `.gitignore` and `.semgrepignore` are read from. */

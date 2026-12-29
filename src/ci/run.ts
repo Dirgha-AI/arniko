@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GraphMode } from '../graph/scan.js';
 import type { PolicyRule } from '../detectors/ruleEngine.js';
+import type { ResolvedCiBaseline } from './baseline.js';
 import type { ContractDocument } from '../contract/types.js';
 import { censusFiles, familiesOf, isExcludedPath } from './census.js';
 import { diffDocuments } from './diff.js';
@@ -76,6 +77,12 @@ export interface CiRequest {
   graph: GraphMode;
   /** What the comment shows. Defaults to every change. */
   report?: ReportMode;
+  /** Never relabel head-only discovery as new-code coverage. */
+  discovery?: boolean;
+  /** Row 045/046/047 source metadata for W4's report connection. */
+  baseline?: ResolvedCiBaseline | null;
+  /** Distinguishes the automatic default from an explicit scope selection. */
+  automatic?: boolean;
 }
 
 /** The path a finding names, in the form git lists it. */
@@ -307,6 +314,9 @@ export async function runCi(request: CiRequest, scan: CiScan): Promise<CiResult>
       scope: request.scope,
       report: request.report ?? 'full',
       failOn: request.failOn,
+      ciInvocation: request.baseline ?? (request.discovery
+        ? { kind: 'head-only', head: request.head, reason: 'no-baseline' }
+        : null),
     };
   } finally {
     rmSync(workRoot, { recursive: true, force: true });

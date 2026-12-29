@@ -50,6 +50,14 @@ over a surface nobody measured.
 *Forbids:* the token in any user-facing output; `src/contract/present.ts` throws
 rather than print it.
 
+**code lifecycle** — Workflow context for one run's ref: `production` only on
+an explicitly primary branch, `pre_production` on a change request, and `unknown`
+for every other ref or missing, invalid or conflicting scope.
+*Requires:* run/ref evidence supplied separately from the finding.
+*Forbids:* a branch-name convention, non-primary branch, rule, language or
+execution outcome supplying a default lifecycle; treating a primary-target
+change request as production; unknown lifecycle changing the finding's own state.
+
 **conformance annex** — One auditable document per run, written by `arniko annex`:
 the coverage, the findings with their reachability split, the SBOM, the resolved
 container digest, and a clause table for IEC 62443-4-2, the EU Machinery
@@ -86,6 +94,12 @@ record with a reason. *Forbids:* changing a native finding's state, closing a
 finding on a failed or cancelled action, sharing an external finding id with a
 native finding, and treating an external model's verdict as a deliberation actor.
 
+**display-only grouping** — Arranging existing findings for a reader, here by
+exact `rule` equality with null as a distinct group. The original objects,
+evidence and input array remain unchanged, and ordering is deterministic.
+*Forbids:* prefix or fuzzy identity, deduplication, score mutation, or treating
+display order as a measured priority, history or confidence.
+
 **entry point** — A function from which attacker-controlled input can enter the
 program: an HTTP route registration, a CLI that reads argv or stdin, a message
 handler. Discovered syntactically by `src/graph/build.ts`.
@@ -113,6 +127,19 @@ beside it.
 unrun analysis presented as a scan that found nothing. Five instances shipped in
 one batch before `src/scanners/execution.ts` existed.
 *Forbids:* an empty findings list standing in for a broken tool.
+
+**finding-category metadata** — A caller-supplied value, separate from the
+finding document, that assigns exactly `security`, `correctness` or
+`maintainability` to a particular `ContractFinding` object. The category filter
+keys metadata by object identity, preserves each original finding, and accounts
+for every input as a match or an exclusion: `missing_metadata`,
+`unsupported_metadata` or `not_selected`. Multiple selected categories use OR;
+cross-facet AND requires explicitly composed independent filters.
+*Forbids:* inference from `ContractFinding.category`, severity, state, CWE,
+`rule`, `ruleSource` or `ruleSources`. It also forbids inference from analysis
+findings, `judgement`, confidence, evidence, failures or result counts.
+Normalization of invalid values and treating an exclusion as a finding state or
+a claim that other findings do not exist are forbidden.
 
 **gate** — The checks that must pass on the exact tree being shipped:
 `pnpm gate` (lint, typecheck, typecheck of tests, full suite), `pnpm gate:rust`
@@ -153,6 +180,17 @@ Only a `proven` record with an execution and a failing assertion may be promoted
 factor: `measured`, `configured`, `assumed`. For a document: the engine, the
 judges, the binders, their versions and prompt hashes.
 
+**rule filter / ruleset filter** — `filterFindingRules` selects existing native
+findings by exact, case-sensitive ids. Selections are ORed within each facet
+and ANDed across both. Native rule evidence is `finding.rule`; native ruleset
+provenance is `ruleSource.id` and `ruleSources[].id`. Both public barrels
+expose this local projection; it never scans, changes evidence, or infers names.
+
+**supplemental ruleset name** — Explicit caller metadata recorded in
+`FindingRuleEntry.rulesets`, kept apart from the native provenance evidence.
+A name cannot be inferred from a rule-id prefix, substring or policy record.
+*Forbids:* describing caller metadata as native provenance.
+
 **reachability** — Whether code runs because of input an attacker controls. It is
 not "is this file used": it is a question about a route from an entry point to a
 sink, answered by a graph with four states, and it is not the same claim as
@@ -163,6 +201,13 @@ exploitability. `reachable` means the route exists in the analysed graph;
 does, with a recorded path.
 *Requires:* `stateSupport.kind: graph_path` **and** a `path`. An inferred edge
 drops confidence to `low` and the rule to `graph_reachable_inferred`.
+
+**rule-author confidence** — Explicit `low`, `medium` or `high` metadata from a
+rule author or caller, kept in a stable-finding-id-keyed dictionary beside the
+finding. It selects findings only when `kind: "rule_author"` is explicit. It is
+not `judgement.confidence`, and it does not restate evidence or analysis support.
+*Forbids:* treating it as an inferred probability, percentage or likelihood,
+defaulting a missing label, or using `judgement.confidence` as a fallback.
 
 **risk score** — The product of five factors — base, reachability, exposure,
 exploitability, asset value — with every factor recorded. The scan-level score is
