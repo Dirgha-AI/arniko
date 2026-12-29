@@ -81,18 +81,19 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML and Clojure. A
-JSON or XML document is data and an HTML document is markup rather than a
-program, so all three are read and validated but contribute no function, call,
-entry or sink. A YAML file is data rather than a program: `parse/yaml.ts` reads
-anchors and aliases as assignments and reads, and a CI document's `run`/`script`
-text as a command sink. Clojure is read by the WebAssembly grammar in
-`tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at install
-time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions, `-main`
-is the CLI entry, a `:require` alias expands for sink matching, and `let`-style
-bindings are recorded as assignments. `arniko graph languages` prints each
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Clojure
+and Scheme. A JSON or XML document is data and an HTML document is markup rather
+than a program, so all three are read and validated but contribute no function,
+call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
+reads anchors and aliases as assignments and reads, and a CI document's
+`run`/`script` text as a command sink. Clojure is read by the WebAssembly grammar
+in `tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at
+install time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions,
+`-main` is the CLI entry, a `:require` alias expands for sink matching, and
+`let`-style bindings are recorded as assignments. `arniko graph languages` prints each
 language's identity, lifecycle and declared maturity (`docs/languages.md`).
-Skipped: everything under `node_modules`, `dist`,
+Skipped: everything under
+`node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
@@ -187,6 +188,19 @@ in Slim. Rails dispatches to any public method of a class that inherits from
 registration the file writes. `__FILE__ == $0` is Ruby's script start, and a PHP
 file whose top-level code reads a superglobal or `$argv` is a script: that is the
 file `php-fpm` or a shell runs, and it is the only entry a legacy PHP tree has.
+
+Scheme is read by `parse/scheme.ts` with the `scheme` WebAssembly grammar from
+`tree-sitter-wasm` 2.0.5 (MIT) through `web-tree-sitter`, so no compiler runs at
+install time. `(define (run cmd) ...)` and `(define run (lambda (cmd) ...))` are
+functions, and `(define-library (demo lib) ...)` records the library name and its
+`import` clauses; `(load "helper.scm")` is an import and a code-loading call. A
+list whose head is a symbol outside the special forms is a call, and a list whose
+head is not a symbol is a call through a value. `let`, `let*`, `letrec`, named
+`let`, `do`, `let-values` and `set!` are assignments. `(command-line)` is the
+process argv and `(read-line)` / `(read-char)` read stdin. A quoted form is data
+and contributes no call. A call to a function another file defines stays unbound
+until the graph can name that file, so it answers `unknown` rather than being
+guessed.
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line
