@@ -190,7 +190,7 @@ function sideSummary(side: CiResult['base'], census: CiResult['census']): CiSide
   };
 }
 
-export function ciSummary(result: CiResult): CiSummary {
+export function ciSummary(result: CiResult, options: { errorsSuppressed?: boolean } = {}): CiSummary {
   const changes = result.diff.changes;
   const pick = (kind: FindingChange['kind']): FindingChange[] => changes.filter((change) => change.kind === kind);
 
@@ -225,10 +225,14 @@ export function ciSummary(result: CiResult): CiSummary {
       inconclusive: result.gate.inconclusive,
     },
     rules: { source: result.rulesSource, applied: result.rules },
-    verdict: { outcome: result.gate.outcome, exitCode: result.gate.exitCode },
+    verdict: {
+      outcome: result.gate.outcome,
+      exitCode: result.gate.exitCode,
+      ...(options.errorsSuppressed ? { errorsSuppressed: true, processExitCode: 0 } : {}),
+    },
   };
 }
 
-export function renderCiSummary(result: CiResult): string {
-  return `${canonicalJsonPretty(ciSummary(result))}\n`;
+export function renderCiSummary(result: CiResult, options: { errorsSuppressed?: boolean } = {}): string {
+  return `${canonicalJsonPretty(ciSummary(result, options))}\n`;
 }

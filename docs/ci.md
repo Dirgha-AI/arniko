@@ -71,6 +71,13 @@ tree nothing is writing to.
 | `2` | It ran, and the answer is inconclusive. A comment is written; the gate declines to judge. Not returned under `--fail-on none`. |
 | `3` | The command could not run: bad arguments, not a git repository, a ref that does not resolve, a scan that threw. No comment is written. |
 
+`--suppress-errors` (or `SEMGREP_SUPPRESS_ERRORS=true`) makes an inconclusive run
+exit `0` instead of `2`. The default is `--no-suppress-errors`: a scanner that
+stopped running must not make a build green unless the operator asked for it.
+The comment and the summary still report `inconclusive`, and the summary adds
+`verdict.errorsSuppressed: true` and `verdict.processExitCode: 0`. The flag does
+not change a policy failure (`1`) or a usage error (`3`).
+
 `2` is not a failure of the pull request and not a pass. It is the outcome when a
 comparison cannot be made honestly:
 
