@@ -35,15 +35,26 @@ const WINDOWS: Record<FindingTimeWindow, number | null> = {
   all_time: null,
 };
 
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const INSTANT = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
 
 function parseTimestamp(value: string | null | undefined): number | null {
-  if (typeof value !== 'string' || !INSTANT.test(value)) return null;
+  if (typeof value !== 'string') return null;
+  const match = INSTANT.exec(value);
+  if (match === null) return null;
+  const hour = Number(match[2]);
+  const minute = Number(match[3]);
+  const second = Number(match[4]);
+  const offset = match[5] ?? '';
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  if (offset !== 'Z' && (
+    offset === '-00:00' || Number(offset.slice(1, 3)) > 23 || Number(offset.slice(4, 6)) > 59
+  )) return null;
   const parsed = Date.parse(value);
   if (!Number.isFinite(parsed)) return null;
   // Date.parse normalizes impossible calendar dates. Do not launder one into evidence.
-  const calendarDay = Date.parse(`${value.slice(0, 10)}T00:00:00.000Z`);
-  if (new Date(calendarDay).toISOString().slice(0, 10) !== value.slice(0, 10)) return null;
+  const calendarDate = match[1] ?? '';
+  const calendarDay = Date.parse(`${calendarDate}T00:00:00.000Z`);
+  if (!Number.isFinite(calendarDay) || new Date(calendarDay).toISOString().slice(0, 10) !== calendarDate) return null;
   return parsed;
 }
 
@@ -70,11 +81,12 @@ export function filterFindingTime<F extends ContractFinding>(
     const timestamp = filter.action === 'opened' ? entry.observedAt : entry.deliberation?.decidedAt;
     const parsed = parseTimestamp(timestamp);
     let reason: FindingTimeExclusionReason | null;
-    if (timestamp === undefined || timestamp === null) reason = filter.action === 'opened' ? 'observed_at_missing' : 'triaged_at_missing';
-    else if (parsed === null) reason = filter.action === 'opened' ? 'observed_at_invalid' : 'triaged_at_invalid';
-    else if (filter.action === 'triaged' && entry.deliberation?.status !== 'recorded' && entry.deliberation?.status !== 'partial') {
+    if (filter.action === 'triaged' && entry.deliberation != null &&
+      entry.deliberation.status !== 'recorded' && entry.deliberation.status !== 'partial') {
       reason = 'triaged_not_recorded';
     }
+    else if (timestamp === undefined || timestamp === null) reason = filter.action === 'opened' ? 'observed_at_missing' : 'triaged_at_missing';
+    else if (parsed === null) reason = filter.action === 'opened' ? 'observed_at_invalid' : 'triaged_at_invalid';
     else if (parsed > now) reason = filter.action === 'opened' ? 'observed_at_future' : 'triaged_at_future';
     else if (duration !== null && parsed < now - duration) {
       reason = filter.action === 'opened' ? 'observed_outside_window' : 'triaged_outside_window';

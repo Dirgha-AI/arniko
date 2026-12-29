@@ -60,9 +60,11 @@ findings are one. Pure and offline; no scanner runs here.
 - **Finding-time filtering is a local presentation, not a detection filter.**
   `findingTime.ts` selects separately supplied observation or deliberation
   timestamps and deliberation statuses. Only a recorded or partial local
-  deliberation qualifies as triage; unsuccessful deliberations remain visible
-  as exclusions. Invalid, future and absent selected timestamps retain their
-  action-specific reasons, without editing a finding or inventing history.
+  deliberation qualifies as triage; unsuccessful deliberations retain
+  `triaged_not_recorded` before any timestamp reason. Calendar, clock and offset
+  components are validated rather than normalized into evidence; `-00:00` is
+  not a known instant. Invalid, future and absent selected timestamps retain
+  their action-specific reasons, without editing a finding or inventing history.
 
 ## Tests
 
@@ -77,8 +79,10 @@ override and ignore, default-deny permission, missing context, malformed and
 partial external terms, identity conflicts, cross-tenant redaction, failure and
 cancellation retention, and the audit row. `tests/triage/findingTime.test.ts`
 covers independent opened/triaged actions, exact windows, invalid and missing
-history, all six deliberation statuses, millisecond precision and unchanged
-finding evidence.
+history, all six deliberation statuses with timestamp-reason precedence,
+component-valid instants and unchanged finding evidence.
+`tests/triage/findingTimePackage.test.ts` covers the package-root function and
+type exports.
 
 ## Owner
 

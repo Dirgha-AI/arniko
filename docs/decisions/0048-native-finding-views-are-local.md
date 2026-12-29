@@ -20,12 +20,17 @@ Finding-time selection is a deterministic, read-only operation over findings
 plus explicit local observation and deliberation timestamps. It never mutates a
 finding, launches a scan, derives a verdict or claims connected-service state.
 One time action runs first, followed by any separately applied metadata facets.
+
 An absent selected timestamp does not match. Invalid or future selected timestamps
 are retained as explicit exclusions rather than silently disappearing.
 Only a `recorded` or `partial` deliberation represents recorded local triage;
-other statuses remain as `triaged_not_recorded`. Timestamps accept at most
+other statuses remain as `triaged_not_recorded`, with that status exclusion
+taking precedence over timestamp classification.
+
+Timestamps accept at most
 millisecond precision, so Date parsing cannot truncate a future instant into the
-qualified set.
+qualified set. Impossible calendar or clock components and out-of-range offsets
+are invalid; `-00:00` is also invalid because it has no known offset.
 
 Every exclusion remains attributable to the time action that caused it.
 Local observation and deliberation timestamps retain separate provenance.
