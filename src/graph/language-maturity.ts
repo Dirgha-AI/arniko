@@ -481,6 +481,31 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/csharp.test.ts'],
   },
+  go: {
+    id: 'go',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A call to a function in a sibling file of the same package binds without an import; a third-party import is not bound to a local directory of the same name.',
+      '`os.Args` is the process source and `r.URL.Query()` is the request source; a constant-argument sink is reported reachable, never exploitable.',
+      'A function no entry point reaches is reported unreachable, never clean.',
+      'A tree with no `func main` and no registered route answers `not_analysed` with an unknown reason, never unreachable.',
+    ],
+    conformance: ['tests/graph/languages/go.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
