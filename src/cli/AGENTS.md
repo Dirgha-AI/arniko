@@ -90,7 +90,6 @@ suppression turns it into a labeled discovery run. Contradictory flags and
 selection failures stay errors under suppression. Explicit `--base`/`--head`
 full-tree scans remain separate with the same fields and rules (ADR-0057).
 
-
 `tests/packaging/completion.test.ts` covers the table, both directions of the
 command list, the flag-acceptance check against the real parser, a case that
 proves that check would notice a refused flag, and the syntax of each shell
@@ -99,10 +98,9 @@ and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.t
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI. `tests/cli/resource-limits.test.ts` covers the
 engine resource limit flags and their validation through the built CLI.
-`tests/cli-metrics.test.ts` covers the opt-in
-metrics transport, aggregate-only payload, positional targeting beside the bare
-`--metrics` selector, and validation precedence. `tests/cli-shield.test.ts`
-covers the legacy shield metrics flag when the check content is `scan`.
+`tests/cli-metrics.test.ts` covers the opt-in metrics transport, aggregate-only
+payload, positional targeting beside the bare `--metrics` selector, and
+validation precedence. `tests/cli-shield.test.ts` covers the legacy shield metrics flag when the check content is `scan`.
 `tests/cli-workflow.test.ts` and `tests/cli-jobs.test.ts` cover jobs
 validation, the concurrency bound and clamp, deterministic result order,
 rejection draining, multiple-failure observation, unstarted-work accounting,
