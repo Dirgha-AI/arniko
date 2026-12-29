@@ -140,6 +140,21 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/parse/json.test.ts'],
   },
+  xml: {
+    id: 'xml',
+    state: 'declared',
+    lifecycle: 'data',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+    },
+    limits: [
+      'An XML document is validated data, not a program; it contributes no function, call, entry or sink.',
+      'A document the grammar rejects is a parse failure, never an empty and apparently clean file.',
+      'Only `.xml` is mapped; `.xsd`, `.xsl` and `.svg` stay outside the modelled set.',
+    ],
+    conformance: ['tests/graph/parse/xml.test.ts'],
+  },
   solidity: {
     id: 'solidity',
     state: 'declared',

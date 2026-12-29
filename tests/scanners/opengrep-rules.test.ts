@@ -155,7 +155,7 @@ describe('opengrep rule resolution', () => {
     }
   });
 
-  it('passes a rule pack directory as its top-level rule files, not the directory with its fixtures', async () => {
+  it('passes a rule pack directory as its rule files, not the fixtures beside them', async () => {
     const { OpenGrepScanner } = await import('../../src/scanners/opengrep.js');
     const pack = mkdtempSync(join(tmpdir(), 'arniko-pack-'));
     writeFileSync(join(pack, 'rules.yml'), 'rules: []\n');
@@ -172,6 +172,53 @@ describe('opengrep rule resolution', () => {
     const argv = readFileSync(argsFile, 'utf8').split('\n');
     expect(argv).toContain(join(pack, 'rules.yml'));
     expect(argv).not.toContain(join(pack, 'fixtures'));
+  });
+
+  it('loads nested rule subdirectories such as an upstream audit/ pack, skipping fixtures and .test.yaml files', async () => {
+    const { OpenGrepScanner } = await import('../../src/scanners/opengrep.js');
+    const pack = mkdtempSync(join(tmpdir(), 'arniko-nested-pack-'));
+    writeFileSync(join(pack, 'top.yaml'), 'rules: []\n');
+    mkdirSync(join(pack, 'audit', 'crypto'), { recursive: true });
+    writeFileSync(join(pack, 'audit', 'nested.yaml'), 'rules: []\n');
+    writeFileSync(join(pack, 'audit', 'crypto', 'deep.yml'), 'rules: []\n');
+    writeFileSync(join(pack, 'audit', 'case.test.yaml'), 'name: fixture\n');
+    mkdirSync(join(pack, 'fixtures', 'case'), { recursive: true });
+    writeFileSync(join(pack, 'fixtures', 'case', 'workflow.yml'), 'name: CI\non: push\n');
+
+    const { bin, argsFile } = stub('opengrep-nested-pack', CLEAN_OUTPUT);
+    const result = await new OpenGrepScanner({ binary: bin, rules: [pack] }).run({
+      type: 'codebase',
+      identifier: 'tests/fixtures/scan',
+    });
+
+    expect(result.status).toBe('completed');
+    const argv = readFileSync(argsFile, 'utf8').split('\n');
+    expect(argv).toContain(join(pack, 'top.yaml'));
+    expect(argv).toContain(join(pack, 'audit', 'nested.yaml'));
+    expect(argv).toContain(join(pack, 'audit', 'crypto', 'deep.yml'));
+    expect(argv).not.toContain(join(pack, 'audit', 'case.test.yaml'));
+    expect(argv.join('\n')).not.toContain(join(pack, 'fixtures'));
+  });
+
+  it('loads nested rule files from a directory that has no rule YAML at its top level', async () => {
+    const { OpenGrepScanner } = await import('../../src/scanners/opengrep.js');
+    const pack = mkdtempSync(join(tmpdir(), 'arniko-tree-pack-'));
+    mkdirSync(join(pack, 'java', 'lang', 'security', 'audit'), { recursive: true });
+    const rule = join(pack, 'java', 'lang', 'security', 'audit', 'nested.yaml');
+    writeFileSync(rule, 'rules: []\n');
+    mkdirSync(join(pack, 'fixtures', 'case'), { recursive: true });
+    writeFileSync(join(pack, 'fixtures', 'case', 'workflow.yml'), 'name: CI\non: push\n');
+
+    const { bin, argsFile } = stub('opengrep-tree-pack', CLEAN_OUTPUT);
+    const result = await new OpenGrepScanner({ binary: bin, rules: [pack] }).run({
+      type: 'codebase',
+      identifier: 'tests/fixtures/scan',
+    });
+
+    expect(result.status).toBe('completed');
+    const argv = readFileSync(argsFile, 'utf8').split('\n');
+    expect(argv).toContain(rule);
+    expect(argv).not.toContain(pack);
   });
 });
 
