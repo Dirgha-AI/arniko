@@ -12,6 +12,7 @@
 import { canonicalJsonPretty } from '../contract/canonical.js';
 import { coverageLine, renderTable } from '../contract/present.js';
 import { sarifFromContract } from '../contract/sarif.js';
+import { sarifWithRuleFixes, type SarifRuleFix } from './sarif.js';
 import type { ContractDocument } from '../contract/types.js';
 import { githubFromContract } from './annotations.js';
 import { checkstyleFromContract } from './checkstyle.js';
@@ -170,6 +171,8 @@ export function formatNamesInUse(): string {
 export interface RenderOptions {
   /** The engine version the CLI knows, so a stand-alone projection names the same build. */
   toolVersion?: string;
+  /** Validated rule-defined fixes to attach to SARIF results, keyed by finding id. */
+  ruleFixes?: readonly SarifRuleFix[];
 }
 
 export interface RenderedReport {
@@ -191,7 +194,13 @@ export function renderReport(
         return canonicalJsonPretty(document);
       case 'sarif':
         return JSON.stringify(
-          sarifFromContract(document, { driverName: 'arniko', toolVersion: options.toolVersion ?? document.engine.version }),
+          options.ruleFixes && options.ruleFixes.length > 0
+            ? sarifWithRuleFixes(document, {
+                driverName: 'arniko',
+                toolVersion: options.toolVersion ?? document.engine.version,
+                ruleFixes: options.ruleFixes,
+              })
+            : sarifFromContract(document, { driverName: 'arniko', toolVersion: options.toolVersion ?? document.engine.version }),
           null,
           2,
         );

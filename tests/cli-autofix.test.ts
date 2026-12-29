@@ -157,3 +157,38 @@ describe('--autofix and --no-autofix', () => {
   });
 });
 
+describe('SARIF fixes', () => {
+  it('embeds fixes, artifactChanges, deletedRegion and insertedContent in --format sarif', () => {
+    const root = target();
+    const rules = join(root, 'fixes.yml');
+    writeFileSync(rules, 'rules:\n  - id: arniko.test.eval\n    fix: ast.literal_eval(user_input)\n');
+    const run = runCli(scanArgs(root, ['--format', 'sarif', '--fix-rules', rules]), root, scannerPathEnv(bin));
+    expect(run.status, run.output).toBe(0);
+    const sarif = JSON.parse(run.stdout) as {
+      runs: Array<{ results: Array<{ fixes?: Array<{ description: { text: string }; artifactChanges: Array<{ artifactLocation: { uri: string }; replacements: Array<{ deletedRegion: Record<string, number>; insertedContent: { text: string } }> }> }> }> }>;
+    };
+    const fix = sarif.runs[0]?.results?.[0]?.fixes?.[0];
+    expect(fix?.description.text).toContain('arniko.test.eval');
+    const change = fix?.artifactChanges[0];
+    expect(change?.artifactLocation.uri).toBe('src/app.py');
+    expect(change?.replacements[0]?.deletedRegion).toMatchObject({ startLine: 3, startColumn: 1, endLine: 3 });
+    expect(change?.replacements[0]?.insertedContent.text).toBe('ast.literal_eval(user_input)');
+    // A SARIF fix artifact is a suggestion: the scan did not write the file.
+    expect(readFileSync(join(root, 'src', 'app.py'), 'utf8')).toContain('eval(user_input)');
+  });
+
+  it('writes the same fixes to a --sarif file', () => {
+    const root = target();
+    const rules = join(root, 'fixes.yml');
+    const out = join(root, 'out.sarif');
+    writeFileSync(rules, 'rules:\n  - id: arniko.test.eval\n    fix: safe()\n');
+    const run = runCli(scanArgs(root, ['--sarif', out, '--fix-rules', rules]), root, scannerPathEnv(bin));
+    expect(run.status, run.output).toBe(0);
+    const sarif = JSON.parse(readFileSync(out, 'utf8')) as {
+      runs: Array<{ results: Array<{ fixes?: Array<{ artifactChanges: Array<{ replacements: Array<{ deletedRegion: Record<string, number>; insertedContent: { text: string } }> }> }> }> }>;
+    };
+    const replacement = sarif.runs[0]?.results?.[0]?.fixes?.[0]?.artifactChanges[0]?.replacements[0];
+    expect(replacement?.deletedRegion).toMatchObject({ startLine: 3, startColumn: 1, endLine: 3 });
+    expect(replacement?.insertedContent.text).toBe('safe()');
+  });
+});

@@ -13,9 +13,9 @@ import { classifySource, scrubUrl } from './secrets/git.js';
 import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
-import { SarifExporter } from './exporters/sarif.js';
+import { SarifExporter, sarifWithRuleFixes } from './exporters/sarif.js';
 import { filesWithMatches } from './exporters/matches.js';
-import { loadRuleFixDocuments, RuleFixError, ruleFixesFor } from './autofix/ruleFix.js';
+import { loadRuleFixDocuments, RuleFixError, ruleFixesFor, type RuleFixEdit } from './autofix/ruleFix.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
 import { proveLine, proveScanFindings } from './verify/prove.js';
 import { estimateCost, type CostPreview } from './cost/estimate.js';
@@ -1976,9 +1976,11 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // Rule-defined local fixes. The report above describes the scan that ran; the
   // fixes are computed from the same findings and applied only when --autofix
   // was asked for. A rejected or declined fix is named, never silently dropped.
+  let ruleFixes: RuleFixEdit[] = [];
   if (ruleFixRules.length > 0 && !nothingRan) {
     const open = reported.findings.filter((finding) => finding.suppression === null);
     const fixReport = await ruleFixesFor(open, ruleFixRules, { root: target, write: args.autofix });
+    ruleFixes = fixReport.edits;
     const { patched, declined, rejected, 'no-rule': noRule, 'not-located': notLocated, 'file-unreadable': unreadable } = fixReport.summary;
     log(
       `${COLORS.dim}Autofix: ${patched} patched, ${declined} declined, ${rejected} rejected, ${noRule} no rule, ${notLocated} not located, ${unreadable} unreadable${
@@ -2044,7 +2046,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       : ''
     : nothingRan && args.format === 'table'
       ? null
-      : renderReport(reported, args.format, { toolVersion: packageVersion() }).body;
+      : renderReport(reported, args.format, { toolVersion: packageVersion(), ruleFixes }).body;
 
   // Write or print output
   if (output === null) {
@@ -2074,7 +2076,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     writeFileSync(
       args.sarif,
       SarifExporter.toJson(
-        sarifFromContract(reported, { driverName: 'arniko', toolVersion: packageVersion() }),
+        sarifWithRuleFixes(reported, { driverName: 'arniko', toolVersion: packageVersion(), ruleFixes }),
       ),
     );
     log(`${COLORS.dim}SARIF written to ${args.sarif}${COLORS.reset}`);

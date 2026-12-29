@@ -160,6 +160,15 @@ confidence, judgement rule and provenance, `partialFingerprints` and
 and connected runs share one container, and the fields documented here are the
 ones Arniko emits. No peer scanner name or version is claimed.
 
+## SARIF fixes
+
+A finding with a validated rule-defined fix carries `result.fixes`. Each entry
+has a description and `artifactChanges` with the artifact URI, a `deletedRegion`
+(the finding's line span) and `insertedContent` (the replacement text). The fix
+artifact is a suggestion: it does not prove that `--autofix` ran, and it is not
+a merge commit. Dependency fix suggestions keep their zero-width data-only
+replacement and their structured data on `properties["arniko/fix"]`.
+
 ## Baselines
 
 A baseline is a file of findings a person has accepted. An entry carries a

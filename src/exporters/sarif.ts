@@ -23,7 +23,7 @@ export type {
   SarifRule,
   SarifRun,
 } from '../contract/sarif.js';
-import type { SarifDocument, SarifProjectionOptions, SarifRun } from '../contract/sarif.js';
+import type { SarifDocument, SarifFix, SarifProjectionOptions, SarifRun } from '../contract/sarif.js';
 
 const LEVELS: Record<Severity, 'error' | 'warning' | 'note' | 'none'> = {
   critical: 'error',
@@ -84,6 +84,54 @@ export function contractForScan(scan: ScanResult, options: SarifProjectionOption
     error: scan.error ?? null,
     engineVersion: options.toolVersion,
   });
+}
+
+/**
+ * One validated rule-defined fix, ready for a SARIF result. `deletedRegion` and
+ * `insertedContent` are the real span and replacement text, not the zero-width
+ * data-only placeholder the dependency suggestions use. The artifact is a
+ * suggestion: it does not prove that `--autofix` ran, and it is not a merge.
+ */
+export interface SarifRuleFix {
+  findingId: string;
+  file: string;
+  deletedRegion: { startLine: number; startColumn: number; endLine: number; endColumn: number };
+  insertedContent: string;
+  description: string;
+}
+
+/** Project a document and attach rule-defined fixes by `fingerprints["arniko/finding/2"]`. */
+export function sarifWithRuleFixes(
+  document: ContractDocument,
+  options: SarifProjectionOptions & { ruleFixes?: readonly SarifRuleFix[] } = {},
+): SarifDocument {
+  const sarif = sarifFromContract(document, options);
+  const ruleFixes = options.ruleFixes ?? [];
+  if (ruleFixes.length === 0) return sarif;
+  const byFinding = new Map<string, SarifRuleFix[]>();
+  for (const fix of ruleFixes) {
+    const bucket = byFinding.get(fix.findingId) ?? [];
+    bucket.push(fix);
+    byFinding.set(fix.findingId, bucket);
+  }
+  for (const run of sarif.runs) {
+    for (const result of run.results ?? []) {
+      const id = result.fingerprints?.['arniko/finding/2'];
+      const fixes = id ? byFinding.get(id) : undefined;
+      if (!fixes || fixes.length === 0) continue;
+      const added: SarifFix[] = fixes.map((fix) => ({
+        description: { text: fix.description },
+        artifactChanges: [
+          {
+            artifactLocation: { uri: fix.file },
+            replacements: [{ deletedRegion: fix.deletedRegion, insertedContent: { text: fix.insertedContent } }],
+          },
+        ],
+      }));
+      result.fixes = [...(result.fixes ?? []), ...added];
+    }
+  }
+  return sarif;
 }
 
 export class SarifExporter {
