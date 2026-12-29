@@ -312,6 +312,12 @@ arniko ci --template github --output .github/workflows/arniko.yml
 | Name | File | What it runs |
 | --- | --- | --- |
 | `github` | `.github/workflows/arniko.yml` | GitHub Actions pull request check |
+| `gitlab` | `.gitlab-ci.yml` | GitLab CI/CD merge request check |
+| `jenkins` | `Jenkinsfile` | Jenkins declarative pipeline |
+| `bitbucket` | `bitbucket-pipelines.yml` | Bitbucket Pipelines pull request and main steps |
+| `buildkite` | `.buildkite/pipeline.yml` | Buildkite pipeline step |
+| `circleci` | `.circleci/config.yml` | CircleCI job and workflow |
+| `azure` | `azure-pipelines.yml` | Azure Pipelines pull request and main steps |
 | `docker` | `arniko-ci-docker.sh` | direct Docker adapter using the published image |
 
 The template pins the release tarball and checks its sha256 before npm sees it.

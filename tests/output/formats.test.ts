@@ -47,6 +47,9 @@ const GOLDEN_FILES: Record<OutputFormat, string> = {
   csv: 'suppressed.csv',
   text: 'suppressed.text.txt',
   table: 'suppressed.table.txt',
+  emacs: 'suppressed.emacs.txt',
+  vim: 'suppressed.vim.txt',
+  'gitlab-sast': 'suppressed.gitlab-sast.json',
 };
 
 describe('every format renders the document it was given', () => {
@@ -56,6 +59,7 @@ describe('every format renders the document it was given', () => {
     expect(resolveFormat('gitlab-code-quality')).toBe('gitlab');
     expect(resolveFormat('gh-annotations')).toBe('github');
     expect(resolveFormat('human')).toBe('text');
+    expect(resolveFormat('gitlab-sast-report')).toBe('gitlab-sast');
     expect(resolveFormat('rdjson')).toBeNull();
     expect(resolveFormat('')).toBeNull();
   });
@@ -344,6 +348,122 @@ describe('the plain-text report', () => {
     const document = { ...raw, scan: { ...raw.scan, target: { ...raw.scan.target, value: '/srv/clean/app' } } };
     const text = renderReport(document, 'text').body;
     expect(text).toContain('scan of /srv/clean/app');
+  });
+});
+
+describe('Emacs and Vim editor lines', () => {
+  it('writes one location-first line per finding, with severity and state', async () => {
+    const document = await suppressedDocument();
+    const emacs = renderReport(document, 'emacs').body.trimEnd().split('\n');
+    const vim = renderReport(document, 'vim').body.trimEnd().split('\n');
+    expect(emacs).toHaveLength(document.findings.length);
+    expect(vim).toHaveLength(document.findings.length);
+    for (const [index, finding] of document.findings.entries()) {
+      const where = `${finding.location?.file ?? document.scan.target.value}:${finding.location?.line ?? 0}:${finding.location?.column ?? 0}`;
+      expect(emacs[index]?.startsWith(`${where}: ${finding.severity} ${finding.state}`), emacs[index]).toBe(true);
+      expect(vim[index]?.startsWith(`${where}: ${finding.message}`), vim[index]).toBe(true);
+      expect(vim[index]).toContain(`(${finding.severity}, ${finding.state}`);
+    }
+    expect(emacs[0]).not.toBe(vim[0]);
+  });
+
+  it('keeps one line per finding when a message contains a newline, and names the target for no-location findings', async () => {
+    const raw = await rawDocument();
+    const document = {
+      ...raw,
+      findings: [{ ...raw.findings[0]!, message: 'first line\nsecond line', location: null }],
+    };
+    for (const format of ['emacs', 'vim'] as const) {
+      const lines = renderReport(document, format).body.trimEnd().split('\n');
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain('first line second line');
+      expect(lines[0]).toContain(`${document.scan.target.value}:0:0:`);
+    }
+  });
+
+  it('writes nothing for a run with no findings', async () => {
+    const raw = await rawDocument();
+    const empty = { ...raw, findings: [] };
+    expect(renderReport(empty, 'emacs').body).toBe('');
+    expect(renderReport(empty, 'vim').body).toBe('');
+  });
+});
+
+describe('GitLab SAST report', () => {
+  it('writes the documented report shape with stable UUID ids and a scan block', async () => {
+    const document = await suppressedDocument();
+    const report = JSON.parse(renderReport(document, 'gitlab-sast', { toolVersion: '0.3.1' }).body) as {
+      version: string;
+      vulnerabilities: Array<{
+        id: string;
+        category: string;
+        severity: string;
+        description: string;
+        location: { file: string; start_line: number; end_line: number };
+        identifiers: Array<{ type: string; value: string }>;
+      }>;
+      scan: { type: string; status: string; analyzer: { id: string; version: string }; start_time: string; end_time: string };
+    };
+    expect(report.version).toBe('15.0.0');
+    expect(report.vulnerabilities).toHaveLength(document.findings.length);
+    expect(report.scan.type).toBe('sast');
+    expect(report.scan.analyzer).toMatchObject({ id: 'arniko', version: '0.3.1' });
+    // The fixture has a skipped and a failed scanner, so the run is not a success.
+    expect(report.scan.status).toBe('failure');
+    expect(report.scan.start_time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
+    expect(report.scan.end_time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
+    for (const vulnerability of report.vulnerabilities) {
+      expect(vulnerability.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      expect(vulnerability.category).toBe('sast');
+      expect(vulnerability.location.file.startsWith('./')).toBe(false);
+      expect(vulnerability.location.start_line).toBeGreaterThanOrEqual(1);
+      expect(vulnerability.identifiers.length).toBeGreaterThan(0);
+    }
+    const suppressed = report.vulnerabilities.filter((vulnerability) => vulnerability.description.includes('suppressed by'));
+    expect(suppressed.length).toBeGreaterThan(0);
+    for (const vulnerability of suppressed) expect(vulnerability.severity).toBe('Info');
+    const again = JSON.parse(renderReport(document, 'gitlab-sast', { toolVersion: '0.3.1' }).body);
+    expect(again).toEqual(report);
+  });
+
+  it('reports a completed run as success and a scan-wide finding against the target', async () => {
+    const raw = await rawDocument();
+    const document = {
+      ...raw,
+      scanners: raw.scanners.map((entry) => ({ ...entry, status: 'completed' as const })),
+      findings: [{ ...raw.findings[0]!, location: null }],
+    };
+    const report = JSON.parse(renderReport(document, 'gitlab-sast').body) as {
+      scan: { status: string };
+      vulnerabilities: Array<{ location: { file: string }; description: string }>;
+    };
+    expect(report.scan.status).toBe('success');
+    expect(report.vulnerabilities[0]?.location.file).toBeTruthy();
+    expect(report.vulnerabilities[0]?.description).toContain('scan-wide');
+  });
+});
+
+describe('SARIF result fields', () => {
+  it('gives every result fingerprints, a location, a message, properties and a rule id', async () => {
+    const document = await suppressedDocument();
+    const sarif = JSON.parse(renderReport(document, 'sarif').body) as {
+      runs: Array<{ results: Array<Record<string, any>> }>;
+    };
+    const results = sarif.runs[0]?.results ?? [];
+    expect(results).toHaveLength(document.findings.length);
+    for (const [index, finding] of document.findings.entries()) {
+      const result = results[index] as Record<string, any>;
+      expect(result.ruleId).toBeTruthy();
+      expect(result.message?.text).toBe(finding.message);
+      expect(result.fingerprints?.['arniko/finding/2']).toBe(finding.id);
+      expect(typeof result.partialFingerprints?.['arniko/finding/v2']).toBe('string');
+      expect(result.properties?.['arniko/state']).toBe(finding.state);
+      expect(result.properties?.['arniko/severity']).toBe(finding.severity);
+      if (finding.location) {
+        expect(result.locations?.[0]?.physicalLocation?.artifactLocation?.uri).toBeTruthy();
+        expect(result.locations?.[0]?.physicalLocation?.region?.startLine).toBe(finding.location.line);
+      }
+    }
   });
 });
 
