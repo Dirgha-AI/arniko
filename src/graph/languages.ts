@@ -172,6 +172,7 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
  * `hasError`), so the same `TsNode` walk reads them.
  */
 const WASM_GRAMMARS: Partial<Record<Lang, string>> = {
+  clj: 'clojure',
   scm: 'scheme',
 };
 
@@ -185,7 +186,7 @@ async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
   if (!wasmRuntime) wasmRuntime = mod.Parser.init();
   await wasmRuntime;
   const { getWasmPath } = await import('tree-sitter-wasm');
-  const language = await mod.Language.load(getWasmPath(name as 'scheme'));
+  const language = await mod.Language.load(getWasmPath(name as 'clojure' | 'scheme'));
   wasmLanguages.set(lang, language);
   return language;
 }
@@ -252,6 +253,12 @@ const LUA_EXT = new Set(['.lua']);
  */
 const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
 /**
+ * Clojure source files: a JVM program, a ClojureScript program, and a file a
+ * reader loads from both. `.edn` is data notation rather than code, so it is
+ * not mapped.
+ */
+const CLJ_EXT = new Set(['.clj', '.cljs', '.cljc']);
+/**
  * JSON documents.
  *
  * `.jsonc` is not here: many JSON-with-comments files also carry trailing
@@ -317,6 +324,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   scm: [...SCM_EXT],
   sol: [...SOL_EXT],
   xml: [...XML_EXT],
+  clj: [...CLJ_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -338,6 +346,7 @@ export function langOf(file: string): Lang | null {
   if (SCM_EXT.has(ext)) return 'scm';
   if (SOL_EXT.has(ext)) return 'sol';
   if (XML_EXT.has(ext)) return 'xml';
+  if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -362,6 +371,7 @@ const SOURCE_EXT = new Set([
   ...LUA_EXT,
   ...JSON_EXT,
   ...XML_EXT,
+  ...CLJ_EXT,
   ...SCM_EXT,
   ...C_EXT,
   ...CPP_EXT,

@@ -81,10 +81,14 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML and Scheme. A JSON or
-XML document is data rather than a program, so it is read and validated but
-contributes no function, call, entry or sink. Skipped: everything under
-`node_modules`, `dist`,
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, Clojure and Scheme. A
+JSON or XML document is data rather than a program, so it is read and validated
+but contributes no function, call, entry or sink. Clojure is read by the
+WebAssembly grammar in `tree-sitter-wasm` through `web-tree-sitter`, so it needs
+no compiler at install time; `defn`/`defn-`/`defmacro` and `def` with a `fn`
+define functions, `-main` is the CLI entry, a `:require` alias expands for sink
+matching, and `let`-style bindings are recorded as assignments. Skipped:
+everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
