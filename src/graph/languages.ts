@@ -1,12 +1,14 @@
 /**
  * tree-sitter loading and file selection.
  *
- * The grammars ship prebuilt binaries inside their npm tarballs, so this needs
- * no compiler at install time. Everything is loaded lazily: a Python-only repo
+ * The native grammars ship prebuilt binaries inside their npm tarballs, and the
+ * WebAssembly ones ship as `.wasm` inside `tree-sitter-wasm`, so this needs no
+ * compiler at install time. Everything is loaded lazily: a Python-only repo
  * never loads the TypeScript grammar.
  */
 
 import path from 'node:path';
+import type { Language } from 'web-tree-sitter';
 import type { Lang } from './types.js';
 
 export interface TsNode {
@@ -150,7 +152,49 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   return grammar;
 }
 
+/**
+ * Grammars that ship only as WebAssembly, keyed by the language and named by
+ * their directory in `tree-sitter-wasm` (MIT). `web-tree-sitter` loads the
+ * `.wasm` with its own runtime, so a grammar with no native prebuild needs no
+ * compiler at install time. Its syntax nodes expose the same fields the
+ * extractors read (`type`, `text`, positions, named children, field names,
+ * `hasError`), so the same `TsNode` walk reads them.
+ */
+const WASM_GRAMMARS: Partial<Record<Lang, string>> = {
+  scm: 'scheme',
+};
+
+let wasmRuntime: Promise<void> | null = null;
+const wasmLanguages = new Map<Lang, Language>();
+
+async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
+  const cached = wasmLanguages.get(lang);
+  if (cached) return cached;
+  const mod = await import('web-tree-sitter');
+  if (!wasmRuntime) wasmRuntime = mod.Parser.init();
+  await wasmRuntime;
+  const { getWasmPath } = await import('tree-sitter-wasm');
+  const language = await mod.Language.load(getWasmPath(name as 'scheme'));
+  wasmLanguages.set(lang, language);
+  return language;
+}
+
 export async function getParser(lang: Lang): Promise<TsParser> {
+  const wasmName = WASM_GRAMMARS[lang];
+  if (wasmName) {
+    const { Parser } = await import('web-tree-sitter');
+    const language = await loadWasmGrammar(lang, wasmName);
+    const parser = new Parser();
+    parser.setLanguage(language);
+    return {
+      setLanguage: (language: unknown) => parser.setLanguage(language as Language | null),
+      parse: (source: string) => {
+        const tree = parser.parse(source);
+        if (!tree) throw new Error(`tree-sitter grammar unavailable for ${lang}`);
+        return tree as unknown as { rootNode: TsNode };
+      },
+    };
+  }
   const Ctor = await loadParser();
   const parser = new Ctor();
   parser.setLanguage(await loadGrammar(lang));
@@ -189,6 +233,13 @@ const RS_EXT = new Set(['.rs']);
  */
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
+/**
+ * Scheme source files: a program (`.scm`), a Chez or Racket script (`.ss`) and
+ * an R7RS library definition (`.sld`). `.sc` is not here: Ammonite and
+ * SuperCollider use it, and reading one as Scheme would claim an analysis of a
+ * file whose syntax we never matched.
+ */
+const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
 /**
  * JSON documents.
  *
@@ -244,6 +295,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  scm: [...SCM_EXT],
   sol: [...SOL_EXT],
 };
 
@@ -263,6 +315,7 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (SCM_EXT.has(ext)) return 'scm';
   if (SOL_EXT.has(ext)) return 'sol';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
@@ -287,6 +340,7 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...SCM_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
@@ -313,6 +367,9 @@ const SOURCE_EXT = new Set([
   '.pl',
   '.pm',
   '.lua',
+  '.scm',
+  '.ss',
+  '.sld',
   '.dart',
   '.ex',
   '.exs',

@@ -112,6 +112,12 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
  */
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
+/**
+ * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
+ * `read-line` / `read-char` read the current input port.
+ */
+const SCM_SOURCE_PREFIXES = ['command-line', 'read-line', 'read-char'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -303,7 +309,9 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : isCFamilyPath(fn.file)
+                    : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
+                      ? SCM_SOURCE_PREFIXES
+                      : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
                         ? CS_SOURCE_PREFIXES

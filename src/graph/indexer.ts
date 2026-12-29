@@ -26,6 +26,7 @@ import { parseBashFile } from './parse/bash.js';
 import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseSchemeFile } from './parse/scheme.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -218,8 +219,10 @@ const RESOLVER_VERSION = 21;
  * parse failure rather than an unread file.
  * 21 adds Solidity: `.sol` files are parsed by `parse/solidity.ts` instead of
  * being filed under `language_not_modelled`.
+ * 22 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
+ * instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 21;
+const PARSER_VERSION = 22;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -513,7 +516,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                         ? await parseJsonFile(file.path, source)
                                         : file.lang === 'sol'
                                           ? await parseSolidityFile(file.path, source)
-                                        : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                          : file.lang === 'scm'
+                                            ? await parseSchemeFile(file.path, source)
+                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

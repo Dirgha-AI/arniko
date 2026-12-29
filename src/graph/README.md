@@ -81,7 +81,7 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON and Solidity. A JSON document is data rather than
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity and Scheme. A JSON document is data rather than
 a program, so it is read and validated but contributes no function, call, entry
 or sink. Skipped: everything under `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
@@ -178,6 +178,19 @@ in Slim. Rails dispatches to any public method of a class that inherits from
 registration the file writes. `__FILE__ == $0` is Ruby's script start, and a PHP
 file whose top-level code reads a superglobal or `$argv` is a script: that is the
 file `php-fpm` or a shell runs, and it is the only entry a legacy PHP tree has.
+
+Scheme is read by `parse/scheme.ts` with the `scheme` WebAssembly grammar from
+`tree-sitter-wasm` 2.0.5 (MIT) through `web-tree-sitter`, so no compiler runs at
+install time. `(define (run cmd) ...)` and `(define run (lambda (cmd) ...))` are
+functions, and `(define-library (demo lib) ...)` records the library name and its
+`import` clauses; `(load "helper.scm")` is an import and a code-loading call. A
+list whose head is a symbol outside the special forms is a call, and a list whose
+head is not a symbol is a call through a value. `let`, `let*`, `letrec`, named
+`let`, `do`, `let-values` and `set!` are assignments. `(command-line)` is the
+process argv and `(read-line)` / `(read-char)` read stdin. A quoted form is data
+and contributes no call. A call to a function another file defines stays unbound
+until the graph can name that file, so it answers `unknown` rather than being
+guessed.
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line
@@ -746,7 +759,7 @@ Everything is under `src/graph/`, plus:
 - `package.json`: `tree-sitter`, `tree-sitter-typescript`,
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
-  `tree-sitter-json` and `tree-sitter-solidity`.
+  `tree-sitter-json`, `tree-sitter-solidity`, `web-tree-sitter` and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
   `ERR_PNPM_IGNORED_BUILDS`).
