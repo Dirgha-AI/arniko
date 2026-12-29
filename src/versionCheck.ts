@@ -32,6 +32,15 @@ export function versionCheckEnabled(env: NodeJS.ProcessEnv = process.env): boole
   return true;
 }
 
+/** True when a test runner is driving the process, so the check stays quiet. */
+export function underTestRunner(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env['NODE_ENV'] === 'test') return true;
+  for (const name of ['VITEST', 'NODE_TEST_CONTEXT', 'JEST_WORKER_ID']) {
+    if (env[name] !== undefined && env[name] !== '') return true;
+  }
+  return false;
+}
+
 export function versionCheckCachePath(env: NodeJS.ProcessEnv = process.env): string {
   const home = env['HOME'] || env['USERPROFILE'] || homedir();
   return join(home, '.arniko', 'version-check.json');

@@ -64,7 +64,7 @@ import { resolveTreeSource } from './ci/tree.js';
 import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js';
 import { renderCiSummary } from './ci/summary.js';
 import { DEFAULT_MAX_LOG_LIST_ENTRIES, formatLogList, parseMaxLogListEntries } from './cli/logList.js';
-import { checkForNewerVersion, versionCheckEnabled } from './versionCheck.js';
+import { checkForNewerVersion, underTestRunner, versionCheckEnabled } from './versionCheck.js';
 import { ciSarif } from './ci/sarif.js';
 import { SarifExporter } from './exporters/sarif.js';
 import { JudgementProtocol } from './judge/protocol.js';
@@ -3998,7 +3998,7 @@ async function main(): Promise<void> {
  * check prints at most one line to stderr and never changes the exit code.
  */
 async function finish(exitCode: number): Promise<never> {
-  if (versionCheckEnabled() && process.env['NODE_ENV'] !== 'test') {
+  if (versionCheckEnabled() && !underTestRunner()) {
     try {
       const { notice } = await checkForNewerVersion({ current: packageVersion() });
       if (notice) console.error(`${COLORS.dim}${notice}${COLORS.reset}`);

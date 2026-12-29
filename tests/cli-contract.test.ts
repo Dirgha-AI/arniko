@@ -66,20 +66,16 @@ describe('a bare invocation prints a welcome screen and exits 0', () => {
     const result = run([], root);
     expect(result.status, result.output).toBe(0);
     expect(result.stdout).toContain('@dirgha/arniko');
-    expect(result.stdout).toContain('arniko --help');
-    expect(result.stdout).toContain('arniko scan --target .');
-    expect(result.output).not.toMatch(/Coverage:/);
-    expect(result.output).not.toContain('SCANNER');
+    expect(result.stdout).toContain('arniko --help'); expect(result.stdout).toContain('arniko scan --target .');
+    expect(result.output).not.toMatch(/Coverage:/); expect(result.output).not.toContain('SCANNER');
   });
 
   it('--help lists the commands and exits 0', () => {
     const root = scratch('arniko-bare-');
     const result = run(['--help'], root);
     expect(result.status, result.output).toBe(0);
-    expect(result.stdout).toContain('USAGE:');
-    expect(result.stdout).toContain('scan      Run security scanners against target');
-    expect(result.stdout).toContain('ci        Check a pull request');
-    expect(result.stdout).toContain('rules     Rule packs');
+    expect(result.stdout).toContain('USAGE:'); expect(result.stdout).toContain('scan      Run security scanners against target');
+    expect(result.stdout).toContain('ci        Check a pull request'); expect(result.stdout).toContain('rules     Rule packs');
   });
 });
 
@@ -147,6 +143,16 @@ printf ']}}\\n'
     }
   });
 
+  it('caps the not-tested rule pack list with the same flag', () => {
+    const root = scratch('arniko-not-tested-');
+    for (let index = 1; index <= 5; index += 1) {
+      writeFileSync(join(root, `pack-${index}.yml`), `# pack: pack-${index}\nchecks:\n  - id: check-${index}\n`);
+    }
+    const result = run(['rules', 'test', root, '--max-log-list-entries', '1'], root);
+    expect(result.stdout).toContain('5 packs hold another format and were not tested: pack-1.yml (checks) … and 4 more (--max-log-list-entries 0 shows all).');
+    expect(result.stdout).not.toContain('pack-2.yml');
+  });
+
   it('refuses a non-integer value as a usage error', () => {
     const { root, engine } = packWithFailingRules(2);
     const result = run(['rules', 'test', join(root, 'rules', 'pack.yml'), '--engine', engine, '--max-log-list-entries', 'abc'], root);
@@ -197,12 +203,9 @@ printf ']}}\\n'
 describe('--suppress-errors and SEMGREP_SUPPRESS_ERRORS decide the inconclusive exit', () => {
   function inconclusiveCi(): { base: string; head: string; bin: string } {
     const root = scratch('arniko-suppress-');
-    const base = join(root, 'base');
-    const head = join(root, 'head');
-    mkdirSync(join(base, 'src'), { recursive: true });
-    mkdirSync(join(head, 'src'), { recursive: true });
-    writeFileSync(join(base, 'src', 'a.ts'), 'export const a = 1;\n');
-    writeFileSync(join(head, 'src', 'a.ts'), 'export const a = 2;\n');
+    const base = join(root, 'base'); const head = join(root, 'head');
+    mkdirSync(join(base, 'src'), { recursive: true }); mkdirSync(join(head, 'src'), { recursive: true });
+    writeFileSync(join(base, 'src', 'a.ts'), 'export const a = 1;\n'); writeFileSync(join(head, 'src', 'a.ts'), 'export const a = 2;\n');
     const bin = join(root, 'bin');
     mkdirSync(bin, { recursive: true });
     writeExecutable(join(bin, 'opengrep'), '#!/usr/bin/env node\nprocess.exit(1);\n');
@@ -222,22 +225,18 @@ describe('--suppress-errors and SEMGREP_SUPPRESS_ERRORS decide the inconclusive 
 
     const summaryPath = join(base, 'summary.json');
     const suppressed = run(ciArgs(base, head, ['--suppress-errors', '--summary', summaryPath]), base, env);
-    expect(suppressed.status, suppressed.output).toBe(0);
-    expect(suppressed.output).toContain('Errors suppressed: the gate is inconclusive (exit 2)');
+    expect(suppressed.status, suppressed.output).toBe(0); expect(suppressed.output).toContain('Errors suppressed: the gate is inconclusive (exit 2)');
     expect(suppressed.stdout).toContain('inconclusive');
     const summary = JSON.parse(readFileSync(summaryPath, 'utf8')) as { verdict: { outcome: string; exitCode: number; errorsSuppressed?: boolean; processExitCode?: number } };
-    expect(summary.verdict.outcome).toBe('inconclusive');
-    expect(summary.verdict.exitCode).toBe(2);
-    expect(summary.verdict.errorsSuppressed).toBe(true);
-    expect(summary.verdict.processExitCode).toBe(0);
+    expect(summary.verdict.outcome).toBe('inconclusive'); expect(summary.verdict.exitCode).toBe(2);
+    expect(summary.verdict.errorsSuppressed).toBe(true); expect(summary.verdict.processExitCode).toBe(0);
   });
 
   it('reads SEMGREP_SUPPRESS_ERRORS as the default and lets the flag win', () => {
     const { base, head, bin } = inconclusiveCi();
     const env = { PATH: `${bin}:${process.env['PATH'] ?? ''}` };
     const fromEnv = run(ciArgs(base, head), base, { ...env, SEMGREP_SUPPRESS_ERRORS: 'true' });
-    expect(fromEnv.status, fromEnv.output).toBe(0);
-    expect(fromEnv.output).toContain('Errors suppressed');
+    expect(fromEnv.status, fromEnv.output).toBe(0); expect(fromEnv.output).toContain('Errors suppressed');
 
     const flagWins = run(ciArgs(base, head, ['--no-suppress-errors']), base, { ...env, SEMGREP_SUPPRESS_ERRORS: 'true' });
     expect(flagWins.status, flagWins.output).toBe(2);
@@ -264,11 +263,15 @@ describe('SEMGREP_ENABLE_VERSION_CHECK=0 turns off the automatic version check',
     const root = scratch('arniko-version-');
     writeFileSync(join(root, 'a.ts'), 'export const a = 1;\n');
     const args = ['scan', '--target', root, '--tools', 'arniko-secrets', '--no-graph', '--fail-on', 'none', '--format', 'json'];
-    const env = { HOME: home, NODE_ENV: 'production' };
+    const env = { HOME: home, NODE_ENV: 'production', VITEST: '', NODE_TEST_CONTEXT: '', JEST_WORKER_ID: '' };
 
     const enabled = run(args, root, env);
     expect(enabled.status, enabled.output).toBe(0);
     expect(enabled.stderr).toContain('A newer version of arniko is available: 9.9.9 (you have');
+
+    const underRunner = run(args, root, { ...env, NODE_TEST_CONTEXT: 'child-v8' });
+    expect(underRunner.status, underRunner.output).toBe(0);
+    expect(underRunner.stderr).not.toContain('A newer version of arniko is available');
 
     const disabled = run(args, root, { ...env, SEMGREP_ENABLE_VERSION_CHECK: '0' });
     expect(disabled.status, disabled.output).toBe(0);
@@ -286,13 +289,18 @@ describe('SEMGREP_ENABLE_VERSION_CHECK=0 turns off the automatic version check',
     const result = run(['scan', '--target', root, '--tools', 'arniko-secrets', '--no-graph', '--fail-on', 'none', '--format', 'json'], root, {
       HOME: home,
       NODE_ENV: 'production',
+      VITEST: '',
+      NODE_TEST_CONTEXT: '',
+      JEST_WORKER_ID: '',
     });
-    expect(result.status, result.output).toBe(0);
-    expect(result.stderr).not.toContain('A newer version of arniko is available');
+    expect(result.status, result.output).toBe(0); expect(result.stderr).not.toContain('A newer version of arniko is available');
   });
 
   it('reads the env toggle, compares versions, and never throws on a failed fetch', async () => {
-    const { checkForNewerVersion, compareVersions, versionCheckEnabled } = await import('../src/versionCheck.js');
+    const { checkForNewerVersion, compareVersions, underTestRunner, versionCheckEnabled } = await import('../src/versionCheck.js');
+    expect(underTestRunner({ NODE_ENV: 'test' })).toBe(true); expect(underTestRunner({ NODE_TEST_CONTEXT: 'child-v8' })).toBe(true);
+    expect(underTestRunner({ VITEST: 'true' })).toBe(true); expect(underTestRunner({ JEST_WORKER_ID: '1' })).toBe(true);
+    expect(underTestRunner({ NODE_ENV: 'production' })).toBe(false);
     expect(versionCheckEnabled({})).toBe(true);
     expect(versionCheckEnabled({ SEMGREP_ENABLE_VERSION_CHECK: '0' })).toBe(false);
     expect(versionCheckEnabled({ SEMGREP_ENABLE_VERSION_CHECK: 'false' })).toBe(false);

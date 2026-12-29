@@ -144,11 +144,12 @@ function table(report: RulesReport, maxLogListEntries: number = DEFAULT_MAX_LOG_
 
   if (report.notTested.length > 0) {
     lines.push('');
+    const shown = maxLogListEntries <= 0 ? report.notTested : report.notTested.slice(0, maxLogListEntries);
+    const omitted = report.notTested.length - shown.length;
+    const listed = shown.map((entry) => `${entry.file} (${entry.format})`).join(', ');
+    const one = report.notTested.length === 1;
     lines.push(
-      `${report.notTested.length} pack${report.notTested.length === 1 ? '' : 's'} hold another format and were not tested: ${report.notTested
-        .slice(0, 3)
-        .map((entry) => `${entry.file} (${entry.format})`)
-        .join(', ')}${report.notTested.length > 3 ? ` and ${report.notTested.length - 3} more` : ''}.`
+      `${report.notTested.length} pack${one ? '' : 's'} ${one ? 'holds' : 'hold'} another format and ${one ? 'was' : 'were'} not tested: ${listed}${omitted > 0 ? ` … and ${omitted} more (--max-log-list-entries 0 shows all)` : ''}.`
     );
   }
 
