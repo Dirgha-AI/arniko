@@ -59,6 +59,8 @@ import { scanTree } from './ci/scan.js';
 import { resolveTreeSource } from './ci/tree.js';
 import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js';
 import { renderCiSummary } from './ci/summary.js';
+import { DEFAULT_MAX_LOG_LIST_ENTRIES, formatLogList, parseMaxLogListEntries } from './cli/logList.js';
+import { checkForNewerVersion, versionCheckEnabled } from './versionCheck.js';
 import { ciSarif } from './ci/sarif.js';
 import { SarifExporter } from './exporters/sarif.js';
 import { JudgementProtocol } from './judge/protocol.js';
@@ -86,7 +88,7 @@ const DEFAULT_SCAN_TOOLS = ['opengrep', 'arniko-secrets', 'trufflehog', 'trivy',
  * reach the run differently — the SAST packs go to the engine as config paths,
  * and the credential pack runs in this process.
  */
-function formatRulePacks(tools: string[]): string {
+function formatRulePacks(tools: string[], maxLogListEntries: number = DEFAULT_MAX_LOG_LIST_ENTRIES): string {
   const citations: Array<{ id: string; version: string; file: string }> = [];
   if (tools.includes('opengrep')) {
     citations.push(...rulePackCitations(planRuleSources({})));
@@ -98,11 +100,15 @@ function formatRulePacks(tools: string[]): string {
   if (citations.length === 0) {
     return `${COLORS.dim}Rules: no rule set ran, so no finding can cite one.${COLORS.reset}`;
   }
-  const packs = citations.map((citation) => `${citation.id} ${citation.version}`).join(`${COLORS.dim} · ${COLORS.reset}`);
+  const packs = formatLogList(
+    citations.map((citation) => `${citation.id} ${citation.version}`),
+    maxLogListEntries,
+    `${COLORS.dim} · ${COLORS.reset}`
+  );
   const unversioned = citations.filter((citation) => citation.version === 'unversioned');
   const warning =
     unversioned.length > 0
-      ? `\n${COLORS.high}${unversioned.map((citation) => citation.file).join(', ')} declare no version, so a finding from them cannot be cited.${COLORS.reset}`
+      ? `\n${COLORS.high}${formatLogList(unversioned.map((citation) => citation.file), maxLogListEntries)} declare no version, so a finding from them cannot be cited.${COLORS.reset}`
       : '';
   return `${COLORS.bold}Rules${COLORS.reset}  ${packs}${warning}`;
 }
@@ -226,6 +232,10 @@ interface ParsedArgs {
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
   includeDev: boolean;
+  /** `--max-log-list-entries`: the cap on entries a log list prints; zero or negative disables it. */
+  maxLogListEntries: number;
+  /** `--suppress-errors` / `--no-suppress-errors`; null when neither was given. */
+  suppressErrors: boolean | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -410,6 +420,8 @@ function parseArgs(): ParsedArgs {
     noInline: false,
     includeTests: false,
     includeDev: false,
+    maxLogListEntries: DEFAULT_MAX_LOG_LIST_ENTRIES,
+    suppressErrors: null,
     errors: [],
     base: null,
     head: null,
@@ -656,6 +668,25 @@ function parseArgs(): ParsedArgs {
       case '--include-dev':
         result.includeDev = true;
         break;
+      case '--max-log-list-entries': {
+        const parsed =
+          nextArg === undefined
+            ? { error: '--max-log-list-entries needs an integer' }
+            : parseMaxLogListEntries(nextArg);
+        if ('error' in parsed) {
+          result.errors.push(parsed.error);
+        } else {
+          result.maxLogListEntries = parsed.value;
+          i++;
+        }
+        break;
+      }
+      case '--suppress-errors':
+        result.suppressErrors = true;
+        break;
+      case '--no-suppress-errors':
+        result.suppressErrors = false;
+        break;
       case '--fast':
         result.fast = true;
         break;
@@ -856,6 +887,22 @@ function showVersion(): void {
   console.log(packageVersion());
 }
 
+// The welcome screen a bare `arniko` prints: what the tool is, and how to start.
+function showWelcome(): void {
+  console.log(`
+${COLORS.bold}@dirgha/arniko${COLORS.reset} - security scanning CLI
+
+Arniko scans a repository or an image and reports each finding with the evidence
+its state requires. Nothing is called clean: a scanner that did not run is
+skipped with a named cause.
+
+Run ${COLORS.bold}arniko --help${COLORS.reset} for every command and option, or start with:
+  arniko scan --target .                      scan the current directory
+  arniko ci --base origin/main --head HEAD    gate a pull request
+  arniko rules test                           test the rule packs against their fixtures
+`);
+}
+
 // Show help text
 function showHelp(): void {
   console.log(`
@@ -898,6 +945,10 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
 ${COLORS.bold}OPTIONS:${COLORS.reset}
   --version, -v          Show version number
   --help, -h             Show this help message
+  --max-log-list-entries <n>
+                         Maximum entries a log list prints (rule ids, skipped
+                         scanners, failing rules). Zero or negative disables
+                         the filter. Default: 100. Findings are never cut
 
 ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --tools <list>         Comma-separated scanner names (opengrep,bearer,betterleaks,...)
@@ -1071,6 +1122,13 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --graph / --no-graph   Reachability analysis, as for scan
   --include-tests        Judge findings in test and fixture paths too, as for scan
   --include-dev          Judge development-only dependency findings too, as for scan
+  --suppress-errors      Exit 0 when the gate is inconclusive (a scanner failed
+                         or stopped, analysis was lost). The comment and summary
+                         still report inconclusive. Default: --no-suppress-errors,
+                         so a scanner that stopped running cannot make a build
+                         green unless you ask for it. SEMGREP_SUPPRESS_ERRORS
+                         sets the default when the flag is absent
+  --no-suppress-errors   Negates --suppress-errors; the default
 
 ${COLORS.bold}SCAN EXIT CODES:${COLORS.reset}
   0  the scan completed and no finding crossed the --fail-on gate
@@ -1156,6 +1214,12 @@ ${COLORS.bold}SCANNER ENVIRONMENT:${COLORS.reset}
                          scan reaches the network.
   BETTERLEAKS_CONFIG     Betterleaks/Gitleaks TOML config for the secret scanner.
   bearer.yml             Bearer reads its own config from the target directory.
+  SEMGREP_ENABLE_VERSION_CHECK=0
+                         Turn off the automatic version check (also
+                         ARNIKO_ENABLE_VERSION_CHECK=0). The check asks the
+                         package registry once a day whether a newer release
+                         exists and prints one line to stderr; it never changes
+                         an exit code and never runs under a test runner.
 
 ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko scan --tools garak,opengrep --target ./src --format table
@@ -1448,7 +1512,7 @@ function imageLines(images: ImageAccounting[]): string {
 }
 
 // One line per scanner on stderr: what ran, how long, and why it did not.
-function formatScannerStatus(scanners: ScannerReport[]): string {
+function formatScannerStatus(scanners: ScannerReport[], maxLogListEntries: number = DEFAULT_MAX_LOG_LIST_ENTRIES): string {
   if (!scanners || scanners.length === 0) {
     return `${COLORS.dim}No scanners reported a status.${COLORS.reset}`;
   }
@@ -1472,10 +1536,10 @@ function formatScannerStatus(scanners: ScannerReport[]): string {
   const skipped = scanners.filter(s => s.status === 'skipped');
   const failed = scanners.filter(s => s.status === 'failed');
   if (skipped.length > 0) {
-    out += `${COLORS.dim}${skipped.length} scanner(s) skipped and did not check anything: ${skipped.map(s => s.tool).join(', ')}${COLORS.reset}\n`;
+    out += `${COLORS.dim}${skipped.length} scanner(s) skipped and did not check anything: ${formatLogList(skipped.map(s => s.tool), maxLogListEntries)}${COLORS.reset}\n`;
   }
   if (failed.length > 0) {
-    out += `${COLORS.high}${failed.length} scanner(s) failed: ${failed.map(s => s.tool).join(', ')}${COLORS.reset}\n`;
+    out += `${COLORS.high}${failed.length} scanner(s) failed: ${formatLogList(failed.map(s => s.tool), maxLogListEntries)}${COLORS.reset}\n`;
   }
   return out;
 }
@@ -1582,7 +1646,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     selectedTools = all;
     log(`${COLORS.dim}Running all ${selectedTools.length} scanners...${COLORS.reset}`);
     if (optIn.length > 0) {
-      logLine(`${COLORS.dim}Not scanned by --all: ${optIn.join(', ')} (licence needs a condition you must confirm; name it with --tools, which adds it to --all)${COLORS.reset}\n`);
+      logLine(`${COLORS.dim}Not scanned by --all: ${formatLogList(optIn, args.maxLogListEntries)} (licence needs a condition you must confirm; name it with --tools, which adds it to --all)${COLORS.reset}\n`);
     }
   } else if (selectedTools.length === 0) {
     // The default set is what a repository scan opens with, and every member of
@@ -1591,7 +1655,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     // and each says for itself whether it can read an image.
     selectedTools = image ? IMAGE_SCAN_TOOLS : DEFAULT_SCAN_TOOLS;
     if (image) {
-      logLine(`${COLORS.dim}An image scan runs ${selectedTools.join(', ')}; name more with --tools.${COLORS.reset}\n`);
+      logLine(`${COLORS.dim}An image scan runs ${formatLogList(selectedTools, args.maxLogListEntries)}; name more with --tools.${COLORS.reset}\n`);
     }
   }
 
@@ -1697,8 +1761,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
 
   const scannerReports = state.scanners || [];
 
-  log(`\n${formatScannerStatus(scannerReports)}`);
-  log(`${formatRulePacks(selectedTools)}\n`);
+  log(`\n${formatScannerStatus(scannerReports, args.maxLogListEntries)}`);
+  log(`${formatRulePacks(selectedTools, args.maxLogListEntries)}\n`);
 
   // A run where no scanner completed checked nothing. It says so, names the
   // scanners that did not run, and prints no findings table: a table under a
@@ -2025,12 +2089,12 @@ async function handleCost(args: ParsedArgs): Promise<number> {
     return 0;
   }
 
-  await writeAll(process.stdout, formatCost(preview));
+  await writeAll(process.stdout, formatCost(preview, args.maxLogListEntries));
   return 0;
 }
 
 // Human text for a cost preview: the totals first, then where they came from.
-function formatCost(preview: CostPreview): string {
+function formatCost(preview: CostPreview, maxLogListEntries: number = DEFAULT_MAX_LOG_LIST_ENTRIES): string {
   const pad = (value: string, length: number) => value.padEnd(length, ' ');
   const count = (value: number) => value.toLocaleString('en-US');
   const seconds = (low: number, high: number) => `${low.toFixed(1)}-${high.toFixed(1)}`;
@@ -2044,7 +2108,7 @@ function formatCost(preview: CostPreview): string {
   let output = `${COLORS.bold}Cost preview for ${preview.target}${COLORS.reset}`;
   output += preview.mode === 'diff' ? ` (files changed against ${preview.diffRef})\n` : '\n';
   output += `  ${count(preview.files)} files, ${count(preview.lines)} lines; ${count(preview.sourceFiles)} source files (${count(preview.sourceLines)} lines) for syntax-aware scanners\n`;
-  output += `  scanners (${preview.tools.length}): ${preview.tools.join(', ')}\n\n`;
+  output += `  scanners (${preview.tools.length}): ${formatLogList(preview.tools, maxLogListEntries)}\n\n`;
 
   output += `${COLORS.bold}  ${pad('SCANNER', toolWidth)} | ${pad('CPU (s)', 14)} | ${pad('TOKENS', 16)} | BASIS${COLORS.reset}\n`;
   for (const tool of preview.perTool) {
@@ -3000,9 +3064,16 @@ async function runCiInRepository(
       })
   );
 
+  // `--suppress-errors` (or SEMGREP_SUPPRESS_ERRORS=true) turns an inconclusive
+  // outcome into exit 0. The default is fail-closed: a scanner that stopped
+  // running must not make a build green unless the operator asked for it. The
+  // comment and summary still say inconclusive; only the process exit changes.
+  const suppressErrors = ciSuppressErrors(args);
+  const errorsSuppressed = suppressErrors && result.gate.outcome === 'inconclusive';
+
   const comment = renderCiComment(result, { summaryPath: args.summary });
   if (args.summary) {
-    writeFileSync(args.summary, renderCiSummary(result));
+    writeFileSync(args.summary, renderCiSummary(result, { errorsSuppressed }));
     log(`${COLORS.dim}Summary written to ${args.summary}${COLORS.reset}`);
   }
   if (args.sarif) {
@@ -3032,7 +3103,26 @@ async function runCiInRepository(
   const devDependencies = devDependencySummary(result.head.document);
   if (devDependencies) log(devDependencies);
 
-  return result.gate.exitCode;
+  if (errorsSuppressed) {
+    log(
+      `${COLORS.high}Errors suppressed: the gate is inconclusive (exit ${result.gate.exitCode}) and --suppress-errors is set, so this run exits 0. The comment and summary still report inconclusive.${COLORS.reset}`
+    );
+  }
+  return errorsSuppressed ? CI_EXIT.pass : result.gate.exitCode;
+}
+
+/**
+ * Whether `arniko ci` suppresses errors: the flag wins, then
+ * SEMGREP_SUPPRESS_ERRORS, then the fail-closed default (not suppressed).
+ */
+function ciSuppressErrors(args: ParsedArgs): boolean {
+  if (args.suppressErrors !== null) return args.suppressErrors;
+  const raw = process.env['SEMGREP_SUPPRESS_ERRORS'];
+  if (raw === undefined || raw.trim() === '') return false;
+  const value = raw.trim().toLowerCase();
+  if (value === '1' || value === 'true' || value === 'yes' || value === 'on') return true;
+  if (value === '0' || value === 'false' || value === 'no' || value === 'off') return false;
+  throw new CiUsageError(`SEMGREP_SUPPRESS_ERRORS must be true or false, got '${raw}'`);
 }
 
 /** Commands that register subcommands and print their own help. */
@@ -3366,8 +3456,14 @@ async function main(): Promise<void> {
   // `--help` is passed through to them rather than short-circuiting here.
   const hasOwnHelp = args.command !== null && SELF_HELPING.has(args.command);
   if ((args.help && !hasOwnHelp) || !args.command) {
+    if (!args.command && !args.help) {
+      // A bare invocation is a welcome screen, not a scan and not an error: it
+      // says what Arniko is and how to start, and exits 0.
+      showWelcome();
+      await finish(0);
+    }
     showHelp();
-    process.exit(args.help ? 0 : 1);
+    process.exit(0);
   }
 
   // The commands that parse their own arguments own their own vocabulary; for
@@ -3528,6 +3624,23 @@ async function main(): Promise<void> {
     exitCode = 1;
   }
 
+  await finish(exitCode);
+}
+
+/**
+ * Runs the automatic version check (unless SEMGREP_ENABLE_VERSION_CHECK=0 or a
+ * test runner is driving the CLI) and exits with the command's own code. The
+ * check prints at most one line to stderr and never changes the exit code.
+ */
+async function finish(exitCode: number): Promise<never> {
+  if (versionCheckEnabled() && process.env['NODE_ENV'] !== 'test') {
+    try {
+      const { notice } = await checkForNewerVersion({ current: packageVersion() });
+      if (notice) console.error(`${COLORS.dim}${notice}${COLORS.reset}`);
+    } catch {
+      // The version check never fails a command.
+    }
+  }
   process.exit(exitCode);
 }
 
