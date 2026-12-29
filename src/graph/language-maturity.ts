@@ -214,6 +214,18 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/jsx.test.ts'],
   },
+  circom: {
+    id: 'circom',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: { ...NO_CAPABILITIES, parse: true, functions: true, calls: true, imports: true },
+    limits: [
+      'Templates and functions are function records; component construction is a call, but parameter instantiation and semantic constraint validation are not performed.',
+      'An unresolved duplicate construction stays in resolver.unresolved; no guessed cross-file edge or reachability path is inferred.',
+      'This conformance corpus claims no entries, sources, sinks, taint or cross-file capability; constraint assignments are local records, not nonlocal dataflow parity.',
+    ],
+    conformance: ['tests/graph/parse/circom.test.ts'],
+  },
   solidity: {
     id: 'solidity',
     state: 'declared',

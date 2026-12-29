@@ -74,6 +74,12 @@ or explicitly unable to answer.
   one is the router, not a value (decision 0028); `next` elsewhere stays open.
   `tests/graph/express-factories.test.ts` covers these and the above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
+  Circom's deterministic native reader (`parse/circom.ts`) records only the
+  declared template/function, construction, include, local-edge and control
+  subset. Unsupported input is a parse failure. A direct grammar request fails
+  rather than selecting another language. The reader returns a file-local
+  `ParsedFile`; no input/sink prefixes are inherited, and no entry, taint,
+  nonlocal-dataflow or semantic constraint claim follows (decision 0062).
   Parse rows are reused by SHA, so a resolver bump alone never reparses them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering

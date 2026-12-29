@@ -134,6 +134,9 @@ const YAML_SOURCE_PREFIXES: string[] = [];
 const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
 
 const MAX_PATH = 64;
+// Circom input signals are constraint declarations, not input observations.
+// An empty table prevents accidental TypeScript `request`/`argv` inheritance.
+const CIRCOM_SOURCE_PREFIXES: readonly string[] = [];
 
 interface Step {
   state: string;
@@ -324,7 +327,9 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
+                    : fn.file.endsWith('.circom')
+                      ? CIRCOM_SOURCE_PREFIXES
+                      : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
                       ? YAML_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
                       ? CLJ_SOURCE_PREFIXES

@@ -76,6 +76,7 @@ design anything.
 | [0059](0059-evidence-surfaces-are-explicit.md) | Local and connected evidence surfaces are explicit | `src/triage/evidenceBoundary.ts`, `src/triage/index.ts`, `tests/triage/evidenceBoundary.test.ts` | Accepted |
 | [0060](0060-taint-suppression-requires-source-path-evidence.md) | Taint suppression requires source-path evidence for each finding | `src/triage/taintSuppressionLimit.ts`, `src/triage/index.ts`, `src/index.ts`, `tests/triage/taintSuppressionLimit.test.ts`, `docs/taint-suppression-limitation.md` | Accepted |
 | [0061](0061-bounded-external-comment-syntax.md) | External compatibility comments have a bounded syntax | `src/triage/externalComments.ts`, `tests/triage/externalComments.test.ts`, `docs/external-comment-syntax.md` | Accepted |
+| [0062](0062-circom-native-structural-boundary.md) | Circom starts with a native structural reader and explicit capability limits | `src/graph/parse/circom.ts`, `src/graph/languages.ts`, `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `src/graph/indexer.ts`, `src/graph/sources.ts`, `src/graph/sinks.ts`, `src/graph/trace.ts`, `tests/graph/parse/circom.test.ts` | Accepted |
 
 ## Writing one
 

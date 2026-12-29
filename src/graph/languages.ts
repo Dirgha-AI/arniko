@@ -199,6 +199,7 @@ async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
 }
 
 export async function getParser(lang: Lang): Promise<TsParser> {
+  if (lang === 'circom') throw new Error('Circom uses the deterministic native extractor, not a tree-sitter grammar');
   const wasmName = WASM_GRAMMARS[lang];
   if (wasmName) {
     const { Parser } = await import('web-tree-sitter');
@@ -300,6 +301,7 @@ const HTML_EXT = new Set(['.html', '.htm']);
  * Lockfiles are skipped by name; they are generated dependency data, not code.
  */
 const YAML_EXT = new Set(['.yaml', '.yml']);
+const CIRCOM_EXT = new Set(['.circom']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -351,6 +353,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   xml: [...XML_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
+  circom: [...CIRCOM_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -375,6 +378,7 @@ export function langOf(file: string): Lang | null {
   if (XML_EXT.has(ext)) return 'xml';
   if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
+  if (CIRCOM_EXT.has(ext)) return 'circom';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -449,6 +453,7 @@ const SOURCE_EXT = new Set([
   '.yml',
   '.ps1',
   '.sol',
+  '.circom',
   '.vue',
   '.svelte',
   '.zig',

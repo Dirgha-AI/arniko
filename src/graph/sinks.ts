@@ -336,6 +336,9 @@ export function createSinkMatcher(
   // `script` key is a command and an alias is a value, neither of which is a
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
+  // Assignment and constraint spells carry no known Circom attack-sink rule.
+  // Equality constraints are not JavaScript deserialization sinks (ADR 0054).
+  if (ctx.lang === 'circom') return () => null;
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }

@@ -169,6 +169,8 @@ const CLJ_STDIN = new Set(['read-line', 'clojure.core/read-line']);
  * function that happens to call `req.get(...)` is not an entry point.
  */
 export function isProcessSource(lang: Lang, calleeText: string): boolean {
+  // No source or process boundary is established for Circom (ADR 0054).
+  if (lang === 'circom') return false;
   if (lang === 'java' || lang === 'kt' || lang === 'scala') {
     // A `main` is the one process-level entry Java has, and the extractor
     // records it directly; nothing else here is an entry point.
@@ -228,6 +230,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
 }
 
 export function isSourceCall(lang: Lang, calleeText: string): boolean {
+  if (lang === 'circom') return false;
   if (lang === 'go') {
     if (GO_EXACT.has(calleeText)) return true;
     return GO_PREFIXES.some((prefix) => calleeText.startsWith(prefix));

@@ -81,8 +81,8 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Clojure
-and Scheme. A JSON or XML document is data and an HTML document is markup rather
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Clojure,
+Scheme and Circom. A JSON or XML document is data and an HTML document is markup rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
 reads anchors and aliases as assignments and reads, and a CI document's
@@ -92,6 +92,19 @@ install time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions,
 `-main` is the CLI entry, a `:require` alias expands for sink matching, and
 `let`-style bindings are recorded as assignments. `arniko graph languages` prints each
 language's identity, lifecycle and declared maturity (`docs/languages.md`).
+
+Circom (`.circom`) uses the deterministic TypeScript reader `parse/circom.ts`,
+not tree-sitter or an install-time toolchain. It reads `pragma`, `include`,
+template and function declarations, component construction as calls, local
+assignments and constraints, and `for`/`if` spans. It adds no entry, input seed
+or sink prefix. A signal declaration is not request input. The reader emits no
+entries, sources, sinks, taint or cross-file resolution evidence, and
+`component main` is not an entry point. Malformed or unsupported input yields
+a source-line `parseError`; duplicate construction targets remain unresolved.
+`PARSER_VERSION` is 27 and `RECORD_VERSION` stays 8. ADR 0062 records the native
+choice after the probed npm package names were absent and the installed
+`tree-sitter-wasm` manifest had no Circom grammar.
+
 Skipped: everything under
 `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated

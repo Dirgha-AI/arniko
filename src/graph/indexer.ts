@@ -31,6 +31,7 @@ import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseCircomFile } from './parse/circom.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -239,8 +240,10 @@ const RESOLVER_VERSION = 22;
  * becomes a parse failure rather than an unread file.
  * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
+ * 27 adds Circom: `.circom` files are parsed by the deterministic native
+ * `parse/circom.ts` rather than filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 26;
+const PARSER_VERSION = 27;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -544,7 +547,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                   ? await parseClojureFile(file.path, source)
                                                   : file.lang === 'scm'
                                                     ? await parseSchemeFile(file.path, source)
-                                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                    : file.lang === 'circom'
+                                                      ? await parseCircomFile(file.path, source)
+                                                      : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

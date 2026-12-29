@@ -70,6 +70,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'html', lang: 'html', aliases: [], grammar: 'tree-sitter-html', reader: 'data' },
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'scheme', lang: 'scm', aliases: [], grammar: 'tree-sitter-wasm/scheme' },
+  { id: 'circom', lang: 'circom', aliases: [], grammar: 'deterministic:circom' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
   {
     id: 'terraform',
