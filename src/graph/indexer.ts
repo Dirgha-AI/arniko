@@ -29,6 +29,7 @@ import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
 import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
+import { parseRFile } from './parse/r.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
 import { parseJsonnetFile } from './parse/jsonnet.js';
@@ -240,10 +241,13 @@ const RESOLVER_VERSION = 22;
  * becomes a parse failure rather than an unread file.
  * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
- * 27 adds Jsonnet: `.jsonnet` and `.libsonnet` files are parsed by
+ * 27 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
+ * `language_not_modelled`, so a row written before it has no functions, calls or
+ * sinks for those files.
+ * 28 adds Jsonnet: `.jsonnet` and `.libsonnet` files are parsed by
  * `parse/jsonnet.ts` instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 28;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -543,6 +547,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                               ? await parseHtmlFile(file.path, source)
                                               : file.lang === 'yaml'
                                                 ? await parseYamlFile(file.path, source)
+                                                : file.lang === 'r'
+                                                  ? await parseRFile(file.path, source)
                                                 : file.lang === 'clj'
                                                   ? await parseClojureFile(file.path, source)
                                                   : file.lang === 'scm'
