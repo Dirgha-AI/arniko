@@ -82,7 +82,6 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
 Scheme, OCaml, Jsonnet and Circom. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
