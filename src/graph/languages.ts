@@ -180,6 +180,7 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
  */
 const WASM_GRAMMARS: Partial<Record<Lang, string>> = {
   clj: 'clojure',
+  scm: 'scheme',
 };
 
 let wasmRuntime: Promise<void> | null = null;
@@ -192,7 +193,7 @@ async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
   if (!wasmRuntime) wasmRuntime = mod.Parser.init();
   await wasmRuntime;
   const { getWasmPath } = await import('tree-sitter-wasm');
-  const language = await mod.Language.load(getWasmPath(name as 'clojure'));
+  const language = await mod.Language.load(getWasmPath(name as 'clojure' | 'scheme'));
   wasmLanguages.set(lang, language);
   return language;
 }
@@ -251,6 +252,13 @@ const RS_EXT = new Set(['.rs']);
  */
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
+/**
+ * Scheme source files: a program (`.scm`), a Chez or Racket script (`.ss`) and
+ * an R7RS library definition (`.sld`). `.sc` is not here: Ammonite and
+ * SuperCollider use it, and reading one as Scheme would claim an analysis of a
+ * file whose syntax we never matched.
+ */
+const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
 /**
  * Clojure source files: a JVM program, a ClojureScript program, and a file a
  * reader loads from both. `.edn` is data notation rather than code, so it is
@@ -337,6 +345,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  scm: [...SCM_EXT],
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
@@ -360,6 +369,7 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (SCM_EXT.has(ext)) return 'scm';
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
@@ -392,6 +402,7 @@ const SOURCE_EXT = new Set([
   ...XML_EXT,
   ...HTML_EXT,
   ...CLJ_EXT,
+  ...SCM_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
@@ -418,6 +429,9 @@ const SOURCE_EXT = new Set([
   '.pl',
   '.pm',
   '.lua',
+  '.scm',
+  '.ss',
+  '.sld',
   '.dart',
   '.ex',
   '.exs',

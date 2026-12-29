@@ -6,9 +6,15 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 import { parse as parseYaml } from 'yaml';
-export type RoboticsFamily = 'urdf' | 'srdf' | 'ros2_package' | 'controllers';
+export type RoboticsFamily = 'js_deps' | 'wasm' | 'python_deps' | 'urdf' | 'srdf' | 'ros2_package' | 'controllers';
 export type FindingFamily = RoboticsFamily | 'gate';
-export const ROBOTICS_FAMILIES: readonly RoboticsFamily[] = ['urdf', 'srdf', 'ros2_package', 'controllers'];
+export const ROBOTICS_FAMILIES: readonly RoboticsFamily[] = ['js_deps', 'wasm', 'python_deps', 'urdf', 'srdf', 'ros2_package', 'controllers'];
+export class RoboticsGateError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RoboticsGateError';
+  }
+}
 export interface RoboticsFinding {
   code: string;
   family: FindingFamily;

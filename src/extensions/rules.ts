@@ -16,6 +16,7 @@ import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
 import { canonicalizeRuleMetadata } from './metadata.js';
 import type { CanonicalRuleMetadata } from './metadata.js';
+import { resolveSeverity } from './severity.js';
 import { captureDisplayProblems, CheckIdSchema, ExampleSchema, PathsSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
 
@@ -121,7 +122,8 @@ const UNREAD_RULE_KEYS: Readonly<Record<string, string>> = Object.fromEntries([
 const RuleSchema = z.strictObject({
   id: CheckIdSchema,
   message: z.string().min(1),
-  severity: z.string(),
+  // Undefined remains invalid unless metadata supplies both computed inputs.
+  severity: z.string().optional(),
   languages: z.array(z.string().min(1)).min(1, 'a rule names at least one language in languages'),
   paths: PathsSchema.optional(),
   match: z.strictObject({
@@ -196,7 +198,12 @@ function ruleProblems(rule: z.infer<typeof RuleSchema>): RuleProblem[] {
   return problems;
 }
 
-function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>, severity: Severity, metadata: CanonicalRuleMetadata | undefined): DeclarativeCheck {
+function toDeclarativeCheck(
+  rule: z.infer<typeof RuleSchema>,
+  severity: Severity,
+  metadata: CanonicalRuleMetadata | undefined,
+  description = rule.description
+): DeclarativeCheck {
   const languages: Lang[] = [];
   for (const name of rule.languages) {
     const language = resolveRuleLanguage(name);
@@ -208,7 +215,7 @@ function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>, severity: Severity
     id: rule.id,
     name: rule.message,
     severity,
-    description: rule.description ?? '',
+    description: description ?? '',
     remediation: rule.remediation,
     cwe: rule.cwe,
     owasp: rule.owasp,
@@ -301,12 +308,13 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
       seen.set(rule.id, index);
     }
 
-    const severity = resolveAuthorSeverity(rule.severity);
-    if (!severity) {
-      issues.push(
-        issue(source, `rules.${index}.severity`, `severity '${rule.severity}' is not an author-assigned severity; use ${AUTHOR_SEVERITY_NAMES}`)
-      );
-    }
+    const resolved = resolveSeverity(
+      rule,
+      `rules.${index}`,
+      resolveAuthorSeverity(rule.severity ?? ''),
+      `severity '${String(rule.severity)}' is not an author-assigned severity or 'computed'; use ${AUTHOR_SEVERITY_NAMES}`
+    );
+    if (!resolved.ok) issues.push(issue(source, resolved.path, resolved.message));
 
     const langs = new Map<Lang, string>();
     rule.languages.forEach((name, position) => {
@@ -329,7 +337,7 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
     for (const problem of ruleProblems(rule)) {
       issues.push(issue(source, [`rules.${index}`, ...problem.path].join('.'), problem.message));
     }
-    if (severity) rules.push(toDeclarativeCheck(rule, severity, metadata.get(index)));
+    if (resolved.ok) rules.push(toDeclarativeCheck(rule, resolved.severity, metadata.get(index), resolved.description));
   });
 
   if (issues.length > 0) return { collection: null, issues };
