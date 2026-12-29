@@ -210,8 +210,15 @@ export class CairoExtractor {
 		return -1;
 	}
 	private statement(a: number, b: number, braces = true) {
-		for (let i = a; i < b; i = this.skip(i) + 1)
+		for (let i = a; i < b; ) {
+			const macroEnd = this.macroEnd(i, b);
+			if (macroEnd !== undefined) {
+				i = macroEnd + 1;
+				continue;
+			}
 			if (this.match(i, ";") || (braces && this.match(i, "{"))) return i;
+			i = this.skip(i) + 1;
+		}
 		return b;
 	}
 	private walk(
@@ -230,6 +237,11 @@ export class CairoExtractor {
 			exported = false;
 		for (let i = a; i < b; ) {
 			const word = this.token(i)?.text;
+			const macroEnd = this.macroEnd(i, b);
+			if (macroEnd !== undefined) {
+				i = macroEnd + 1;
+				continue;
+			}
 			if (word === "#" && this.match(i + 1, "[")) {
 				const close = this.pairs.get(i + 1);
 				if (close !== undefined) {
@@ -536,9 +548,13 @@ export class CairoExtractor {
 			isName(this.token(cursor + 1)?.text)
 		)
 			cursor += 2;
-		if (!this.match(cursor, "!") || !this.match(cursor + 1, "("))
+		const open = this.match(cursor + 1, "!") ? cursor + 2 : cursor + 1;
+		if (
+			!this.match(cursor, "!") ||
+			!CLOSE[this.token(open)?.text as string]
+		)
 			return undefined;
-		return this.pairs.get(cursor + 1);
+		return this.pairs.get(open);
 	}
 	private chainEnd(a: number, b: number): number {
 		let end = a + 1;
@@ -561,8 +577,9 @@ export class CairoExtractor {
 	}
 	private expression(a: number, b: number) {
 		for (let i = a; i < b; i++) {
-			if (this.match(i, "!") && this.pairs.has(i + 1)) {
-				i = this.pairs.get(i + 1) as number;
+			const macroEnd = this.macroEnd(i, b);
+			if (macroEnd !== undefined) {
+				i = macroEnd;
 				continue;
 			}
 			if (this.call(i)) i = this.skip(i);

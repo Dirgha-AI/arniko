@@ -3256,6 +3256,10 @@ export function assembleGraph(
   }
 
   const pushEdge = (edge: ValueEdge): void => {
+    // Cairo's records carry structure and references, not assignment,
+    // parameter or return values. Persisting these edges would assert
+    // semantics the bounded extractor deliberately never derived.
+    if (edge.file.endsWith('.cairo')) return;
     valueEdges.push(edge);
     const list = edgesBySrc.get(edge.src) ?? [];
     list.push(edge);

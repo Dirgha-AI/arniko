@@ -8,7 +8,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildIndex, PARSER_VERSION } from "../../../src/graph/indexer.js";
 import { getParser, langOf } from "../../../src/graph/languages.js";
-import type { Graph } from "../../../src/graph/types.js";
 import { parseCairoFile } from "../../../src/graph/parse/cairo.js";
 import { createSinkMatcher } from "../../../src/graph/sinks.js";
 import { isProcessSource, isSourceCall } from "../../../src/graph/sources.js";
@@ -105,10 +104,13 @@ describe("the bounded Cairo 1 extractor", () => {
 		).toBe("outer");
 	});
 
-	it("keeps macro argument trees out of calls and does not consume later declarations", () => {
+	it("keeps parenthesized macro arguments out of calls and keeps later declarations", () => {
 		const parsed = extract("unsupported.cairo");
 		expect(parsed.parseError).toBeUndefined();
-		expect(parsed.calls.map((c) => c.calleeText)).toEqual(["drop_call"]);
+		expect(parsed.calls.map((c) => c.calleeText)).toEqual([
+			"drop_call",
+			"resume_after_macros",
+		]);
 		const macros = parseCairoFile(
 			"macro.cairo",
 			'fn first() { assert!(left == right, "x); lost()"); }\nfn second() { known(); }\nlet OUTSIDE: felt252 = 1;\n',
@@ -125,6 +127,40 @@ describe("the bounded Cairo 1 extractor", () => {
 				"const ONLY: felt252 = 1;\n",
 			).functions.filter((f) => f.kind !== "module"),
 		).toEqual([]);
+	});
+
+	it("skips brace and bracket macro arguments and resumes ordinary calls", () => {
+		const delimiters = parseCairoFile(
+			"delimiters.cairo",
+			[
+				"fn first(input: felt252) -> felt252 {",
+				"Implicit::result!{ inside_implicit(input) }; after_implicit();",
+				"let hidden = Implicit::result!{ inside_initializer(input) }; after_initializer();",
+				"Implicit::result![inside_subscript(input)]; after_subscript();",
+				"Implicit::result!!{ inside_optional(input) }; after_optional();",
+				"return Implicit::result!{ inside_return(input) };",
+				"}",
+				"fn second() { known(); }",
+				"",
+			].join("\n"),
+		);
+		expect(delimiters.parseError).toBeUndefined();
+		expect(delimiters.calls.map((call) => call.calleeText)).toEqual([
+			"after_implicit",
+			"after_initializer",
+			"after_subscript",
+			"after_optional",
+			"known",
+		]);
+		expect(delimiters.assigns.map((assign) => assign.value)).toEqual([
+			{ refs: [], calls: [] },
+		]);
+		expect(delimiters.returns.at(-1)?.value).toEqual({ refs: [], calls: [] });
+		expect(delimiters.functions.map((fn) => fn.qname)).toEqual([
+			"__module",
+			"first",
+			"second",
+		]);
 	});
 
 	it("owns the source spans of all four conformance fixtures", () => {
@@ -192,6 +228,19 @@ describe("the bounded Cairo 1 extractor", () => {
 					(u) => u.call.calleeText === "duplicate" && u.candidates.length === 0,
 				),
 			).toBe(true);
+			// Cairo records local references and call sites, not value semantics.
+			// Exercise the persisted graph rather than fabricating empty edge arrays.
+			expect(graph.valueEdges).toEqual([]);
+			expect(graph.edgesBySrc.size).toBe(0);
+			expect(graph.stats.valueEdges).toBe(0);
+			expect(graph.callEdgeByCaller.get("program.cairo:invoke:2")).toHaveLength(
+				2,
+			);
+			const trace = new Tracer(graph).trace({ file: "program.cairo", line: 2 });
+			expect(trace).toMatchObject({ state: "not_analysed", evidence: "none" });
+			expect(trace.reason).toContain(
+				"Cairo entry points are deliberately not modelled",
+			);
 			const records = store.loadParsed();
 			expect(records.get("empty.cairo")?.functions).toHaveLength(1);
 			expect(records.get("program.cairo")?.calls[0]?.args[0]?.refs).toEqual([
@@ -412,11 +461,11 @@ describe("the bounded Cairo 1 extractor", () => {
 			const old = new GraphStore(dbPath);
 			const oldGraph = old.loadGraph(root);
 			expect(oldGraph.entries).toEqual([]);
-			expect(old.getMeta("parser_version")).toBe("29");
-			expect(old.getMeta("resolver_signature")).toBe("resolver-v23|unique|");
+			expect(old.getMeta("parser_version")).toBe("30");
+			expect(old.getMeta("resolver_signature")).toBe("resolver-v24|unique|");
 			const oldParsed = old.loadParsed();
-			old.setMeta("parser_version", "28");
-			old.setMeta("resolver_signature", "resolver-v22|unique|");
+			old.setMeta("parser_version", "29");
+			old.setMeta("resolver_signature", "resolver-v23|unique|");
 			old.close();
 			const refreshed = await buildIndex({ root, dbPath });
 			expect(refreshed).toMatchObject({
@@ -439,10 +488,17 @@ describe("the bounded Cairo 1 extractor", () => {
 				oldParsed.get("attributes.cairo")?.sha,
 			);
 			expect(current.loadGraph(root).entries).toEqual([]);
+			expect(current.loadGraph(root).valueEdges).toEqual([]);
+			expect(
+				new Tracer(current.loadGraph(root)).trace({
+					file: "changed.cairo",
+					line: 1,
+				}).reason,
+			).toContain("Cairo entry points are deliberately not modelled");
 			expect(current.getMeta("resolver_signature")).toBe(
-				"resolver-v23|unique|",
+				"resolver-v24|unique|",
 			);
-			current.setMeta("resolver_signature", "resolver-v22|unique|");
+			current.setMeta("resolver_signature", "resolver-v23|unique|");
 			current.close();
 
 			const rebuilt = await buildIndex({ root, dbPath });
@@ -458,7 +514,8 @@ describe("the bounded Cairo 1 extractor", () => {
 			expect(cached.loadParsed()).toEqual(currentParsed);
 			expect(cachedGraph.callEdges).toEqual(oldGraph.callEdges);
 			expect(cachedGraph.entries).toEqual(oldGraph.entries);
-			expect(cached.getMeta("resolver_signature")).toBe("resolver-v23|unique|");
+			expect(cachedGraph.valueEdges).toEqual([]);
+			expect(cached.getMeta("resolver_signature")).toBe("resolver-v24|unique|");
 			cached.close();
 		} finally {
 			fs.rmSync(root, { recursive: true, force: true });
@@ -500,29 +557,5 @@ describe("the bounded Cairo 1 extractor", () => {
 		).toBeNull();
 		expect(isSourceCall("cairo", "std::env::args")).toBe(false);
 		expect(isProcessSource("cairo", "process.argv")).toBe(false);
-		const graph = {
-			root: "",
-			files: new Map([["flow.cairo", parsed]]),
-			fns: new Map(),
-			fnByFile: new Map([
-				[
-					"flow.cairo",
-					new Map([
-						["apply", parsed.functions.filter((f) => f.name === "apply")],
-					]),
-				],
-			]),
-			calls: parsed.calls,
-			callsByFile: new Map(),
-			valueEdges: [],
-			callEdgeByCaller: new Map(),
-			valueEdgeByDst: new Map(),
-			edgesBySrc: new Map(),
-			entries: [],
-			sinks: [],
-		} as unknown as Graph;
-		expect(
-			new Tracer(graph).trace({ file: "flow.cairo", line: 2 }),
-		).toMatchObject({ state: "not_analysed" });
 	});
 });

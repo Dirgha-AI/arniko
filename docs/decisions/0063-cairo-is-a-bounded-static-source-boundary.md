@@ -27,17 +27,22 @@ sinks or taint paths; every other call, including one with no local candidate,
 stays explicitly unresolved. Attributes and `pub` remain source records, never
 entry evidence, since this reader establishes no contract or executable
 lifecycle. Binary operand reads are retained. Macro calls and their whole
-balanced argument trees are skipped, not expanded. Parameter declarators are
-deliberately narrow; a missing name or type is malformed rather than silently
-accepted. Zero extracted functions is not an entry-point penalty, and parser
-acceptance is not parity.
+balanced `()`, `{}` and `[]` argument trees are skipped, not expanded.
+Parameter declarators are deliberately narrow; a missing name or type is
+malformed rather than silently accepted. Zero extracted functions is not an
+entry-point penalty, and parser acceptance is not parity. Cairo spans are
+declaration and container line ranges, not published byte offsets.
 
 ## Consequences
 
 The native reader needs no installation toolchain or grammar dependency. Its
 identity and maturity records declare structural capability with a four-file
 corpus. Value-flow semantics, nonlocal dispatch and lifecycle status remain
-unsupported until an independently owned change proves them.
+unsupported until an independently owned change proves them. Local reference
+records do not become Cairo `ValueEdge`s: parameter, return, synthetic-result
+and local assignment propagation are all excluded. The no-entry explanation
+states this boundary rather than presenting attribute-bearing functions as
+possible entries.
 
 `PARSER_VERSION` advances whenever Cairo record derivation changes;
 `RESOLVER_VERSION` and `GRAPH_PROVIDER_VERSION` advance when its binding or

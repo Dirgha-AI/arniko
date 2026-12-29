@@ -176,7 +176,9 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * when the repository defines the member's name.
  * 24 limits Cairo to unique bare or exactly qualified same-file functions,
  * retaining every other call as an explicit unresolved site; attributes alone
- * no longer produce entries.
+ * no longer produce entries. 24 excludes every Cairo value edge from the
+ * persisted graph, because the bounded parser records references rather than
+ * value semantics.
  */
 const RESOLVER_VERSION = 24;
 
@@ -256,6 +258,8 @@ const RESOLVER_VERSION = 24;
  * 29 adds Cairo's bounded native token extractor and its `.cairo` identity.
  * 30 preserves Cairo's binary operands, rejects malformed parameter
  * declarators and keeps balanced macro argument trees out of call records.
+ * 30 extends that macro boundary to brace and bracket bodies, including
+ * implicit-result methods, while retaining subsequent ordinary calls.
  */
 export const PARSER_VERSION = 30;
 

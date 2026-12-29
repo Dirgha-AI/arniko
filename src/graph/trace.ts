@@ -420,6 +420,13 @@ export class Tracer {
         ? `the ${files} file(s) the graph indexed (${languages.join(', ')})`
         : 'the code the graph indexed';
 
+    if (languages.length === 1 && languages[0] === 'cairo') {
+      return (
+        'unknown: Cairo entry points are deliberately not modelled; ' +
+        'Cairo attributes are structural only, so no entry-point kind is declared'
+      );
+    }
+
     return (
       `unknown: no entry point was found in ${subject}, so reachability cannot be decided; ` +
       'reachability is modelled from Spring MVC and Jakarta REST annotations, a servlet override, ' +
