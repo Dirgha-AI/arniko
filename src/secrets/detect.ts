@@ -17,7 +17,7 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, relative, sep } from 'node:path';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { decodeCandidates } from './decode.js';
 import type { CompiledAllowlist, CompiledPack, CompiledRule } from './pack.js';
 import type { DecodeStep, HistoryOrigin, SecretMatch } from './types.js';
@@ -65,6 +65,13 @@ export interface DetectOptions {
    * rules over literal text only.
    */
   decode?: boolean;
+  /**
+   * The files a target selection chose, absolute. When present, the walk reads
+   * only these files: the CLI's target selection is the authority on what a
+   * scan reads, and a scanner that walked the tree again would read files the
+   * operator excluded.
+   */
+  files?: string[];
 }
 
 export interface DetectResult {
@@ -123,8 +130,29 @@ export function isSkippedPath(file: string, extra: Set<string>): boolean {
 export function walkTextFiles(root: string, options: DetectOptions = {}): { files: string[]; skipped: DetectResult['skipped'] } {
   const extra = new Set(options.exclude ?? []);
   const limit = options.maxFileBytes ?? MAX_FILE_BYTES;
+  const selected = options.files ? new Set(options.files.map((file) => resolve(file))) : null;
   const files: string[] = [];
   const skipped: DetectResult['skipped'] = [];
+
+  // The target selection is the one contract: read exactly the files it chose,
+  // even one under a directory this walker would skip on its own.
+  if (selected) {
+    for (const file of [...selected].sort()) {
+      let size = 0;
+      try {
+        size = statSync(file).size;
+      } catch {
+        skipped.push({ file, reason: 'unreadable file' });
+        continue;
+      }
+      if (size > limit) {
+        skipped.push({ file, reason: `${size} bytes is above the ${limit}-byte scan limit` });
+        continue;
+      }
+      files.push(file);
+    }
+    return { files, skipped };
+  }
 
   const visit = (current: string): void => {
     let entries;

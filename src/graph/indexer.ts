@@ -22,6 +22,8 @@ import { parseCFile, parseCHeaderFile, parseCppFile } from './parse/c.js';
 import { parseCSharpFile } from './parse/csharp.js';
 import { parseSwiftFile } from './parse/swift.js';
 import { parseRustFile } from './parse/rust.js';
+import { parseBashFile } from './parse/bash.js';
+import { parseLuaFile } from './parse/lua.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -151,8 +153,13 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * repository never puts a function into — is external, not unknown. It also
  * binds PHP's typed properties, return types and `new X` constructors, and
  * follows an alias or a closure a call is made through before giving up.
+ * 20 binds Lua's table calls, `M.run(...)` and `M:run(...)`, to the function
+ * whose qualified name they spell.
+ * 21 binds a Lua call through a `require`d module to the function in that file,
+ * and keeps an unbound Lua dotted call open when the repository defines the
+ * method's name.
  */
-const RESOLVER_VERSION = 19;
+const RESOLVER_VERSION = 21;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -198,8 +205,14 @@ const RESOLVER_VERSION = 19;
  * function literal or a named function, so the resolver can tell a call
  * through a value that can only be library code from one that can reach the
  * repository.
+ * 17 adds Bash: `.sh` and `.bash` files are parsed by `parse/bash.ts` instead
+ * of being filed under `language_not_modelled`, so a row written before it has
+ * no functions, calls or sinks for those files.
+ * 18 adds Lua: `.lua` files are parsed by `parse/lua.ts` instead of being filed
+ * under `language_not_modelled`.
+ * 19 records Lua's `require` imports, so a module local names the file it loads.
  */
-const PARSER_VERSION = 16;
+const PARSER_VERSION = 19;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -485,7 +498,11 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                 ? await parseSwiftFile(file.path, source)
                                 : file.lang === 'rs'
                                   ? await parseRustFile(file.path, source)
-                                  : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                  : file.lang === 'sh'
+                                    ? await parseBashFile(file.path, source)
+                                    : file.lang === 'lua'
+                                      ? await parseLuaFile(file.path, source)
+                                      : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

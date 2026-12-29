@@ -1,0 +1,176 @@
+{
+  "version": "15.0.0",
+  "vulnerabilities": [
+    {
+      "id": "31312629-127c-0aad-6072-1894aa54824d",
+      "category": "sast",
+      "name": "AWS access key",
+      "message": "AWS access key: A key is committed in plaintext",
+      "description": "AWS access key: A key is committed in plaintext (unknown, critical severity, low confidence; app/billing.env:3)",
+      "severity": "Critical",
+      "scanner": {
+        "id": "arniko",
+        "name": "Arniko"
+      },
+      "location": {
+        "file": "app/billing.env",
+        "start_line": 3,
+        "end_line": 3
+      },
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-798",
+          "value": "CWE-798",
+          "url": "https://cwe.mitre.org/data/definitions/798.html"
+        }
+      ]
+    },
+    {
+      "id": "2b1383b4-8148-7a77-ee09-d0213004a930",
+      "category": "sast",
+      "name": "SQL injection",
+      "message": "SQL injection: User input concatenated into a query",
+      "description": "SQL injection: User input concatenated into a query (reachable, high severity, medium confidence; src/db.ts:12)",
+      "severity": "High",
+      "scanner": {
+        "id": "arniko",
+        "name": "Arniko"
+      },
+      "location": {
+        "file": "src/db.ts",
+        "start_line": 12,
+        "end_line": 12
+      },
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-89",
+          "value": "CWE-89",
+          "url": "https://cwe.mitre.org/data/definitions/89.html"
+        }
+      ]
+    },
+    {
+      "id": "a40f509e-a2af-9d9f-a045-61cd921ee372",
+      "category": "sast",
+      "name": "Path traversal",
+      "message": "Path traversal: A request parameter reaches readFile",
+      "description": "Path traversal: A request parameter reaches readFile (reachable, medium severity, medium confidence; src/files.ts:20; suppressed by baseline accepted.json#0: the parameter is validated by the router before it reaches readFile)",
+      "severity": "Info",
+      "scanner": {
+        "id": "arniko",
+        "name": "Arniko"
+      },
+      "location": {
+        "file": "src/files.ts",
+        "start_line": 20,
+        "end_line": 20
+      },
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-22",
+          "value": "CWE-22",
+          "url": "https://cwe.mitre.org/data/definitions/22.html"
+        }
+      ]
+    },
+    {
+      "id": "472af395-0ff6-71f7-3d4d-6d6d95f1015d",
+      "category": "sast",
+      "name": "Vulnerable dependency",
+      "message": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337",
+      "description": "Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337 (not_applicable, medium severity, low confidence; pnpm-lock.yaml:42; suppressed by vex openvex:https://supplier.example/vex/lodash-2021.json/0: not_affected; justification: vulnerable_code_not_in_execute_path; \"The affected template helper is not imported by this product.\")",
+      "severity": "Info",
+      "scanner": {
+        "id": "arniko",
+        "name": "Arniko"
+      },
+      "location": {
+        "file": "pnpm-lock.yaml",
+        "start_line": 42,
+        "end_line": 42
+      },
+      "identifiers": [
+        {
+          "type": "other",
+          "name": "CVE-2021-23337",
+          "value": "CVE-2021-23337"
+        }
+      ]
+    },
+    {
+      "id": "46aa05ba-3fae-271f-deee-4d81182de997",
+      "category": "sast",
+      "name": "Hard-coded password",
+      "message": "Hard-coded password: A test fixture uses a fixed password",
+      "description": "Hard-coded password: A test fixture uses a fixed password (present, low severity, low confidence; src/inline.ts:6; suppressed by inline src/inline.ts:5: the fixture password never leaves the test)",
+      "severity": "Info",
+      "scanner": {
+        "id": "arniko",
+        "name": "Arniko"
+      },
+      "location": {
+        "file": "src/inline.ts",
+        "start_line": 6,
+        "end_line": 6
+      },
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-259",
+          "value": "CWE-259",
+          "url": "https://cwe.mitre.org/data/definitions/259.html"
+        }
+      ]
+    },
+    {
+      "id": "f58221d6-942d-06de-966e-27483be19375",
+      "category": "sast",
+      "name": "Weak hash",
+      "message": "Weak hash: md5 is used to hash a password",
+      "description": "Weak hash: md5 is used to hash a password (unreachable, low severity, high confidence; src/hash.ts:4)",
+      "severity": "Low",
+      "scanner": {
+        "id": "arniko",
+        "name": "Arniko"
+      },
+      "location": {
+        "file": "src/hash.ts",
+        "start_line": 4,
+        "end_line": 4
+      },
+      "identifiers": [
+        {
+          "type": "cwe",
+          "name": "CWE-328",
+          "value": "CWE-328",
+          "url": "https://cwe.mitre.org/data/definitions/328.html"
+        }
+      ]
+    }
+  ],
+  "scan": {
+    "analyzer": {
+      "id": "arniko",
+      "name": "Arniko",
+      "vendor": {
+        "name": "Dirgha"
+      },
+      "version": "0.2.0"
+    },
+    "scanner": {
+      "id": "arniko",
+      "name": "Arniko",
+      "vendor": {
+        "name": "Dirgha"
+      },
+      "version": "0.2.0"
+    },
+    "type": "sast",
+    "start_time": "2026-11-24T09:59:58",
+    "end_time": "2026-11-24T10:00:00",
+    "status": "failure"
+  }
+}

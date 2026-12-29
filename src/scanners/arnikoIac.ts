@@ -26,6 +26,8 @@ export interface IacConfig {
   framework?: IacFramework;
   /** A directory holding check files, to run a subset. */
   packDirectory?: string;
+  /** Absolute files a target selection chose; when set, only these are read. */
+  files?: string[];
   [key: string]: unknown;
 }
 
@@ -68,6 +70,7 @@ export class ArnikoIacScanner {
         target: target.identifier,
         ...(this.config.framework ? { framework: this.config.framework } : {}),
         ...(this.config.packDirectory ? { pack: shippedChecks() } : {}),
+        ...(this.config.files ? { files: this.config.files } : {}),
       });
     } catch (error) {
       return {

@@ -13,7 +13,9 @@ import { classifySource, scrubUrl } from './secrets/git.js';
 import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
-import { SarifExporter } from './exporters/sarif.js';
+import { SarifExporter, sarifWithRuleFixes } from './exporters/sarif.js';
+import { filesWithMatches } from './exporters/matches.js';
+import { loadRuleFixDocuments, RuleFixError, ruleFixesFor, type RuleFixEdit } from './autofix/ruleFix.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
 import { proveLine, proveScanFindings } from './verify/prove.js';
 import { estimateCost, type CostPreview } from './cost/estimate.js';
@@ -55,6 +57,7 @@ import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
 import { SHELLS, completionScript } from './cli/completion.js';
+import { selectTargets, selectionSummary, TargetSelectionError, type TargetSelection } from './cli/targets.js';
 import { scanTree } from './ci/scan.js';
 import { resolveTreeSource } from './ci/tree.js';
 import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js';
@@ -228,6 +231,24 @@ interface ParsedArgs {
   failOnNew: boolean;
   /** `--no-inline`: ignore `arniko:ignore` comments. */
   noInline: boolean;
+  /** `--text`, `--emacs`, `--vim`: output-format selectors, one at most. */
+  text: boolean;
+  emacs: boolean;
+  vim: boolean;
+  /** `--junit-xml <file>`: write JUnit XML to this file beside the main report. */
+  junitXml: string | null;
+  /** `--gitlab-sast <file>`: write a GitLab SAST report to this file. */
+  gitlabSast: string | null;
+  /** `--files-with-matches`: print only target names that contain a finding. */
+  filesWithMatches: boolean;
+  /** `--experimental`: enable experimental output modes. */
+  experimental: boolean;
+  /** `--autofix`: apply the local replacements defined by the rules in --fix-rules. */
+  autofix: boolean;
+  /** `--no-autofix`: negate --autofix; the default is off. */
+  noAutofix: boolean;
+  /** `--fix-rules <file>`: rule documents whose fix and fix-regex entries define replacements. */
+  fixRules: string[];
   /** `--include-tests`: judge findings in test and fixture paths instead of excluding them. */
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
@@ -236,6 +257,10 @@ interface ParsedArgs {
   maxLogListEntries: number;
   /** `--suppress-errors` / `--no-suppress-errors`; null when neither was given. */
   suppressErrors: boolean | null;
+  include: string[];
+  exclude: string[];
+  useGitIgnore: boolean;
+  projectRoot: string | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -418,10 +443,24 @@ function parseArgs(): ParsedArgs {
     emitVex: null,
     failOnNew: false,
     noInline: false,
+    text: false,
+    emacs: false,
+    vim: false,
+    junitXml: null,
+    gitlabSast: null,
+    filesWithMatches: false,
+    experimental: false,
+    autofix: false,
+    noAutofix: false,
+    fixRules: [],
     includeTests: false,
     includeDev: false,
     maxLogListEntries: DEFAULT_MAX_LOG_LIST_ENTRIES,
     suppressErrors: null,
+    include: [],
+    exclude: [],
+    useGitIgnore: true,
+    projectRoot: null,
     errors: [],
     base: null,
     head: null,
@@ -585,12 +624,28 @@ function parseArgs(): ParsedArgs {
       case '--no-inline':
         result.noInline = true;
         break;
+      case '--autofix':
+        result.autofix = true;
+        break;
+      case '--no-autofix':
+        result.noAutofix = true;
+        break;
+      case '--fix-rules':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.fixRules.push(nextArg);
+          i++;
+        } else {
+          result.errors.push('--fix-rules needs a rule document path');
+        }
+        break;
       case '--output':
       case '-o':
         result.outputGiven = true;
         if (nextArg && !nextArg.startsWith('-')) {
           result.output = nextArg;
           i++;
+        } else {
+          result.errors.push('--output needs a file path');
         }
         break;
       case '--all':
@@ -686,6 +741,24 @@ function parseArgs(): ParsedArgs {
         break;
       case '--no-suppress-errors':
         result.suppressErrors = false;
+        break;
+      case '--include':
+      case '--exclude':
+      case '--project-root':
+        if (nextArg && !nextArg.startsWith('-')) {
+          if (arg === '--include') result.include.push(nextArg);
+          else if (arg === '--exclude') result.exclude.push(nextArg);
+          else result.projectRoot = nextArg;
+          i++;
+        } else {
+          result.errors.push(`${arg} needs ${arg === '--project-root' ? 'a directory path' : 'a path pattern'}`);
+        }
+        break;
+      case '--use-git-ignore':
+        result.useGitIgnore = true;
+        break;
+      case '--no-git-ignore':
+        result.useGitIgnore = false;
         break;
       case '--fast':
         result.fast = true;
@@ -797,7 +870,40 @@ function parseArgs(): ParsedArgs {
         if (nextArg && !nextArg.startsWith('-')) {
           result.sarif = nextArg;
           i++;
+        } else {
+          result.errors.push('--sarif needs a file path');
         }
+        break;
+      case '--text':
+        result.text = true;
+        break;
+      case '--emacs':
+        result.emacs = true;
+        break;
+      case '--vim':
+        result.vim = true;
+        break;
+      case '--junit-xml':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.junitXml = nextArg;
+          i++;
+        } else {
+          result.errors.push('--junit-xml needs a file path');
+        }
+        break;
+      case '--gitlab-sast':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.gitlabSast = nextArg;
+          i++;
+        } else {
+          result.errors.push('--gitlab-sast needs a file path');
+        }
+        break;
+      case '--files-with-matches':
+        result.filesWithMatches = true;
+        break;
+      case '--experimental':
+        result.experimental = true;
         break;
       case '--summary':
         if (nextArg && !nextArg.startsWith('-')) {
@@ -852,6 +958,45 @@ function parseArgs(): ParsedArgs {
     }
   }
 
+  // `--text`, `--emacs` and `--vim` select a format; two of them, or one beside
+  // a different `--format`, name two outputs for one stream.
+  const selectors: Array<[boolean, OutputFormat, string]> = [
+    [result.text, 'text', '--text'],
+    [result.emacs, 'emacs', '--emacs'],
+    [result.vim, 'vim', '--vim'],
+  ];
+  const chosen = selectors.filter(([given]) => given);
+  if (chosen.length > 1) {
+    result.errors.push(`${chosen.map(([, , flag]) => flag).join(' and ')} select different formats; give one`);
+  } else if (chosen.length === 1) {
+    const [, format, flag] = chosen[0] as [boolean, OutputFormat, string];
+    if (result.command !== null && result.command !== 'scan') {
+      result.errors.push(`${flag} only applies to \`arniko scan\``);
+    } else if (result.formatGiven && result.format !== format) {
+      result.errors.push(`${flag} selects the ${format} format and conflicts with --format ${result.format}`);
+    } else {
+      result.format = format;
+    }
+  }
+  if (result.filesWithMatches) {
+    if (!result.experimental) {
+      result.errors.push('--files-with-matches is experimental; pass --experimental to enable it');
+    }
+    if (result.formatGiven || chosen.length > 0) {
+      result.errors.push('--files-with-matches writes target names only; it cannot be combined with --format or a format selector');
+    }
+  }
+  // A remote destination is refused before anything runs: Arniko writes local
+  // files and does not upload a report to a URL.
+  for (const [flag, value] of [['--output', result.output], ['--sarif', result.sarif], ['--junit-xml', result.junitXml], ['--gitlab-sast', result.gitlabSast]] as const) {
+    if (value && /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) result.errors.push(`${flag} writes a local file; remote URL destinations are not supported (${value})`);
+  }
+  if (result.autofix && result.noAutofix) {
+    result.errors.push('--autofix and --no-autofix contradict each other; give one');
+  }
+  if (result.autofix && result.fixRules.length === 0) {
+    result.errors.push('--autofix needs --fix-rules <file> naming the rule document whose fix or fix-regex entries define the replacements');
+  }
   if (result.writeBaseline && !result.baselineReason) {
     result.errors.push('--write-baseline needs --baseline-reason: an acceptance has a reason or it is not one');
   }
@@ -959,13 +1104,31 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
                          reports the digest the reference resolved to.
   --format <type>        Output format (default: table): ${FORMAT_NAMES.join(', ')}.
                          'arniko sbom' adds cyclonedx-json (default) and spdx-json
-  --output, -o <file>    Write output to file instead of stdout
+  --output, -o <file>    Write output to a local file instead of stdout. A URL
+                         is refused: Arniko writes files, it does not upload
   --sarif <file>         Also write the run as SARIF 2.1.0 to this file, from
                          the same contract the report above was rendered from.
                          'arniko ci --sarif' writes SARIF for the head scan
+  --junit-xml <file>     Also write the run as JUnit XML to this file
+  --gitlab-sast <file>   Also write the run as a GitLab SAST report to this file
+  --text                 Select the plain-text report (same as --format text)
+  --emacs                Select Emacs compile-mode lines: path:line:col: ...
+  --vim                  Select Vim quickfix lines: path:line:col: ...
+  --files-with-matches   Print only target names that contain a finding.
+                         Requires --experimental; not a count or target list
+  --experimental         Enable experimental output modes
   --all                  Run every registered scanner except the ones whose
                          licence needs a condition you confirm (codeql); name
                          those with --tools
+  --include <glob>       Scan only files matching this gitignore-style pattern.
+                         Repeatable; applied after --exclude, git filtering and
+                         .semgrepignore, and never re-includes an excluded file
+  --exclude <glob>       Skip paths matching this gitignore-style pattern.
+                         Repeatable; overrides .semgrepignore
+  --use-git-ignore       Respect .gitignore in a git repository (default)
+  --no-git-ignore        Do not consult .gitignore
+  --project-root <dir>   Read .gitignore and .semgrepignore from this directory
+                         and assume no VCS for it; must be an ancestor of the target
 
 ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --baseline <file>      Read accepted findings from a baseline. Every exclusion
@@ -978,6 +1141,11 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --vex-product <purl>   The PURL a VEX statement must name to apply to this target
   --emit-vex <file>      Write an OpenVEX document for this run, from the six states
   --no-inline            Ignore 'arniko:ignore -- reason' comments in the source
+  --fix-rules <file>     Rule document whose fix and fix-regex entries define local
+                         replacements. Repeatable
+  --autofix              Apply the rule-defined replacements to the target files;
+                         needs --fix-rules. The report still describes the scan
+  --no-autofix           Negate --autofix; the default is off
   --fail-on <spec>       Fail on a finding at or above a severity that no exclusion
                          covers: critical, high, medium, low, info or none
                          (default: critical). Also takes <state>:<severity> pairs,
@@ -1093,7 +1261,7 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
                          Writes to stdout unless --output names a file; the
                          suggested path goes to stderr
   --schedule <cron>      A five-field UTC cron expression for a scheduled run
-                         (--template github)
+                         (--template github, --template schedule)
   --target <path>        Directory of the git repository refs resolve in
                          (default: .)
   --only-introduced      Show only what the change introduced: new findings with
@@ -1270,6 +1438,7 @@ async function contractFor(
   includeTests = false,
   includeDev = false,
   rescore?: (findings: ScanFinding[]) => ScanState['risk'],
+  selectedFiles?: readonly string[] | null,
 ): Promise<ContractDocument> {
   const rawFindings = [...(state.findings ?? []), ...suppressedFindings(state)];
   // A finding in a test or fixture path is excluded by default: the file is
@@ -1309,7 +1478,7 @@ async function contractFor(
     findings,
     scanners: state.scanners ?? [],
     scannerVersions: state.scannerVersions,
-    analysis: analysisCoverage(target, graph ? graph.describe() : null),
+    analysis: analysisCoverage(target, graph ? graph.describe() : null, selectedFiles),
     startedAt: state.startedAt ?? null,
     completedAt: state.completedAt ?? null,
     durationMs: state.durationMs ?? null,
@@ -1609,7 +1778,28 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // A machine format writes its document to stdout, so progress, the per-scanner
   // summary and the run's sentences go to stderr: a caller that redirects stdout
   // gets parseable output.
-  const machineReadable = scanFormat.machineReadable;
+  const machineReadable = scanFormat.machineReadable || args.filesWithMatches;
+  let ruleFixRules: ReturnType<typeof loadRuleFixDocuments> = [];
+  if (args.fixRules.length > 0) {
+    try {
+      ruleFixRules = loadRuleFixDocuments(args.fixRules.map((file) => resolve(file)));
+    } catch (error) {
+      if (!(error instanceof RuleFixError)) throw error;
+      console.error(`${COLORS.critical}Error: ${error.message}${COLORS.reset}`);
+      return SCAN_EXIT.usage;
+    }
+  }
+  for (const [flag, destination] of [
+    ['--output', args.output],
+    ['--sarif', args.sarif],
+    ['--junit-xml', args.junitXml],
+    ['--gitlab-sast', args.gitlabSast],
+  ] as const) {
+    if (destination && existsSync(destination) && statSync(destination).isDirectory()) {
+      console.error(`${COLORS.critical}Error: ${flag} ${destination} is a directory; give a file path.${COLORS.reset}`);
+      return SCAN_EXIT.usage;
+    }
+  }
   const log = machineReadable
     ? (...parts: unknown[]) => console.error(...parts)
     : (...parts: unknown[]) => console.log(...parts);
@@ -1627,12 +1817,49 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   const image = args.image;
   const targetKind: 'path' | 'image' = image ? 'image' : 'path';
   const remote = !image && classifySource(args.target).kind === 'remote';
-  const target = image ?? (remote ? args.target : resolve(args.target));
+  let target = image ?? (remote ? args.target : resolve(args.target));
   // The target is printed and written into the document, and a remote URL can
   // carry a token in its userinfo. The scanner needs the real URL to clone.
   // Nothing that is reported does, so everything a person or a pipeline reads
   // gets the version with the credential removed.
   const reportedTarget = remote ? scrubUrl(target) : target;
+
+  // Target selection: which files this scan reads, and why the rest were
+  // skipped. A local path target is selected once here, so the native scanners
+  // and the engine adapter read the same set.
+  let selection: TargetSelection | null = null;
+  if (targetKind === 'path' && !remote) {
+    try {
+      selection = selectTargets(target, {
+        include: args.include,
+        exclude: args.exclude,
+        useGitIgnore: args.useGitIgnore,
+        projectRoot: args.projectRoot,
+      });
+    } catch (error) {
+      if (error instanceof TargetSelectionError) {
+        console.error(`${COLORS.critical}${error.message}${COLORS.reset}`);
+        return SCAN_EXIT.usage;
+      }
+      throw error;
+    }
+    // The selection resolved the target (a symlinked --project-root target is
+    // walked under its real path), so every later reader gets the same path.
+    if (selection.exists) target = selection.target;
+    if (selection.exists && selection.skipped.length > 0) {
+      logLine(`${COLORS.dim}${selectionSummary(selection)}${COLORS.reset}\n`);
+    }
+    // Nothing selected is a run that checked nothing. A history scan still has
+    // blobs to read, so it is not short-circuited on an empty tree selection.
+    if (selection.exists && selection.files.length === 0 && !args.history) {
+      const reason =
+        selection.skippedReason ??
+        selection.skipped.find((entry) => entry.kind !== 'git')?.reason ??
+        'no file matched the target selection';
+      log(`${COLORS.critical}Scan did not run: ${reason}${COLORS.reset}\n`);
+      return SCAN_EXIT.inconclusive;
+    }
+  }
 
   // Determine which tools to run
   let selectedTools = args.tools;
@@ -1696,18 +1923,37 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
     args.includeTests ||
+    selection ||
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
+            ...(args.fast || selection
+              ? {
+                  opengrep: {
+                    config: {
+                      ...(args.fast ? { interprocedural: false } : {}),
+                      ...(selection?.exists
+                        ? {
+                            ...(args.include.length > 0 ? { includePatterns: args.include } : {}),
+                            ...(args.exclude.length > 0 ? { excludePatterns: args.exclude } : {}),
+                            useGitIgnore: args.useGitIgnore,
+                            ...(args.projectRoot ? { projectRoot: selection.projectRoot } : {}),
+                          }
+                        : {}),
+                    },
+                  },
+                }
+              : {}),
             ...(args.includeTests
               ? { dependencies: { enabled: true, config: { includeTests: true } } }
               : {}),
+            ...(selection?.exists ? { 'arniko-iac': { config: { files: selection.files } } } : {}),
             ...(args.validateSecrets ||
             args.history ||
             args.secretsRules ||
             args.secretsBaseline ||
             args.writeSecretsBaseline ||
+            selection ||
             process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
@@ -1722,6 +1968,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
                       ...(args.writeSecretsBaseline
                         ? { baselineWritePath: args.writeSecretsBaseline }
                         : {}),
+                      ...(selection?.exists ? { files: selection.files } : {}),
                     },
                   },
                 }
@@ -1822,6 +2069,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       args.includeTests,
       args.includeDev,
       (findings) => orchestrator.rescore(findings),
+      selection?.files ?? null,
     )
   );
   if (images.length > 0) log(`${imageLines(images)}\n`);
@@ -1884,6 +2132,26 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     }
   }
 
+  // Rule-defined local fixes. The report above describes the scan that ran; the
+  // fixes are computed from the same findings and applied only when --autofix
+  // was asked for. A rejected or declined fix is named, never silently dropped.
+  let ruleFixes: RuleFixEdit[] = [];
+  if (ruleFixRules.length > 0 && !nothingRan) {
+    const open = reported.findings.filter((finding) => finding.suppression === null);
+    const fixReport = await ruleFixesFor(open, ruleFixRules, { root: target, write: args.autofix });
+    ruleFixes = fixReport.edits;
+    const { patched, declined, rejected, 'no-rule': noRule, 'not-located': notLocated, 'file-unreadable': unreadable } = fixReport.summary;
+    log(
+      `${COLORS.dim}Autofix: ${patched} patched, ${declined} declined, ${rejected} rejected, ${noRule} no rule, ${notLocated} not located, ${unreadable} unreadable${
+        args.autofix ? '' : ' (dry run: nothing written)'
+      }${COLORS.reset}`,
+    );
+    for (const outcome of fixReport.outcomes) {
+      if (outcome.status === 'patched' || outcome.status === 'no-rule') continue;
+      log(`${COLORS.dim}  - ${outcome.file ?? '(no file)'}:${outcome.line ?? '-'} ${outcome.status}: ${outcome.reason ?? ''}${COLORS.reset}`);
+    }
+  }
+
   if (args.writeBaseline && args.baselineReason) {
     const written = writeBaseline(reported, {
       reason: args.baselineReason,
@@ -1930,10 +2198,14 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   }
 
   stages.begin('output');
-  const output =
-    nothingRan && args.format === 'table'
+  const matches = args.filesWithMatches ? filesWithMatches(reported) : '';
+  const output = args.filesWithMatches
+    ? matches.length > 0
+      ? `${matches}\n`
+      : ''
+    : nothingRan && args.format === 'table'
       ? null
-      : renderReport(reported, args.format, { toolVersion: packageVersion() }).body;
+      : renderReport(reported, args.format, { toolVersion: packageVersion(), ruleFixes }).body;
 
   // Write or print output
   if (output === null) {
@@ -1963,10 +2235,18 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     writeFileSync(
       args.sarif,
       SarifExporter.toJson(
-        sarifFromContract(reported, { driverName: 'arniko', toolVersion: packageVersion() }),
+        sarifWithRuleFixes(reported, { driverName: 'arniko', toolVersion: packageVersion(), ruleFixes }),
       ),
     );
     log(`${COLORS.dim}SARIF written to ${args.sarif}${COLORS.reset}`);
+  }
+  if (args.junitXml) {
+    writeFileSync(args.junitXml, renderReport(reported, 'junit', { toolVersion: packageVersion() }).body);
+    log(`${COLORS.dim}JUnit XML written to ${args.junitXml}${COLORS.reset}`);
+  }
+  if (args.gitlabSast) {
+    writeFileSync(args.gitlabSast, renderReport(reported, 'gitlab-sast', { toolVersion: packageVersion() }).body);
+    log(`${COLORS.dim}GitLab SAST report written to ${args.gitlabSast}${COLORS.reset}`);
   }
   stages.end('output');
   stages.print();
@@ -2021,8 +2301,7 @@ function writeAll(stream: NodeJS.WriteStream, text: string): Promise<void> {
 }
 
 // Resolve where the SBOM goes: null means stdout. A directory, or a path ending in
-// a separator, gets the default file name; `-o` with no value means the default
-// name in the cwd.
+// a separator, gets the default file name. A bare `-o` is refused at parse time.
 function resolveSbomDestination(args: ParsedArgs, defaultName: string): string | null {
   if (!args.outputGiven) return null;
 

@@ -1,4 +1,4 @@
-# 0043. CLI invocation, error suppression and log lists are native behavior
+# 0046. CLI invocation, error suppression and log lists are native behavior
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

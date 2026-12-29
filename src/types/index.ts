@@ -269,7 +269,12 @@ export interface OpenGrepConfig {
    */
   interprocedural?: boolean;
   excludePatterns?: string[];
+  includePatterns?: string[];
   maxFileSize?: number;     // Skip files larger than this (bytes)
+  /** Respect `.gitignore` when the target is in a git repository. Default true. */
+  useGitIgnore?: boolean;
+  /** The project root `.gitignore` and `.semgrepignore` are read from. */
+  projectRoot?: string;
 }
 
 export interface OpenGrepFinding extends ScanFinding {

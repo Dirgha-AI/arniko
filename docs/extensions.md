@@ -5,10 +5,13 @@ forking Arniko. This page is the contract for doing that: the format, the
 programmatic entry point, the compatibility promise, and the harness that proves a
 check actually fires.
 
-Three forms exist, and they report through one outcome vocabulary:
+Four forms exist, and they report through one outcome vocabulary:
 
 - **Declarative.** A YAML or JSON document in `arniko.check/1`. It names files and
   a text pattern. This covers a check over source code.
+- **Rule collection.** A YAML or JSON document in `arniko.rules/1` holding several
+  rules under a top-level `rules` key. Each rule names its languages and matches
+  with the same text conditions a declarative check uses.
 - **Infrastructure pack.** A YAML file in the format the shipped IaC checks use.
   It judges resources in Terraform, Kubernetes, CloudFormation, Dockerfile and IAM
   policy documents. Arniko reads it with the same schema and runs it on the same
@@ -16,11 +19,12 @@ Three forms exist, and they report through one outcome vocabulary:
 - **Plugin.** A module that exports `defineCheck({...})`. Use it when a check needs
   logic neither document format can express.
 
-A bundle is a directory holding all three:
+A bundle is a directory holding all four:
 
 ```
 .arniko/checks/
   no-wildcard.check.yaml     # text check
+  acme.rules.yaml            # rule collection
   tenant-log.check.mjs       # plugin
   buckets.iac.yaml           # infrastructure pack
 ```
@@ -131,6 +135,44 @@ time, and the finding lands on the line where the match starts. A pattern that
 does not compile fails when the bundle loads.
 
 The file set comes from `targets.include`.
+
+### Rule collections
+
+A rule collection is one YAML or JSON document holding several rules under a
+top-level `rules` key. Each rule sits immediately below that key:
+
+```yaml
+version: arniko.rules/1
+rules:
+  - id: acme/no-eval-call
+    message: eval() runs its argument as code
+    severity: high
+    languages: [python]
+    match:
+      all:
+        - kind: text
+          pattern: 'eval\s*\('
+```
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Stable identifier, unique in the bundle. Appears as `ruleId` on every finding. |
+| `message` | The finding's title. Required. |
+| `severity` | `critical`, `high`, `medium`, `low` or `info`. Author-assigned. |
+| `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
+| `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
+| `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
+
+A rule collection is a native document, not an import of another engine's rule
+format. Structural pattern syntax (`pattern`, `patterns`, `pattern-either`,
+`pattern-regex`, metavariable constraints, `mode`, `fix`, `paths`) is refused
+with the key named rather than converted into a text match. A rule selects the
+files whose native language is one of its `languages`; a target with no such file
+is `skipped`, never clean. A language this build has no native parser for is
+refused with the supported languages named. A collection is read from the local
+bundle only; nothing fetches a rule from a registry or a URL. `arniko check
+lint`, `test`, `list` and `run` read `*.rules.yaml` and `*.rules.json`; a
+collection that does not validate fails the whole bundle.
 
 ### Infrastructure checks
 

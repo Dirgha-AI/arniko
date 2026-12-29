@@ -35,3 +35,6 @@ allowBuilds:
   # allowed-but-unnecessary for the same reason as the grammars above.
   tree-sitter-swift: false
   tree-sitter-cli: false
+  # `tree-sitter-bash` ships the same prebuilds for every supported platform.
+  tree-sitter-bash: false
+  "@tree-sitter-grammars/tree-sitter-lua": false

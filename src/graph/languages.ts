@@ -120,6 +120,15 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   } else if (lang === 'rs') {
     const mod = await import('tree-sitter-rust');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'sh') {
+    const mod = await import('tree-sitter-bash');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'lua') {
+    // The package is ESM with a directory `main`, which Node's ESM resolver
+    // still loads but TypeScript's Node16 resolution does not; the explicit
+    // entry file is the same module the package's `main` names.
+    const mod = await import('@tree-sitter-grammars/tree-sitter-lua/bindings/node/index.js');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -160,6 +169,15 @@ const PHP_EXT = new Set(['.php']);
 const SWIFT_EXT = new Set(['.swift']);
 /** Rust source files. Generated code lives under `target/`, which the walk skips. */
 const RS_EXT = new Set(['.rs']);
+/**
+ * Bash scripts.
+ *
+ * `.zsh` is not here: zsh has its own grammar and its own syntax, and reading
+ * one with the Bash grammar would claim an analysis of a file whose syntax we
+ * never matched. It stays a source file in a language the graph does not model.
+ */
+const SH_EXT = new Set(['.sh', '.bash']);
+const LUA_EXT = new Set(['.lua']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -186,6 +204,26 @@ const CPP_EXT = new Set([
   '.ixx',
 ]);
 
+/** Every file extension each native language reads, from the same sets `langOf` uses. */
+export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
+  ts: [...TS_EXT],
+  js: [...JS_EXT],
+  py: [...PY_EXT],
+  java: [...JAVA_EXT],
+  kt: [...KT_EXT],
+  scala: [...SCALA_EXT],
+  go: [...GO_EXT],
+  rb: [...RB_EXT],
+  php: [...PHP_EXT],
+  swift: [...SWIFT_EXT],
+  rs: [...RS_EXT],
+  cpp: [...CPP_EXT],
+  c: [...C_EXT],
+  cs: [...CS_EXT],
+  sh: [...SH_EXT],
+  lua: [...LUA_EXT],
+};
+
 export function langOf(file: string): Lang | null {
   const ext = path.extname(file).toLowerCase();
   if (TS_EXT.has(ext)) return 'ts';
@@ -199,6 +237,8 @@ export function langOf(file: string): Lang | null {
   if (PHP_EXT.has(ext)) return 'php';
   if (SWIFT_EXT.has(ext)) return 'swift';
   if (RS_EXT.has(ext)) return 'rs';
+  if (SH_EXT.has(ext)) return 'sh';
+  if (LUA_EXT.has(ext)) return 'lua';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -219,6 +259,8 @@ const SOURCE_EXT = new Set([
   ...PHP_EXT,
   ...SWIFT_EXT,
   ...RS_EXT,
+  ...SH_EXT,
+  ...LUA_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
