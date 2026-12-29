@@ -50,7 +50,7 @@ import {
   type OutputFormat,
 } from './exporters/registry.js';
 import { loadRuleSet } from './detectors/ruleEngine.js';
-import { runCi, parseFailOn } from './ci/index.js';
+import { runCi, parseFailOn, renderTemplate, TEMPLATE_NAMES } from './ci/index.js';
 import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
@@ -238,6 +238,10 @@ interface ParsedArgs {
   sarif: string | null;
   summary: string | null;
   policy: string | null;
+  /** `--template`: print the CI workflow template for this provider or adapter. */
+  template: string | null;
+  /** `--schedule`: the five-field UTC cron expression a template embeds. */
+  schedule: string | null;
   version: boolean;
   help: boolean;
   /**
@@ -415,6 +419,8 @@ function parseArgs(): ParsedArgs {
     sarif: null,
     summary: null,
     policy: null,
+    template: null,
+    schedule: null,
     positional: null,
     version: false,
     help: false,
@@ -774,6 +780,22 @@ function parseArgs(): ParsedArgs {
           i++;
         }
         break;
+      case '--template':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.template = nextArg;
+          i++;
+        } else {
+          result.errors.push('--template needs a provider name, e.g. --template github');
+        }
+        break;
+      case '--schedule':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.schedule = nextArg;
+          i++;
+        } else {
+          result.errors.push('--schedule needs a five-field UTC cron expression, e.g. "0 3 * * *"');
+        }
+        break;
       case '--port':
       case '-p':
         if (nextArg) {
@@ -1015,6 +1037,12 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
   --base <ref|dir>       What the change starts from: a commit, tag or branch
                          (e.g. origin/main), or a directory to compare as a tree
   --head <ref|dir>       What is under test: a ref, or a directory
+  --template <name>      Print the CI workflow template for one provider or
+                         adapter and exit 0: ${TEMPLATE_NAMES.join(', ')}.
+                         Writes to stdout unless --output names a file; the
+                         suggested path goes to stderr
+  --schedule <cron>      A five-field UTC cron expression for a scheduled run
+                         (--template github)
   --target <path>        Directory of the git repository refs resolve in
                          (default: .)
   --only-introduced      Show only what the change introduced: new findings with
@@ -1151,6 +1179,7 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko ci --base origin/main --head HEAD --sarif arniko.sarif --summary arniko-ci.json -o comment.md
   arniko ci --base origin/main --head HEAD --only-introduced   # what this change added
   arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.0         # two trees, no git needed
+  arniko ci --template github > .github/workflows/arniko.yml  # a CI workflow template
   arniko verify --finding src/users.ts:12 --cwe CWE-89
   arniko shield --check "user input here"
   arniko mcp                                 # MCP server over stdio
@@ -2764,6 +2793,10 @@ async function handleVerify(args: ParsedArgs): Promise<number> {
  */
 async function handleCi(args: ParsedArgs): Promise<number> {
   try {
+    if (args.template !== null) return handleCiTemplate(args);
+    if (args.schedule !== null) {
+      throw new CiUsageError('--schedule only applies to --template; a scan takes its refs from --base and --head');
+    }
     if (!args.base || !args.head) {
       throw new CiUsageError(
         'arniko ci needs --base <ref|dir> and --head <ref|dir>, for example --base origin/main --head HEAD'
@@ -2779,6 +2812,27 @@ async function handleCi(args: ParsedArgs): Promise<number> {
   } catch (error) {
     return ciFailure(error, 'arniko ci');
   }
+}
+
+/**
+ * `arniko ci --template <name>`: print the CI workflow template for one
+ * provider or adapter. The template is the command's stdout unless `--output`
+ * names a file, so `arniko ci --template github > .github/workflows/arniko.yml`
+ * and `--output` mean the same thing. The suggested path goes to stderr.
+ */
+function handleCiTemplate(args: ParsedArgs): number {
+  if (args.base !== null || args.head !== null) {
+    throw new CiUsageError('arniko ci --template writes a workflow; --base and --head are for a scan');
+  }
+  const rendered = renderTemplate(args.template ?? '', {
+    tools: args.tools.length > 0 ? args.tools : undefined,
+    failOn: args.failOn.length > 0 ? args.failOn.join(',') : undefined,
+    schedule: args.schedule ?? undefined,
+  });
+  if (args.output) writeFileSync(args.output, rendered.content);
+  else writeFileSync(1, rendered.content);
+  console.error(`${COLORS.dim}Template: ${rendered.name} → ${rendered.file}${COLORS.reset}`);
+  return 0;
 }
 
 /**
