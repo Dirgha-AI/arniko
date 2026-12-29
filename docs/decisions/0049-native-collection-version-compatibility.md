@@ -1,6 +1,6 @@
 # 0049. Native collection bounds name the running Arniko version
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Governs:** `src/extensions/`, `tests/extensions/`, `docs/extensions.md`
 - **Decision owner:** Department 1 — Scanners and adapters
