@@ -275,6 +275,8 @@ export interface OpenGrepConfig {
   /** `--lang`: the language of explicit files with an unknown extension. */
   lang?: string;
   maxFileSize?: number;     // Skip files larger than this (bytes)
+  /** Maximum parallel SAST engine workers. Not a limit on other helper processes. */
+  jobs?: number;
   /** Respect `.gitignore` when the target is in a git repository. Default true. */
   useGitIgnore?: boolean;
   /** The project root `.gitignore` and `.semgrepignore` are read from. */

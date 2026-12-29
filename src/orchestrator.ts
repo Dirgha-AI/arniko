@@ -3,6 +3,7 @@ import { checkedNothing } from './cliOutcome.js';
 import type { DatabaseClient, DatabaseSchema, Persistence } from './db/persistence.js';
 import { normaliseSeverity, type ScannerOutcome } from './scanners/contract.js';
 import { parseCvss } from './triage/cvss.js';
+import { runBounded } from './cli/workflow.js';
 import { excludeDevDependencyFindings } from './dependencies/findings.js';
 import { GarakScanner } from './scanners/garak.js';
 import { OpenGrepScanner } from './scanners/opengrep.js';
@@ -1045,82 +1046,88 @@ export class ArnikoOrchestrator {
       void scanner?.checkInstalled?.().catch(() => false);
     }
 
-    const queue = [...enabled];
+    const outcomes: Array<{ report: ScannerReport; findings: Finding[] }> = [];
     let persistenceError: string | undefined;
     let loggedFindings = 0;
 
-    this.queuedScanners += queue.length;
+    this.queuedScanners += enabled.length;
     scanQueueDepth.set({}, this.queuedScanners);
 
-    const scannerWorker = async (): Promise<void> => {
-      for (;;) {
-        const tool = queue.shift();
-        if (!tool) return;
+    const scannerWorker = async (tool: string, index: number): Promise<void> => {
+      this.queuedScanners -= 1;
+      scanQueueDepth.set({}, this.queuedScanners);
+      this.runningScanners += 1;
+      scannersRunning.set({}, this.runningScanners);
 
-        this.queuedScanners -= 1;
-        scanQueueDepth.set({}, this.queuedScanners);
-        this.runningScanners += 1;
-        scannersRunning.set({}, this.runningScanners);
-
-        try {
-          const outcome = await this.runOneScanner(tool, targetId, targetType);
-          if (outcome.findings.length > 0) {
-            if (store) {
-              try {
-                await this.persistFindings(scanId, outcome.findings);
-              } catch (error) {
-                const message = `findings from ${tool} could not be persisted: ${
-                  error instanceof Error ? error.message : String(error)
-                }`;
-                persistenceError ??= message;
-                outcome.report.status = 'failed';
-                outcome.report.reason = message;
-              }
-            }
-            // Findings stay in memory even when persistence failed, so a broken
-            // database degrades storage, not the scan result.
-            findings.push(...outcome.findings);
-            // At debug level a finding is logged by where it is and what rule
-            // fired — never the text that matched, which is the secret itself.
-            // Capped so a scan with ten thousand findings does not become a
-            // log flood; the scan's own record carries the count.
-            for (const finding of outcome.findings) {
-              if (loggedFindings >= MAX_LOGGED_FINDINGS) break;
-              loggedFindings += 1;
-              logger.debug('scan.finding', {
-                scan_id: scanId,
-                scanner: finding.tool,
-                rule: finding.ruleId ?? finding.rule,
-                severity: finding.severity,
-                file: finding.file,
-                line: finding.line,
-              });
+      try {
+        const outcome = await this.runOneScanner(tool, targetId, targetType);
+        if (outcome.findings.length > 0) {
+          if (store) {
+            try {
+              await this.persistFindings(scanId, outcome.findings);
+            } catch (error) {
+              const message = `findings from ${tool} could not be persisted: ${
+                error instanceof Error ? error.message : String(error)
+              }`;
+              persistenceError ??= message;
+              outcome.report.status = 'failed';
+              outcome.report.reason = message;
             }
           }
-
-          if (outcome.report.status === 'skipped') {
-            scannerSkips.inc({ scanner: tool, reason: skipReasonClass(outcome.report.reason) });
+          // Findings stay in memory even when persistence failed, so a broken
+          // database degrades storage, not the scan result. Input order below
+          // is independent of the order these workers finish in.
+          findings.push(...outcome.findings);
+          for (const finding of outcome.findings) {
+            if (loggedFindings >= MAX_LOGGED_FINDINGS) break;
+            loggedFindings += 1;
+            logger.debug('scan.finding', {
+              scan_id: scanId,
+              scanner: finding.tool,
+              rule: finding.ruleId ?? finding.rule,
+              severity: finding.severity,
+              file: finding.file,
+              line: finding.line,
+            });
           }
-          reports.push(outcome.report);
-          if (mem) mem.scanners = [...reports];
-        } finally {
-          this.runningScanners -= 1;
-          scannersRunning.set({}, this.runningScanners);
         }
+        if (outcome.report.status === 'skipped') {
+          scannerSkips.inc({ scanner: tool, reason: skipReasonClass(outcome.report.reason) });
+        }
+        outcomes[index] = outcome;
+      } catch (error) {
+        // runOneScanner is designed not to throw. If an adapter ever violates
+        // that contract, do not abandon queued tools or leave a scan pending.
+        outcomes[index] = {
+          report: {
+            tool,
+            status: 'failed',
+            durationMs: 0,
+            findings: 0,
+            reason: `scanner worker failed: ${error instanceof Error ? error.message : String(error)}`,
+          },
+          findings: [],
+        };
+      } finally {
+        this.runningScanners -= 1;
+        scannersRunning.set({}, this.runningScanners);
+        reports.splice(0, reports.length, ...reports.filter((entry) => !enabled.includes(entry.tool)), ...outcomes.filter(Boolean).map((entry) => entry.report));
+        if (mem) mem.scanners = [...reports];
       }
     };
 
-    const workerCount = Math.max(1, Math.min(this.concurrency, queue.length));
     stages.begin('scanner_execution');
     try {
-      await Promise.all(Array.from({ length: workerCount }, () => scannerWorker()));
+      await runBounded(enabled, this.concurrency, (tool, index) => scannerWorker(tool, index));
     } finally {
       stages.end('scanner_execution');
-      // A worker that threw leaves tasks in the queue; they will never run, so
-      // they must not be counted as waiting work forever.
-      this.queuedScanners -= queue.length;
-      scanQueueDepth.set({}, Math.max(0, this.queuedScanners));
+      // Any unadmitted emergency rejection is still a counted terminal task,
+      // not a queue entry that waits forever. Ordinary worker errors are
+      // converted to failed outcomes above, so this is normally zero already.
+      this.queuedScanners = 0;
+      scanQueueDepth.set({}, this.queuedScanners);
     }
+    findings.splice(0, findings.length, ...outcomes.flatMap((outcome) => outcome.findings));
 
     // The graph is asked about every location the scanners reported, once, here:
     // scoring is a synchronous pass, and the answers have to travel with the scan
