@@ -44,7 +44,7 @@ export const ACCEPTANCE_TESTS = [
   'Every CRA vulnerability and incident key is tied to awareness times and the correct final-update clock; an offline alert is not a submitted notification.',
   'Every SBOM notification and tool status keeps software publisher/source/dependency scope and latest SBOM version clear. No free text is promoted to a severity enum.',
   'Every `passed/failed/control status` has an independently defined scope, tested item and evidence. `none` is not passed, zero findings not compliance, warnings and skipped not failures, and taint reachability is not exploitability.',
-  'Advisory SLSA verification preserves errors and tuples. Builder identity, subjects and dependencies fail closed appropriately. An engine attaches no engine verdict.',
+  'Advisory SLSA verification preserves errors and tuples. Builder identity, subjects and dependencies fail closed appropriately. An engine attaches **no engine verdict**.',
   'A `complete` advisory review means contract-faithful evidence leads, not all possible controls automatically passing; an operational, legal or independent audit remains separately named.',
 ] as const;
 export interface AvatarDelegationLink {
@@ -209,7 +209,6 @@ const SEVERITY_SET: ReadonlySet<string> = new Set(SEVERITIES);
 const CONTROL_STATUS_SET: ReadonlySet<string> = new Set(CONTROL_STATUSES);
 const ENFORCEMENT_SET: ReadonlySet<string> = new Set(ENFORCEMENT_DECISIONS);
 const NOTIFICATION_SET: ReadonlySet<string> = new Set(NOTIFICATION_STATUSES);
-const CLOCK_SET: ReadonlySet<string> = new Set(FINAL_UPDATE_CLOCKS);
 const ASSURANCE_KINDS = ['eu_declaration_of_conformity', 'customer_isms_scope_soa', 'accredited_certification_body_certificate', 'soc_auditor_opinion'] as const;
 export function isOpenState(state: FindingState): boolean {
   return OPEN_STATES.has(state);
@@ -222,7 +221,8 @@ export function summariseControlStatuses(observations: readonly ControlObservati
 export function resolveReproduceUri(envelope: EvidenceEnvelope, uri: string): EvidenceRecord | null {
   const match = /^dirgha:\/\/report\/([^/]+)\/evidence\/([^/]+)$/.exec(uri);
   if (!match || match[1] !== envelope.document_integrity.report_id) return null;
-  return envelope.evidence_reproducibility.evidence.find((row) => row.evidence_id === match[2]) ?? null;
+  const rows = envelope.evidence_reproducibility.evidence.filter((row) => row.reproduce_uri === uri && row.evidence_id === match[2]);
+  return rows.length === 1 ? rows[0]! : null;
 }
 function iso(date: Date): string {
   return date.toISOString().replace('.000Z', 'Z');
@@ -249,8 +249,11 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
   const admin = envelope.report_administration;
   const integrity = envelope.document_integrity;
   const evidence = envelope.evidence_reproducibility.evidence;
+  const evidenceIds = new Set(evidence.map((row) => row.evidence_id));
   const disclosure = envelope.vulnerability_remediation_disclosure;
   const gaps = [...assessment.evidence_gaps, ...appendices.declared_gaps];
+  if (integrity.identity_binding_status === 'attested' && (!integrity.identity_id || !integrity.posture_attestation_digest)) add(7, 'identity_attested_without_evidence', 'attested identity binding needs identity_id and posture_attestation_digest');
+  if (integrity.identity_binding_status === 'placeholder' && (integrity.identity_id || integrity.posture_attestation_digest || integrity.avatar_delegation_chain.length > 0)) add(7, 'identity_placeholder_with_fields', 'placeholder identity binding carries no identity fields');
   for (const finding of findings) {
     if (!ENFORCEMENT_SET.has(finding.enforcement_decision) || (finding.enforcement_decision as string) === 'compliant') add(1, 'policy_input_not_undecided', `${finding.finding_id}: '${finding.enforcement_decision}' is not a recorded decision`);
     if (finding.policy_input_status !== 'complete' && finding.enforcement_decision !== 'error' && finding.enforcement_decision !== 'undecided') add(1, 'policy_input_not_undecided', `${finding.finding_id}: policy input '${finding.policy_input_status}' decided '${finding.enforcement_decision}'`);
@@ -261,7 +264,6 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
   const targetRef = target.asset_id || target.repository || target.artifact_id || target.image || target.service_url;
   if (!targetRef) add(2, 'target_missing', 'no target reference is recorded');
   if (target.included_files.length === 0) add(2, 'included_files_missing', 'included_files is empty');
-  if (target.excluded_files.length === 0 && target.excluded_patterns.length === 0) add(2, 'exclusions_missing', 'no file exclusions or patterns are recorded');
   const versionFields: Array<[string, unknown]> = [
     ['scanner_id', assessment.scanner_id.length], ['scanner_version', Object.keys(assessment.scanner_version).length], ['ruleset_id', assessment.ruleset_id], ['ruleset_version', assessment.ruleset_version],
     ['ruleset_digest', assessment.ruleset_digest], ['backend_version', assessment.backend_version], ['policy_bundle', assessment.policy_bundle], ['policy_revision', assessment.policy_revision], ['policy_signature', assessment.policy_signature],
@@ -272,6 +274,8 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
     if (!resolveReproduceUri(envelope, row.reproduce_uri)) add(2, 'reproduce_uri_unresolved', `${row.evidence_id}: ${row.reproduce_uri} does not resolve`);
     if (row.target_ref !== targetRef) add(2, 'reproduce_target_mismatch', `${row.evidence_id}: target_ref '${row.target_ref}' is not '${targetRef}'`);
   }
+  for (const finding of findings) if (!resolveReproduceUri(envelope, finding.reproduce_uri)) add(2, 'reproduce_uri_unresolved', `${finding.finding_id}: ${finding.reproduce_uri} does not resolve`);
+  for (const finding of findings) if (finding.target !== targetRef) add(2, 'reproduce_target_mismatch', `${finding.finding_id}: target '${finding.target}' is not '${targetRef}'`);
   const checkNotification = (id: string, row: { notification_status: NotificationStatus; reported_to_authority_at: string | null; signed_notification_id: string | null; signed_notification_receipt: string | null }) => {
     if (!NOTIFICATION_SET.has(row.notification_status)) add(3, 'notification_status_unknown', `${id}: '${row.notification_status}' is not a notification status`);
     if ((row.notification_status === 'submitted' || row.notification_status === 'acknowledged') && (!row.reported_to_authority_at || !row.signed_notification_id || !row.signed_notification_receipt)) add(3, 'submission_without_receipt', `${id}: '${row.notification_status}' needs a reported time, notification id and receipt`);
@@ -279,8 +283,9 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
   };
   for (const vuln of disclosure.vulnerabilities) {
     if (!vuln.awareness_at) add(3, 'cra_awareness_missing', `${vuln.vulnerability_id}: awareness_at is required`);
-    if (!CLOCK_SET.has(vuln.final_update_clock)) add(3, 'cra_clock_unknown', `${vuln.vulnerability_id}: '${vuln.final_update_clock}' is not a CRA clock`);
+    if (vuln.final_update_clock !== 'none' && vuln.final_update_clock !== 'cra_vulnerability_14d_after_corrective_measure') add(3, 'cra_clock_unknown', `${vuln.vulnerability_id}: '${vuln.final_update_clock}' is not a CRA vulnerability clock`);
     if (vuln.final_update_clock === 'cra_vulnerability_14d_after_corrective_measure') {
+      if (!vuln.corrective_measure_available_at) add(3, 'cra_clock_anchor_missing', `${vuln.vulnerability_id}: the 14-day clock needs corrective_measure_available_at`);
       const expected = vuln.corrective_measure_available_at ? addDays(vuln.corrective_measure_available_at, 14) : null;
       if (vuln.final_update_deadline !== expected) add(3, 'cra_final_update_clock_wrong', `${vuln.vulnerability_id}: deadline ${vuln.final_update_deadline} is not ${expected}`);
     }
@@ -288,10 +293,12 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
   }
   for (const incident of disclosure.incidents) {
     if (!incident.awareness_at) add(3, 'cra_awareness_missing', `${incident.incident_id}: awareness_at is required`);
+    if (incident.final_update_clock !== 'none' && incident.final_update_clock !== 'cra_severe_incident_1month_after_notification') add(3, 'cra_clock_unknown', `${incident.incident_id}: '${incident.final_update_clock}' is not a CRA incident clock`);
     if (incident.final_update_clock === 'cra_severe_incident_1month_after_notification') {
+      if (!incident.notification_at) add(3, 'cra_clock_anchor_missing', `${incident.incident_id}: the 1-month clock needs notification_at`);
       const expected = incident.notification_at ? addMonths(incident.notification_at, 1) : null;
       if (incident.final_update_deadline !== expected) add(3, 'cra_final_update_clock_wrong', `${incident.incident_id}: deadline ${incident.final_update_deadline} is not ${expected}`);
-    } else if (incident.final_update_clock !== 'none') add(3, 'cra_clock_unknown', `${incident.incident_id}: '${incident.final_update_clock}' is not a CRA incident clock`);
+    }
     checkNotification(incident.incident_id, incident);
   }
   for (const finding of findings) if (!SEVERITY_SET.has(finding.severity)) add(4, 'severity_not_enum', `${finding.finding_id}: severity '${finding.severity}' is not a severity enum value`);
@@ -306,13 +313,14 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
   for (const status of CONTROL_STATUSES) if (assessment.control_status[status] !== counts[status]) add(5, 'control_summary_mismatch', `control_status.${status} is ${assessment.control_status[status]}, observations give ${counts[status]}`);
   for (const observation of control_observations) {
     if (!CONTROL_STATUS_SET.has(observation.status)) add(5, 'control_status_unknown', `${observation.control_id}: '${observation.status}' is not a control status`);
-    if (!observation.scope || !observation.tested_item || observation.evidence_refs.length === 0) add(5, 'control_status_without_evidence', `${observation.control_id}: status '${observation.status}' needs scope, tested_item and evidence_refs`);
+    if (!observation.scope || !observation.tested_item || observation.evidence_refs.length === 0 || observation.evidence_refs.some((ref) => !evidenceIds.has(ref))) add(5, 'control_status_without_evidence', `${observation.control_id}: status '${observation.status}' needs scope, tested_item and evidence_refs that resolve`);
   }
-  for (const finding of findings) if ((finding.exploitability === 'exploitable' || finding.status === 'exploitable') && !finding.execution_proof) add(5, 'reachability_is_not_exploitability', `${finding.finding_id}: exploitability requires an execution proof`);
+  for (const finding of findings) if ((finding.exploitability === 'exploitable' || finding.status === 'exploitable') && (finding.executed_or_warn_only !== 'executed' || !finding.execution_proof || (finding.status === 'exploitable' && finding.exploitability === 'not_exploitable'))) add(5, 'reachability_is_not_exploitability', `${finding.finding_id}: exploitability requires an executed check and an execution proof`);
   const slsa = appendices.slsa_verification;
   if (slsa.engine_verdict !== null) add(6, 'engine_verdict_attached', 'SLSA verification must carry no engine verdict');
   if (slsa.advisory !== true) add(6, 'slsa_not_advisory', 'SLSA verification is advisory');
   if (slsa.errors.length > 0 && slsa.verified) add(6, 'slsa_errors_ignored', 'SLSA verification has errors but is marked verified');
+  if (slsa.verified && slsa.tuples.length === 0) add(6, 'slsa_failed_open', 'SLSA verification is marked verified with no tuples');
   for (const tuple of slsa.tuples) if ((!tuple.builder_id || !tuple.subject_digest || tuple.dependency_digests.length === 0) && slsa.verified) add(6, 'slsa_failed_open', 'SLSA verification is marked verified with an incomplete builder, subject or dependency tuple');
   if (admin.disclaimer !== EVIDENCE_DISCLAIMER) add(7, 'disclaimer_mismatch', 'Section 2 disclaimer is not the approved wording');
   const complete = admin.review_status === 'complete' || admin.report_marker === 'completed' || admin.report_marker === 'signed_assurance';

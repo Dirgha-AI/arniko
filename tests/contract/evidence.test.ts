@@ -146,10 +146,15 @@ describe('dirgha.evidence/v1 envelope', () => {
     expect(good().framework_assessment_configuration.interchange_formats.map((f) => `${f.format}@${f.version}`)).toEqual([
       'sarif@2.1.0', 'cyclonedx@1.6', 'spdx@2.3', 'gitlab_sast@15.0.0',
     ]);
-    expect(ACCEPTANCE_TESTS).toHaveLength(7);
-    expect(ACCEPTANCE_TESTS[0]).toContain('never “compliant.”');
-    expect(ACCEPTANCE_TESTS[4]).toContain('`none` is not passed');
-    expect(ACCEPTANCE_TESTS[6]).toContain('A `complete` advisory review');
+    expect(ACCEPTANCE_TESTS).toEqual([
+      'Unknown policy input is a recorded error or `undecided`, never “compliant.” Missing SBOM/production evidence is declared, not silently unscored.',
+      'Every reproduce URI resolves to the exact report target; all file exclusions and rule/backend versions can be reconstructed by a third party.',
+      'Every CRA vulnerability and incident key is tied to awareness times and the correct final-update clock; an offline alert is not a submitted notification.',
+      'Every SBOM notification and tool status keeps software publisher/source/dependency scope and latest SBOM version clear. No free text is promoted to a severity enum.',
+      'Every `passed/failed/control status` has an independently defined scope, tested item and evidence. `none` is not passed, zero findings not compliance, warnings and skipped not failures, and taint reachability is not exploitability.',
+      'Advisory SLSA verification preserves errors and tuples. Builder identity, subjects and dependencies fail closed appropriately. An engine attaches **no engine verdict**.',
+      'A `complete` advisory review means contract-faithful evidence leads, not all possible controls automatically passing; an operational, legal or independent audit remains separately named.',
+    ]);
   });
   it('is deterministic, recomputes the digest and resolves every reproduce URI', () => {
     const first = good();
@@ -168,19 +173,29 @@ const GATE_CASES: Array<{ gate: number; code: string; mutate: (envelope: Evidenc
   { gate: 1, code: 'production_gap_undeclared', mutate: (e) => { e.appendices.declared_gaps = []; e.framework_assessment_configuration.evidence_gaps = []; } },
   { gate: 2, code: 'reproduce_uri_unresolved', mutate: (e) => { e.evidence_reproducibility.evidence[0]!.reproduce_uri = `dirgha://report/${REPORT}/evidence/missing`; } },
   { gate: 2, code: 'reproduce_target_mismatch', mutate: (e) => { e.evidence_reproducibility.evidence[0]!.target_ref = 'repo:other@0000000'; } },
+  { gate: 2, code: 'reproduce_uri_unresolved', mutate: (e) => { e.findings_control_observations.findings[0]!.reproduce_uri = 'dirgha://report/other/evidence/ev_001'; } },
+  { gate: 2, code: 'reproduce_target_mismatch', mutate: (e) => { e.findings_control_observations.findings[0]!.target = 'repo:other@0000000'; } },
+  { gate: 2, code: 'reproduce_uri_unresolved', mutate: (e) => { e.evidence_reproducibility.evidence.push({ ...e.evidence_reproducibility.evidence[0]! }); } },
   { gate: 2, code: 'version_missing', mutate: (e) => { e.framework_assessment_configuration.backend_version = null; } },
   { gate: 3, code: 'cra_final_update_clock_wrong', mutate: (e) => { e.vulnerability_remediation_disclosure.vulnerabilities[0]!.final_update_deadline = '2027-01-01T00:00:00Z'; } },
+  { gate: 3, code: 'cra_clock_unknown', mutate: (e) => { const v = e.vulnerability_remediation_disclosure.vulnerabilities[0]!; v.final_update_clock = 'cra_severe_incident_1month_after_notification'; v.final_update_deadline = null; } },
+  { gate: 3, code: 'cra_clock_anchor_missing', mutate: (e) => { const v = e.vulnerability_remediation_disclosure.vulnerabilities[0]!; v.corrective_measure_available_at = null; v.final_update_deadline = null; } },
+  { gate: 3, code: 'cra_clock_anchor_missing', mutate: (e) => { const i = e.vulnerability_remediation_disclosure.incidents[0]!; i.notification_at = null; i.final_update_deadline = null; } },
   { gate: 3, code: 'offline_alert_counted_as_submitted', mutate: (e) => { e.vulnerability_remediation_disclosure.vulnerabilities[0]!.signed_notification_receipt = 'receipt_forged'; } },
   { gate: 3, code: 'cra_awareness_missing', mutate: (e) => { e.vulnerability_remediation_disclosure.incidents[0]!.awareness_at = null; } },
   { gate: 4, code: 'severity_not_enum', mutate: (e) => { (e.findings_control_observations.findings[0] as unknown as { severity: string }).severity = 'urgent'; } },
   { gate: 4, code: 'sbom_notification_scope_missing', mutate: (e) => { e.vulnerability_remediation_disclosure.sbom_notification!.software_publisher = ''; } },
   { gate: 4, code: 'sbom_latest_version_mismatch', mutate: (e) => { e.vulnerability_remediation_disclosure.sbom_notification!.latest_sbom_version = '1.5'; } },
   { gate: 5, code: 'control_status_without_evidence', mutate: (e) => { e.findings_control_observations.control_observations[0]!.evidence_refs = []; } },
+  { gate: 5, code: 'control_status_without_evidence', mutate: (e) => { e.findings_control_observations.control_observations[0]!.evidence_refs = ['does-not-exist']; } },
   { gate: 5, code: 'control_summary_mismatch', mutate: (e) => { e.findings_control_observations.control_observations[0]!.status = 'none'; e.framework_assessment_configuration.control_status = { ...e.framework_assessment_configuration.control_status, passed: 1, none: 0 }; } },
   { gate: 5, code: 'reachability_is_not_exploitability', mutate: (e) => { e.findings_control_observations.findings[0]!.exploitability = 'exploitable'; } },
+  { gate: 5, code: 'reachability_is_not_exploitability', mutate: (e) => { const f = e.findings_control_observations.findings[0]!; f.status = 'exploitable'; f.exploitability = 'exploitable'; f.executed_or_warn_only = 'not_executed'; f.execution_proof = 'unexecuted-proof'; } },
   { gate: 6, code: 'slsa_errors_ignored', mutate: (e) => { e.appendices.slsa_verification.errors = ['incompleteMaterials: true']; } },
   { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples[0]!.builder_id = null; } },
+  { gate: 6, code: 'slsa_failed_open', mutate: (e) => { e.appendices.slsa_verification.tuples = []; } },
   { gate: 6, code: 'engine_verdict_attached', mutate: (e) => { (e.appendices.slsa_verification as unknown as { engine_verdict: string }).engine_verdict = 'pass'; } },
+  { gate: 7, code: 'identity_attested_without_evidence', mutate: (e) => { e.document_integrity.identity_binding_status = 'attested'; } },
 ];
 describe('the seven acceptance gates', () => {
   it('passes a contract-faithful envelope and fails each gate on the shape it exists for', () => {
@@ -196,6 +211,8 @@ describe('the seven acceptance gates', () => {
       ...validInput(), findings: { findings: [finding({ policy_input_status: 'missing', enforcement_decision: 'allow' })] },
     })).toThrow(EvidenceAcceptanceError);
     expect(() => buildEvidenceEnvelope({ ...completeInput(), integrity: { ...validInput().integrity, signature: null } })).toThrow(EvidenceAcceptanceError);
+    expect(() => buildEvidenceEnvelope({ ...validInput(), integrity: { ...validInput().integrity, identity_binding_status: 'attested' } })).toThrow(EvidenceAcceptanceError);
+    expect(() => buildEvidenceEnvelope({ ...validInput(), target: { ...validInput().target, excluded_files: [], excluded_patterns: [] } })).not.toThrow();
   });
   it('gate 7: complete means contract-faithful evidence, not tool-authored assurance or auto-passed controls', () => {
     const complete = buildEvidenceEnvelope(completeInput());
