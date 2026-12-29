@@ -7,6 +7,7 @@
  * explicit unknown: the walk reports `language_not_modelled`, never a fallback.
  */
 
+import path from 'node:path';
 import { LANG_EXTENSIONS, langOf } from './languages.js';
 import type { Lang } from './types.js';
 
@@ -22,7 +23,11 @@ export interface LanguageIdentity {
   lang: Lang | null;
   name: string;
   aliases: readonly string[];
+  /** Extensions the identity maps, lowercase with the leading dot; partitioned across identities. */
   extensions: readonly string[];
+  /** Exact file names the identity maps, for languages whose name carries the language. */
+  filenames: readonly string[];
+  /** The npm package that ships the grammar, or null for an evaluator-only identity. */
   grammar: string | null;
   reader: LanguageReader;
 }
@@ -33,15 +38,18 @@ export const IDENTITY_BOUNDARY =
 
 interface IdentitySeed {
   id: string;
-  lang: Lang;
+  lang: Lang | null;
   aliases: readonly string[];
-  grammar: string;
+  grammar: string | null;
+  extensions?: readonly string[];
+  filenames?: readonly string[];
   reader?: LanguageReader;
 }
 
 const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'typescript', lang: 'ts', aliases: ['ts'], grammar: 'tree-sitter-typescript' },
-  { id: 'javascript', lang: 'js', aliases: ['js'], grammar: 'tree-sitter-javascript' },
+  { id: 'jsx', lang: 'js', aliases: [], grammar: 'tree-sitter-javascript', extensions: ['.jsx'] },
+  { id: 'javascript', lang: 'js', aliases: ['js'], grammar: 'tree-sitter-javascript', extensions: ['.js', '.mjs', '.cjs'] },
   { id: 'python', lang: 'py', aliases: ['py', 'python3'], grammar: 'tree-sitter-python' },
   { id: 'java', lang: 'java', aliases: [], grammar: 'tree-sitter-java' },
   { id: 'kotlin', lang: 'kt', aliases: ['kt'], grammar: '@tree-sitter-grammars/tree-sitter-kotlin' },
@@ -62,6 +70,23 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'html', lang: 'html', aliases: [], grammar: 'tree-sitter-html', reader: 'data' },
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
+  {
+    id: 'terraform',
+    lang: null,
+    aliases: ['tf'],
+    grammar: null,
+    extensions: ['.tf', '.tfstate'],
+    reader: 'infrastructure',
+  },
+  {
+    id: 'dockerfile',
+    lang: null,
+    aliases: ['docker'],
+    grammar: null,
+    extensions: ['.dockerfile'],
+    filenames: ['Dockerfile', 'Containerfile'],
+    reader: 'infrastructure',
+  },
 ];
 
 /** Every native identity, in one list. The `Lang` union must be covered exactly once. */
@@ -70,7 +95,8 @@ export const LANGUAGE_IDENTITIES: readonly LanguageIdentity[] = IDENTITY_SEEDS.m
   lang: seed.lang,
   name: seed.id,
   aliases: seed.aliases,
-  extensions: LANG_EXTENSIONS[seed.lang],
+  extensions: seed.extensions ?? (seed.lang ? LANG_EXTENSIONS[seed.lang] : []),
+  filenames: seed.filenames ?? [],
   grammar: seed.grammar,
   reader: seed.reader ?? 'extractor',
 }));
@@ -80,6 +106,32 @@ const BY_LANG = new Map<Lang, LanguageIdentity>(
     (identity) => [identity.lang, identity]
   )
 );
+
+const BY_EXTENSION = new Map<string, LanguageIdentity>();
+for (const identity of LANGUAGE_IDENTITIES) {
+  for (const extension of identity.extensions) {
+    if (!BY_EXTENSION.has(extension)) BY_EXTENSION.set(extension, identity);
+  }
+}
+
+/**
+ * File matchers for identities whose names or suffixes an extension alone cannot
+ * express. Each mirrors the reader's own rule: Terraform's `.tf` and state
+ * names, and the Dockerfile and Containerfile names with an optional suffix.
+ */
+const IDENTITY_FILE_MATCHERS: Readonly<Record<string, (file: string) => boolean>> = {
+  terraform: (file) => {
+    const base = path.basename(file);
+    return /\.tf$/i.test(base) || /\.tfstate(\.[^/]*)?$/i.test(base);
+  },
+  dockerfile: (file) => {
+    const base = path.basename(file);
+    return (
+      (/^(Dockerfile|Containerfile)([-.][A-Za-z0-9._-]+)?$/.test(base) && !/\.dockerignore$/i.test(base)) ||
+      /\.dockerfile$/i.test(base)
+    );
+  },
+};
 
 /** Resolve a language id, canonical name or alias, case-insensitively. Null when unknown. */
 export function languageIdentity(name: string): LanguageIdentity | null {
@@ -93,11 +145,17 @@ export function languageIdentity(name: string): LanguageIdentity | null {
 }
 
 /**
- * The identity a file maps to by its extension. Null when the extension maps to
- * no reader, which the walk reports as `language_not_modelled` and a selector
+ * The identity a file maps to by its name or extension. Null when it maps to no
+ * reader, which the walk reports as `language_not_modelled` and a selector
  * refuses; it never falls back to a generic parser.
  */
 export function identityForFile(file: string): LanguageIdentity | null {
+  for (const identity of LANGUAGE_IDENTITIES) {
+    const matcher = IDENTITY_FILE_MATCHERS[identity.id];
+    if (matcher?.(file)) return identity;
+  }
+  const byExtension = BY_EXTENSION.get(path.extname(file).toLowerCase());
+  if (byExtension) return byExtension;
   const lang = langOf(file);
   if (!lang) return null;
   return BY_LANG.get(lang) ?? null;

@@ -27,10 +27,15 @@ import {
 import type { Lang } from '../../src/graph/types.js';
 
 describe('the language identity registry', () => {
-  it('covers every native language binding exactly once', () => {
+  it('covers every native language binding', () => {
     const bindings = Object.keys(LANG_EXTENSIONS) as Lang[];
-    const covered = LANGUAGE_IDENTITIES.map((identity) => identity.lang).filter((lang): lang is Lang => lang !== null);
+    const covered = new Set(
+      LANGUAGE_IDENTITIES.map((identity) => identity.lang).filter((lang): lang is Lang => lang !== null)
+    );
     expect([...covered].sort()).toEqual([...bindings].sort());
+    for (const identity of LANGUAGE_IDENTITIES) {
+      if (identity.lang !== null) expect(bindings).toContain(identity.lang);
+    }
   });
 
   it('gives every identity a unique id, name, alias and extension', () => {
@@ -48,13 +53,17 @@ describe('the language identity registry', () => {
     expect(new Set(extensions).size).toBe(extensions.length);
   });
 
-  it('maps each extension back through the grammar binding it names', () => {
+  it('partitions the grammar extensions across identities and maps each back to its binding', () => {
+    const claimed = new Set(identityExtensions());
+    for (const extensions of Object.values(LANG_EXTENSIONS)) {
+      for (const extension of extensions) {
+        expect(claimed.has(extension), `${extension} is claimed by no identity`).toBe(true);
+      }
+    }
     for (const identity of LANGUAGE_IDENTITIES) {
       if (identity.lang === null) continue;
-      expect(identity.extensions, `${identity.id} extensions differ from LANG_EXTENSIONS`).toEqual([
-        ...LANG_EXTENSIONS[identity.lang],
-      ]);
       for (const extension of identity.extensions) {
+        expect(LANG_EXTENSIONS[identity.lang], `${identity.id} claims ${extension}`).toContain(extension);
         expect(langOf(`file${extension}`), `${extension} does not map to ${identity.lang}`).toBe(identity.lang);
         expect(identityForFile(`src/file${extension}`)?.id).toBe(identity.id);
       }
@@ -82,6 +91,8 @@ describe('the language identity registry', () => {
   it('maps files by extension and leaves an unknown extension to the caller', () => {
     expect(identityForFile('src/app.ts')?.id).toBe('typescript');
     expect(identityForFile('src/app.tsx')?.id).toBe('typescript');
+    expect(identityForFile('src/app.js')?.id).toBe('javascript');
+    expect(identityForFile('src/App.jsx')?.id).toBe('jsx');
     expect(identityForFile('lib/native.h')?.id).toBe('cpp');
     expect(identityForFile('tasks/run.rake')?.id).toBe('ruby');
     expect(identityForFile('config/app.json')?.id).toBe('json');
