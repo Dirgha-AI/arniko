@@ -25,6 +25,7 @@ import { parseRustFile } from './parse/rust.js';
 import { parseBashFile } from './parse/bash.js';
 import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
+import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
 import { parseSchemeFile } from './parse/scheme.js';
 import { assembleGraph, resolveBindings } from './build.js';
@@ -219,10 +220,13 @@ const RESOLVER_VERSION = 21;
  * parse failure rather than an unread file.
  * 21 adds Solidity: `.sol` files are parsed by `parse/solidity.ts` instead of
  * being filed under `language_not_modelled`.
- * 22 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
+ * 22 adds XML: `.xml` files are parsed by `parse/xml.ts` instead of being left
+ * outside the denominator, and a document the grammar rejects becomes a parse
+ * failure rather than an unread file.
+ * 23 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 22;
+const PARSER_VERSION = 23;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -516,8 +520,10 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                         ? await parseJsonFile(file.path, source)
                                         : file.lang === 'sol'
                                           ? await parseSolidityFile(file.path, source)
-                                          : file.lang === 'scm'
-                                            ? await parseSchemeFile(file.path, source)
+                                          : file.lang === 'xml'
+                                            ? await parseXmlFile(file.path, source)
+                                            : file.lang === 'scm'
+                                              ? await parseSchemeFile(file.path, source)
                                             : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);

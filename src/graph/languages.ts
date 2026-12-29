@@ -137,11 +137,22 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // at install time.
     const mod = await import('tree-sitter-json');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'xml') {
+    // tree-sitter-grammars/tree-sitter-xml, MIT, 0.7.0. The package carries two
+    // grammars, `xml` and `dtd`; a repository file is a document, so the XML
+    // grammar is the one that reads it. Prebuilds ship for every platform this
+    // product installs on.
+    const mod = (await import('@tree-sitter-grammars/tree-sitter-xml')) as unknown as {
+      default?: { xml?: unknown };
+      xml?: unknown;
+    };
+    grammar = mod.default?.xml ?? mod.xml;
   } else if (lang === 'sol') {
     // tree-sitter-solidity ships prebuilt binaries for every platform this
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -248,6 +259,14 @@ const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
  * failure for a dialect we never claimed to read.
  */
 const JSON_EXT = new Set(['.json']);
+/**
+ * XML documents.
+ *
+ * Only `.xml` is mapped. A dialect extension (`.xsd`, `.xsl`, `.svg`) names a
+ * schema, a transformation or a drawing, and reading one with the XML grammar
+ * would claim an analysis of a file whose syntax this build never declared.
+ */
+const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
 const C_EXT = new Set(['.c']);
@@ -297,6 +316,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   json: [...JSON_EXT],
   scm: [...SCM_EXT],
   sol: [...SOL_EXT],
+  xml: [...XML_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -317,6 +337,7 @@ export function langOf(file: string): Lang | null {
   if (JSON_EXT.has(ext)) return 'json';
   if (SCM_EXT.has(ext)) return 'scm';
   if (SOL_EXT.has(ext)) return 'sol';
+  if (XML_EXT.has(ext)) return 'xml';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -340,6 +361,7 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...XML_EXT,
   ...SCM_EXT,
   ...C_EXT,
   ...CPP_EXT,
