@@ -285,3 +285,84 @@ describe('the public native collection interface', () => {
     expect(outcome.examined.files).toBe(1);
   });
 });
+
+describe('capture display at load time', () => {
+  it('accepts captures: true in a rule collection and renders the matched value', async () => {
+    const document = JSON.stringify({
+      version: 'arniko.rules/1',
+      rules: [
+        {
+          id: source.id,
+          message: 'received $INPUT',
+          severity: 'high',
+          languages: ['python'],
+          match: { all: [{ kind: 'text', pattern: String.raw`eval\((?<INPUT>[a-z_]+)\)`, captures: true }] },
+        },
+      ],
+    });
+    const loaded = parseRuleCollection(document, 'capture.rules.json');
+    expect(loaded.issues).toEqual([]);
+    const rule = loaded.collection?.rules[0];
+    if (!rule) throw new Error('the capture rule did not load');
+    expect(rule.match.all?.[0]?.captures).toBe(true);
+
+    const outcome = await evaluateDeclarative(rule, memoryFiles({ 'app.py': 'value = eval(user_input)\n' }));
+    expect(outcome.status).toBe('completed');
+    expect(outcome.findings[0]?.title).toBe('received user_input');
+  });
+
+  it('refuses an unknown $NAME and a capture condition with no named group at load', () => {
+    const base = {
+      version: 'arniko.rules/1',
+      rules: [
+        {
+          id: source.id,
+          message: 'received $MISSING',
+          severity: 'high',
+          languages: ['python'],
+          match: { all: [{ kind: 'text', pattern: String.raw`eval\((?<INPUT>[a-z_]+)\)`, captures: true }] },
+        },
+      ],
+    };
+    const unknown = parseRuleCollection(JSON.stringify(base), 'unknown-ref.rules.json');
+    expect(unknown.collection).toBeNull();
+    expect(unknown.issues.some((issue) => issue.path === 'rules.0.message' && /\$MISSING.*not a named capture/.test(issue.message))).toBe(true);
+
+    const noGroup = structuredClone(base);
+    noGroup.rules[0]!.message = 'literal';
+    noGroup.rules[0]!.match.all[0]!.pattern = 'eval\\([a-z_]+\\)';
+    const group = parseRuleCollection(JSON.stringify(noGroup), 'no-group.rules.json');
+    expect(group.collection).toBeNull();
+    expect(group.issues.some((issue) => issue.path === 'rules.0.match.all.0.captures' && /no named capture group/.test(issue.message))).toBe(true);
+
+    const wrongType = structuredClone(base);
+    wrongType.rules[0]!.message = 'literal';
+    (wrongType.rules[0]!.match.all[0] as Record<string, unknown>).captures = 'yes';
+    const type = parseRuleCollection(JSON.stringify(wrongType), 'wrong-type.rules.json');
+    expect(type.collection).toBeNull();
+    expect(type.issues.some((issue) => issue.path === 'rules.0.match.all.0.captures')).toBe(true);
+  });
+
+  it('accepts captures: true in a check document and refuses an unbound $NAME at name', async () => {
+    const { parseCheckDocument } = await import('../../src/extensions/spec.js');
+    const check = {
+      version: 'arniko.check/1',
+      id: source.id,
+      name: 'received $INPUT',
+      severity: 'high',
+      description: 'A native text capture fixture.',
+      targets: { include: ['**/*.txt'] },
+      match: { all: [{ kind: 'text', pattern: String.raw`eval\((?<INPUT>[a-z_]+)\)`, captures: true }] },
+    };
+    const parsed = parseCheckDocument(JSON.stringify(check), 'capture.check.json');
+    expect(parsed.issues).toEqual([]);
+    expect(parsed.check?.match.all?.[0]?.captures).toBe(true);
+    if (!parsed.check) throw new Error('the capture check did not load');
+    const outcome = await evaluateDeclarative(parsed.check, memoryFiles({ 'app.txt': 'eval(user_input)\n' }));
+    expect(outcome.findings[0]?.title).toBe('received user_input');
+
+    const unbound = parseCheckDocument(JSON.stringify({ ...check, name: 'received $OTHER' }), 'unbound.check.json');
+    expect(unbound.check).toBeNull();
+    expect(unbound.issues.some((issue) => issue.path === 'name' && /\$OTHER.*not a named capture/.test(issue.message))).toBe(true);
+  });
+});

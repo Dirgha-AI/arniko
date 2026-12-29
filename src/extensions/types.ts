@@ -23,8 +23,6 @@ import type { ScanFinding } from '../types/index.js';
 
 export type CheckStatus = 'completed' | 'skipped' | 'failed';
 export type Confidence = 'low' | 'medium' | 'high';
-/** JSON-compatible authoring data. No control-plane or execution meaning is attached. */
-export type RuleMetadataValue = string | number | boolean | null | readonly RuleMetadataValue[] | { readonly [key: string]: RuleMetadataValue };
 
 /** A regular expression over the lines of a text file. */
 export interface TextCondition {
@@ -33,7 +31,7 @@ export interface TextCondition {
   pattern: string;
   /** `i` for case-insensitive, `m`, `s`, `u`. Anything else is refused. */
   flags?: string;
-  /** Opts this native collection condition into ASCII named-regexp capture display. */
+  /** Opts this condition into display-bound capture rendering of `$NAME` in the finding title. */
   captures?: boolean;
   /** Match against the whole file instead of line by line. */
   multiline?: boolean;
@@ -66,9 +64,7 @@ export interface DeclarativeCheck {
   cwe?: string;
   owasp?: string;
   references?: readonly string[];
-  metadata?: Readonly<Record<string, RuleMetadataValue>>;
-  /** Author inputs used to derive a native text rule's severity, not measured risk. */
-  severityDerivation?: { likelihood: Confidence; impact: Confidence };
+  metadata?: Readonly<Record<string, string | number | boolean>>;
   targets: {
     include: readonly string[];
     exclude?: readonly string[];
