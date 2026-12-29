@@ -1139,7 +1139,7 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
                          Writes to stdout unless --output names a file; the
                          suggested path goes to stderr
   --schedule <cron>      A five-field UTC cron expression for a scheduled run
-                         (--template github)
+                         (--template github, --template schedule)
   --target <path>        Directory of the git repository refs resolve in
                          (default: .)
   --only-introduced      Show only what the change introduced: new findings with
