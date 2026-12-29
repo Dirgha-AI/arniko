@@ -316,6 +316,7 @@ arniko ci --template github --output .github/workflows/arniko.yml
 | `jenkins` | `Jenkinsfile` | Jenkins declarative pipeline |
 | `bitbucket` | `bitbucket-pipelines.yml` | Bitbucket Pipelines pull request and main steps |
 | `buildkite` | `.buildkite/pipeline.yml` | Buildkite pipeline step |
+| `circleci` | `.circleci/config.yml` | CircleCI job and workflow |
 
 The template pins the release tarball and checks its sha256 before npm sees it.
 It embeds the `--fail-on` policy and the `--tools` list you pass.

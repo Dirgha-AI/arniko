@@ -17,6 +17,7 @@ import { generateGitHubAction, generateGitLabCI, type GitHubActionOptions } from
 import { generateJenkinsfile } from './jenkins.js';
 import { generateBitbucketPipelines } from './bitbucket.js';
 import { generateBuildkitePipeline } from './buildkite.js';
+import { generateCircleCIConfig } from './circleci.js';
 import { CiUsageError } from '../types.js';
 
 export interface TemplateOptions {
@@ -35,7 +36,7 @@ export interface RenderedTemplate {
   content: string;
 }
 
-export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'bitbucket', 'buildkite'] as const;
+export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'bitbucket', 'buildkite', 'circleci'] as const;
 export type TemplateName = (typeof TEMPLATE_NAMES)[number];
 
 /** A template request the command cannot honour. Exits 3 like any usage error. */
@@ -79,6 +80,11 @@ const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     file: '.buildkite/pipeline.yml',
     acceptsSchedule: false,
     render: (options) => generateBuildkitePipeline(options),
+  },
+  'circleci': {
+    file: '.circleci/config.yml',
+    acceptsSchedule: false,
+    render: (options) => generateCircleCIConfig(options),
   },
 };
 
