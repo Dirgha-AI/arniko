@@ -4,14 +4,15 @@ import type { DeliberationRecord } from './types.js';
 /** Local observation history; the scan contract deliberately does not invent it. */
 export interface FindingTimeEntry<F extends ContractFinding = ContractFinding> {
   finding: F;
-  observedAt: string;
-  deliberation?: Pick<DeliberationRecord, 'decidedAt'> | null;
+  observedAt: string | null | undefined;
+  deliberation?: Pick<DeliberationRecord, 'decidedAt' | 'status'> | null;
 }
 export type FindingTimeAction = 'opened' | 'triaged';
 export type FindingTimeWindow = 'last_day' | 'last_7_days' | 'last_30_days' | 'all_time';
 export type FindingTimeExclusionReason =
-  | 'observed_at_invalid' | 'observed_at_future' | 'observed_outside_window'
-  | 'triaged_at_missing' | 'triaged_at_invalid' | 'triaged_at_future' | 'triaged_outside_window';
+  | 'observed_at_missing' | 'observed_at_invalid' | 'observed_at_future' | 'observed_outside_window'
+  | 'triaged_at_missing' | 'triaged_at_invalid' | 'triaged_at_future' | 'triaged_outside_window'
+  | 'triaged_not_recorded';
 export interface FindingTimeExclusion<F extends ContractFinding = ContractFinding> {
   entry: FindingTimeEntry<F>;
   reason: FindingTimeExclusionReason;
@@ -34,7 +35,7 @@ const WINDOWS: Record<FindingTimeWindow, number | null> = {
   all_time: null,
 };
 
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function parseTimestamp(value: string | null | undefined): number | null {
   if (typeof value !== 'string' || !INSTANT.test(value)) return null;
@@ -69,8 +70,11 @@ export function filterFindingTime<F extends ContractFinding>(
     const timestamp = filter.action === 'opened' ? entry.observedAt : entry.deliberation?.decidedAt;
     const parsed = parseTimestamp(timestamp);
     let reason: FindingTimeExclusionReason | null;
-    if (timestamp === undefined || timestamp === null) reason = 'triaged_at_missing';
+    if (timestamp === undefined || timestamp === null) reason = filter.action === 'opened' ? 'observed_at_missing' : 'triaged_at_missing';
     else if (parsed === null) reason = filter.action === 'opened' ? 'observed_at_invalid' : 'triaged_at_invalid';
+    else if (filter.action === 'triaged' && entry.deliberation?.status !== 'recorded' && entry.deliberation?.status !== 'partial') {
+      reason = 'triaged_not_recorded';
+    }
     else if (parsed > now) reason = filter.action === 'opened' ? 'observed_at_future' : 'triaged_at_future';
     else if (duration !== null && parsed < now - duration) {
       reason = filter.action === 'opened' ? 'observed_outside_window' : 'triaged_outside_window';
