@@ -27,11 +27,12 @@ import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseJuliaFile } from './parse/julia.js';
 import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
 import { parseRFile } from './parse/r.js';
-import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
+import { parseSchemeFile } from './parse/scheme.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -169,12 +170,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 22 binds Clojure: a bare call to the `defn` of the same name in its own
  * namespace, a namespace-qualified call `demo.core/run` through the file that
  * declares that namespace, and a `:refer`red name through its import.
- * 22 binds a Common Lisp call to the one function in the repository with that
- * name — Lisp has no per-file namespace, so a call in one file reaches a
- * `defun` in another — and keeps an unbound one open when a function of the
- * name exists. An implementation package (`cl`, `uiop`, `sb-ext`) is external.
+ * 23 binds a Julia module-qualified call to the function the repository
+ * declares under that name, and keeps an unbound module-qualified call open
+ * when the repository defines the member's name.
  */
-const RESOLVER_VERSION = 22;
+const RESOLVER_VERSION = 23;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -242,13 +242,15 @@ const RESOLVER_VERSION = 22;
  * 25 adds HTML: `.html` and `.htm` files are parsed by `parse/html.ts` instead
  * of being left outside the denominator, and a document the grammar rejects
  * becomes a parse failure rather than an unread file.
- * 26 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
+ * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
+ * instead of being filed under `language_not_modelled`.
+ * 27 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
  * `language_not_modelled`, so a row written before it has no functions, calls or
  * sinks for those files.
- * 27 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
- * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
+ * 28 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
+ * filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 28;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -547,13 +549,15 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                             : file.lang === 'html'
                                               ? await parseHtmlFile(file.path, source)
                                               : file.lang === 'yaml'
-                                              ? await parseYamlFile(file.path, source)
-                                              : file.lang === 'r'
-                                                ? await parseRFile(file.path, source)
-                                                : file.lang === 'lisp'
-                                                  ? await parseLispFile(file.path, source)
-                                                  : file.lang === 'clj'
-                                                    ? await parseClojureFile(file.path, source)
+                                                ? await parseYamlFile(file.path, source)
+                                                : file.lang === 'jl'
+                                                  ? await parseJuliaFile(file.path, source)
+                                                  : file.lang === 'r'
+                                                    ? await parseRFile(file.path, source)
+                                                    : file.lang === 'clj'
+                                                      ? await parseClojureFile(file.path, source)
+                                                      : file.lang === 'scm'
+                                                        ? await parseSchemeFile(file.path, source)
                                                     : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);

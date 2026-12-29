@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { isCFamilyPath, isLispPath, langOf } from './languages.js';
+import { isCFamilyPath, langOf } from './languages.js';
 import { isTestPath } from '../triage/testPaths.js';
 import type {
   CallEdge,
@@ -64,19 +64,6 @@ const STATIC_CALLEE = /^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
  * the caller, because `STATIC_CALLEE` already decides it.
  */
 const CHAINED_CALLEE = /^(?:\[…\]|new [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(…\)|[A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\(…\)|\[\.\.\.\])*\.([A-Za-z_$][\w$]*)$/;
-
-/**
- * Package roots a Common Lisp program does not define.
- *
- * `cl:format` and `uiop:run-program` name the implementation, not the
- * repository, however a same-named `defun` in the tree is spelled. Keeping
- * these out of the name index is what stops `cl:open` binding to the project's
- * own `open`.
- */
-const LISP_EXTERNAL_PACKAGES = new Set([
-  'cl', 'common-lisp', 'uiop', 'asdf', 'sb-ext', 'sb-posix', 'sb-thread', 'ccl', 'ext',
-  'quicklisp', 'ql',
-]);
 
 /** A file the TypeScript parser reads: TypeScript or JavaScript. */
 function isTsPath(file: string): boolean {
@@ -366,6 +353,8 @@ export class Resolver {
   private readonly libraryLocals = new Set<string>();
   /** PHP: classes and interfaces by the simple name of a base they extend or implement. */
   private readonly classesByBase = new Map<string, Array<{ file: string; name: string }>>();
+  /** Julia and OCaml: functions by their module-qualified name, across the repository. */
+  private readonly moduleQnames = new Map<string, FuncRec[]>();
   readonly unresolved: Array<{ call: CallRec; candidates: string[] }> = [];
 
   constructor(
@@ -461,6 +450,16 @@ export class Resolver {
           const list = this.cppQnames.get(fn.qname) ?? [];
           list.push(fn);
           this.cppQnames.set(fn.qname, list);
+        }
+      }
+      if (file.path.endsWith('.jl') || file.path.endsWith('.ml')) {
+        // Julia and OCaml name a function through its module (`Web.run_job`,
+        // `M.f`), and the module and the call often live in different files.
+        for (const fn of file.functions) {
+          if (fn.kind === 'module') continue;
+          const list = this.moduleQnames.get(fn.qname) ?? [];
+          list.push(fn);
+          this.moduleQnames.set(fn.qname, list);
         }
       }
       for (const fn of file.functions) {
@@ -1116,18 +1115,6 @@ export class Resolver {
     // property and return types, and when it cannot, the rules below decide
     // whether the value can hold repository code.
     if (call.dynamic && !(call.file.endsWith('.php') && call.root.startsWith('this->'))) return true;
-    // Lisp has no per-file namespace: a call in one file reaches a `defun` in
-    // any other, and a package-qualified head is still the same function. When
-    // the repository defines the name, the unbound call is the graph's missing
-    // edge and the site stays open; when it does not, or the package is an
-    // implementation one, the call is library code.
-    if (isLispPath(call.file)) {
-      if (call.dynamic) return true;
-      if (call.prop && LISP_EXTERNAL_PACKAGES.has(call.root)) return false;
-      const name = call.prop ?? call.calleeText;
-      if (!call.prop && caller.params.some((param) => param.name === name)) return true;
-      return this.nameIndex.has(name);
-    }
     // A Swift member call on a type the repository declares, which the resolver
     // could not place. The method is in a protocol extension, a superclass or a
     // file this index does not have, so the site can reach code here and the
@@ -1240,6 +1227,11 @@ export class Resolver {
     // function the repository declares, so a site whose member exists here stays
     // open instead of becoming an external call with no edge.
     if (call.file.endsWith('.sol') && call.prop) return this.nameIndex.has(call.prop);
+    // Julia and OCaml name a function through its module (`Web.run_job`,
+    // `Unix.system`): a dotted call the resolver could not bind may still name
+    // a function the repository declares, so a site whose member exists here
+    // stays open instead of becoming library code with no edge.
+    if ((call.file.endsWith('.jl') || call.file.endsWith('.ml')) && call.prop) return this.nameIndex.has(call.prop);
     // A Clojure call through a namespace this tree does not declare is library
     // code unless the repository defines the var's name; a qualified call that
     // names a repo namespace was already bound by `cljCall` above.
@@ -1577,23 +1569,6 @@ export class Resolver {
   }
 
   /**
-   * A Common Lisp call names a function, not a file member: `run` and
-   * `demo:run` both mean the `defun run` the repository declares, because a
-   * package is not a file. The name is bound only when the tree has exactly one
-   * such function; two candidates stay unresolved, and the call site stays open
-   * in `isDynamic` so the missing edge is never read as an absence.
-   */
-  private lispCall(call: CallRec): FuncRec | null {
-    if (call.prop && LISP_EXTERNAL_PACKAGES.has(call.root)) return null;
-    const name = call.prop ?? call.calleeText;
-    const candidates = (this.nameIndex.get(name) ?? []).filter(
-      (fn) => fn.kind !== 'module' && isLispPath(fn.file),
-    );
-    if (candidates.length !== 1) return null;
-    return candidates[0] ?? null;
-  }
-
-  /**
    * Clojure resolves by var, not by file member: a bare call names the `defn`
    * of that name in its own namespace (the same file), a qualified call
    * `demo.core/run` names the file whose `(ns demo.core)` declares that
@@ -1629,11 +1604,6 @@ export class Resolver {
   resolveCall(call: CallRec, caller: FuncRec): FuncRec | null {
     const file = call.file;
     const { root, prop, calleeText } = call;
-
-    if (isLispPath(file)) {
-      const bound = this.lispCall(call);
-      if (bound) return bound;
-    }
 
     if (file.endsWith('.rs')) {
       const bound = this.rustCall(call, caller);
@@ -1671,6 +1641,15 @@ export class Resolver {
     if (file.endsWith('.clj') || file.endsWith('.cljs') || file.endsWith('.cljc')) {
       const bound = this.cljCall(call);
       if (bound) return bound;
+    }
+
+    if (file.endsWith('.jl') || file.endsWith('.ml')) {
+      // A module-qualified call (`Web.run_job(x)`, `M.f x`) names a function the
+      // repository declares under that qualified name; bind it when exactly one
+      // function carries the name, before the generic member lookup reads the
+      // module as an unknown object.
+      const candidates = this.moduleQnames.get(call.calleeText) ?? [];
+      if (candidates.length === 1) return candidates[0] ?? null;
     }
 
     if (prop) {

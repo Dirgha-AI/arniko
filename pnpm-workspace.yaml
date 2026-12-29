@@ -44,6 +44,8 @@ allowBuilds:
   # scripts, which no install here runs.
   tree-sitter-solidity: false
   yarn: false
+  # `tree-sitter-julia` ships the same prebuilds, so its install compiles nothing.
+  tree-sitter-julia: false
   # `tree-sitter-html` ships the same prebuilds, so its install compiles nothing.
   tree-sitter-html: false
   "@tree-sitter-grammars/tree-sitter-lua": false
@@ -56,6 +58,3 @@ allowBuilds:
   # `@davisvaughan/tree-sitter-r` ships the same prebuilds for every supported
   # platform; its install script has nothing to compile.
   "@davisvaughan/tree-sitter-r": false
-  # `tree-sitter-commonlisp` ships the same prebuilds for every supported
-  # platform; its install script has nothing to compile.
-  tree-sitter-commonlisp: false

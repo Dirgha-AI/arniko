@@ -152,6 +152,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'jl') {
+    // tree-sitter-julia ships prebuilt binaries for every platform this product
+    // installs on, so the grammar needs no compiler at install time.
+    const mod = await import('tree-sitter-julia');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else if (lang === 'html') {
     // tree-sitter-html ships prebuilt binaries for every platform this product
     // installs on, so the grammar needs no compiler at install time.
@@ -164,12 +169,6 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // r-lib/tree-sitter-r, MIT. The tarball carries a prebuilt binary for
     // every platform this product installs on, so nothing compiles here.
     const mod = await import('@davisvaughan/tree-sitter-r');
-    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
-  } else if (lang === 'lisp') {
-    // The package's `main` is also a directory, so the explicit binding file is
-    // named for the same reason as Lua's. The tarball carries a prebuilt binary
-    // for every supported platform.
-    const mod = await import('tree-sitter-commonlisp/bindings/node/index.js');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
@@ -191,6 +190,7 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
  */
 const WASM_GRAMMARS: Partial<Record<Lang, string>> = {
   clj: 'clojure',
+  scm: 'scheme',
 };
 
 let wasmRuntime: Promise<void> | null = null;
@@ -203,7 +203,7 @@ async function loadWasmGrammar(lang: Lang, name: string): Promise<Language> {
   if (!wasmRuntime) wasmRuntime = mod.Parser.init();
   await wasmRuntime;
   const { getWasmPath } = await import('tree-sitter-wasm');
-  const language = await mod.Language.load(getWasmPath(name as 'clojure'));
+  const language = await mod.Language.load(getWasmPath(name as 'clojure' | 'scheme'));
   wasmLanguages.set(lang, language);
   return language;
 }
@@ -261,14 +261,14 @@ const RS_EXT = new Set(['.rs']);
  * never matched. It stays a source file in a language the graph does not model.
  */
 const SH_EXT = new Set(['.sh', '.bash']);
-/**
- * Common Lisp source, and an ASDF system definition, which is Lisp forms.
- *
- * `.cl` is not here: OpenCL uses it and is a C dialect, and reading a kernel
- * with a Lisp grammar would claim an analysis of syntax it never matched.
- */
-const LISP_EXT = new Set(['.lisp', '.lsp', '.asd']);
 const LUA_EXT = new Set(['.lua']);
+/**
+ * Scheme source files: a program (`.scm`), a Chez or Racket script (`.ss`) and
+ * an R7RS library definition (`.sld`). `.sc` is not here: Ammonite and
+ * SuperCollider use it, and reading one as Scheme would claim an analysis of a
+ * file whose syntax we never matched.
+ */
+const SCM_EXT = new Set(['.scm', '.ss', '.sld']);
 /**
  * Clojure source files: a JVM program, a ClojureScript program, and a file a
  * reader loads from both. `.edn` is data notation rather than code, so it is
@@ -293,6 +293,8 @@ const JSON_EXT = new Set(['.json']);
 const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
+/** Julia source files. `.jmd` is a literate notebook and is not source. */
+const JL_EXT = new Set(['.jl']);
 /**
  * HTML documents.
  *
@@ -357,12 +359,13 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  scm: [...SCM_EXT],
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
   r: [...R_EXT],
-  lisp: [...LISP_EXT],
   html: [...HTML_EXT],
+  jl: [...JL_EXT],
   clj: [...CLJ_EXT],
 };
 
@@ -382,12 +385,13 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (SCM_EXT.has(ext)) return 'scm';
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
   if (R_EXT.has(ext)) return 'r';
-  if (LISP_EXT.has(ext)) return 'lisp';
   if (HTML_EXT.has(ext)) return 'html';
+  if (JL_EXT.has(ext)) return 'jl';
   if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
@@ -414,9 +418,10 @@ const SOURCE_EXT = new Set([
   ...JSON_EXT,
   ...YAML_EXT,
   ...XML_EXT,
-  ...LISP_EXT,
   ...HTML_EXT,
+  ...JL_EXT,
   ...CLJ_EXT,
+  ...SCM_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
@@ -443,6 +448,9 @@ const SOURCE_EXT = new Set([
   '.pl',
   '.pm',
   '.lua',
+  '.scm',
+  '.ss',
+  '.sld',
   '.dart',
   '.ex',
   '.exs',
@@ -481,12 +489,6 @@ const SOURCE_EXT = new Set([
  */
 export function isCFamilyPath(file: string): boolean {
   return C_EXT.has(path.extname(file).toLowerCase()) || CPP_EXT.has(path.extname(file).toLowerCase());
-}
-
-/** True when the path is Common Lisp. One predicate, because the extractor, the
- * resolver and the tracer all have to agree about which files are Lisp. */
-export function isLispPath(file: string): boolean {
-  return LISP_EXT.has(path.extname(file).toLowerCase());
 }
 
 /** True when the file is source code, modelled or not. */

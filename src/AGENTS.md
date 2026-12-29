@@ -13,7 +13,7 @@ exports. Nothing else belongs here; a new module gets a directory.
 | `orchestrator.ts` | Fan-out across the registry, licence gate, graph reachability, policy rules, scoring, persistence, and the one `ScanResult` |
 | `app.ts` | The Hono application, built entirely from injected dependencies |
 | `server.ts` | Process lifecycle: configuration, auth mode, listening, graceful shutdown |
-| `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify) |
+| `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify, explicit triage filters, presentation and taint admission) |
 | `versionCheck.ts` | The automatic version check: one registry request a day, cached, off with `SEMGREP_ENABLE_VERSION_CHECK=0` |
 
 ## Invariants
@@ -42,6 +42,14 @@ exports. Nothing else belongs here; a new module gets a directory.
   `--exclude-rule` reaches every native scanner (engine `--exclude-rule`, IaC
   checks, credential rules); `--strict` turns a scanner warning into exit 1.
   `tests/cli-rules.test.ts` pins all three through the built binary.
+- **The package root exposes local rule filtering.** `index.ts` exports the
+  `filterFindingRules` runtime separately from its five public types, through
+  `triage/index.ts`. The `.` package export provides both to root consumers;
+  `tests/triage/ruleFilter.public.test.ts` exercises that root import.
+- **Inline suppression is explicit exclusion evidence.** `--no-inline` disables
+  the shared placement reader through `applySuppressions`, including both
+  native and other source-line annotations. A malformed or misplaced directive
+  is a named refusal, never an instruction to hide a finding.
 - **No `console.*` in the request path.** The logger in `src/observability` is
   the only writer.
 
@@ -55,13 +63,18 @@ pnpm vitest run tests/cli.test.ts tests/cli-outcome.test.ts \
   tests/orchestrator.test.ts tests/orchestrator-policy.test.ts \
   tests/orchestrator-postscan.test.ts tests/orchestrator-postscan-db.test.ts \
   tests/e2e-scan.test.ts tests/contract/cli-streams.test.ts \
-  tests/cli-contract.test.ts
-  tests/cli-rules.test.ts
+  tests/cli-contract.test.ts \
+  tests/cli-rules.test.ts \
+  tests/triage/ruleFilter.public.test.ts
 ```
+
+`tests/triage/findingPresentation.test.ts` exercises the package-root
+`presentFindings` consumer and all five exported presentation types.
 
 `src/orchestrator.ts` carries a coverage floor of 89% lines in
 `vitest.config.ts`. `tests/cli.test.ts` needs `pnpm build` first, because it
-executes `dist/cli.js`.
+executes `dist/cli.js`. `tests/triage/taintSuppressionLimit.test.ts` also consumes
+the taint guard's runtime and every public type through `src/index.ts`.
 
 ## Owner
 

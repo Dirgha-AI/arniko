@@ -149,6 +149,9 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 /** Lua's process-level input: the standard library's stdin readers. */
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
+/** Julia's process-level input: `readline()` with no stream reads stdin. */
+const JL_STDIN = new Set(['readline']);
+
 /**
  * R's process-level input: the script's arguments and the standard input.
  * `commandArgs` is what an `Rscript` invocation hands the program; `readline`
@@ -157,18 +160,15 @@ const LUA_STDIN = new Set(['io.read', 'io.lines']);
  * the process boundary.
  */
 const R_STDIN = new Set(['commandArgs', 'readline', 'scan']);
-const R_KNOWN_NAMESPACES = /^(?:base|utils)::/;
+const R_KNOWN_NAMESPACES = /^(?:base|utils|DBI|httr|curl)::/;
 
 /**
- * Common Lisp's process-level input: the stream readers that default to
- * `*standard-input*`. The command line is read through the symbol
- * `uiop:command-line-arguments` and its function spelling of the same name.
+ * Scheme's process-level input: `(command-line)` returns the argv list, and
+ * `read-line` / `read-char` read the current input port, which a script's is
+ * stdin.
  */
-const LISP_STDIN = new Set(['read', 'read-line', 'read-char']);
-
-/** The command line read as a call (`uiop:command-line-arguments`); the
- * variable spellings (`*posix-argv*`) are recorded by the extractor. */
-const LISP_ARGV = new Set(['uiop:command-line-arguments', 'uiop:raw-command-line-arguments', 'command-line-arguments']);
+const SCM_STDIN = new Set(['read-line', 'read-char']);
+const SCM_ARGV = new Set(['command-line']);
 
 /**
  * Clojure's stdin reader. The command line is the var `*command-line-args*`,
@@ -232,11 +232,12 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jl') return JL_STDIN.has(calleeText);
+  if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
-  if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
@@ -277,9 +278,10 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jl') return JL_STDIN.has(calleeText);
+  if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
-  if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }

@@ -17,7 +17,8 @@ is always excluded, an explicitly named target is scanned even when a pattern
 above it matches, and a run that selects nothing exits 2 before any scanner
 starts. The selected list is authoritative for `arniko-secrets` and
 `arniko-iac`; scanners that walk the target themselves (`dependencies`, the
-external binaries) and `arniko ci`/MCP do not use it yet.
+external binaries) and `arniko ci`/MCP do not use it yet. The full local ignore
+and default-exclusion contract is `docs/target-selection.md` (ADR 0055).
 It also applies `--max-target-bytes` (default 1,000,000; zero or negative disables;
 KB/MB/GB decimal units), skips an explicit file with an unknown extension as
 `unknown-extension` unless `--scan-unknown-extensions` or `--lang` is given
@@ -30,14 +31,33 @@ the language name the engine adapter takes.
 zero keeps the engine's disabled value; a bad value is a usage error (exit 3)
 before any engine probe. The per-rule timeout is not the whole-process deadline.
 
-The table is the only place those names are written for completion. One source,
-three shells, so they cannot disagree.
+`workflow.ts` holds the reusable scan-work scheduler. `parseJobs` accepts only
+positive safe integer text, and `runBounded` caps active work at the smaller of
+that value and the input count. Results retain input order rather than
+completion order. A rejection stops new admission without cancelling started
+work; every started task settles before the error escapes.
+
+The table is the only place those names are written for completion. One source, three shells, so they cannot disagree.
 
 ## Invariants
 
+- **Work is bounded and ordered.** `--jobs` is a positive safe integer, worker
+  creation is capped by the input count, and scheduler results keep input order.
+- **A rejected task cannot strand overlapping work.** No new task starts after
+  the first rejection. Started tasks are observed until they settle; one reason
+  is rethrown unchanged, and multiple reasons are aggregated in input order.
+  The caller accounts for inputs that were never admitted.
 - **Every flag in the table is a flag the parser accepts.** A completion that
   suggests a flag the parser refuses sends the user into an exit 2. The test runs
   each one through the real binary.
+- **A broken ignore rule is a named usage error, not a raw regex error.** A
+  pattern that does not compile in `.semgrepignore`, an included file, a
+  `.gitignore` file, `--exclude` or `--include` throws `TargetSelectionError`
+  naming the file and line (or the flag) and the pattern; the run exits 3 before
+  any scanner starts. An unreadable ignore file is named the same way.
+- **`:include` stays inside the project root.** A path that resolves outside the
+  root, directly or through a symlink, is refused. Only the project-root
+  `.semgrepignore` is read; a nested one is not consulted unless included.
 - **Every command in the table appears in `arniko --help`, and every command in
   `--help` appears in the table.** Both directions, so a renamed command cannot
   leave a stale completion behind.
@@ -48,8 +68,25 @@ three shells, so they cannot disagree.
   cmd.exe` exits 2 and prints why.
 - **The rendered files in `packaging/completions/` match the binary byte for
   byte.** A drift here is a suggestion the CLI no longer makes.
+- **A positional scan path stays a target beside the optional metrics selector.**
+  Bare `--metrics` selects automatic mode and consumes only a following
+  `auto`, `on` or `off`. The positional path is not its value; explicit
+  `--target` takes precedence and `scan --validate` reads that path as a rule
+  source, not a scan. The top-level command position selects the scan meaning;
+  prompt text such as `shield --check scan --metrics` is not a command.
+- **Metrics are a separate, opt-in aggregate, not a findings upload.** They default to off and require an explicit endpoint; no path, finding id, source, git id, private rule id or environment value crosses that boundary. Per-language parsed counts are null unless an exact census supports them. Delivery failure changes the telemetry diagnostic only, never the findings or exit code. `--metrics off` controls this transport only; identifier-bearing findings exports remain separate explicitly requested operations. See `docs/metrics.md`.
 
 ## Tests
+
+`ciBaseline.ts` selects a native Git trigger or reports head-only discovery:
+`--baseline-ref` resolves the verified PR fork point, `--baseline-commit` an exact
+commit, and `--no-baseline-commit` the explicit opt-out. Native environment values
+follow flags. PR auto mode chooses neither a branch tip nor an unverified parent.
+An unresolved comparison fails inconclusively. A missing baseline selection is a
+usage error, not discovery. Only `--no-baseline-commit` or explicit error
+suppression turns it into a labeled discovery run. Contradictory flags and
+selection failures stay errors under suppression. Explicit `--base`/`--head`
+full-tree scans remain separate with the same fields and rules (ADR-0057).
 
 `tests/packaging/completion.test.ts` covers the table, both directions of the
 command list, the flag-acceptance check against the real parser, a case that
@@ -59,6 +96,13 @@ and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.t
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI. `tests/cli/resource-limits.test.ts` covers the
 engine resource limit flags and their validation through the built CLI.
+`tests/cli-metrics.test.ts` covers the opt-in metrics transport, aggregate-only
+payload, positional targeting beside the bare `--metrics` selector, and
+validation precedence. `tests/cli-shield.test.ts` covers the legacy shield metrics flag when the check content is `scan`.
+`tests/cli-workflow.test.ts` and `tests/cli-jobs.test.ts` cover jobs
+validation, the concurrency bound and clamp, deterministic result order,
+rejection draining, multiple-failure observation, unstarted-work accounting,
+the CLI's native forwarding and real orchestrator dispatch.
 
 ## Owner
 

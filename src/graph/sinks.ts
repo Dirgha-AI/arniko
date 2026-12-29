@@ -330,13 +330,14 @@ export function createSinkMatcher(
   if (ctx.lang === 'rs') return rustMatcher();
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
+  if (ctx.lang === 'scm') return scmMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
+  if (ctx.lang === 'jl') return juliaMatcher();
   // A YAML document's effects are recorded by the extractor itself: a `run`/
   // `script` key is a command and an alias is a value, neither of which is a
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'r') return rMatcher();
-  if (ctx.lang === 'lisp') return lispMatcher();
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
@@ -383,6 +384,39 @@ const LUA_SINKS: Record<string, SinkMatch> = {
   'os.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
   'io.open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
 };
+
+/**
+ * Scheme's effects, named the way the standard libraries and the common
+ * implementations spell them. `system`, `system*` and the pipe openers run a
+ * process; `eval` and `load` execute code; the file openers read or write.
+ */
+const SCM_SINKS: Record<string, SinkMatch> = {
+  system: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'system*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-pipe*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-input-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-output-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  process: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'process*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  popen: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'open-input-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'call-with-input-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'with-input-from-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'open-output-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'call-with-output-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'with-output-to-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+};
+
+function scmMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = SCM_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
 
 function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {
@@ -455,6 +489,43 @@ function solidityMatcher() {
 }
 
 /**
+ * Julia's effects.
+ *
+ * `run` executes a command, and `read`, `readchomp` and `open` execute a
+ * command when the extractor sees a backtick command literal handed to them;
+ * otherwise they read or write a file. `eval`, `include` and the `@eval` macro
+ * execute code, `Downloads.download` and the `HTTP` request functions make an
+ * outbound request, and the SQL clients execute a statement. `Base.` is
+ * stripped so the qualified and bare spellings share one table.
+ */
+const JULIA_SINKS: Record<string, SinkMatch> = {
+  run: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  include: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  '@eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'Downloads.download': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'HTTP.get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'HTTP.post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'HTTP.request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'DBInterface.execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'LibPQ.execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  rm: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  mv: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  cp: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  read: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  readchomp: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function juliaMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const name = calleeText.startsWith('Base.') ? calleeText.slice(5) : calleeText;
+    const rule = JULIA_SINKS[name];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
  * R's effects: the base process, evaluation, serialisation and file calls.
  *
  * R spells a standard-library call with or without its namespace, so
@@ -506,54 +577,6 @@ function rMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const bare = calleeText.replace(R_KNOWN_NAMESPACES, '');
     const rule = R_SINKS[bare];
-    return rule ? { ...rule } : null;
-  };
-}
-
-/**
- * Common Lisp's effects, named the way the standard library and the common
- * portability layers spell them. `uiop:run-program` and `sb-ext:run-program`
- * spawn a process, `eval`/`compile`/`load` run text, the file calls read or
- * write a path, and the HTTP and SQL clients carry a value to a driver. `open`
- * is refined by the extractor, because its `:direction` decides read or write.
- */
-const LISP_SINKS: Record<string, SinkMatch> = {
-  'uiop:run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
-  'uiop:launch-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
-  'uiop:run-shell-command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
-  'sb-ext:run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
-  'run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
-  'run-shell-command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
-  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
-  'cl:eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
-  compile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
-  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
-  'cl:load': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
-  'delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
-  'uiop:delete-file-if-exists': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
-  'rename-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
-  'uiop:rename-file-overwriting-target': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
-  'uiop:read-file-string': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
-  'uiop:read-file-lines': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
-  'uiop:read-file-form': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
-  open: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
-  'cl:open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
-  'drakma:http-request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
-  'dex:get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
-  'dex:post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
-  'dex:put': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
-  'dex:delete': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
-  'dex:request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
-  'postmodern:query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
-  'postmodern:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
-  'clsql:execute-command': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
-  'dbi:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
-  'cl-dbi:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
-};
-
-function lispMatcher() {
-  return (calleeText: string): SinkMatch | null => {
-    const rule = LISP_SINKS[calleeText];
     return rule ? { ...rule } : null;
   };
 }

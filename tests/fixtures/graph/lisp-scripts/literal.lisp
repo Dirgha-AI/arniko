@@ -1,6 +1,0 @@
-(defun safe (path)
-  (declare (ignore path))
-  (uiop:run-program "ls -la"))
-(defun literal-eval ()
-  (eval "hello"))
-(safe "x")

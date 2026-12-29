@@ -713,6 +713,10 @@ export class OpenGrepScanner {
       args.push('--max-target-bytes', String(this.config.maxFileSize));
     }
 
+    if (this.config.jobs !== undefined) {
+      args.push('--jobs', String(this.config.jobs));
+    }
+
     if (this.config.projectRoot) {
       args.push('--project-root', this.config.projectRoot);
     }
