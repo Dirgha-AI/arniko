@@ -6,7 +6,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isSourceFile } from '../graph/languages.js';
 
 export const DEFAULT_SEMGREPIGNORE: readonly string[] = [
@@ -154,7 +154,7 @@ function globBody(pattern: string): string {
   return out;
 }
 
-function compileRule(rawLine: string, baseRel: string): IgnoreRule | null {
+function compileRule(rawLine: string, baseRel: string, source: string): IgnoreRule | null {
   let line = rawLine.replace(/\r$/, '');
   if (line.trim() === '' || line.startsWith('#')) return null;
   line = line.replace(/(?<!\\)\s+$/, '');
@@ -169,7 +169,13 @@ function compileRule(rawLine: string, baseRel: string): IgnoreRule | null {
   else if (line.includes('/')) anchored = true;
   const body = globBody(line);
   const basePrefix = baseRel === '' ? '' : `${escapeRegex(baseRel)}/`;
-  const regex = anchored ? new RegExp(`^${basePrefix}${body}$`) : new RegExp(`^${basePrefix}(?:.*/)?${body}$`);
+  let regex: RegExp;
+  try {
+    regex = anchored ? new RegExp(`^${basePrefix}${body}$`) : new RegExp(`^${basePrefix}(?:.*/)?${body}$`);
+  } catch (error) {
+    const detail = (error instanceof Error ? error.message : String(error)).replace(/^Invalid regular expression:.*?:\s*/, '');
+    throw new TargetSelectionError(`${source}: the pattern '${line}' does not compile (${detail})`);
+  }
   return { regex, negated, dirOnly };
 }
 
@@ -197,37 +203,83 @@ class IgnoreMatcher {
   }
 }
 
-function parseIgnoreLines(text: string, baseRel: string): IgnoreRule[] {
-  return text.split('\n').map((line) => compileRule(line, baseRel)).filter((rule): rule is IgnoreRule => rule !== null);
+function parseIgnoreLines(text: string, baseRel: string, source: string): IgnoreRule[] {
+  return text
+    .split('\n')
+    .map((line, index) => compileRule(line, baseRel, `${source}:${index + 1}`))
+    .filter((rule): rule is IgnoreRule => rule !== null);
 }
 
-function parseSemgrepIgnore(text: string, projectRoot: string, depth = 0, baseDir = projectRoot): { rules: IgnoreRule[]; errors: string[] } {
+function readIgnoreFile(path: string, label: string): string {
+  try {
+    if (!statSync(path).isFile()) throw new Error('not a regular file');
+    return readFileSync(path, 'utf8');
+  } catch (error) {
+    throw new TargetSelectionError(`${label} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+function parseSemgrepIgnore(
+  text: string,
+  projectRoot: string,
+  depth = 0,
+  baseDir = projectRoot,
+  source = '.semgrepignore'
+): { rules: IgnoreRule[]; errors: string[] } {
   const rules: IgnoreRule[] = [];
   const errors: string[] = [];
-  for (const raw of text.split('\n')) {
+  const realRoot = realpathSync(projectRoot);
+  text.split('\n').forEach((raw, index) => {
     const line = raw.replace(/\r$/, '');
+    const where = `${source}:${index + 1}`;
     if (line.startsWith('\\:')) {
-      const rule = compileRule(line.slice(1), '');
+      const rule = compileRule(line.slice(1), '', where);
       if (rule) rules.push(rule);
-      continue;
+      return;
     }
     if (line.startsWith(':')) {
       const match = /^:include\s+(.+?)\s*$/.exec(line);
-      if (!match) { errors.push(`.semgrepignore: unsupported directive '${line.trim()}'; only :include <file> is allowed`); continue; }
-      if (depth >= 10) { errors.push(`.semgrepignore: :include ${match[1]} nests more than 10 files deep`); continue; }
-      try {
-        const included = resolve(baseDir, match[1] ?? '');
-        const nested = parseSemgrepIgnore(readFileSync(included, 'utf8'), projectRoot, depth + 1, dirname(included));
-        rules.push(...nested.rules);
-        errors.push(...nested.errors);
-      } catch (error) {
-        errors.push(`.semgrepignore: :include ${match[1]} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+      if (!match) { errors.push(`${where}: unsupported directive '${line.trim()}'; only :include <file> is allowed`); return; }
+      if (depth >= 10) { errors.push(`${where}: :include ${match[1]} nests more than 10 files deep`); return; }
+      const requested = match[1] ?? '';
+      const included = resolve(baseDir, requested);
+      const relToRoot = relative(projectRoot, included);
+      if (relToRoot.startsWith('..') || isAbsolute(relToRoot)) {
+        errors.push(`${where}: :include ${requested} resolves outside the project root ${projectRoot}`);
+        return;
       }
-      continue;
+      let realIncluded: string;
+      try {
+        realIncluded = realpathSync(included);
+      } catch (error) {
+        errors.push(`${where}: :include ${requested} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+        return;
+      }
+      const realRel = relative(realRoot, realIncluded);
+      if (realRel.startsWith('..') || isAbsolute(realRel)) {
+        errors.push(`${where}: :include ${requested} resolves outside the project root ${projectRoot}`);
+        return;
+      }
+      if (!statSync(realIncluded).isFile()) {
+        errors.push(`${where}: :include ${requested} is not a regular file`);
+        return;
+      }
+      let nestedText: string;
+      try {
+        nestedText = readFileSync(realIncluded, 'utf8');
+      } catch (error) {
+        errors.push(`${where}: :include ${requested} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+        return;
+      }
+      const display = toPosix(relative(projectRoot, realIncluded)) || requested;
+      const nested = parseSemgrepIgnore(nestedText, projectRoot, depth + 1, dirname(realIncluded), display);
+      rules.push(...nested.rules);
+      errors.push(...nested.errors);
+      return;
     }
-    const rule = compileRule(line, '');
+    const rule = compileRule(line, '', where);
     if (rule) rules.push(rule);
-  }
+  });
   return { rules, errors };
 }
 
@@ -296,11 +348,11 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
   const semgrepPath = join(projectRoot, '.semgrepignore');
   let semgrepRules: IgnoreRule[];
   if (existsSync(semgrepPath)) {
-    const parsed = parseSemgrepIgnore(readFileSync(semgrepPath, 'utf8'), projectRoot);
+    const parsed = parseSemgrepIgnore(readIgnoreFile(semgrepPath, '.semgrepignore'), projectRoot);
     if (parsed.errors.length > 0) throw new TargetSelectionError(parsed.errors.join('; '));
     semgrepRules = parsed.rules;
   } else {
-    semgrepRules = parseIgnoreLines(DEFAULT_SEMGREPIGNORE.join('\n'), '');
+    semgrepRules = parseIgnoreLines(DEFAULT_SEMGREPIGNORE.join('\n'), '', 'default .semgrepignore template');
   }
   const semgrepMatcher = new IgnoreMatcher(semgrepRules);
   const useGit = options.useGitIgnore !== false && !novcs && findGitRoot(targetDir) !== null;
@@ -316,7 +368,10 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
     }
     for (const dir of chain) {
       const file = join(dir, '.gitignore');
-      if (existsSync(file)) gitMatcher.add(parseIgnoreLines(readFileSync(file, 'utf8'), toPosix(relative(projectRoot, dir))));
+      if (existsSync(file)) {
+        const label = toPosix(relative(projectRoot, file));
+        gitMatcher.add(parseIgnoreLines(readIgnoreFile(file, label), toPosix(relative(projectRoot, dir)), label));
+      }
     }
     tracked = gitTrackedFiles(projectRoot);
     // git ls-files names files, not their directories: a tracked file inside an ignored
@@ -325,8 +380,8 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
       for (let dir = dirname(file); dir !== '.' && dir !== '' && !trackedDirs.has(dir); dir = dirname(dir)) trackedDirs.add(dir);
     }
   }
-  const excludeMatcher = new IgnoreMatcher(exclude.flatMap((pattern) => compileRule(pattern, '') ?? []));
-  const includeMatcher = new IgnoreMatcher(include.flatMap((pattern) => compileRule(pattern, '') ?? []));
+  const excludeMatcher = new IgnoreMatcher(exclude.flatMap((pattern) => compileRule(pattern, '', '--exclude') ?? []));
+  const includeMatcher = new IgnoreMatcher(include.flatMap((pattern) => compileRule(pattern, '', '--include') ?? []));
   const relToProject = (abs: string): string => toPosix(relative(projectRoot, abs));
   const relToTarget = (abs: string): string => toPosix(relative(target, abs));
   const targetRel = relToProject(target);
@@ -366,7 +421,10 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
   const walk = (dir: string): void => {
     if (useGit && dir !== projectRoot && dir !== targetDir) {
       const nested = join(dir, '.gitignore');
-      if (existsSync(nested)) gitMatcher.add(parseIgnoreLines(readFileSync(nested, 'utf8'), relToProject(dir)));
+      if (existsSync(nested)) {
+        const label = toPosix(relative(projectRoot, nested));
+        gitMatcher.add(parseIgnoreLines(readIgnoreFile(nested, label), relToProject(dir), label));
+      }
     }
     let entries;
     try {
