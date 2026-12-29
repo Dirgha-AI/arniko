@@ -32,6 +32,7 @@ import { parseOcamlFile } from './parse/ocaml.js';
 import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
 import { parseRFile } from './parse/r.js';
+import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
 import { parseCairoFile } from './parse/cairo.js';
@@ -178,8 +179,12 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 24 adds OCaml: a module-qualified call binds to the function the repository
  * declares under that name, and an unbound module-qualified call stays open
  * when the repository defines the member's name.
+ * 25 binds a Common Lisp call to the one function in the repository with that
+ * name — Lisp has no per-file namespace, so a call in one file reaches a
+ * `defun` in another — and keeps an unbound one open when a function of the
+ * name exists. An implementation package (`cl`, `uiop`, `sb-ext`) is external.
  */
-const RESOLVER_VERSION = 24;
+const RESOLVER_VERSION = 25;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -256,10 +261,12 @@ const RESOLVER_VERSION = 24;
  * filed under `language_not_modelled`.
  * 29 adds OCaml: `.ml` files are parsed by `parse/ocaml.ts` instead of being
  * filed under `language_not_modelled`.
- * 30 adds Cairo: `.cairo` files are parsed by `parse/cairo.ts` instead of being
- * filed under `language_not_modelled`.
+ * 30 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
+ * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
+ * 31 adds Cairo: `.cairo` files are parsed by `parse/cairo.ts` instead of
+ * being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 30;
+const PARSER_VERSION = 31;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -563,15 +570,17 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                   ? await parseJuliaFile(file.path, source)
                                                   : file.lang === 'r'
                                                     ? await parseRFile(file.path, source)
-                                                    : file.lang === 'clj'
-                                                      ? await parseClojureFile(file.path, source)
-                                                      : file.lang === 'scm'
-                                                        ? await parseSchemeFile(file.path, source)
-                                                        : file.lang === 'ml'
-                                                          ? await parseOcamlFile(file.path, source)
-                                                          : file.lang === 'cairo'
-                                                            ? parseCairoFile(file.path, source)
-                                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                    : file.lang === 'lisp'
+                                                      ? await parseLispFile(file.path, source)
+                                                      : file.lang === 'clj'
+                                                        ? await parseClojureFile(file.path, source)
+                                                        : file.lang === 'scm'
+                                                          ? await parseSchemeFile(file.path, source)
+                                                          : file.lang === 'ml'
+                                                            ? await parseOcamlFile(file.path, source)
+                                                            : file.lang === 'cairo'
+                                                              ? parseCairoFile(file.path, source)
+                                                              : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

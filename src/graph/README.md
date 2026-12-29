@@ -81,7 +81,7 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Clojure,
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
 Scheme, OCaml and Cairo. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
@@ -90,6 +90,9 @@ reads anchors and aliases as assignments and reads, and a CI document's
 `run`/`script` text as a command sink. R defines functions with
 `name <- function(...)`; `commandArgs`, `readline` and `scan` are its process
 inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
+Common Lisp defines functions with `defun`, `defmethod` and `lambda`; its command
+line and standard-input readers are the process inputs and its process, eval,
+file, HTTP and SQL calls are sinks, read by `parse/lisp.ts`.
 Clojure is read by the WebAssembly grammar in `tree-sitter-wasm` through
 `web-tree-sitter`, so it needs no compiler at install time; `defn`/`defn-`/`defmacro`
 and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
@@ -776,7 +779,7 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`, `@tree-sitter-grammars/tree-sitter-xml`,
   `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`, `tree-sitter-julia`,
-  `@davisvaughan/tree-sitter-r`, `tree-sitter-ocaml`, `web-tree-sitter` and
+  `@davisvaughan/tree-sitter-r`, `tree-sitter-commonlisp`, `tree-sitter-ocaml`, `web-tree-sitter` and
   `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences

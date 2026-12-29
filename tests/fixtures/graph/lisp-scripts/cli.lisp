@@ -1,0 +1,5 @@
+(defun main ()
+  (run (first (uiop:command-line-arguments))))
+(defun run (cmd)
+  (uiop:run-program cmd))
+(main)

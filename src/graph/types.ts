@@ -41,18 +41,23 @@
  * `let f x = ...` or `let f = fun x -> ...`, and a file's module name qualifies
  * it (`Web.run_job`), read by `parse/ocaml.ts`. YAML is data: `parse/yaml.ts`
  * reads anchors and aliases as assignments and reads, and a CI document's
- * `run`/`script` text as a command sink. Scheme is a Lisp-1 read by
- * `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a quoted form is
- * data, and `(command-line)` is the process argv. Clojure has no per-file
- * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
- * aliases for sink matching, and records `let` bindings as assignments. Cairo has
+ * `run`/`script` text as a command sink. Common Lisp has only forms: a list
+ * whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
+ * functions, and `parse/lisp.ts` reads the binding and clause forms by name.
+ * Scheme is a Lisp-1 read by `parse/scheme.ts`: `(define (run cmd) ...)` is a
+ * function, a quoted form is data, and `(command-line)` is the process argv.
+ * Clojure has no per-file namespace: `parse/clojure.ts` reads `defn`/`-main`,
+ * expands `:require` aliases for sink matching, and records `let` bindings as
+ * assignments.
+ * aliases for sink matching, and records `let` bindings as assignments.
+ * Cairo has
  * the same shape in its own syntax: an `#[external(v0)]` function is an entry and
  * `library_call_syscall` is a code-injection sink, read by `parse/cairo.ts`.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'clj' | 'scm' | 'ml' | 'cairo';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'cairo';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
