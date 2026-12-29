@@ -14,6 +14,7 @@
 import { parseCron } from '../../operator/schedule.js';
 import { parseFailOn } from '../gate.js';
 import { generateGitHubAction, type GitHubActionOptions } from '../github-action.js';
+import { generateBitbucketPipelines } from './bitbucket.js';
 import { CiUsageError } from '../types.js';
 
 export interface TemplateOptions {
@@ -32,7 +33,7 @@ export interface RenderedTemplate {
   content: string;
 }
 
-export const TEMPLATE_NAMES = ['github'] as const;
+export const TEMPLATE_NAMES = ['github', 'bitbucket'] as const;
 export type TemplateName = (typeof TEMPLATE_NAMES)[number];
 
 /** A template request the command cannot honour. Exits 3 like any usage error. */
@@ -56,6 +57,11 @@ const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     file: '.github/workflows/arniko.yml',
     acceptsSchedule: true,
     render: (options) => generateGitHubAction(options),
+  },
+  'bitbucket': {
+    file: 'bitbucket-pipelines.yml',
+    acceptsSchedule: false,
+    render: (options) => generateBitbucketPipelines(options),
   },
 };
 
