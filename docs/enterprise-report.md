@@ -26,6 +26,33 @@ Section 1 carries `identity_id`, `posture_attestation_digest` and
 are a typed placeholder until the dirgha-identity crate lands. Seven acceptance
 gates run on every envelope and throw on a violation.
 
+## Framework projections
+
+`src/report/projections.ts` turns one envelope into deterministic views for
+three frameworks, in this order:
+
+| Framework | Version | Overlay | Clocks |
+| --- | --- | --- | --- |
+| `eu_cra` | Regulation (EU) 2024/2847 | EU CRA reporting clocks | 24-hour early warning, 72-hour notification, 14-day final report |
+| `iec_62443_4_2` | IEC 62443-4-2:2019 | — | — |
+| `nis2` | Directive (EU) 2022/2555 | UK NCSC CAF / Energy Supply-Chain Resilience | — |
+
+A projection reads the envelope and adds no facts of its own. Each control
+carries one status: `evidenced`, `finding_open`, `warning`, `not_evidenced`,
+`not_applicable` or `undecided`. A process obligation is `not_evidenced`; an
+open finding is `finding_open`; a warning stays a warning; a skipped, missing or
+undecided observation is never a pass. The projection repeats the report id,
+the canonical payload digest and the approved disclaimer.
+
+## Executive 360 dossier
+
+`src/report/executive360.ts` renders the two-page dossier from the envelope and
+its projections: the operational risk snapshot and policy posture on page 1,
+the staged remediation queue and the cryptographic audit trail on page 2. It
+takes no clock, no random id and no input beyond the envelope, so two renders
+of one envelope are byte-identical. The dossier repeats the approved disclaimer
+and never calls a control compliant, passed or clean.
+
 ## Disclaimer
 
 Dirgha produces cryptographically signed, offline-verifiable technical evidence for your engineering, security, and audit teams. Formal conformity declarations, legal attestations, and third-party certifications remain under the authority of your organization and accredited auditors.
