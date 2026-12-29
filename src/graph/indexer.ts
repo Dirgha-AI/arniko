@@ -275,8 +275,9 @@ const RESOLVER_VERSION = 26;
  * being filed under `language_not_modelled`.
  * 33 adds Cairo: `.cairo` files are parsed by `parse/cairo.ts` instead of
  * being filed under `language_not_modelled`.
- * 34 adds Move: `.move` files are parsed by `parse/move.ts` instead of being
- * filed under `language_not_modelled`.
+ * 34 adds Move and Sui: `.move` files are parsed by `parse/move.ts` instead of
+ * being filed under `language_not_modelled`, including Sui visibility-prefixed
+ * structs, canonical scoped function visibility and literal struct abilities.
  */
 const PARSER_VERSION = 34;
 
@@ -298,8 +299,10 @@ const PARSER_VERSION = 34;
  * `AssignRec.holdsClosure`, and `ParsedFile.fields` for PHP: without them a
  * row written before it has no type for a receiver and no record of what a
  * value was assigned.
+ * 9 adds `ClassRec.abilities`: a row written before it carries no literal Move
+ * `has` evidence even when its source SHA is unchanged.
  */
-const RECORD_VERSION = 8;
+const RECORD_VERSION = 9;
 
 interface Scanned {
   path: string;

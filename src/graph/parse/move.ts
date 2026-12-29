@@ -1,9 +1,10 @@
 /**
  * Deterministic core reader for Move on Aptos and Sui (SEM-LANG-043/044).
  *
- * Modules, attributes, imports, resources, constants, visibility, generics,
- * local calls and references are read without a new dependency or toolchain.
- * This is not a compiler, address linker or an ownership/analyzability claim.
+ * Modules, attributes, imports, resources, constants, scoped visibility,
+ * literal struct abilities, generics, local calls and references are read
+ * without a new dependency or toolchain. This is not a compiler, address linker
+ * or an ownership/analyzability claim.
  * An event is a call, not an invented file-write or command-execution sink.
  */
 import { createHash } from 'node:crypto';
@@ -18,6 +19,7 @@ interface Token {
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PAIRS: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
 const CONTROL_WORDS = new Set(['if', 'while', 'loop', 'return', 'abort', 'let', 'fun', 'struct', 'const']);
+const MOVE_ABILITIES = new Set(['copy', 'drop', 'key', 'store']);
 
 /** Comments and literals have no tokens; a byte position maps to exactly one token. */
 function tokenize(input: string): Token[] {
@@ -190,7 +192,13 @@ class Reader {
         continue;
       }
       const bodyEnd = this.end(headerEnd);
-      if (token === 'struct') this.struct(ns, at, bodyEnd);
+      const structAt =
+        token === 'struct'
+          ? at
+          : token === 'public' && this.tokens[at + 1]?.text === 'struct'
+            ? at + 1
+            : -1;
+      if (structAt >= 0) this.struct(ns, structAt, headerEnd, bodyEnd);
       else if (this.index('fun', at, headerEnd) >= 0) this.fun(ns, at, bodyEnd);
       at = this.pairs.get(headerEnd) ?? at;
     }
@@ -260,16 +268,36 @@ class Reader {
     this.out.imports.push({ source, names, line: this.token(start).line });
   }
 
-  private struct(ns: string, start: number, end: number): void {
+  private struct(ns: string, start: number, bodyOpen: number, end: number): void {
     const name = this.tokens[start + 1];
     if (!name || !NAME.test(name.text))
       throw new Error(`struct has no name at line ${this.token(start).line}`);
+    const has = this.index('has', start + 2, bodyOpen);
+    let abilities: string[] | undefined;
+    if (has >= 0) {
+      abilities = [];
+      let expectsName = true;
+      for (let at = has + 1; at < bodyOpen; at++) {
+        const text = this.token(at).text;
+        if (expectsName) {
+          if (!MOVE_ABILITIES.has(text) || abilities.includes(text)) {
+            throw new Error(`invalid struct ability at line ${this.token(at).line}`);
+          }
+          abilities.push(text);
+        } else if (text !== ',') {
+          throw new Error(`invalid struct ability separator at line ${this.token(at).line}`);
+        }
+        expectsName = !expectsName;
+      }
+      if (expectsName) throw new Error(`struct ability list is empty or incomplete at line ${name.line}`);
+    }
     this.out.classes.push({
       name: `${ns}::${name.text}`,
       file: this.out.path,
       startLine: name.line,
       endLine: this.token(end).line,
       bases: [],
+      ...(abilities ? { abilities } : {}),
     });
   }
 
@@ -300,8 +328,10 @@ class Reader {
     if (!name || !NAME.test(name.text))
       throw new Error(`function has no name at line ${this.token(start).line}`);
     const intro = this.text(this.tokens.slice(start, keyword));
+    const scoped = /(?:^|\s)public\s*\(\s*(script|package|friend)\s*\)(?:\s|$)/.exec(intro);
+    const scope = scoped?.[1];
     const exported =
-      /(?:^|\s)public(?:\s*\(\s*(?:script|package|friend)\s*\))?$/.test(intro) ||
+      /(?:^|\s)public(?:\s*\(\s*script\s*\))?$/.test(intro) ||
       /(?:^|\s)entry$/.test(intro);
     let paren = keyword + 2;
     if (this.tokens[paren]?.text === '<') paren = this.angleEnd(paren) + 1;
@@ -337,7 +367,7 @@ class Reader {
       exported,
       params,
       async: false,
-      decorators: [],
+      decorators: scope ? [`public(${scope})`] : [],
     });
     const entry = /(?:^|\s)(?:entry|public\s*\(\s*script\s*\))$/.test(intro);
     if (entry) {

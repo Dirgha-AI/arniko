@@ -99,7 +99,7 @@ and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
 alias expands for sink matching, and `let`-style bindings are recorded as
 assignments.
 
-#### Move core and Aptos evidence (SEM-LANG-043)
+#### Move core, Aptos and Sui evidence (SEM-LANG-043/044)
 
 `parse/move.ts` reads `.move` without a new dependency or build toolchain. Move
 on Aptos and Move on Sui share that one `move` identity; the filename alone does
@@ -117,14 +117,24 @@ For Aptos, named `event`/`signer` calls are retained with their arguments and
 value references. They are not promoted to filesystem or command sinks. Local
 functions resolve by their declared name or exact qualified name; unique names
 in other files, address linking, generic dispatch and nonlocal object flow stay
-unresolved. An `entry`/`public(script)`/`public(package)` parameter is
-caller-provided transaction evidence, **not** proof of a remote attacker.
-Dialect-unknown files still parse as Move core. This row claims no sink,
-source, taint or cross-file maturity and no GA/Beta status; Sui's object and
-standard-library evidence is the separate SEM-LANG-044 work item. ADR-0063
-records the shared-identity and local-binding boundary.
+unresolved. An `entry`/`public(script)` parameter is caller-provided
+transaction evidence, **not** proof of a remote attacker. Dialect-unknown files
+still parse as Move core. This row claims no sink, source, taint or cross-file
+maturity and no GA/Beta status. ADR-0063 records the shared-identity and
+local-binding boundary.
+
+For Sui, the same reader recognises visibility-prefixed `public struct`, keeps
+canonical scoped visibility such as `public(package)` on the function record and
+records literal `has` ability names on `ClassRec.abilities`. Package/friend
+visibility is not global exportedness and creates no transaction entry. Ability
+lists are validated as declaration syntax and are never evidence of object
+ownership, authorization, execution or nonlocal object flow. The separate Sui
+fixture covers `object::new` and `transfer::public_transfer` as calls, not
+vulnerability sinks. ADR-0064 records this literal-evidence boundary; parser and
+record versions both advance so cached rows are reparsed.
 `arniko graph languages` prints each
 language's identity, lifecycle and declared maturity (`docs/languages.md`).
+
 Skipped: everything under
 `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated

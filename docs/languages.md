@@ -53,10 +53,12 @@ record also lists its limits and the test paths that prove the declaration.
 
 Move declares `parse`, `functions`, `classes`, `calls`, `imports` and `entries`.
 Resources count as type declarations, not object-oriented classes. Local values
-and calls do not establish nonlocal flow. Aptos events are observation calls,
-not vulnerability sinks; Sui object evidence is a separate dialect row. No sink,
-source, taint or cross-file maturity is established. Dialect-unknown input stays
-modelled Move core. A parse error is `parse_failure`, not an empty analysis.
+and calls do not establish nonlocal flow. Aptos events and Sui object/transfer
+calls are observation calls, not vulnerability sinks. Sui scoped visibility and
+literal `has` abilities are declaration evidence, never ownership, authorization
+or execution proof; `public(package)` is non-global. No sink, source, taint or
+cross-file maturity is established. Dialect-unknown input stays modelled Move
+core. A parse error is `parse_failure`, not an empty analysis.
 
 A maturity label does not promise a rule inventory or nonlocal analysis scope.
 Read the capability flags and the limits for what a language actually does.
