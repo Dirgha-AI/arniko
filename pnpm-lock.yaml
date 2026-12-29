@@ -235,6 +235,9 @@ importers:
       tree-sitter-scala:
         specifier: 0.24.0
         version: 0.24.0(tree-sitter@0.25.1)
+      tree-sitter-solidity:
+        specifier: 1.2.13
+        version: 1.2.13(tree-sitter@0.25.1)
       tree-sitter-swift:
         specifier: 0.7.1
         version: 0.7.1(tree-sitter@0.25.1)
@@ -3037,6 +3040,15 @@ packages:
       tree-sitter:
         optional: true
 
+  tree-sitter-solidity@1.2.13:
+    resolution: {integrity: sha512-nO2AbcAuz2Qba8JnPNe/3FVjRRvGY3ApxSJ8UPIzfynJm4PYCMbBoXxxbprvMgjCbGYR/ZrHGIPKzXV7zBa+lQ==}
+    peerDependencies:
+      tree-sitter: ^0.25.0
+      tree_sitter: '*'
+    peerDependenciesMeta:
+      tree_sitter:
+        optional: true
+
   tree-sitter-swift@0.7.1:
     resolution: {integrity: sha512-pneKVTuGamaBsqqqfB9BvNQjktzh/0IVPR54jLB5Fq/JTDQwYHd0Wo6pVyZ5jAYpbztzq+rJ/rpL9ruxTmSoKw==}
     peerDependencies:
@@ -3280,6 +3292,11 @@ packages:
   yargs@17.7.3:
     resolution: {integrity: sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==}
     engines: {node: '>=12'}
+
+  yarn@1.22.22:
+    resolution: {integrity: sha512-prL3kGtyG7o9Z9Sv8IPfBNrWTDmXB4Qbes8A9rEzt6wkJV8mUvoirjU0Mp3GGAU06Y0XQyA3/2/RQFVuK7MTfg==}
+    engines: {node: '>=4.0.0'}
+    hasBin: true
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -5729,6 +5746,13 @@ snapshots:
     optionalDependencies:
       tree-sitter: 0.25.1
 
+  tree-sitter-solidity@1.2.13(tree-sitter@0.25.1):
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
+      tree-sitter: 0.25.1
+      yarn: 1.22.22
+
   tree-sitter-swift@0.7.1(tree-sitter@0.25.1):
     dependencies:
       node-addon-api: 8.9.2
@@ -5950,6 +5974,8 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 21.1.1
+
+  yarn@1.22.22: {}
 
   yocto-queue@0.1.0: {}
 

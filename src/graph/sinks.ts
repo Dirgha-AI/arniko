@@ -330,6 +330,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'rs') return rustMatcher();
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
+  if (ctx.lang === 'sol') return solidityMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -379,6 +380,29 @@ const LUA_SINKS: Record<string, SinkMatch> = {
 function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = LUA_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Solidity's effects.
+ *
+ * `delegatecall` and `callcode` run code from the callee in the caller's
+ * storage and address, so a callee chosen by a value is arbitrary code
+ * execution. The matcher keys on the member name because the receiver is always
+ * the value the contract holds: `target.delegatecall(data)`. A plain `call`
+ * with an empty selector is an ordinary value transfer and is not a sink on its
+ * own.
+ */
+const SOLIDITY_SINKS: Record<string, SinkMatch> = {
+  delegatecall: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  callcode: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+};
+
+function solidityMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const member = calleeText.slice(calleeText.lastIndexOf('.') + 1);
+    const rule = SOLIDITY_SINKS[member];
     return rule ? { ...rule } : null;
   };
 }
