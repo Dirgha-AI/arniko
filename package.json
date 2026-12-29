@@ -139,7 +139,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@cyclonedx/cyclonedx-library": "^10.5.1",
     "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
