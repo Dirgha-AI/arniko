@@ -77,7 +77,7 @@ design anything.
 | [0060](0060-taint-suppression-requires-source-path-evidence.md) | Taint suppression requires source-path evidence for each finding | `src/triage/taintSuppressionLimit.ts`, `src/triage/index.ts`, `src/index.ts`, `tests/triage/taintSuppressionLimit.test.ts`, `docs/taint-suppression-limitation.md` | Accepted |
 | [0061](0061-bounded-external-comment-syntax.md) | External compatibility comments have a bounded syntax | `src/triage/externalComments.ts`, `tests/triage/externalComments.test.ts`, `docs/external-comment-syntax.md` | Accepted |
 | [0062](0062-inline-suppression-placement.md) | Source-line annotations place exclusions by exact comment evidence | `src/contract/inlinePlacement.ts`, `tests/contract/inlinePlacement.test.ts`, `docs/inline-suppression-placement.md` | Accepted |
-| [0063](0063-jsonnet-bounded-native-reader.md) | Jsonnet extraction is a bounded native reader | `src/graph/parse/jsonnet.ts`, `src/graph/build.ts`, `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `tests/graph/jsonnet.test.ts` | Accepted |
+| [0063](0063-jsonnet-bounded-native-reader.md) | Jsonnet extraction is a bounded native reader | `src/graph/parse/jsonnet.ts`, `src/graph/build.ts`, `src/graph/indexer.ts`, `src/graph/languages.ts`, `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `tests/graph/jsonnet.test.ts` | Accepted |
 
 ## Writing one
 

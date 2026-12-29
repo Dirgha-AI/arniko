@@ -112,12 +112,7 @@ no partial function or sink records. Native `std.parseJson` and `std.parseYaml`
 calls are deserialization sinks; `std.extVar` is not evaluated here and is
 never a request, process-argument, standard-input or environment source by
 convention. Each Jsonnet module is a config-evaluation entry with untainted
-parameters. Cairo uses its own native parser in `parse/cairo.ts`; a `mod` or
-`impl` qualifies its functions, `use` paths are imports, and the declared
-external, constructor and L1-handler functions are contract entries with
-transaction-chosen arguments. `library_call_syscall` is the code-injection
-sink; a literal call has no caller-chosen value. Malformed Cairo remains a
-parse failure. `arniko graph languages` prints each language's identity, lifecycle
+parameters. `arniko graph languages` prints each language's identity, lifecycle
 and declared maturity (`docs/languages.md`). Skipped: everything under
 `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
