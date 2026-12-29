@@ -40,13 +40,24 @@ describe('the Bitbucket Pipelines template', () => {
 
   it('is valid YAML with the pinned install and the default policy', () => {
     const parsed = parseYaml(rendered.content) as {
-      definitions: { steps: Array<{ step: { script: string[] } }> };
+      definitions: { steps: Array<{ step: { script: string[]; artifacts?: string[] } }> };
       pipelines: Record<string, unknown>;
     };
-    expect(parsed.definitions.steps.length).toBe(2);
+    expect(parsed.definitions.steps.length).toBe(1);
     expect(parsed.pipelines['pull-requests']).toBeDefined();
     expect(rendered.content).toContain('3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a');
     expect(rendered.content).toContain('--fail-on exploitable:critical,reachable:critical');
+  });
+
+  it('installs and gates in one step, because each step runs in a fresh container', () => {
+    const parsed = parseYaml(rendered.content) as {
+      definitions: { steps: Array<{ step: { script: string[]; artifacts?: string[] } }> };
+    };
+    const step = parsed.definitions.steps[0]!.step;
+    const script = step.script.join('\n');
+    expect(script).toContain('npm install -g');
+    expect(script).toContain('arniko ci');
+    expect(step.artifacts).toContain('arniko.sarif');
   });
 
   it('passes the caller policy and tools through', () => {
