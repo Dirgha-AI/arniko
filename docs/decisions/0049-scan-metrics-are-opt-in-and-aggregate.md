@@ -1,4 +1,4 @@
-# 0048. Scan metrics are opt-in, aggregate and independently failing
+# 0049. Scan metrics are opt-in, aggregate and independently failing
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

@@ -61,12 +61,8 @@ design anything.
 | [0045](0045-rule-selection-and-validation-are-native.md) | Rule selection and validation are native CLI behavior | `src/rules/validate.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `src/iac/scan.ts`, `src/secrets/index.ts`, `src/orchestrator.ts`, `tests/cli-rules.test.ts` | Accepted |
 | [0046](0046-cli-invocation-error-suppression-and-log-lists.md) | CLI invocation, error suppression and log lists are native behavior | `src/cli.ts`, `src/cli/logList.ts`, `src/versionCheck.ts`, `src/rules/cli.ts`, `src/ci/summary.ts`, `tests/cli-contract.test.ts` | Accepted |
 | [0047](0047-per-check-paths-and-target-size-extension-controls.md) | Per-check paths and target size, extension and language controls | `src/extensions/spec.ts`, `src/extensions/engine.ts`, `src/cli/targets.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `tests/cli-target-scope.test.ts` | Accepted |
-<<<<<<< HEAD
 | [0048](0048-one-evidence-envelope-and-projections.md) | One evidence envelope, thirteen sections, deterministic projections | `src/report/`, `schema/evidence-1.schema.json`, `tests/contract/evidence.test.ts`, `docs/enterprise-report.md` | Accepted |
-
-=======
->>>>>>> 99baf31 (fix(cli): keep shield commands distinct from scan metrics (SEM-OPS-014/015/016/017/019/020))
-| [0048](0048-scan-metrics-are-opt-in-and-aggregate.md) | Scan metrics are opt-in aggregates over the completed scan document | `src/cli/metrics.ts`, `src/cli.ts`, `docs/metrics.md`, `tests/cli-metrics.test.ts` | Accepted |
+| [0049](0049-scan-metrics-are-opt-in-and-aggregate.md) | Scan metrics are opt-in aggregates over the completed scan document | `src/cli/metrics.ts`, `src/cli.ts`, `docs/metrics.md`, `tests/cli-metrics.test.ts` | Accepted |
 
 ## Writing one
 
