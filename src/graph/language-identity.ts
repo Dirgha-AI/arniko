@@ -66,6 +66,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'lua', lang: 'lua', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-lua' },
   { id: 'json', lang: 'json', aliases: [], grammar: 'tree-sitter-json', reader: 'data' },
   { id: 'xml', lang: 'xml', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-xml', reader: 'data' },
+  { id: 'yaml', lang: 'yaml', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-yaml' },
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
 ];

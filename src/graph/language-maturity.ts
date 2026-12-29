@@ -20,25 +20,15 @@ export type MaturityState = 'declared' | 'undeclared';
 
 /** What a declared language proves, one flag per graph capability. */
 export interface LanguageCapabilities {
-  /** A grammar parses the files, and a document it rejects is a parse error. */
   parse: boolean;
-  /** Functions and methods with qualified names and start and end lines. */
   functions: boolean;
-  /** Classes or types with base names. */
   classes: boolean;
-  /** Call sites with callee text, arguments and line. */
   calls: boolean;
-  /** Import or include records. */
   imports: boolean;
-  /** Entry points: framework routes, process starts, exported library symbols. */
   entries: boolean;
-  /** Sink records with CWE, line and span. */
   sinks: boolean;
-  /** Request, argv or stdin sources. */
   sources: boolean;
-  /** Value flow from a source to a sink, as far as the graph models it. */
   taint: boolean;
-  /** The resolver binds a call to a function declared in another file. */
   crossFile: boolean;
 }
 
@@ -151,6 +141,22 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
       'Only `.xml` is mapped; `.xsd`, `.xsl` and `.svg` stay outside the modelled set.',
     ],
     conformance: ['tests/graph/parse/xml.test.ts'],
+  },
+  yaml: {
+    id: 'yaml',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      entries: true,
+      sinks: true,
+    },
+    limits: [
+      'A YAML document is a module and, when it holds a command key, a script entry; it declares no call, import or class.',
+      'A command sink reached from the document entry is `reachable`, never `exploitable`; an anchor and alias is a value flow, not taint, and generated lockfiles stay outside the modelled set.',
+    ],
+    conformance: ['tests/graph/parse/yaml.test.ts'],
   },
   clojure: {
     id: 'clojure',
