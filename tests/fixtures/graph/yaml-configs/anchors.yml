@@ -1,0 +1,7 @@
+defaults: &base
+  env:
+    CMD: ${{ inputs.cmd }}
+merge:
+  <<: *base
+command: &cmd "eval $PAYLOAD"
+run: *cmd

@@ -47,6 +47,7 @@ and that department answers for its invariants wherever they are used.
 | `src/compliance/` | 4 — Contract and reporting |
 | `src/report/` | 4 — Contract and reporting |
 | `src/vex/` | 4 — Contract and reporting |
+| `src/robotics/` | 4 — Contract and reporting |
 | `src/types/` | 4 — Contract and reporting |
 | `schema/`, `drizzle/` | 4 — Contract and reporting, because the schema is the contract; 5 reviews any change that reaches storage |
 | `src/api/` | 5 — Platform and API |

@@ -24,6 +24,12 @@ KB/MB/GB decimal units), skips an explicit file with an unknown extension as
 (directory walks are never filtered by extension), and normalizes `--lang` to
 the language name the engine adapter takes.
 
+`cli.ts` also parses `--max-memory`, `--timeout` and `--timeout-threshold` for
+`arniko scan` and hands them to the engine adapter as `maxMemoryMb`,
+`timeoutSeconds` and `timeoutThreshold`. Each is a non-negative safe integer;
+zero keeps the engine's disabled value; a bad value is a usage error (exit 3)
+before any engine probe. The per-rule timeout is not the whole-process deadline.
+
 The table is the only place those names are written for completion. One source,
 three shells, so they cannot disagree.
 
@@ -51,7 +57,8 @@ proves that check would notice a refused flag, and the syntax of each shell
 script. `tests/cli-contract.test.ts` covers the bare-invocation welcome screen
 and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
-selection through the built CLI.
+selection through the built CLI. `tests/cli/resource-limits.test.ts` covers the
+engine resource limit flags and their validation through the built CLI.
 
 ## Owner
 
