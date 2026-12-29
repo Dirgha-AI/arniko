@@ -27,12 +27,14 @@
  * `parse/json.ts` records no functions, calls or sinks, so a document is
  * analysed without pretending to be executable. XML is data for the same
  * reason: `parse/xml.ts` validates the document and records no executable
- * structure.
+ * structure. Solidity has no free functions in the module model: a contract,
+ * interface or library is a class and its public or external functions are
+ * entries, read by `parse/solidity.ts`.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'xml';
+  | 'json' | 'sol' | 'xml';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

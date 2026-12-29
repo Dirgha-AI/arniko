@@ -81,9 +81,10 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON and XML. A JSON or XML document is data
-rather than a program, so it is read and validated but contributes no function,
-call, entry or sink. Skipped: everything under `node_modules`, `dist`,
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity and XML. A JSON or XML
+document is data rather than a program, so it is read and validated but
+contributes no function, call, entry or sink. Skipped: everything under
+`node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
@@ -746,7 +747,8 @@ Everything is under `src/graph/`, plus:
 - `package.json`: `tree-sitter`, `tree-sitter-typescript`,
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
-  `tree-sitter-json` and `@tree-sitter-grammars/tree-sitter-xml`.
+  `tree-sitter-json`, `tree-sitter-solidity` and
+  `@tree-sitter-grammars/tree-sitter-xml`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
   `ERR_PNPM_IGNORED_BUILDS`).

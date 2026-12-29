@@ -145,6 +145,12 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
       xml?: unknown;
     };
     grammar = mod.default?.xml ?? mod.xml;
+  } else if (lang === 'sol') {
+    // tree-sitter-solidity ships prebuilt binaries for every platform this
+    // product installs on, so the grammar needs no compiler at install time.
+    const mod = await import('tree-sitter-solidity');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -210,6 +216,8 @@ const JSON_EXT = new Set(['.json']);
  * would claim an analysis of a file whose syntax this build never declared.
  */
 const XML_EXT = new Set(['.xml']);
+/** Solidity source files. `.sol` is the extension every toolchain writes. */
+const SOL_EXT = new Set(['.sol']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -255,6 +263,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sh: [...SH_EXT],
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
+  sol: [...SOL_EXT],
   xml: [...XML_EXT],
 };
 
@@ -274,6 +283,7 @@ export function langOf(file: string): Lang | null {
   if (SH_EXT.has(ext)) return 'sh';
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
+  if (SOL_EXT.has(ext)) return 'sol';
   if (XML_EXT.has(ext)) return 'xml';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
