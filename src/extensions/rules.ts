@@ -15,7 +15,7 @@ import { LANG_EXTENSIONS } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
 import { resolveSeverity } from './severity.js';
-import { CheckIdSchema, ExampleSchema, PathsSchema, TextConditionSchema } from './spec.js';
+import { captureDisplayProblems, CheckIdSchema, ExampleSchema, PathsSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
 
 export interface RuleLanguage {
@@ -165,6 +165,19 @@ function ruleProblems(rule: z.infer<typeof RuleSchema>): RuleProblem[] {
       problems.push({ path: [...path, 'pattern'], message: `the pattern does not compile: ${error instanceof Error ? error.message : String(error)}` });
     }
   });
+  for (const problem of captureDisplayProblems(rule.message, conditions)) {
+    if (problem.condition === undefined) {
+      problems.push({ path: ['message'], message: problem.message });
+      continue;
+    }
+    const allLength = rule.match.all?.length ?? 0;
+    const inAll = problem.condition < allLength;
+    const position = inAll ? problem.condition : problem.condition - allLength;
+    problems.push({
+      path: ['match', inAll ? 'all' : 'any', position, 'captures'],
+      message: problem.message,
+    });
+  }
   const names = new Set<string>();
   for (const example of rule.examples ?? []) {
     if (names.has(example.name)) problems.push({ path: ['examples'], message: `two examples are named '${example.name}'` });

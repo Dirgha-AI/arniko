@@ -44,6 +44,12 @@ against a tree, prove them with fixtures, and report them as one scanner
   language is dispatched separately and the outcome carries one `members` entry
   per language; a member that had no file to read is named, and a member that
   failed fails the rule naming the member.
+- **Capture display is opt-in and load-checked.** A text condition with
+  `captures: true` substitutes `$NAME` in the finding title with the matched
+  named group; `$$` is a literal dollar. The title is redacted and bounded, the
+  evidence line is unchanged, and captures never change matching. A capture
+  condition with no named group, or a `$NAME` no capture-enabled condition
+  binds, fails at load; a non-participating optional group fails the check.
 - **A rule's severity is literal or explicitly derived.** The existing author
   spellings retain their native mapping. Only a native rule may opt into the
   `computed` likelihood/impact matrix in `severity.ts`, with both inputs exactly
