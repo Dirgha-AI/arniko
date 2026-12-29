@@ -2,6 +2,11 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Added
+- **Robotics ROS 2 package gate (SANC-491).** `arniko robotics gate <dir>` checks an exported ROS 2 robotics package across four families: `urdf` (joint limits, effort and velocity bounds, duplicate joints, parent and child links, mimic targets), `srdf` (group chains, joints, links and group states against the matching URDF), `ros2_package` (name, semver, licence, maintainer, an `ament_` build tool dependency, `project()` and `ament_package()`) and `controllers` (controller joints and enabled `joint_limits` bounds against the URDF, with no velocity or effort limit disabled). `src/robotics/checks.ts` holds the pure checks and `src/robotics/gate.ts` walks the target and records a coverage entry per family: a family with no artifact is `not_run` with a reason, a family that claims `checked` with no artifact is a silent pass that fails the gate, and an empty target fails with `gate.no_robotics_artifacts`. `src/cli.ts` dispatches the command, `src/cli/completion.ts` completes it, and `packaging/completions/` is regenerated. `tests/robotics/robotics-gate.test.ts` covers every family with clean and broken fixtures, the coverage and silent-pass accounting, and the CLI exit codes. `docs/robotics.md` documents the command.
+
 ## [0.3.1] — 2026-12-28
 
 ### Fixed
