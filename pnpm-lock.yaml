@@ -214,6 +214,9 @@ importers:
       tree-sitter-c-sharp:
         specifier: 0.25.0
         version: 0.25.0(tree-sitter@0.25.1)
+      tree-sitter-commonlisp:
+        specifier: 0.4.1
+        version: 0.4.1(tree-sitter@0.25.1)
       tree-sitter-cpp:
         specifier: 0.23.4
         version: 0.23.4(tree-sitter@0.25.1)
@@ -3001,6 +3004,15 @@ packages:
     engines: {node: '>=12.0.0'}
     hasBin: true
 
+  tree-sitter-commonlisp@0.4.1:
+    resolution: {integrity: sha512-owvpVac4HiCt0vAAndrDRGL9YgIFjNVvrEIf1/9x15TZwjKTsTGuldD7C2myV/pOU3zeaHEoSNUvY+DftpLRLQ==}
+    peerDependencies:
+      tree-sitter: ^0.21.1
+      tree_sitter: '*'
+    peerDependenciesMeta:
+      tree_sitter:
+        optional: true
+
   tree-sitter-cpp@0.23.4:
     resolution: {integrity: sha512-qR5qUDyhZ5jJ6V8/umiBxokRbe89bCGmcq/dk94wI4kN86qfdV8k0GHIUEKaqWgcu42wKal5E97LKpLeVW8sKw==}
     peerDependencies:
@@ -5766,6 +5778,12 @@ snapshots:
       tree-sitter: 0.25.1
 
   tree-sitter-cli@0.23.2: {}
+
+  tree-sitter-commonlisp@0.4.1(tree-sitter@0.25.1):
+    dependencies:
+      node-addon-api: 7.1.1
+      node-gyp-build: 4.8.4
+      tree-sitter: 0.25.1
 
   tree-sitter-cpp@0.23.4(tree-sitter@0.25.1):
     dependencies:
