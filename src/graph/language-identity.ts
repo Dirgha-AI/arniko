@@ -34,7 +34,7 @@ export interface LanguageIdentity {
   name: string;
   /** Other names accepted for the same identity, lowercase. */
   aliases: readonly string[];
-  /** Extensions the identity maps, lowercase with the leading dot. */
+  /** Extensions the identity maps, lowercase with the leading dot; partitioned across identities. */
   extensions: readonly string[];
   /** Exact file names the identity maps, for languages whose name carries the language. */
   filenames: readonly string[];
@@ -60,7 +60,8 @@ interface IdentitySeed {
 
 const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'typescript', lang: 'ts', aliases: ['ts'], grammar: 'tree-sitter-typescript' },
-  { id: 'javascript', lang: 'js', aliases: ['js'], grammar: 'tree-sitter-javascript' },
+  { id: 'jsx', lang: 'js', aliases: [], grammar: 'tree-sitter-javascript', extensions: ['.jsx'] },
+  { id: 'javascript', lang: 'js', aliases: ['js'], grammar: 'tree-sitter-javascript', extensions: ['.js', '.mjs', '.cjs'] },
   { id: 'python', lang: 'py', aliases: ['py', 'python3'], grammar: 'tree-sitter-python' },
   { id: 'java', lang: 'java', aliases: [], grammar: 'tree-sitter-java' },
   { id: 'kotlin', lang: 'kt', aliases: ['kt'], grammar: '@tree-sitter-grammars/tree-sitter-kotlin' },
@@ -114,6 +115,13 @@ const BY_LANG = new Map<Lang, LanguageIdentity>(
   )
 );
 
+const BY_EXTENSION = new Map<string, LanguageIdentity>();
+for (const identity of LANGUAGE_IDENTITIES) {
+  for (const extension of identity.extensions) {
+    if (!BY_EXTENSION.has(extension)) BY_EXTENSION.set(extension, identity);
+  }
+}
+
 /**
  * File matchers for identities whose names or suffixes an extension alone cannot
  * express. Each mirrors the reader's own rule: Terraform's `.tf` and state
@@ -154,6 +162,8 @@ export function identityForFile(file: string): LanguageIdentity | null {
     const matcher = IDENTITY_FILE_MATCHERS[identity.id];
     if (matcher?.(file)) return identity;
   }
+  const byExtension = BY_EXTENSION.get(path.extname(file).toLowerCase());
+  if (byExtension) return byExtension;
   const lang = langOf(file);
   if (!lang) return null;
   return BY_LANG.get(lang) ?? null;
