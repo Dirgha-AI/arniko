@@ -37,6 +37,11 @@ exports. Nothing else belongs here; a new module gets a directory.
 - **A log list is capped, a finding is not.** `--max-log-list-entries` (default
   100, zero or negative disables) truncates lists in the log through
   `src/cli/logList.ts`; findings, target selection and coverage are never cut.
+- **Rule flags are decided before a scanner starts.** `--validate` checks rule
+  configuration YAML and runs no search (exit 0 clean, 1 with each issue named);
+  `--exclude-rule` reaches every native scanner (engine `--exclude-rule`, IaC
+  checks, credential rules); `--strict` turns a scanner warning into exit 1.
+  `tests/cli-rules.test.ts` pins all three through the built binary.
 - **No `console.*` in the request path.** The logger in `src/observability` is
   the only writer.
 
@@ -51,6 +56,7 @@ pnpm vitest run tests/cli.test.ts tests/cli-outcome.test.ts \
   tests/orchestrator-postscan.test.ts tests/orchestrator-postscan-db.test.ts \
   tests/e2e-scan.test.ts tests/contract/cli-streams.test.ts \
   tests/cli-contract.test.ts
+  tests/cli-rules.test.ts
 ```
 
 `src/orchestrator.ts` carries a coverage floor of 89% lines in

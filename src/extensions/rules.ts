@@ -10,10 +10,11 @@
 
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import type { Severity } from '../contract/types.js';
 import { LANG_EXTENSIONS } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
-import { CheckIdSchema, ExampleSchema, SeveritySchema, TextConditionSchema } from './spec.js';
+import { CheckIdSchema, ExampleSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
 
 export interface RuleLanguage {
@@ -50,6 +51,32 @@ const UNSUPPORTED_LANGUAGES = new Set(
     ' '
   )
 );
+
+/** Author-assigned severity spellings and the native severity each one maps to. */
+export const AUTHOR_SEVERITY_SPELLINGS: ReadonlyArray<{ spelling: string; severity: Severity }> = [
+  { spelling: 'CRITICAL', severity: 'critical' },
+  { spelling: 'HIGH', severity: 'high' },
+  { spelling: 'MEDIUM', severity: 'medium' },
+  { spelling: 'LOW', severity: 'low' },
+  { spelling: 'ERROR', severity: 'high' },
+  { spelling: 'WARNING', severity: 'medium' },
+  { spelling: 'INFO', severity: 'low' },
+  { spelling: 'critical', severity: 'critical' },
+  { spelling: 'high', severity: 'high' },
+  { spelling: 'medium', severity: 'medium' },
+  { spelling: 'low', severity: 'low' },
+  { spelling: 'info', severity: 'info' },
+];
+
+const AUTHOR_SEVERITY = new Map(AUTHOR_SEVERITY_SPELLINGS.map(({ spelling, severity }) => [spelling, severity]));
+
+/** The native severity an author-assigned spelling maps to, or null when it is not one of the accepted spellings. */
+export function resolveAuthorSeverity(value: string): Severity | null {
+  return AUTHOR_SEVERITY.get(value) ?? null;
+}
+
+const AUTHOR_SEVERITY_NAMES =
+  'LOW, MEDIUM, HIGH or CRITICAL (ERROR, WARNING and INFO remain accepted for older rules; native lowercase critical, high, medium, low and info are also accepted)';
 
 /** The language a name or alias resolves to, or null when this build does not read it. */
 export function resolveRuleLanguage(name: string): RuleLanguage | null {
@@ -92,7 +119,7 @@ const UNREAD_RULE_KEYS: Readonly<Record<string, string>> = Object.fromEntries([
 const RuleSchema = z.strictObject({
   id: CheckIdSchema,
   message: z.string().min(1),
-  severity: SeveritySchema,
+  severity: z.string(),
   languages: z.array(z.string().min(1)).min(1, 'a rule names at least one language in languages'),
   match: z.strictObject({
     all: z.array(TextConditionSchema).optional(),
@@ -153,7 +180,7 @@ function ruleProblems(rule: z.infer<typeof RuleSchema>): RuleProblem[] {
   return problems;
 }
 
-function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>): DeclarativeCheck {
+function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>, severity: Severity): DeclarativeCheck {
   const languages: Lang[] = [];
   for (const name of rule.languages) {
     const language = resolveRuleLanguage(name);
@@ -164,7 +191,7 @@ function toDeclarativeCheck(rule: z.infer<typeof RuleSchema>): DeclarativeCheck 
     version: RULES_DOCUMENT_VERSION,
     id: rule.id,
     name: rule.message,
-    severity: rule.severity,
+    severity,
     description: rule.description ?? '',
     remediation: rule.remediation,
     cwe: rule.cwe,
@@ -240,12 +267,20 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
   }
 
   const seen = new Map<string, number>();
+  const rules: DeclarativeCheck[] = [];
   result.data.rules.forEach((rule, index) => {
     const previous = seen.get(rule.id);
     if (previous !== undefined) {
       issues.push(issue(source, `rules.${index}.id`, `'${rule.id}' is already declared at rules.${previous}`));
     } else {
       seen.set(rule.id, index);
+    }
+
+    const severity = resolveAuthorSeverity(rule.severity);
+    if (!severity) {
+      issues.push(
+        issue(source, `rules.${index}.severity`, `severity '${rule.severity}' is not an author-assigned severity; use ${AUTHOR_SEVERITY_NAMES}`)
+      );
     }
 
     const langs = new Map<Lang, string>();
@@ -269,8 +304,9 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
     for (const problem of ruleProblems(rule)) {
       issues.push(issue(source, [`rules.${index}`, ...problem.path].join('.'), problem.message));
     }
+    if (severity) rules.push(toDeclarativeCheck(rule, severity));
   });
 
   if (issues.length > 0) return { collection: null, issues };
-  return { collection: { version: result.data.version, source, rules: result.data.rules.map(toDeclarativeCheck) }, issues: [] };
+  return { collection: { version: result.data.version, source, rules }, issues: [] };
 }

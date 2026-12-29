@@ -1438,7 +1438,12 @@ export class ArnikoOrchestrator {
    */
   private accountingOf(raw: ScannerResult): Record<string, unknown> | undefined {
     const image = raw.metadata?.['image'];
-    return image && typeof image === 'object' ? { image } : undefined;
+    const warnings = raw.metadata?.['warnings'];
+    if (!image && warnings === undefined) return undefined;
+    return {
+      ...(image && typeof image === 'object' ? { image } : {}),
+      ...(warnings !== undefined ? { warnings } : {}),
+    };
   }
 
   /**

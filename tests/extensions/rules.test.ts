@@ -266,3 +266,85 @@ describe('a rule collection in a bundle', () => {
     );
   });
 });
+
+describe('author-assigned severity', () => {
+  it('maps the author-assigned severity spellings to the native severity', () => {
+    const spellings: Array<[string, string]> = [
+      ['CRITICAL', 'critical'],
+      ['HIGH', 'high'],
+      ['MEDIUM', 'medium'],
+      ['LOW', 'low'],
+      ['ERROR', 'high'],
+      ['WARNING', 'medium'],
+      ['INFO', 'low'],
+      ['critical', 'critical'],
+      ['high', 'high'],
+      ['medium', 'medium'],
+      ['low', 'low'],
+      ['info', 'info'],
+    ];
+    for (const [spelling, native] of spellings) {
+      const result = parseRuleCollection(EVAL_RULES.replace('severity: high', `severity: ${spelling}`), 'severity.rules.yaml');
+      expect(result.issues, spelling).toEqual([]);
+      expect(result.collection?.rules[0]?.severity, spelling).toBe(native);
+    }
+  });
+
+  it('refuses a mixed-case, unknown or non-string severity and names the accepted spellings', () => {
+    for (const value of ['High', 'SEVERE', 'none', '']) {
+      const result = parseRuleCollection(EVAL_RULES.replace('severity: high', `severity: '${value}'`), 'bad-severity.rules.yaml');
+      expect(result.collection, value).toBeNull();
+      const problem = result.issues.find((entry) => entry.path === 'rules.0.severity');
+      expect(problem, value).toBeDefined();
+      expect(problem?.message).toContain(`'${value}'`);
+      expect(problem?.message).toMatch(/LOW, MEDIUM, HIGH or CRITICAL/);
+      expect(problem?.message).toMatch(/ERROR, WARNING and INFO/);
+    }
+    const list = parseRuleCollection(EVAL_RULES.replace('severity: high', 'severity: [HIGH, LOW]'), 'list-severity.rules.yaml');
+    expect(list.collection).toBeNull();
+    expect(list.issues.some((entry) => entry.path === 'rules.0.severity')).toBe(true);
+    const number = parseRuleCollection(EVAL_RULES.replace('severity: high', 'severity: 3'), 'number-severity.rules.yaml');
+    expect(number.collection).toBeNull();
+    expect(number.issues.some((entry) => entry.path === 'rules.0.severity')).toBe(true);
+  });
+
+  it('keeps the author-assigned severity on the finding and never derives risk or reachability from it', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES.replace('severity: high', 'severity: CRITICAL') });
+    const target = await tree({ 'app.py': 'value = eval(user_input)\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings).toHaveLength(1);
+    expect(run.findings[0]?.severity).toBe('critical');
+
+    const document = buildContractDocument({
+      scanId: 'scan-severity',
+      status: 'completed',
+      target,
+      findings: run.findings.map((finding): Finding => ({
+        tool: finding.tool,
+        severity: finding.severity,
+        title: finding.title,
+        description: finding.description,
+        message: `${finding.title}: ${finding.description}`,
+        file: finding.location?.file,
+        line: finding.location?.line,
+        rule: finding.ruleId,
+        ruleId: finding.ruleId,
+        evidence: typeof finding.evidence === 'string' ? finding.evidence : undefined,
+      })),
+      scanners: [{ tool: 'custom', status: 'completed', durationMs: 1, findings: run.findings.length }],
+    });
+    expect(document.findings).toHaveLength(1);
+    expect(document.findings[0]?.severity).toBe('critical');
+    expect(document.findings[0]?.state).toBe('present');
+    expect(document.findings[0]?.stateSupport.kind).toBe('scanner_output');
+
+    const legacy = await tree({ 'acme.rules.yaml': EVAL_RULES.replace('severity: high', 'severity: ERROR') });
+    const legacyRun = await runCheckSet(await loadCheckSet(legacy), target);
+    expect(legacyRun.findings[0]?.severity).toBe('high');
+
+    const clean = await runCheckSet(await loadCheckSet(bundle), await tree({ 'app.py': 'value = json.loads(user_input)\n' }));
+    expect(clean.status).toBe('completed');
+    expect(clean.findings).toEqual([]);
+  });
+});
