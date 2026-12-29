@@ -744,7 +744,7 @@ function parseArgs(): ParsedArgs {
         }
         break;
       case '--metrics':
-        if (args[0] === 'scan') {
+        if (result.command === 'scan') {
           // Optional-value flags take only their declared vocabulary. Otherwise
           // `--metrics ./src` would eat the target instead of selecting auto.
           const selected = inlineMetrics !== null || nextArg === 'auto' || nextArg === 'on' || nextArg === 'off';
@@ -754,8 +754,6 @@ function parseArgs(): ParsedArgs {
           } catch (error) {
             result.errors.push(error instanceof Error ? error.message : String(error));
           }
-        } else if (result.command === null && args.includes('scan')) {
-          result.errors.push('scan metrics selection must follow the scan command');
         } else {
           result.metrics = true;
         }

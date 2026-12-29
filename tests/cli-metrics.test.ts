@@ -216,7 +216,9 @@ describe('built CLI metrics', () => {
     const invalid = await runCli(['scan', '--metrics=sometimes', '--target', '.']);
     expect(invalid.status).toBe(3);
     expect(invalid.stderr).toMatch(/auto, on or off/);
-    expect((await runCli(['--metrics', 'on', 'scan'])).status).toBe(3);
+    const legacyShield = await runCli(['shield', '--metrics', 'on', 'scan']);
+    expect(legacyShield.status, legacyShield.stderr).toBe(2);
+    expect(legacyShield.stderr).toContain('shield keeps no metrics');
     const root = mkdtempSync(join(tmpdir(), 'arniko-metrics-validation-'));
     directories.push(root);
     const absent = join(root, 'absent-rule.yml');
@@ -231,6 +233,19 @@ describe('built CLI metrics', () => {
     expect(shield.status).toBe(2);
     expect(shield.stderr).toContain('shield keeps no metrics');
     expect((await runCli(['shield', '--metrics=on'])).status).toBe(3);
+  });
+
+  it('retains scan metrics when a global option precedes the command', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'arniko-metrics-global-option-'));
+    directories.push(root);
+    writeFileSync(join(root, 'app.ts'), 'export const value = 1;\n');
+    const result = await runCli([
+      '--max-log-list-entries', '5', 'scan', '--metrics=on', '--target', root,
+      '--tools', 'arniko-secrets', '--no-graph', '--fail-on', 'none', '--format', 'json',
+    ], { ARNIKO_METRICS_URL: 'http://127.0.0.1:1' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toContain('Metrics: not delivered (request_failed)');
+    expect(JSON.parse(result.stdout).schema).toBe('arniko.findings/2');
   });
 
   it('scans a positional target even with a test-injected projection failure', async () => {
