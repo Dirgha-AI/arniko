@@ -12,6 +12,7 @@ import { validateCycloneDxDocument } from '../../src/compliance/sbom/index.js';
 import { checkPackageJson, checkPyproject, checkPythonSource, checkRequirements, checkWasm } from '../../src/robotics/deps.js';
 import { handleRoboticsCommand } from '../../src/robotics/cli.js';
 import { runRoboticsGate } from '../../src/robotics/gate.js';
+import { probeVexEngine, verifyVexAttestation, type CsafVexAttestation } from '../../src/vex/index.js';
 const WASM = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
 const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
 const FIXED_NOW = new Date('2026-12-29T12:00:00.000Z');
@@ -156,8 +157,24 @@ describe('robotics gate emissions', () => {
     expect(sig.sha256).toBe(sha256(vexText));
     expect(cryptoVerify(null, Buffer.from(vexText, 'utf8'), publicKey, Buffer.from(sig.signature, 'base64'))).toBe(true);
     expect(cryptoVerify(null, Buffer.from(`${vexText} `, 'utf8'), publicKey, Buffer.from(sig.signature, 'base64'))).toBe(false);
-    expect(result.emissions.csaf.status).toBe('not_run');
-    expect(result.emissions.csaf.reason?.length).toBeGreaterThan(0);
+    // The CSAF record is written only when the native VEX engine is built: the
+    // node 22/24 legs run without the addon and report not_run with a reason,
+    // the native-binding job builds it and gets the signed attestation.
+    const engine = probeVexEngine();
+    if (engine.available) {
+      expect(result.emissions.csaf).toEqual({ status: 'written', file: 'robotics-vex.csaf.json' });
+      const csafText = readFileSync(join(out, 'robotics-vex.csaf.json'), 'utf8');
+      const csaf = JSON.parse(csafText) as CsafVexAttestation;
+      expect(csaf.csaf_version).toBe('2.0');
+      expect(csaf.vex_statements.length).toBe(result.findings.length);
+      expect(csaf.vex_statements[0]?.status).toBe('affected');
+      const verification = verifyVexAttestation(csafText);
+      expect(verification.valid).toBe(true);
+    } else {
+      expect(result.emissions.csaf.status).toBe('not_run');
+      expect(result.emissions.csaf.reason?.length).toBeGreaterThan(0);
+      expect(existsSync(join(out, 'robotics-vex.csaf.json'))).toBe(false);
+    }
     const written = JSON.parse(readFileSync(join(out, 'robotics-gate.json'), 'utf8'));
     expect(written.schema).toBe('arniko.robotics_gate/v1');
     expect(written.verdict).toBe('fail');
