@@ -335,6 +335,7 @@ export function createSinkMatcher(
   // `script` key is a command and an alias is a value, neither of which is a
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
+  if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -384,6 +385,46 @@ const LUA_SINKS: Record<string, SinkMatch> = {
 function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = LUA_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Clojure's effects, named the way the standard library and the widely used
+ * database and HTTP libraries spell them. The extractor expands a `:require`
+ * alias and a `:refer`red name before matching, so `sh/sh` arrives as
+ * `clojure.java.shell/sh`; a bare `eval` or `slurp` is `clojure.core`'s.
+ * `clojure.edn/read-string` is absent on purpose: EDN has no reader evaluation.
+ */
+const CLJ_SINKS: Record<string, SinkMatch> = {
+  'clojure.java.shell/sh': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'clojure.java.shell/start': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'clojure.core/eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'clojure.core/load-string': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'clojure.core/load-file': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'clojure.core/read-string': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'clojure.core/slurp': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'clojure.core/spit': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'clojure.java.io/reader': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'clojure.java.io/copy': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'clojure.java.io/delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'clojure.java.jdbc/query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clojure.java.jdbc/execute!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clojure.java.jdbc/insert!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clojure.java.jdbc/update!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'next.jdbc/execute!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'next.jdbc/execute-one!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'next.jdbc/query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clj-http.client/get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'clj-http.client/post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'clj-http.client/put': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'clj-http.client/request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+};
+
+function cljMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const qualified = calleeText.includes('/') ? calleeText : `clojure.core/${calleeText}`;
+    const rule = CLJ_SINKS[qualified];
     return rule ? { ...rule } : null;
   };
 }
