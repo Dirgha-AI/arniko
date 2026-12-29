@@ -143,6 +143,13 @@ describe('parsing a rule collection', () => {
     expect(twice.issues.some((issue) => /named twice/.test(issue.message))).toBe(true);
   });
 
+  it.each(['jsonnet', 'libsonnet'])('does not promise %s rule parsing from a graph-only native reader', (name) => {
+    const result = parseRuleCollection(EVAL_RULES.replace('languages: [python]', `languages: [${name}]`), `${name}.rules.yaml`);
+    expect(result.collection).toBeNull();
+    expect(result.issues[0]?.path).toBe('rules.0.languages.0');
+    expect(result.issues[0]?.message).toMatch(new RegExp(`${name}.*not supported.*python`));
+  });
+
   it('refuses a rule with no condition, a pattern that does not compile, a misspelt key and name for message', () => {
     const empty = parseRuleCollection(ruleWith('    match: {}\n'), 'empty-match.rules.yaml');
     expect(empty.issues.some((issue) => issue.path.includes('match'))).toBe(true);

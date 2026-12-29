@@ -47,12 +47,11 @@ export const RULE_LANGUAGES: readonly RuleLanguage[] = [
   { name: 'rust', lang: 'rs', aliases: ['rs'] },
   { name: 'bash', lang: 'sh', aliases: ['sh'] },
   { name: 'lua', lang: 'lua', aliases: [] },
-  { name: 'jsonnet', lang: 'jsonnet', aliases: ['libsonnet'] },
 ];
 
 /** Names the wider rule ecosystem uses for languages this build has no native parser for. */
 const UNSUPPORTED_LANGUAGES = new Set(
-  'apex cairo circom clojure dart dockerfile docker elixir ex generic gosu hack html json julia lisp move_on_sui move_on_aptos ocaml promql proto protobuf proto3 python2 ql r scheme solidity sol terraform tf hcl vue xml yaml'.split(
+  'apex cairo circom clojure dart dockerfile docker elixir ex generic gosu hack html json jsonnet libsonnet julia lisp move_on_sui move_on_aptos ocaml promql proto protobuf proto3 python2 ql r scheme solidity sol terraform tf hcl vue xml yaml'.split(
     ' '
   )
 );
@@ -142,6 +141,8 @@ const RuleSchema = z.strictObject({
 
 const RuleCollectionSchema = z.strictObject({
   version: z.string().min(1),
+  'min-version': z.string().optional(),
+  'max-version': z.string().optional(),
   rules: z.array(RuleSchema).min(1, 'a rule collection holds at least one rule under rules'),
 });
 
@@ -342,5 +343,14 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
   });
 
   if (issues.length > 0) return { collection: null, issues };
-  return { collection: { version: result.data.version, source, rules }, issues: [] };
+  return {
+    collection: {
+      version: result.data.version,
+      source,
+      'min-version': result.data['min-version'],
+      'max-version': result.data['max-version'],
+      rules,
+    },
+    issues: [],
+  };
 }

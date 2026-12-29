@@ -81,18 +81,19 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Clojure,
-Scheme and Jsonnet. A JSON or XML document is data and an HTML document is markup
-rather than a program, so all three are read and validated but contribute no
-function, call, entry or sink. A YAML file is data rather than a program:
-`parse/yaml.ts` reads anchors and aliases as assignments and reads, and a CI
-document's `run`/`script` text as a command sink. R defines functions with
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R,
+Clojure, Scheme and Jsonnet. A JSON or XML document is data and an HTML document
+is markup rather than a program, so all three are read and validated but
+contribute no function, call, entry or sink. A YAML file is data rather than a
+program: `parse/yaml.ts` reads anchors and aliases as assignments and reads, and
+a CI document's `run`/`script` text as a command sink. R defines functions with
 `name <- function(...)`; `commandArgs`, `readline` and `scan` are its process
 inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
 Clojure uses the WebAssembly grammar in `tree-sitter-wasm` through
 `web-tree-sitter`, without an install-time compiler; `defn`/`defn-`/`defmacro`
 and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
-alias expands for sink matching, and `let`-style bindings are records. Jsonnet uses the bounded native reader
+alias expands for sink matching, and `let`-style bindings are records.
+Jsonnet uses the bounded native reader
 in `parse/jsonnet.ts` for the documented scalar, local, object, function, call
 and interpolation forms, not a JSON parser or a general Jsonnet evaluator. A
 literal relative `import` records the code file, and `settings.helper(...)`
@@ -784,7 +785,7 @@ Everything is under `src/graph/`, plus:
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
   `tree-sitter-json`, `tree-sitter-solidity`, `@tree-sitter-grammars/tree-sitter-xml`,
-  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`,
+  `@tree-sitter-grammars/tree-sitter-yaml`, `tree-sitter-html`, `tree-sitter-julia`,
   `@davisvaughan/tree-sitter-r`, `web-tree-sitter` and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
