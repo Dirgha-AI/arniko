@@ -4,6 +4,7 @@ import { AuditLogger } from '../integrations/siem.js';
 import type { Principal } from '../auth/types.js';
 import type { TenancyDb } from '../auth/store.js';
 import { logger } from '../observability/logger.js';
+import type { DeliberationRecord } from '../triage/types.js';
 
 export type AuditOutcome = 'success' | 'denied' | 'error';
 export type AuditSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
@@ -20,6 +21,37 @@ export interface AuditRecordInput {
   details?: Record<string, unknown>;
   sourceIp?: string | null;
   userAgent?: string | null;
+}
+
+export interface DeliberationAuditOptions {
+  sourceIp?: string | null;
+  userAgent?: string | null;
+}
+
+/** The audit row for one local deliberation: who decided, when, why, role and trust; never a state or raw source. */
+export function deliberationAuditInput(
+  record: DeliberationRecord,
+  principal: Principal,
+  options: DeliberationAuditOptions = {},
+): AuditRecordInput {
+  const outcome: AuditOutcome =
+    record.status === 'recorded' || record.status === 'partial' ? 'success'
+      : record.status === 'rejected' || record.status === 'conflict' ? 'denied' : 'error';
+  return {
+    principal, action: 'finding.deliberate', resourceType: 'finding',
+    resourceId: record.target.nativeFindingId ?? record.external.externalId,
+    outcome, severity: outcome === 'success' ? 'info' : 'medium',
+    details: {
+      deliberationId: record.id, action: record.action, status: record.status, failureCode: record.failureCode,
+      purpose: record.purpose, rationale: record.rationale, role: record.actor.role, trust: record.actor.trust,
+      actorId: record.actor.id, decidedAt: record.decidedAt, nativeFindingId: record.target.nativeFindingId,
+      nativeStateBefore: record.target.nativeState, nativeStateAfter: record.nativeStateAfter,
+      externalSource: record.external.source, externalModel: record.external.model,
+      externalVerdict: record.external.verdict, externalId: record.external.externalId,
+      sourceSnapshotHash: record.sourceSnapshotHash, redactions: record.redactions,
+    },
+    sourceIp: options.sourceIp ?? null, userAgent: options.userAgent ?? null,
+  };
 }
 
 /** The hash an empty chain starts from; `AuditLogger` seeds itself with this. */
@@ -82,6 +114,11 @@ export class AuditService {
     const run = this.tail.then(() => this.append(input));
     this.tail = run.catch(() => undefined);
     return run;
+  }
+
+  /** Append one local deliberation action; the row never changes a finding state. */
+  recordDeliberation(record: DeliberationRecord, principal: Principal, options: DeliberationAuditOptions = {}): Promise<void> {
+    return this.record(deliberationAuditInput(record, principal, options));
   }
 
   /** Wait for every append scheduled so far. */

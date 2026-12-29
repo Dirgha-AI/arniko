@@ -54,3 +54,13 @@ export {
   type PublicClientKeySourceContext,
   type PublicClientKeyVerdict,
 } from './publicClientKeys.js';
+export {
+  DELIBERATION_ACTIONS,
+  DELIBERATION_FAILURE_CODES,
+  DELIBERATION_ROLES,
+  DELIBERATION_STATUSES,
+  DELIBERATION_TRUSTS,
+  attachDeliberation,
+  deliberate,
+} from './deliberation.js';
+export { checkDeliberationPermission } from './deliberationPolicy.js';

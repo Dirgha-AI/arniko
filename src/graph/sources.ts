@@ -140,6 +140,13 @@ const RS_EXACT = new Set([
 ]);
 
 /**
+ * Bash's process-level input: the builtins that read the standard input. A
+ * script's positional parameters (`$1`..`$9`, `$@`, `$*`) are its parameters,
+ * seeded by the entry point rather than by a name table.
+ */
+const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
+
+/**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
  * function that happens to call `req.get(...)` is not an entry point.
@@ -189,6 +196,11 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     // accessors are attacker input but the attribute or router names the entry.
     return RS_PROCESS_PREFIXES.some((prefix) => calleeText.startsWith(prefix)) || RS_EXACT.has(calleeText);
   }
+  if (lang === 'sh') {
+    // `read`, `mapfile` and `readarray` read the standard input. A script's
+    // positional parameters are its parameters, seeded by the entry point.
+    return SH_STDIN.has(calleeText);
+  }
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -226,5 +238,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
     if (RS_EXACT.has(calleeText)) return true;
     return [...RS_PROCESS_PREFIXES, ...RS_REQUEST_PREFIXES].some((prefix) => calleeText.startsWith(prefix));
   }
+  if (lang === 'sh') return SH_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }
