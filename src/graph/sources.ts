@@ -157,7 +157,7 @@ const LUA_STDIN = new Set(['io.read', 'io.lines']);
  * the process boundary.
  */
 const R_STDIN = new Set(['commandArgs', 'readline', 'scan']);
-const R_KNOWN_NAMESPACES = /^(?:base|utils)::/;
+const R_KNOWN_NAMESPACES = /^(?:base|utils|DBI|httr|curl)::/;
 
 /**
  * Clojure's stdin reader. The command line is the var `*command-line-args*`,
