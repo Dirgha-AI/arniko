@@ -14,6 +14,7 @@ import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutc
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
 import { SarifExporter } from './exporters/sarif.js';
+import { filesWithMatches } from './exporters/matches.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
 import { proveLine, proveScanFindings } from './verify/prove.js';
 import { estimateCost, type CostPreview } from './cost/estimate.js';
@@ -222,6 +223,18 @@ interface ParsedArgs {
   failOnNew: boolean;
   /** `--no-inline`: ignore `arniko:ignore` comments. */
   noInline: boolean;
+  /** `--text`, `--emacs`, `--vim`: output-format selectors, one at most. */
+  text: boolean;
+  emacs: boolean;
+  vim: boolean;
+  /** `--junit-xml <file>`: write JUnit XML to this file beside the main report. */
+  junitXml: string | null;
+  /** `--gitlab-sast <file>`: write a GitLab SAST report to this file. */
+  gitlabSast: string | null;
+  /** `--files-with-matches`: print only target names that contain a finding. */
+  filesWithMatches: boolean;
+  /** `--experimental`: enable experimental output modes. */
+  experimental: boolean;
   /** `--include-tests`: judge findings in test and fixture paths instead of excluding them. */
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
@@ -408,6 +421,13 @@ function parseArgs(): ParsedArgs {
     emitVex: null,
     failOnNew: false,
     noInline: false,
+    text: false,
+    emacs: false,
+    vim: false,
+    junitXml: null,
+    gitlabSast: null,
+    filesWithMatches: false,
+    experimental: false,
     includeTests: false,
     includeDev: false,
     errors: [],
@@ -579,6 +599,8 @@ function parseArgs(): ParsedArgs {
         if (nextArg && !nextArg.startsWith('-')) {
           result.output = nextArg;
           i++;
+        } else {
+          result.errors.push('--output needs a file path');
         }
         break;
       case '--all':
@@ -766,7 +788,40 @@ function parseArgs(): ParsedArgs {
         if (nextArg && !nextArg.startsWith('-')) {
           result.sarif = nextArg;
           i++;
+        } else {
+          result.errors.push('--sarif needs a file path');
         }
+        break;
+      case '--text':
+        result.text = true;
+        break;
+      case '--emacs':
+        result.emacs = true;
+        break;
+      case '--vim':
+        result.vim = true;
+        break;
+      case '--junit-xml':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.junitXml = nextArg;
+          i++;
+        } else {
+          result.errors.push('--junit-xml needs a file path');
+        }
+        break;
+      case '--gitlab-sast':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.gitlabSast = nextArg;
+          i++;
+        } else {
+          result.errors.push('--gitlab-sast needs a file path');
+        }
+        break;
+      case '--files-with-matches':
+        result.filesWithMatches = true;
+        break;
+      case '--experimental':
+        result.experimental = true;
         break;
       case '--summary':
         if (nextArg && !nextArg.startsWith('-')) {
@@ -821,6 +876,39 @@ function parseArgs(): ParsedArgs {
     }
   }
 
+  // `--text`, `--emacs` and `--vim` select a format; two of them, or one beside
+  // a different `--format`, name two outputs for one stream.
+  const selectors: Array<[boolean, OutputFormat, string]> = [
+    [result.text, 'text', '--text'],
+    [result.emacs, 'emacs', '--emacs'],
+    [result.vim, 'vim', '--vim'],
+  ];
+  const chosen = selectors.filter(([given]) => given);
+  if (chosen.length > 1) {
+    result.errors.push(`${chosen.map(([, , flag]) => flag).join(' and ')} select different formats; give one`);
+  } else if (chosen.length === 1) {
+    const [, format, flag] = chosen[0] as [boolean, OutputFormat, string];
+    if (result.command !== null && result.command !== 'scan') {
+      result.errors.push(`${flag} only applies to \`arniko scan\``);
+    } else if (result.formatGiven && result.format !== format) {
+      result.errors.push(`${flag} selects the ${format} format and conflicts with --format ${result.format}`);
+    } else {
+      result.format = format;
+    }
+  }
+  if (result.filesWithMatches) {
+    if (!result.experimental) {
+      result.errors.push('--files-with-matches is experimental; pass --experimental to enable it');
+    }
+    if (result.formatGiven || chosen.length > 0) {
+      result.errors.push('--files-with-matches writes target names only; it cannot be combined with --format or a format selector');
+    }
+  }
+  // A remote destination is refused before anything runs: Arniko writes local
+  // files and does not upload a report to a URL.
+  for (const [flag, value] of [['--output', result.output], ['--sarif', result.sarif], ['--junit-xml', result.junitXml], ['--gitlab-sast', result.gitlabSast]] as const) {
+    if (value && /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) result.errors.push(`${flag} writes a local file; remote URL destinations are not supported (${value})`);
+  }
   if (result.writeBaseline && !result.baselineReason) {
     result.errors.push('--write-baseline needs --baseline-reason: an acceptance has a reason or it is not one');
   }
@@ -908,10 +996,19 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
                          reports the digest the reference resolved to.
   --format <type>        Output format (default: table): ${FORMAT_NAMES.join(', ')}.
                          'arniko sbom' adds cyclonedx-json (default) and spdx-json
-  --output, -o <file>    Write output to file instead of stdout
+  --output, -o <file>    Write output to a local file instead of stdout. A URL
+                         is refused: Arniko writes files, it does not upload
   --sarif <file>         Also write the run as SARIF 2.1.0 to this file, from
                          the same contract the report above was rendered from.
                          'arniko ci --sarif' writes SARIF for the head scan
+  --junit-xml <file>     Also write the run as JUnit XML to this file
+  --gitlab-sast <file>   Also write the run as a GitLab SAST report to this file
+  --text                 Select the plain-text report (same as --format text)
+  --emacs                Select Emacs compile-mode lines: path:line:col: ...
+  --vim                  Select Vim quickfix lines: path:line:col: ...
+  --files-with-matches   Print only target names that contain a finding.
+                         Requires --experimental; not a count or target list
+  --experimental         Enable experimental output modes
   --all                  Run every registered scanner except the ones whose
                          licence needs a condition you confirm (codeql); name
                          those with --tools
@@ -1545,7 +1642,18 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // A machine format writes its document to stdout, so progress, the per-scanner
   // summary and the run's sentences go to stderr: a caller that redirects stdout
   // gets parseable output.
-  const machineReadable = scanFormat.machineReadable;
+  const machineReadable = scanFormat.machineReadable || args.filesWithMatches;
+  for (const [flag, destination] of [
+    ['--output', args.output],
+    ['--sarif', args.sarif],
+    ['--junit-xml', args.junitXml],
+    ['--gitlab-sast', args.gitlabSast],
+  ] as const) {
+    if (destination && existsSync(destination) && statSync(destination).isDirectory()) {
+      console.error(`${COLORS.critical}Error: ${flag} ${destination} is a directory; give a file path.${COLORS.reset}`);
+      return SCAN_EXIT.usage;
+    }
+  }
   const log = machineReadable
     ? (...parts: unknown[]) => console.error(...parts)
     : (...parts: unknown[]) => console.log(...parts);
@@ -1866,8 +1974,12 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   }
 
   stages.begin('output');
-  const output =
-    nothingRan && args.format === 'table'
+  const matches = args.filesWithMatches ? filesWithMatches(reported) : '';
+  const output = args.filesWithMatches
+    ? matches.length > 0
+      ? `${matches}\n`
+      : ''
+    : nothingRan && args.format === 'table'
       ? null
       : renderReport(reported, args.format, { toolVersion: packageVersion() }).body;
 
@@ -1903,6 +2015,14 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       ),
     );
     log(`${COLORS.dim}SARIF written to ${args.sarif}${COLORS.reset}`);
+  }
+  if (args.junitXml) {
+    writeFileSync(args.junitXml, renderReport(reported, 'junit', { toolVersion: packageVersion() }).body);
+    log(`${COLORS.dim}JUnit XML written to ${args.junitXml}${COLORS.reset}`);
+  }
+  if (args.gitlabSast) {
+    writeFileSync(args.gitlabSast, renderReport(reported, 'gitlab-sast', { toolVersion: packageVersion() }).body);
+    log(`${COLORS.dim}GitLab SAST report written to ${args.gitlabSast}${COLORS.reset}`);
   }
   stages.end('output');
   stages.print();
@@ -1957,8 +2077,7 @@ function writeAll(stream: NodeJS.WriteStream, text: string): Promise<void> {
 }
 
 // Resolve where the SBOM goes: null means stdout. A directory, or a path ending in
-// a separator, gets the default file name; `-o` with no value means the default
-// name in the cwd.
+// a separator, gets the default file name. A bare `-o` is refused at parse time.
 function resolveSbomDestination(args: ParsedArgs, defaultName: string): string | null {
   if (!args.outputGiven) return null;
 
