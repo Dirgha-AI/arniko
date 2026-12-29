@@ -18,6 +18,7 @@
  */
 
 import type { FailureKind, Severity } from '../contract/types.js';
+import type { Lang } from '../graph/types.js';
 import type { ScanFinding } from '../types/index.js';
 
 export type CheckStatus = 'completed' | 'skipped' | 'failed';
@@ -71,6 +72,18 @@ export interface DeclarativeCheck {
     any?: readonly TextCondition[];
   };
   examples?: readonly CheckExample[];
+  /**
+   * Native languages a rule collection rule selects. Absent on a check
+   * document, whose files come from `targets`.
+   */
+  languages?: readonly Lang[];
+}
+
+/** A rule collection document, after validation: several rules under one `rules` key. */
+export interface RuleCollection {
+  version: string;
+  source: string;
+  rules: DeclarativeCheck[];
 }
 
 /** A finding a plugin reports. Evidence is the check's own proof it looked. */

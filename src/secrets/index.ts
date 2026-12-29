@@ -72,6 +72,8 @@ export interface SecretsScannerConfig {
   decode?: boolean;
   /** Rule ids this run skips. */
   excludeRules?: string[];
+  /** Absolute files a target selection chose; when set, only these are read. */
+  files?: string[];
 }
 
 /** How much of a history a scan will read. */
@@ -335,6 +337,7 @@ export class SecretsScanner {
           ...(this.config.maxFileBytes !== undefined ? { maxFileBytes: this.config.maxFileBytes } : {}),
           ...(this.config.exclude !== undefined ? { exclude: this.config.exclude } : {}),
           ...(this.config.decode !== undefined ? { decode: this.config.decode } : {}),
+          ...(this.config.files !== undefined ? { files: this.config.files } : {}),
         })
       : detectFile(root, pack, this.config.maxFileBytes, { decode: this.config.decode !== false });
 
@@ -438,6 +441,7 @@ export class SecretsScanner {
               ...(this.config.maxFileBytes !== undefined ? { maxFileBytes: this.config.maxFileBytes } : {}),
               ...(this.config.exclude !== undefined ? { exclude: this.config.exclude } : {}),
               ...(this.config.decode !== undefined ? { decode: this.config.decode } : {}),
+              ...(this.config.files !== undefined ? { files: this.config.files } : {}),
             });
       const entries = withoutTreeDuplicates(tree?.matches ?? [], scan.matches);
       const graded = await this.grade(entries, pack);

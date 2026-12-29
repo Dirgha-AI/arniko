@@ -1200,6 +1200,13 @@ export class Resolver {
       if (VALUE_CALLEE.test(call.calleeText)) return this.valueHoldsFunction(call.calleeText, call, caller);
       return true;
     }
+    // Lua's tables are its namespaces and `require` is a runtime call: a dotted
+    // call the resolver could not bind (`M.run(x)` through a `require`d module
+    // the file does not name, or `A.H.run(x)` through an alias) may still name a
+    // function in this repository. The site stays open when the repository
+    // defines the method's name; reading it as external code is how a
+    // `require`d handler became an unreachable sink.
+    if (call.file.endsWith('.lua') && call.prop) return this.nameIndex.has(call.prop);
     if (call.prop) return false;
     const name = call.calleeText;
     // `cls(...)` in a classmethod builds an instance of the class itself, the
@@ -1505,6 +1512,28 @@ export class Resolver {
     return candidates.length === 1 ? (candidates[0] ?? null) : null;
   }
 
+  /**
+   * Lua's tables are its only namespace: `function M.run` is `M.run(...)`, and
+   * `local M = require("a")` reaches `a.lua`'s `function M.run` through the
+   * module the local names.
+   */
+  private luaCall(call: CallRec): FuncRec | null {
+    if (!call.prop) return null;
+    const file = this.files.get(call.file);
+    if (!file) return null;
+    const local = file.functions.find((fn) => fn.kind !== 'module' && fn.qname === call.calleeText);
+    if (local) return local;
+    const entry = this.importEntry(call.file, call.root);
+    if (!entry) return null;
+    const target = this.luaModule(call.file, entry.source);
+    if (!target) return null;
+    const sep = call.calleeText.includes(':') ? ':' : '.';
+    const candidates = (this.fnsByFile.get(target) ?? []).filter(
+      (fn) => fn.kind !== 'module' && fn.name === call.prop && fn.qname.endsWith(`${sep}${call.prop}`),
+    );
+    return candidates.length === 1 ? (candidates[0] ?? null) : null;
+  }
+
   resolveCall(call: CallRec, caller: FuncRec): FuncRec | null {
     const file = call.file;
     const { root, prop, calleeText } = call;
@@ -1536,6 +1565,10 @@ export class Resolver {
     }
     if (file.endsWith('.swift')) {
       const bound = this.swiftCall(call, caller);
+      if (bound) return bound;
+    }
+    if (file.endsWith('.lua')) {
+      const bound = this.luaCall(call);
       if (bound) return bound;
     }
 
@@ -1844,11 +1877,29 @@ export class Resolver {
     if (JV_EXTENSIONS.test(importer)) return this.javaModule(importer, spec);
     if (importer.endsWith('.rb')) return this.rubyModule(importer, spec);
     if (importer.endsWith('.php')) return this.phpModule(importer, spec);
+    if (importer.endsWith('.lua')) return this.luaModule(importer, spec);
     if (isCFamilyPath(importer)) return this.cModule(importer, spec);
     // C# has no file-level import: a `using` names a namespace, and a type is
     // found through the class index rather than through a path.
     if (importer.endsWith('.cs')) return null;
     return this.tsModule(importer, spec);
+  }
+
+  /**
+   * Lua's `require("a.b")` names a module by dotted path, not a file: the file
+   * is `a/b.lua` or `a/b/init.lua`, relative to the importer or the repository
+   * root. A spec the repository does not define stays unresolved.
+   */
+  private luaModule(importer: string, spec: string): string | null {
+    const base = spec.replace(/^\.\//, '').replace(/\.lua$/, '').replace(/\./g, '/');
+    const dir = path.posix.dirname(importer);
+    for (const root of [dir === '.' ? '' : dir, '']) {
+      for (const candidate of [`${base}.lua`, `${base}/init.lua`]) {
+        const rel = root ? `${root}/${candidate}` : candidate;
+        if (this.files.has(rel)) return rel;
+      }
+    }
+    return null;
   }
 
   /**
@@ -3246,6 +3297,9 @@ export function assembleGraph(
       }
       // Python lists `self` as the first parameter, but the call does not pass it.
       const paramOffset = callee.kind === 'method' && callee.params[0]?.name === 'self' ? 1 : 0;
+      // Bash's `$@` and `$*` expand to every positional parameter, so each
+      // argument flows into them as well as into its own `$1`..`$9` slot.
+      const bashSpread = callee.file.endsWith('.sh') || callee.file.endsWith('.bash');
       call.args.forEach((arg, index) => {
         const paramName = callee.params[index + paramOffset]?.name ?? `$arg${index}`;
         const dst = `${callee.id}::${paramName}`;
@@ -3254,6 +3308,17 @@ export function assembleGraph(
         }
         for (const callId of arg.calls) {
           pushEdge({ src: returnStateOf(callId), dst, kind: 'param', file: file.path, line: call.line, func: call.caller });
+        }
+        if (bashSpread) {
+          for (const spread of ['$@', '$*']) {
+            const spreadDst = `${callee.id}::${spread}`;
+            for (const ref of arg.refs) {
+              pushEdge({ src: ref, dst: spreadDst, kind: 'param', file: file.path, line: call.line, func: call.caller });
+            }
+            for (const callId of arg.calls) {
+              pushEdge({ src: returnStateOf(callId), dst: spreadDst, kind: 'param', file: file.path, line: call.line, func: call.caller });
+            }
+          }
         }
       });
     }

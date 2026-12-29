@@ -13,11 +13,11 @@ import { z } from 'zod';
 import { CHECK_DOCUMENT_VERSION, CHECK_DOCUMENT_VERSIONS } from './compat.js';
 import type { CheckIssue, DeclarativeCheck, PluginDefinition } from './types.js';
 
-const SeveritySchema = z.enum(['critical', 'high', 'medium', 'low', 'info']);
+export const SeveritySchema = z.enum(['critical', 'high', 'medium', 'low', 'info']);
 const ConfidenceSchema = z.enum(['low', 'medium', 'high']);
 const GlobSchema = z.string().min(1);
 
-const TextConditionSchema = z.strictObject({
+export const TextConditionSchema = z.strictObject({
   kind: z.literal('text'),
   pattern: z.string().min(1),
   flags: z
@@ -34,20 +34,22 @@ const ExpectedFindingSchema = z.strictObject({
   line: z.number().int().positive().optional(),
 });
 
-const ExampleSchema = z.strictObject({
+export const ExampleSchema = z.strictObject({
   name: z.string().min(1),
   files: z.record(z.string(), z.string()),
   expect: z.array(ExpectedFindingSchema),
 });
 
+export const CheckIdSchema = z
+  .string()
+  .min(3)
+  .max(120)
+  .regex(/^[a-z0-9][a-z0-9._/-]*$/, 'an id is lowercase, starts with a letter or digit, and may contain . _ / -');
+
 const CheckDocumentSchema = z
   .strictObject({
     version: z.string().min(1),
-    id: z
-      .string()
-      .min(3)
-      .max(120)
-      .regex(/^[a-z0-9][a-z0-9._/-]*$/, 'an id is lowercase, starts with a letter or digit, and may contain . _ / -'),
+    id: CheckIdSchema,
     name: z.string().min(1).max(200),
     severity: SeveritySchema,
     confidence: ConfidenceSchema.optional(),

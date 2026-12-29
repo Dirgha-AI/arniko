@@ -328,7 +328,59 @@ export function createSinkMatcher(
   if (ctx.lang === 'cs') return csharpMatcher();
   if (ctx.lang === 'swift') return swiftMatcher(ctx.imports);
   if (ctx.lang === 'rs') return rustMatcher();
+  if (ctx.lang === 'sh') return shMatcher();
+  if (ctx.lang === 'lua') return luaMatcher();
   return tsMatcher(ctx.imports);
+}
+
+/**
+ * Bash's effects.
+ *
+ * A shell command is a call, and the builtins that run a string as code or as a
+ * process are the sinks: `eval` and `source`/`.` execute text, `exec` replaces
+ * the shell with a process, `rm` writes (deletes) a path, and `curl`/`wget`
+ * fetch a URL. The `sh -c` family and the SQL clients are refined by the
+ * extractor, because which argument is dangerous depends on the flag word.
+ */
+const SH_SINKS: Record<string, SinkMatch> = {
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  source: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  '.': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  exec: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  rm: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  curl: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  wget: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+};
+
+function shMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = SH_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Lua's effects: the standard library's process, code-loading and file calls.
+ * `io.open` is refined by the extractor, because its mode argument decides
+ * whether it reads or writes.
+ */
+const LUA_SINKS: Record<string, SinkMatch> = {
+  'os.execute': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'io.popen': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  loadstring: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  dofile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  loadfile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'os.remove': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'os.rename': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'io.open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function luaMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = LUA_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
 }
 
 /**

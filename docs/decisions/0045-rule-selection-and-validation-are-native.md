@@ -1,4 +1,4 @@
-# 0043. Rule selection and validation are native CLI behavior
+# 0045. Rule selection and validation are native CLI behavior
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

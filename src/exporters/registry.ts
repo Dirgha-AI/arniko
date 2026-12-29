@@ -12,13 +12,18 @@
 import { canonicalJsonPretty } from '../contract/canonical.js';
 import { coverageLine, renderTable } from '../contract/present.js';
 import { sarifFromContract } from '../contract/sarif.js';
+import { sarifWithRuleFixes, type SarifRuleFix } from './sarif.js';
 import type { ContractDocument } from '../contract/types.js';
 import { githubFromContract } from './annotations.js';
 import { checkstyleFromContract } from './checkstyle.js';
 import { CSV_COLUMNS, csvFromContract } from './csv.js';
+import { findingsJson } from './findingsJson.js';
+import { emacsFromContract } from './emacs.js';
 import { gitlabJson } from './gitlab.js';
+import { gitlabSastJson } from './gitlabSast.js';
 import { junitFromContract } from './junit.js';
 import { textFromContract } from './text.js';
+import { vimFromContract } from './vim.js';
 
 export type OutputFormat =
   | 'table'
@@ -29,7 +34,11 @@ export type OutputFormat =
   | 'gitlab'
   | 'github'
   | 'checkstyle'
-  | 'csv';
+  | 'csv'
+  | 'emacs'
+  | 'vim'
+  | 'gitlab-sast'
+  | 'findings-json';
 
 export interface FormatDefinition {
   /** What a reader gets, in one sentence, for `--help`. */
@@ -110,6 +119,35 @@ export const FORMATS: Record<OutputFormat, FormatDefinition> = {
     machineReadable: true,
     schema: null,
   },
+  emacs: {
+    description: 'one editor line per finding: path:line:column: severity state: message [rule]',
+    aliases: [],
+    mediaType: 'text/plain',
+    machineReadable: true,
+    schema: null,
+  },
+  vim: {
+    description: 'one quickfix line per finding: path:line:column: message [rule] (severity, state)',
+    aliases: [],
+    mediaType: 'text/plain',
+    machineReadable: true,
+    schema: null,
+  },
+  'gitlab-sast': {
+    description: 'GitLab SAST report JSON for the vulnerability widget',
+    aliases: ['gitlab-sast-report'],
+    mediaType: 'application/json',
+    machineReadable: true,
+    schema: null,
+  },
+  'findings-json': {
+    description:
+      'JSON findings with the documented field set: check_id, path, start, end, extra, engine_kind, fix, message, metadata, severity, lines, metavars, is_ignored, fingerprint, state',
+    aliases: ['json-fields'],
+    mediaType: 'application/json',
+    machineReadable: true,
+    schema: null,
+  },
 };
 
 /** Every name a caller may pass to `--format`, in the order `--help` prints them. */
@@ -133,6 +171,8 @@ export function formatNamesInUse(): string {
 export interface RenderOptions {
   /** The engine version the CLI knows, so a stand-alone projection names the same build. */
   toolVersion?: string;
+  /** Validated rule-defined fixes to attach to SARIF results, matched by finding id. */
+  ruleFixes?: readonly SarifRuleFix[];
 }
 
 export interface RenderedReport {
@@ -154,7 +194,13 @@ export function renderReport(
         return canonicalJsonPretty(document);
       case 'sarif':
         return JSON.stringify(
-          sarifFromContract(document, { driverName: 'arniko', toolVersion: options.toolVersion ?? document.engine.version }),
+          options.ruleFixes && options.ruleFixes.length > 0
+            ? sarifWithRuleFixes(document, {
+                driverName: 'arniko',
+                toolVersion: options.toolVersion ?? document.engine.version,
+                ruleFixes: options.ruleFixes,
+              })
+            : sarifFromContract(document, { driverName: 'arniko', toolVersion: options.toolVersion ?? document.engine.version }),
           null,
           2,
         );
@@ -172,12 +218,20 @@ export function renderReport(
         return textFromContract(document, options);
       case 'table':
         return renderTable(document);
+      case 'findings-json':
+        return findingsJson(document);
+      case 'emacs':
+        return emacsFromContract(document);
+      case 'vim':
+        return vimFromContract(document);
+      case 'gitlab-sast':
+        return gitlabSastJson(document, options);
     }
   })();
 
   return {
     format,
-    body: body.endsWith('\n') ? body : `${body}\n`,
+    body: body.length === 0 ? '' : body.endsWith('\n') ? body : `${body}\n`,
     mediaType: FORMATS[format].mediaType,
     machineReadable: FORMATS[format].machineReadable,
   };

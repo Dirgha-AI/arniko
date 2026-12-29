@@ -67,6 +67,8 @@ export interface IacScanRequest {
   probes?: Probe[];
   /** Check ids this run skips. */
   excludeRules?: string[];
+  /** Absolute files a target selection chose; when set, only these are read. */
+  files?: string[];
 }
 
 export function scanInfrastructure(request: IacScanRequest): IacScanResult {
@@ -77,5 +79,6 @@ export function scanInfrastructure(request: IacScanRequest): IacScanResult {
     probes: request.probes ?? shippedProbes(),
     ...(request.framework ? { framework: request.framework } : {}),
     ...(request.excludeRules ? { excludeRules: request.excludeRules } : {}),
+    ...(request.files ? { files: request.files } : {}),
   });
 }
