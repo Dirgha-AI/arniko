@@ -15,6 +15,7 @@ import { getParser, hasErrorDeep, langOf, type TsParser } from '../graph/languag
 import type { Lang } from '../graph/types.js';
 import type { ScanFinding } from '../types/index.js';
 import { BinaryFileError, UnreadableFileError, type FileSet } from './files.js';
+import { compileGlobs, matchesAny } from './glob.js';
 import { languageName } from './rules.js';
 import type { CheckOutcome, CheckStatus, DeclarativeCheck, MemberOutcome, TextCondition } from './types.js';
 
@@ -25,10 +26,18 @@ export interface EngineOptions {
   parserFor?: (lang: Lang) => Promise<TsParser>;
 }
 
-interface Hit {
+export interface TextPattern {
+  /** Owns the finding title at this boundary; a later mutation cannot change it. */
+  readonly message: string;
+  readonly metavariables?: Readonly<Record<string, string>>;
+}
+
+export interface Hit {
   /** Absent when the format carries no positions, which text always does. */
   line?: number;
   evidence: string;
+  /** Native capture-enabled text hits carry a bounded display pattern. */
+  data?: { type: 'text'; pattern: TextPattern };
 }
 
 interface FindingSource {
@@ -54,7 +63,25 @@ function lineOfOffset(content: string, offset: number): number {
   return line;
 }
 
-function textHit(content: string, condition: TextCondition): Hit | null {
+function capturedText(match: RegExpExecArray, message: string): TextPattern {
+  const metavariables = Object.create(null) as Record<string, string>;
+  for (const [name, value] of Object.entries(match.groups ?? {})) {
+    if (value === undefined) {
+      throw new Error(`named capture $${name} did not participate; its source span is unknown`);
+    }
+    metavariables[name] = value;
+  }
+  if (Object.keys(metavariables).length === 0) {
+    throw new Error('capture display is enabled, but the expression has no participating named captures');
+  }
+  return { message, metavariables };
+}
+
+function captureFailure(file: string, error: unknown): string {
+  return `${file}: native capture display failed: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+function textHit(content: string, condition: TextCondition, message: string): Hit | null {
   let pattern: RegExp;
   try {
     pattern = new RegExp(condition.pattern, (condition.flags ?? '').replace(/g/g, ''));
@@ -64,18 +91,45 @@ function textHit(content: string, condition: TextCondition): Hit | null {
     throw new Error(`the pattern '${condition.pattern}' does not compile`);
   }
 
+  const display = (match: RegExpExecArray): Pick<Hit, 'data'> =>
+    condition.captures === true ? { data: { type: 'text', pattern: capturedText(match, message) } } : {};
   if (condition.multiline) {
     const match = pattern.exec(content);
     if (!match || typeof match.index !== 'number') return null;
-    return { line: lineOfOffset(content, match.index), evidence: redactExcerpt(truncate(match[0])) };
+    return {
+      line: lineOfOffset(content, match.index),
+      evidence: redactExcerpt(truncate(match[0])),
+      ...display(match),
+    };
   }
 
   const lines = content.split(/\r?\n/);
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    if (pattern.test(line)) return { line: index + 1, evidence: redactExcerpt(truncate(line)) };
+    const match = pattern.exec(line);
+    if (match) {
+      return { line: index + 1, evidence: redactExcerpt(truncate(line)), ...display(match) };
+    }
   }
   return null;
+}
+
+/** Renders whole ASCII $NAME references; callback values are literal, redacted and bounded. */
+function renderTextPattern(pattern: TextPattern): string {
+  return redactExcerpt(
+    truncate(
+      pattern.message.replace(/\$\$|\$[$_A-Za-z][$_0-9A-Za-z]*/g, (reference) => {
+        if (reference === '$$') return '$';
+        const name = reference.slice(1);
+        const bound = pattern.metavariables !== undefined && Object.hasOwn(pattern.metavariables, name);
+        const value = bound ? pattern.metavariables?.[name] : undefined;
+        if (value === undefined) {
+          throw new Error(`${reference} is not a named capture; refusing to substitute an empty string`);
+        }
+        return value;
+      })
+    )
+  );
 }
 
 /** Builds the finding a check reports at one place. */
@@ -84,7 +138,7 @@ export function buildFinding(source: FindingSource, file: string, hit: Hit): Sca
     id: randomUUID(),
     tool: 'custom',
     severity: source.severity,
-    title: source.name,
+    title: hit.data?.type === 'text' ? renderTextPattern(hit.data.pattern) : source.name,
     description: source.description ?? '',
     remediation: source.remediation,
     evidence: hit.evidence,
@@ -165,12 +219,28 @@ async function evaluateLanguage(
       };
     }
     examined += 1;
-    const hits = conditions.map((condition) => textHit(content, condition));
-    const allHit = all.every((_, index) => hits[index] !== null);
-    const anyHit = any.length === 0 || any.some((_, index) => hits[all.length + index] !== null);
-    if (!allHit || !anyHit) continue;
-    const trigger = hits.find((hit): hit is Hit => hit !== null);
-    if (trigger) findings.push(buildFinding(check, file, trigger));
+    try {
+      const hits = conditions.map((condition) => textHit(content, condition, check.name));
+      const allHit = all.every((_, index) => hits[index] !== null);
+      const anyHit = any.length === 0 || any.some((_, index) => hits[all.length + index] !== null);
+      if (!allHit || !anyHit) continue;
+      const trigger =
+        hits.find((hit): hit is Hit => hit !== null && hit.data?.type === 'text') ??
+        hits.find((hit): hit is Hit => hit !== null);
+      if (trigger) findings.push(buildFinding(check, file, trigger));
+    } catch (error) {
+      if (conditions.some((condition) => condition.captures === true)) {
+        return {
+          status: 'failed',
+          reason: captureFailure(file, error),
+          failureKind: 'internal',
+          examined,
+          findings,
+          skipped,
+        };
+      }
+      throw error;
+    }
   }
   if (examined === 0) {
     return {
@@ -229,7 +299,11 @@ export async function evaluateDeclarative(
     const parserFor = options.parserFor ?? getParser;
     let listing: string[];
     try {
-      listing = await files.list();
+      const pathsExclude = compileGlobs(check.paths?.exclude ?? []);
+      const pathsInclude = check.paths?.include ? compileGlobs(check.paths.include) : null;
+      listing = (await files.list()).filter(
+        (file) => !matchesAny(file, pathsExclude) && (pathsInclude === null || matchesAny(file, pathsInclude))
+      );
     } catch (error) {
       return {
         ...outcome(check, 'failed', error instanceof Error ? error.message : String(error), startedAt),
@@ -246,6 +320,13 @@ export async function evaluateDeclarative(
     const skipped: Array<{ file: string; reason: string }> = [];
     let examined = 0;
     let failure: { reason: string; failureKind: FailureKind } | null = null;
+
+    const pathScope = [
+      check.paths?.include ? `paths.include (${check.paths.include.join(', ')})` : null,
+      check.paths?.exclude ? `paths.exclude (${check.paths.exclude.join(', ')})` : null,
+    ]
+      .filter((scope): scope is string => scope !== null)
+      .join(' and ');
 
     for (const lang of declaredLanguages) {
       const name = languageName(lang);
@@ -266,7 +347,9 @@ export async function evaluateDeclarative(
         members.push({
           language: name,
           status: 'skipped',
-          reason: `no file in the target is one of the declared languages (${name})`,
+          reason: pathScope
+            ? `no file matched declared language (${name}) within ${pathScope}`
+            : `no file in the target is one of the declared languages (${name})`,
           examined: { files: 0 },
           findings: 0,
         });
@@ -377,12 +460,26 @@ export async function evaluateDeclarative(
     }
     examined.files += 1;
 
-    const hits = conditions.map((condition) => textHit(content, condition));
-    const allHit = all.every((_, index) => hits[index] !== null);
-    const anyHit = any.length === 0 || any.some((_, index) => hits[all.length + index] !== null);
-    if (!allHit || !anyHit) continue;
-    const trigger = hits.find((hit): hit is Hit => hit !== null);
-    if (trigger) findings.push(buildFinding(check, file, trigger));
+    try {
+      const hits = conditions.map((condition) => textHit(content, condition, check.name));
+      const allHit = all.every((_, index) => hits[index] !== null);
+      const anyHit = any.length === 0 || any.some((_, index) => hits[all.length + index] !== null);
+      if (!allHit || !anyHit) continue;
+      const trigger =
+        hits.find((hit): hit is Hit => hit !== null && hit.data?.type === 'text') ??
+        hits.find((hit): hit is Hit => hit !== null);
+      if (trigger) findings.push(buildFinding(check, file, trigger));
+    } catch (error) {
+      if (conditions.some((condition) => condition.captures === true)) {
+        return {
+          ...outcome(check, 'failed', captureFailure(file, error), startedAt),
+          failureKind: 'internal',
+          examined,
+          skipped,
+        };
+      }
+      throw error;
+    }
   }
 
   sortFindings(findings);
