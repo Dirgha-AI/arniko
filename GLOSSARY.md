@@ -94,6 +94,12 @@ record with a reason. *Forbids:* changing a native finding's state, closing a
 finding on a failed or cancelled action, sharing an external finding id with a
 native finding, and treating an external model's verdict as a deliberation actor.
 
+**display-only grouping** — Arranging existing findings for a reader, here by
+exact `rule` equality with null as a distinct group. The original objects,
+evidence and input array remain unchanged, and ordering is deterministic.
+*Forbids:* prefix or fuzzy identity, deduplication, score mutation, or treating
+display order as a measured priority, history or confidence.
+
 **entry point** — A function from which attacker-controlled input can enter the
 program: an HTTP route registration, a CLI that reads argv or stdin, a message
 handler. Discovered syntactically by `src/graph/build.ts`.

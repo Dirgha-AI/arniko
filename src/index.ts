@@ -154,6 +154,14 @@ export {
   type CodeLifecycle, type CodeLifecycleAssessment, type CodeLifecycleExclusion, type CodeLifecycleFilterResult,
   type CodeLifecycleRefContext, type CodeLifecycleRunContext, type CodeLifecycleSelection, type CodeLifecycleTargetContext,
 } from './triage/codeLifecycle.js';
+export { presentFindings } from './triage/findingPresentation.js';
+export type {
+  FindingGroup,
+  FindingGroupKey,
+  FindingGroupSort,
+  FindingPresentation,
+  FindingPresentationOptions,
+} from './triage/findingPresentation.js';
 export {
   JudgementProtocol,
   DeterministicJudge,

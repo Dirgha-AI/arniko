@@ -72,6 +72,7 @@ design anything.
 | [0056](0056-scan-metrics-are-opt-in-and-aggregate.md) | Scan metrics are opt-in aggregates over the completed scan document | `src/cli/metrics.ts`, `src/cli.ts`, `docs/metrics.md`, `tests/cli-metrics.test.ts` | Accepted |
 | [0057](0057-ci-baseline-resolution-and-failure-policy.md) | CI baseline selection verifies the fork point and preserves discovery limits | `src/ci/`, `src/cli/`, `src/cli.ts`, `tests/ci/`, `tests/cli/`, `docs/ci.md` | Accepted |
 
+| [0058](0058-finding-presentation-is-local.md) | Finding presentation is local grouping and ordering | `src/triage/findingPresentation.ts`, `src/index.ts`, `tests/triage/findingPresentation.test.ts`, `docs/finding-presentation.md` | Accepted |
 
 ## Writing one
 
