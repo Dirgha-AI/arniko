@@ -367,6 +367,20 @@ describe('Emacs and Vim editor lines', () => {
     expect(emacs[0]).not.toBe(vim[0]);
   });
 
+  it('keeps one line per finding when a message contains a newline, and names the target for no-location findings', async () => {
+    const raw = await rawDocument();
+    const document = {
+      ...raw,
+      findings: [{ ...raw.findings[0]!, message: 'first line\nsecond line', location: null }],
+    };
+    for (const format of ['emacs', 'vim'] as const) {
+      const lines = renderReport(document, format).body.trimEnd().split('\n');
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain('first line second line');
+      expect(lines[0]).toContain(`${document.scan.target.value}:0:0:`);
+    }
+  });
+
   it('writes nothing for a run with no findings', async () => {
     const raw = await rawDocument();
     const empty = { ...raw, findings: [] };
@@ -396,7 +410,8 @@ describe('GitLab SAST report', () => {
     expect(report.scan.analyzer).toMatchObject({ id: 'arniko', version: '0.3.1' });
     // The fixture has a skipped and a failed scanner, so the run is not a success.
     expect(report.scan.status).toBe('failure');
-    expect(report.scan.start_time).toBe(document.scan.startedAt);
+    expect(report.scan.start_time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
+    expect(report.scan.end_time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
     for (const vulnerability of report.vulnerabilities) {
       expect(vulnerability.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
       expect(vulnerability.category).toBe('sast');
@@ -409,6 +424,22 @@ describe('GitLab SAST report', () => {
     for (const vulnerability of suppressed) expect(vulnerability.severity).toBe('Info');
     const again = JSON.parse(renderReport(document, 'gitlab-sast', { toolVersion: '0.3.1' }).body);
     expect(again).toEqual(report);
+  });
+
+  it('reports a completed run as success and a scan-wide finding against the target', async () => {
+    const raw = await rawDocument();
+    const document = {
+      ...raw,
+      scanners: raw.scanners.map((entry) => ({ ...entry, status: 'completed' as const })),
+      findings: [{ ...raw.findings[0]!, location: null }],
+    };
+    const report = JSON.parse(renderReport(document, 'gitlab-sast').body) as {
+      scan: { status: string };
+      vulnerabilities: Array<{ location: { file: string }; description: string }>;
+    };
+    expect(report.scan.status).toBe('success');
+    expect(report.vulnerabilities[0]?.location.file).toBeTruthy();
+    expect(report.vulnerabilities[0]?.description).toContain('scan-wide');
   });
 });
 

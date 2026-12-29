@@ -1,27 +1,10 @@
 /**
- * GitLab SAST report JSON: the document GitLab's vulnerability widget reads.
- *
- * GitLab publishes the field list for its SAST report format rather than a JSON
- * Schema, so the shape here is that list: a `version`, a `vulnerabilities` array
- * and a `scan` block naming the analyzer, the scanner and the run's status.
- *
- * Three details decide whether the report is usable:
- *
- * - `id` must be stable across runs or GitLab opens a new vulnerability on every
- *   pipeline. It is a UUID derived from the contract's content-derived finding
- *   id, so the same finding keeps its identity until the code it points at
- *   changes.
- * - `location.file` must be repository-relative and must not start with `./`.
- *   A finding with no file is reported against the scanned target, and its
- *   description says it is scan-wide.
- * - `scan.status` is `success` only when every requested scanner completed. A
- *   skipped or failed scanner makes the run `failure`, because a report that
- *   says success while a scanner never ran is the false clean this product
- *   refuses to produce.
- *
- * A suppressed finding stays in the report with `Info` severity and the
- * suppression in its description: GitLab's severity vocabulary has no
- * "suppressed", and every other value can block a merge request.
+ * GitLab SAST report JSON, following GitLab's published SAST report schema:
+ * `version`, `vulnerabilities` and a `scan` block. Timestamps are second
+ * precision with no zone suffix. `id` is a stable UUID derived from the contract
+ * finding id. `scan.status` is `success` only when every scanner completed. A
+ * suppressed finding stays with `Info` severity and the suppression in its
+ * description.
  */
 
 import { createHash } from 'node:crypto';
@@ -73,6 +56,11 @@ const SEVERITIES: Record<Severity, GitLabSastVulnerability['severity']> = {
   info: 'Info',
 };
 
+/** GitLab's schema requires `YYYY-MM-DDTHH:MM:SS`: no milliseconds, no zone suffix. */
+function secondPrecision(iso: string): string {
+  return iso.slice(0, 19);
+}
+
 function relative(path: string): string {
   return path.replace(/^\.\//, '').replace(/^\/+/, '');
 }
@@ -114,8 +102,8 @@ export function gitlabSastFromContract(document: ContractDocument, options: GitL
   const target = document.scan.target.value ?? '';
   const version = options.toolVersion ?? document.engine.version;
   const analyzer = { id: 'arniko', name: 'Arniko', vendor: { name: 'Dirgha' }, version };
-  const startedAt = document.scan.startedAt ?? document.scan.completedAt ?? new Date(0).toISOString();
-  const endedAt = document.scan.completedAt ?? document.scan.startedAt ?? startedAt;
+  const startedAt = secondPrecision(document.scan.startedAt ?? document.scan.completedAt ?? new Date(0).toISOString());
+  const endedAt = secondPrecision(document.scan.completedAt ?? document.scan.startedAt ?? startedAt);
   const complete = document.scanners.every((entry) => entry.status === 'completed');
 
   return {

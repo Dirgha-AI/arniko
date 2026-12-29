@@ -888,7 +888,9 @@ function parseArgs(): ParsedArgs {
     result.errors.push(`${chosen.map(([, , flag]) => flag).join(' and ')} select different formats; give one`);
   } else if (chosen.length === 1) {
     const [, format, flag] = chosen[0] as [boolean, OutputFormat, string];
-    if (result.formatGiven && result.format !== format) {
+    if (result.command !== null && result.command !== 'scan') {
+      result.errors.push(`${flag} only applies to \`arniko scan\``);
+    } else if (result.formatGiven && result.format !== format) {
       result.errors.push(`${flag} selects the ${format} format and conflicts with --format ${result.format}`);
     } else {
       result.format = format;
@@ -898,23 +900,14 @@ function parseArgs(): ParsedArgs {
     if (!result.experimental) {
       result.errors.push('--files-with-matches is experimental; pass --experimental to enable it');
     }
-    if (result.formatGiven) {
-      result.errors.push('--files-with-matches writes target names only; it cannot be combined with --format');
+    if (result.formatGiven || chosen.length > 0) {
+      result.errors.push('--files-with-matches writes target names only; it cannot be combined with --format or a format selector');
     }
   }
-  // A remote destination is refused before anything runs. Arniko writes local
-  // files; it does not upload a report to a URL, and a path that looks like one
-  // must not become a directory named `https:`.
-  const destinations: Array<[string | null, string]> = [
-    [result.output, '--output'],
-    [result.sarif, '--sarif'],
-    [result.junitXml, '--junit-xml'],
-    [result.gitlabSast, '--gitlab-sast'],
-  ];
-  for (const [value, flag] of destinations) {
-    if (value && /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) {
-      result.errors.push(`${flag} writes a local file; remote URL destinations are not supported (${value})`);
-    }
+  // A remote destination is refused before anything runs: Arniko writes local
+  // files and does not upload a report to a URL.
+  for (const [flag, value] of [['--output', result.output], ['--sarif', result.sarif], ['--junit-xml', result.junitXml], ['--gitlab-sast', result.gitlabSast]] as const) {
+    if (value && /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) result.errors.push(`${flag} writes a local file; remote URL destinations are not supported (${value})`);
   }
   if (result.writeBaseline && !result.baselineReason) {
     result.errors.push('--write-baseline needs --baseline-reason: an acceptance has a reason or it is not one');
@@ -1650,9 +1643,16 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // summary and the run's sentences go to stderr: a caller that redirects stdout
   // gets parseable output.
   const machineReadable = scanFormat.machineReadable || args.filesWithMatches;
-  if (args.output && existsSync(args.output) && statSync(args.output).isDirectory()) {
-    console.error(`${COLORS.critical}Error: --output ${args.output} is a directory; give a file path.${COLORS.reset}`);
-    return SCAN_EXIT.usage;
+  for (const [flag, destination] of [
+    ['--output', args.output],
+    ['--sarif', args.sarif],
+    ['--junit-xml', args.junitXml],
+    ['--gitlab-sast', args.gitlabSast],
+  ] as const) {
+    if (destination && existsSync(destination) && statSync(destination).isDirectory()) {
+      console.error(`${COLORS.critical}Error: ${flag} ${destination} is a directory; give a file path.${COLORS.reset}`);
+      return SCAN_EXIT.usage;
+    }
   }
   const log = machineReadable
     ? (...parts: unknown[]) => console.error(...parts)
@@ -2077,8 +2077,7 @@ function writeAll(stream: NodeJS.WriteStream, text: string): Promise<void> {
 }
 
 // Resolve where the SBOM goes: null means stdout. A directory, or a path ending in
-// a separator, gets the default file name; `-o` with no value means the default
-// name in the cwd.
+// a separator, gets the default file name. A bare `-o` is refused at parse time.
 function resolveSbomDestination(args: ParsedArgs, defaultName: string): string | null {
   if (!args.outputGiven) return null;
 

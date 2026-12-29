@@ -1,14 +1,7 @@
 /**
- * The output contract as a user types it, through the shipped binary.
- *
- * These cover the flags a pipeline reaches for: the editor formats, the
- * format-specific output files, the local-only `--output` destination, the
- * matches-only list and the documented JSON findings projection. A flag that
- * silently rendered the table, wrote a file named `https:`, or printed a count
- * where a list was asked for would pass every unit test in this repository and
- * fail the pipeline that called it.
- *
- * `pnpm build` must run before this file: it spawns `dist/cli.js`.
+ * The output contract as a user types it, through the shipped binary: editor
+ * formats, format-specific output files, the local-only `--output` destination
+ * and the matches-only list. `pnpm build` must run before this file.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -184,12 +177,14 @@ describe('--output writes a local file only', () => {
     expect(existsSync(join(fixture, 'https:'))).toBe(false);
   });
 
-  it('refuses a directory as --output', () => {
+  it('refuses a directory for --output and the format-specific output flags', () => {
     const directory = mkdtempSync(join(tmpdir(), 'arniko-dir-'));
-    const run = runCli([...scanOnce, '--output', directory], scannerPathEnv(bin));
-    expect(run.status).toBe(3);
-    expect(run.output).toContain('is a directory; give a file path');
-    expect(run.output).not.toContain('Starting scan');
+    for (const flag of ['--output', '--sarif', '--junit-xml', '--gitlab-sast']) {
+      const run = runCli([...scanOnce, flag, directory], scannerPathEnv(bin));
+      expect(run.status, flag).toBe(3);
+      expect(run.output).toContain(`${flag} ${directory} is a directory; give a file path`);
+      expect(run.output).not.toContain('Starting scan');
+    }
   });
 });
 
@@ -215,10 +210,22 @@ describe('--files-with-matches', () => {
     expect(run.stderr).toContain('Coverage:');
   });
 
-  it('refuses to combine with --format', () => {
-    const run = runCli([...scanOnce, '--files-with-matches', '--experimental', '--format', 'json'], scannerPathEnv(bin));
-    expect(run.status).toBe(3);
-    expect(run.output).toContain('cannot be combined with --format');
+  it('refuses to combine with --format or a format selector', () => {
+    for (const extra of [['--format', 'json'], ['--emacs']]) {
+      const run = runCli([...scanOnce, '--files-with-matches', '--experimental', ...extra], scannerPathEnv(bin));
+      expect(run.status).toBe(3);
+      expect(run.output).toContain('cannot be combined with --format');
+    }
+  });
+
+  it('refuses a format selector on a command other than scan', () => {
+    const result = spawnSync(process.execPath, [cli, 'sbom', '--emacs'], {
+      cwd: fixture,
+      encoding: 'utf8',
+      env: { ...process.env, ARNIKO_DATABASE_URL: '', DATABASE_URL: '', ARNIKO_LOG_LEVEL: 'error' },
+    });
+    expect(result.status).toBe(3);
+    expect(`${result.stdout}${result.stderr}`).toContain('--emacs only applies to `arniko scan`');
   });
 });
 

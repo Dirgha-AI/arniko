@@ -1,11 +1,7 @@
 /**
- * Matches-only output: the target names that contain at least one finding.
- *
- * One path per line, sorted and deduplicated, relative to the scan root. It is
- * not a count and not a list of candidate targets: a file with no finding is
- * absent, and a finding with no file location cannot name a target. The run's
- * coverage and gate sentences stay on stderr, so a redirect captures only the
- * names.
+ * Matches-only output: the target names that contain at least one finding, one
+ * path per line, sorted and deduplicated. Not a count and not a candidate-target
+ * list; coverage and the gate sentence stay on stderr.
  */
 
 import type { ContractDocument } from '../contract/types.js';

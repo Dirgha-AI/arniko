@@ -1,14 +1,7 @@
 /**
  * Emacs compile-mode output: one line per finding, `path:line:column: text`.
- *
- * The line is the whole record. An editor jumps to the location from the first
- * three fields and shows the rest as the message, so the severity and the state
- * come before the sentence: a reader scanning the buffer sees how serious the
- * finding is and what the analysis decided before reading why.
- *
- * A finding with no location keeps its line. It is reported against the scanned
- * target at line 0, column 0, because dropping it would hide a scan-wide result
- * from the buffer the operator is reading.
+ * The severity and state come before the sentence. A finding with no location is
+ * reported against the scanned target at line 0, column 0.
  */
 
 import { isSuppressed } from '../contract/present.js';
@@ -34,6 +27,11 @@ export function editorLocation(finding: ContractFinding, fallback: string): Edit
   return { path, line, column };
 }
 
+/** One line per finding: a newline inside a message would split the record. */
+function oneLine(text: string): string {
+  return text.replace(/\r?\n/g, ' ');
+}
+
 export function emacsFromContract(document: ContractDocument): string {
   const fallback = document.scan.target.value ?? '(scan-wide)';
   return document.findings
@@ -41,7 +39,7 @@ export function emacsFromContract(document: ContractDocument): string {
       const { path, line, column } = editorLocation(finding, fallback);
       const rule = finding.rule ? ` [${finding.rule}]` : '';
       const excluded = isSuppressed(finding) ? ' excluded' : '';
-      return `${path}:${line}:${column}: ${finding.severity} ${finding.state}${excluded}: ${finding.message}${rule}`;
+      return `${path}:${line}:${column}: ${finding.severity} ${finding.state}${excluded}: ${oneLine(finding.message)}${rule}`;
     })
     .join('\n');
 }
