@@ -79,6 +79,33 @@ describe('filterFindingTime', () => {
     expect(filterFindingTime([entry('sub-millisecond-future', '2026-12-29T12:00:00.000000001Z')], { action: 'opened', window: 'all_time', now: NOW }).excluded[0]?.reason).toBe('observed_at_invalid');
   });
 
+  it('rejects normalized time components, leap seconds and unknown local offsets', () => {
+    const invalid = [
+      '2026-12-28T24:00:00Z',
+      '2026-12-28T23:60:00Z',
+      '2026-12-28T23:59:60Z',
+      '2026-12-28T12:00:00+24:00',
+      '2026-12-28T12:00:00+00:60',
+      '2026-12-28T12:00:00-00:00',
+    ];
+    const result = filterFindingTime(invalid.map((timestamp) => entry(timestamp, timestamp)), {
+      action: 'opened', window: 'all_time', now: NOW,
+    });
+    expect(result.qualified).toEqual([]);
+    expect(result.excluded.map(({ reason }) => reason)).toEqual(invalid.map(() => 'observed_at_invalid'));
+    expect(ids(filterFindingTime([
+      entry('latest-time', '2026-12-28T23:59:59.999Z'),
+      entry('one-digit-fraction', '2026-12-28T12:00:00.1Z'),
+      entry('two-digit-fraction', '2026-12-28T12:00:00.12Z'),
+      entry('positive-offset', '2026-12-28T12:00:00+23:59'),
+      entry('negative-offset', '2026-12-28T12:00:00-23:59'),
+      entry('known-utc-offset', '2026-12-28T12:00:00+00:00'),
+    ], { action: 'opened', window: 'all_time', now: NOW }).qualified)).toEqual([
+      'latest-time', 'one-digit-fraction', 'two-digit-fraction',
+      'positive-offset', 'negative-offset', 'known-utc-offset',
+    ]);
+  });
+
   it('rejects malformed filter arguments rather than substituting a clock or default window', () => {
     expect(() => filterFindingTime([], { action: 'opened', window: 'last_day', now: new Date('bad') })).toThrow(/now/);
     expect(() => filterFindingTime([], { action: 'opened', window: 'forever' as 'all_time', now: NOW })).toThrow(/window/);
@@ -93,6 +120,26 @@ describe('filterFindingTime', () => {
       entry,
       reason: 'triaged_not_recorded',
     })));
+  });
+
+  it('excludes every unsuccessful deliberation before classifying its timestamp', () => {
+    const timestamps = [
+      { label: 'missing', value: undefined, recordedReason: 'triaged_at_missing' },
+      { label: 'invalid', value: 'bad', recordedReason: 'triaged_at_invalid' },
+      { label: 'future', value: '2026-12-30T12:00:00.000Z', recordedReason: 'triaged_at_future' },
+      { label: 'outside', value: '2020-01-01T00:00:00.000Z', recordedReason: 'triaged_outside_window' },
+    ] as const;
+    const entries = DELIBERATION_STATUSES.flatMap((status) => timestamps.map(({ label, value }) => ({
+      ...entry(`${status}-${label}`),
+      deliberation: { status, decidedAt: value as string },
+    })));
+    const result = filterFindingTime(entries, { action: 'triaged', window: 'last_day', now: NOW });
+    expect(result.qualified).toEqual([]);
+    expect(result.excluded.map(({ reason }) => reason)).toEqual(DELIBERATION_STATUSES.flatMap((status) => (
+      timestamps.map(({ recordedReason }) => (
+        status === 'recorded' || status === 'partial' ? recordedReason : 'triaged_not_recorded'
+      ))
+    )));
   });
 
   it('attributes missing observations to the opened action, not triage', () => {
