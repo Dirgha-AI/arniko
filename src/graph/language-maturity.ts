@@ -556,6 +556,31 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/rust.test.ts'],
   },
+  swift: {
+    id: 'swift',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A Vapor route, `main.swift` top-level code and `@main` are entry points; a sink no entry point reaches is reported unreachable, never clean.',
+      'A call binds across files of the same module without an import; a method on a parameter binds through its declared type.',
+      '`CommandLine.arguments` and `req.parameters` are the sources; a literal command is not a sink, and a value spelled like a request is not tainted by its name.',
+      'A method declared in an extension belongs to the type it extends; a same-named method on another type is a separate function.',
+    ],
+    conformance: ['tests/graph/languages/swift.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
