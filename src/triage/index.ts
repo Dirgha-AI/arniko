@@ -71,3 +71,4 @@ export * from './evidenceBoundary.js';
 export * from './findingPresentation.js';
 export * from './findingTime.js';
 export * from './ruleFilter.js';
+export * from './taintSuppressionLimit.js';
