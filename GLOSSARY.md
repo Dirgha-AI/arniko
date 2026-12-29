@@ -174,6 +174,17 @@ Only a `proven` record with an execution and a failing assertion may be promoted
 factor: `measured`, `configured`, `assumed`. For a document: the engine, the
 judges, the binders, their versions and prompt hashes.
 
+**rule filter / ruleset filter** — `filterFindingRules` selects existing native
+findings by exact, case-sensitive ids. Selections are ORed within each facet
+and ANDed across both. Native rule evidence is `finding.rule`; native ruleset
+provenance is `ruleSource.id` and `ruleSources[].id`. Both public barrels
+expose this local projection; it never scans, changes evidence, or infers names.
+
+**supplemental ruleset name** — Explicit caller metadata recorded in
+`FindingRuleEntry.rulesets`, kept apart from the native provenance evidence.
+A name cannot be inferred from a rule-id prefix, substring or policy record.
+*Forbids:* describing caller metadata as native provenance.
+
 **reachability** — Whether code runs because of input an attacker controls. It is
 not "is this file used": it is a question about a route from an entry point to a
 sink, answered by a graph with four states, and it is not the same claim as
