@@ -16,6 +16,7 @@ import type { ContractDocument } from '../contract/types.js';
 import { githubFromContract } from './annotations.js';
 import { checkstyleFromContract } from './checkstyle.js';
 import { CSV_COLUMNS, csvFromContract } from './csv.js';
+import { findingsJson } from './findingsJson.js';
 import { emacsFromContract } from './emacs.js';
 import { gitlabJson } from './gitlab.js';
 import { gitlabSastJson } from './gitlabSast.js';
@@ -35,7 +36,8 @@ export type OutputFormat =
   | 'csv'
   | 'emacs'
   | 'vim'
-  | 'gitlab-sast';
+  | 'gitlab-sast'
+  | 'findings-json';
 
 export interface FormatDefinition {
   /** What a reader gets, in one sentence, for `--help`. */
@@ -137,6 +139,14 @@ export const FORMATS: Record<OutputFormat, FormatDefinition> = {
     machineReadable: true,
     schema: null,
   },
+  'findings-json': {
+    description:
+      'JSON findings with the documented field set: check_id, path, start, end, extra, engine_kind, fix, message, metadata, severity, lines, metavars, is_ignored, fingerprint, state',
+    aliases: ['json-fields'],
+    mediaType: 'application/json',
+    machineReadable: true,
+    schema: null,
+  },
 };
 
 /** Every name a caller may pass to `--format`, in the order `--help` prints them. */
@@ -199,6 +209,8 @@ export function renderReport(
         return textFromContract(document, options);
       case 'table':
         return renderTable(document);
+      case 'findings-json':
+        return findingsJson(document);
       case 'emacs':
         return emacsFromContract(document);
       case 'vim':

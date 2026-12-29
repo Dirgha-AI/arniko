@@ -15,6 +15,7 @@ import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } f
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
 import { SarifExporter } from './exporters/sarif.js';
 import { filesWithMatches } from './exporters/matches.js';
+import { loadRuleFixDocuments, RuleFixError, ruleFixesFor } from './autofix/ruleFix.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
 import { proveLine, proveScanFindings } from './verify/prove.js';
 import { estimateCost, type CostPreview } from './cost/estimate.js';
@@ -235,6 +236,12 @@ interface ParsedArgs {
   filesWithMatches: boolean;
   /** `--experimental`: enable experimental output modes. */
   experimental: boolean;
+  /** `--autofix`: apply the local replacements defined by the rules in --fix-rules. */
+  autofix: boolean;
+  /** `--no-autofix`: negate --autofix; the default is off. */
+  noAutofix: boolean;
+  /** `--fix-rules <file>`: rule documents whose fix and fix-regex entries define replacements. */
+  fixRules: string[];
   /** `--include-tests`: judge findings in test and fixture paths instead of excluding them. */
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
@@ -428,6 +435,9 @@ function parseArgs(): ParsedArgs {
     gitlabSast: null,
     filesWithMatches: false,
     experimental: false,
+    autofix: false,
+    noAutofix: false,
+    fixRules: [],
     includeTests: false,
     includeDev: false,
     errors: [],
@@ -592,6 +602,20 @@ function parseArgs(): ParsedArgs {
         break;
       case '--no-inline':
         result.noInline = true;
+        break;
+      case '--autofix':
+        result.autofix = true;
+        break;
+      case '--no-autofix':
+        result.noAutofix = true;
+        break;
+      case '--fix-rules':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.fixRules.push(nextArg);
+          i++;
+        } else {
+          result.errors.push('--fix-rules needs a rule document path');
+        }
         break;
       case '--output':
       case '-o':
@@ -909,6 +933,12 @@ function parseArgs(): ParsedArgs {
   for (const [flag, value] of [['--output', result.output], ['--sarif', result.sarif], ['--junit-xml', result.junitXml], ['--gitlab-sast', result.gitlabSast]] as const) {
     if (value && /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) result.errors.push(`${flag} writes a local file; remote URL destinations are not supported (${value})`);
   }
+  if (result.autofix && result.noAutofix) {
+    result.errors.push('--autofix and --no-autofix contradict each other; give one');
+  }
+  if (result.autofix && result.fixRules.length === 0) {
+    result.errors.push('--autofix needs --fix-rules <file> naming the rule document whose fix or fix-regex entries define the replacements');
+  }
   if (result.writeBaseline && !result.baselineReason) {
     result.errors.push('--write-baseline needs --baseline-reason: an acceptance has a reason or it is not one');
   }
@@ -1024,6 +1054,11 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --vex-product <purl>   The PURL a VEX statement must name to apply to this target
   --emit-vex <file>      Write an OpenVEX document for this run, from the six states
   --no-inline            Ignore 'arniko:ignore -- reason' comments in the source
+  --fix-rules <file>     Rule document whose fix and fix-regex entries define local
+                         replacements. Repeatable
+  --autofix              Apply the rule-defined replacements to the target files;
+                         needs --fix-rules. The report still describes the scan
+  --no-autofix           Negate --autofix; the default is off
   --fail-on <spec>       Fail on a finding at or above a severity that no exclusion
                          covers: critical, high, medium, low, info or none
                          (default: critical). Also takes <state>:<severity> pairs,
@@ -1139,7 +1174,7 @@ ${COLORS.bold}CI OPTIONS:${COLORS.reset}
                          Writes to stdout unless --output names a file; the
                          suggested path goes to stderr
   --schedule <cron>      A five-field UTC cron expression for a scheduled run
-                         (--template github)
+                         (--template github, --template schedule)
   --target <path>        Directory of the git repository refs resolve in
                          (default: .)
   --only-introduced      Show only what the change introduced: new findings with
@@ -1643,6 +1678,16 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // summary and the run's sentences go to stderr: a caller that redirects stdout
   // gets parseable output.
   const machineReadable = scanFormat.machineReadable || args.filesWithMatches;
+  let ruleFixRules: ReturnType<typeof loadRuleFixDocuments> = [];
+  if (args.fixRules.length > 0) {
+    try {
+      ruleFixRules = loadRuleFixDocuments(args.fixRules.map((file) => resolve(file)));
+    } catch (error) {
+      if (!(error instanceof RuleFixError)) throw error;
+      console.error(`${COLORS.critical}Error: ${error.message}${COLORS.reset}`);
+      return SCAN_EXIT.usage;
+    }
+  }
   for (const [flag, destination] of [
     ['--output', args.output],
     ['--sarif', args.sarif],
@@ -1925,6 +1970,24 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   for (const vexDocument of vexDocuments) {
     for (const issue of vexDocument.reading.issues) {
       log(`${COLORS.dim}VEX ${vexDocument.path}: ${issue}${COLORS.reset}`);
+    }
+  }
+
+  // Rule-defined local fixes. The report above describes the scan that ran; the
+  // fixes are computed from the same findings and applied only when --autofix
+  // was asked for. A rejected or declined fix is named, never silently dropped.
+  if (ruleFixRules.length > 0 && !nothingRan) {
+    const open = reported.findings.filter((finding) => finding.suppression === null);
+    const fixReport = await ruleFixesFor(open, ruleFixRules, { root: target, write: args.autofix });
+    const { patched, declined, rejected, 'no-rule': noRule, 'not-located': notLocated, 'file-unreadable': unreadable } = fixReport.summary;
+    log(
+      `${COLORS.dim}Autofix: ${patched} patched, ${declined} declined, ${rejected} rejected, ${noRule} no rule, ${notLocated} not located, ${unreadable} unreadable${
+        args.autofix ? '' : ' (dry run: nothing written)'
+      }${COLORS.reset}`,
+    );
+    for (const outcome of fixReport.outcomes) {
+      if (outcome.status === 'patched' || outcome.status === 'no-rule') continue;
+      log(`${COLORS.dim}  - ${outcome.file ?? '(no file)'}:${outcome.line ?? '-'} ${outcome.status}: ${outcome.reason ?? ''}${COLORS.reset}`);
     }
   }
 
