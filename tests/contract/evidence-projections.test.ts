@@ -5,10 +5,10 @@
  * from failures.
  */
 import { describe, expect, it } from 'vitest';
-import { EVIDENCE_DISCLAIMER, addDays, addMonths } from '../../src/report/evidence.js';
+import { EVIDENCE_DISCLAIMER, EvidenceAcceptanceError, addDays, addMonths, buildEvidenceEnvelope } from '../../src/report/evidence.js';
 import { renderExecutive360 } from '../../src/report/executive360.js';
 import { PROJECTION_FRAMEWORKS, PROJECTION_STATUSES, projectFramework, projectFrameworks } from '../../src/report/projections.js';
-import { REPORT, TARGET, validEnvelope } from './evidence-fixture.js';
+import { REPORT, TARGET, validEnvelope, validInput } from './evidence-fixture.js';
 describe('framework projections', () => {
   it('ships EU CRA, IEC 62443-4-2 and NIS2 in order, each sourced from the envelope', () => {
     const envelope = validEnvelope();
@@ -97,6 +97,37 @@ describe('framework projections', () => {
     const consistent = validEnvelope();
     consistent.findings_control_observations.findings[0]!.status = 'unreachable';
     expect(projectFramework(consistent, 'eu_cra').controls.find((c) => c.control_id === 'CRA Annex I Part I(2)(a)')?.status).toBe('evidenced');
+  });
+  it('selects observations by projection framework and recognizes framework aliases', () => {
+    const envelope = validEnvelope();
+    envelope.findings_control_observations.control_observations.push({ control_id: 'Art.21(2)(a)', framework: 'eu_cra', status: 'passed', scope: TARGET, tested_item: 'wrong framework', evidence_refs: ['ev_001'], reason: 'not nis2' });
+    const nis2 = projectFramework(envelope, 'nis2').controls.find((c) => c.control_id === 'Art.21(2)(a)');
+    expect(nis2?.status).toBe('not_evidenced');
+    expect(nis2?.framework).toBe('nis2');
+    const withNis2 = validEnvelope();
+    withNis2.findings_control_observations.control_observations.push({ control_id: 'Art.21(2)(a)', framework: 'nis2', status: 'passed', scope: TARGET, tested_item: 'nis2 config check', evidence_refs: ['ev_001'], reason: 'passed' });
+    const nis2Passed = projectFramework(withNis2, 'nis2').controls.find((c) => c.control_id === 'Art.21(2)(a)');
+    expect(nis2Passed?.status).toBe('evidenced');
+    expect(nis2Passed?.tested_item).toBe('nis2 config check');
+    const alias = validEnvelope();
+    alias.findings_control_observations.control_observations.push({ control_id: 'CRA Annex I Part I(2)(d)', framework: 'cra', status: 'warning', scope: TARGET, tested_item: 'cra alias check', evidence_refs: ['ev_001'], reason: 'warn' });
+    const cra = projectFramework(alias, 'eu_cra').controls.find((c) => c.control_id === 'CRA Annex I Part I(2)(d)');
+    expect(cra?.status).toBe('warning');
+    expect(cra?.framework).toBe('cra');
+  });
+  it('rejects invalid calendar timestamps at gate 3 and never throws in the clock projection', () => {
+    const badAwareness = validInput();
+    badAwareness.vulnerability = { ...badAwareness.vulnerability, vulnerabilities: [{ ...badAwareness.vulnerability!.vulnerabilities![0]!, awareness_at: '2026-99-99T99:99:99Z', final_update_clock: 'none', final_update_deadline: null }] };
+    expect(() => buildEvidenceEnvelope(badAwareness)).toThrow(EvidenceAcceptanceError);
+    const badAnchor = validInput();
+    badAnchor.vulnerability = { ...badAnchor.vulnerability, vulnerabilities: [{ ...badAnchor.vulnerability!.vulnerabilities![0]!, corrective_measure_available_at: '2026-02-30T00:00:00Z' }] };
+    expect(() => buildEvidenceEnvelope(badAnchor)).toThrow(EvidenceAcceptanceError);
+    const badIncident = validInput();
+    badIncident.vulnerability = { ...badIncident.vulnerability, incidents: [{ ...badIncident.vulnerability!.incidents![0]!, notification_at: '2026-13-01T00:00:00Z' }] };
+    expect(() => buildEvidenceEnvelope(badIncident)).toThrow(EvidenceAcceptanceError);
+    const envelope = validEnvelope();
+    envelope.vulnerability_remediation_disclosure.vulnerabilities[0]!.awareness_at = '2026-99-99T99:99:99Z';
+    expect(projectFramework(envelope, 'eu_cra').clocks[0]?.early_warning_deadline).toBeNull();
   });
   it('IEC 62443-4-2: an injection finding maps to CR 3.5 and the SBOM requirement fails closed without an SBOM', () => {
     const envelope = validEnvelope();

@@ -10,10 +10,15 @@ import { clausesFor, type AnnexClauseDefinition } from '../compliance/annex/clau
 import { clauseFor, clauseIdentifiers, mapFinding, normalizeMatchKey } from '../compliance/control-mappings.js';
 import { CONTROLS } from '../knowledge/controls.js';
 import {
-  EVIDENCE_DISCLAIMER, addDays, isOpenState, summariseControlStatuses, type ControlObservation, type Coverage, type EvidenceEnvelope, type FindingRecord,
+  EVIDENCE_DISCLAIMER, addDays, isOpenState, isRealTimestamp, summariseControlStatuses, type ControlObservation, type Coverage, type EvidenceEnvelope, type FindingRecord,
 } from './evidence.js';
 export type ProjectionFramework = 'eu_cra' | 'iec_62443_4_2' | 'nis2';
 export const PROJECTION_FRAMEWORKS: readonly ProjectionFramework[] = ['eu_cra', 'iec_62443_4_2', 'nis2'];
+const OBSERVATION_FRAMEWORKS: Record<ProjectionFramework, readonly string[]> = {
+  eu_cra: ['eu_cra', 'cra'],
+  iec_62443_4_2: ['iec_62443_4_2', 'iec62443'],
+  nis2: ['nis2'],
+};
 export type ProjectionStatus = 'evidenced' | 'finding_open' | 'warning' | 'not_evidenced' | 'not_applicable' | 'undecided';
 export const PROJECTION_STATUSES: readonly ProjectionStatus[] = ['evidenced', 'finding_open', 'warning', 'not_evidenced', 'not_applicable', 'undecided'];
 export interface ProjectionControl {
@@ -113,7 +118,8 @@ function statusFor(
   return { status: 'not_evidenced', reason: coverageComplete(coverage) ? 'no completed evidence maps to this control' : 'coverage incomplete and no observation maps to this control' };
 }
 function craDeadlines(awarenessAt: string | null): { early_warning_deadline: string | null; notification_deadline: string | null } {
-  return { early_warning_deadline: awarenessAt ? addDays(awarenessAt, 1) : null, notification_deadline: awarenessAt ? addDays(awarenessAt, 3) : null };
+  const anchor = awarenessAt && isRealTimestamp(awarenessAt) ? awarenessAt : null;
+  return { early_warning_deadline: anchor ? addDays(anchor, 1) : null, notification_deadline: anchor ? addDays(anchor, 3) : null };
 }
 function craClocks(envelope: EvidenceEnvelope): CraClockRow[] {
   const disclosure = envelope.vulnerability_remediation_disclosure;
@@ -142,7 +148,7 @@ export function projectFramework(envelope: EvidenceEnvelope, framework: Projecti
   const observations = envelope.findings_control_observations.control_observations;
   const controls: ProjectionControl[] = [];
   const push = (controlId: string, title: string, source: string, mapped: FindingRecord[], kind: 'finding' | 'artefact' | 'process', artefact?: 'sbom' | 'scan_coverage', requiresSbom = false) => {
-    const own = observations.filter((o) => o.control_id === controlId);
+    const own = observations.filter((o) => o.control_id === controlId && OBSERVATION_FRAMEWORKS[framework].includes(o.framework));
     const { status, reason } = statusFor(mapped, own, envelope, kind, artefact, requiresSbom);
     const scope = own.length > 0 ? distinct(own.map((o) => o.scope)).join('; ') : scopeOf(envelope);
     const tested = own.length > 0 ? distinct(own.map((o) => o.tested_item)).join('; ') : testedItemOf(envelope);

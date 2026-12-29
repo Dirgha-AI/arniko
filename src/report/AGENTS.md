@@ -27,9 +27,11 @@ projections over it and add no facts of their own.
   control status is `evidenced`, `finding_open`, `warning`, `not_evidenced`,
   `not_applicable` or `undecided`. Each control keeps the scope, tested item,
   framework and evidence references of the observations and findings that
-  support it; coverage is complete only when the counts agree, and the CRA
-  clock rows keep the 24-hour, 72-hour, 14-day and one-month deadlines with
-  their anchors (`tests/contract/evidence-projections.test.ts`).
+  support it; observations are framework-scoped (`cra` and `iec62443` are
+  aliases); coverage is complete only when the counts agree, and the CRA clock
+  rows keep the 24-hour, 72-hour, 14-day and one-month deadlines with their
+  anchors. Acceptance gate 3 rejects invalid calendar timestamps before clock
+  arithmetic (`tests/contract/evidence-projections.test.ts`).
 - **The Executive 360 dossier is two pages and byte-identical.**
   `renderExecutive360` takes no clock, no random id, no caller-supplied
   projection and no input beyond the envelope; two renders of one envelope are
