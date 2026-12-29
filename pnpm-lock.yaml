@@ -175,6 +175,9 @@ importers:
       '@tree-sitter-grammars/tree-sitter-lua':
         specifier: 0.4.1
         version: 0.4.1(tree-sitter@0.25.1)
+      '@tree-sitter-grammars/tree-sitter-xml':
+        specifier: 0.7.0
+        version: 0.7.0(tree-sitter@0.25.1)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -1370,6 +1373,15 @@ packages:
       tree-sitter: ^0.22.4
     peerDependenciesMeta:
       tree-sitter:
+        optional: true
+
+  '@tree-sitter-grammars/tree-sitter-xml@0.7.0':
+    resolution: {integrity: sha512-AZHPPHEffNECqe1j6SGtgrQryPymKxniIbwI/9FQHvfhHe2Ug/aec51sJr2JWhE8do1Keaul5Yw2U2AiiPEm8Q==}
+    peerDependencies:
+      tree-sitter: ^0.21.1
+      tree_sitter: '*'
+    peerDependenciesMeta:
+      tree_sitter:
         optional: true
 
   '@types/babel__core@7.20.5':
@@ -4147,6 +4159,12 @@ snapshots:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
     optionalDependencies:
+      tree-sitter: 0.25.1
+
+  '@tree-sitter-grammars/tree-sitter-xml@0.7.0(tree-sitter@0.25.1)':
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
       tree-sitter: 0.25.1
 
   '@types/babel__core@7.20.5':
