@@ -44,4 +44,6 @@ allowBuilds:
   # scripts, which no install here runs.
   tree-sitter-solidity: false
   yarn: false
+  # `tree-sitter-html` ships the same prebuilds, so its install compiles nothing.
+  tree-sitter-html: false
   "@tree-sitter-grammars/tree-sitter-lua": false
