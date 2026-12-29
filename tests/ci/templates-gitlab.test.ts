@@ -36,6 +36,8 @@ describe('the GitLab CI/CD template', () => {
     expect(rendered.content).toContain('$CI_MERGE_REQUEST_TARGET_BRANCH_NAME');
     expect(rendered.content).toContain('merge_request_event');
     expect(rendered.content).toContain('reports:');
+    expect(rendered.content).toContain('GIT_DEPTH: "0"');
+    expect(rendered.content).toContain('git fetch --no-tags origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"');
   });
 
   it('is valid YAML with the pinned install and the default policy', () => {
@@ -58,6 +60,7 @@ describe('the GitLab CI/CD template', () => {
     expect(scheduled.content).toContain('$CI_PIPELINE_SOURCE == "schedule"');
     expect(scheduled.content).toContain('--scope head');
     expect(scheduled.content).toContain('--base origin/$CI_DEFAULT_BRANCH');
+    expect(scheduled.content).toContain('git fetch --no-tags origin "$CI_DEFAULT_BRANCH"');
     expect(scheduled.content).toContain('cron "0 3 * * *"');
   });
 

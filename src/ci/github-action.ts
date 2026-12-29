@@ -190,12 +190,14 @@ arniko-scheduled:
   stage: check
   image: node:22
   variables:
+    GIT_DEPTH: "0"
     ARNIKO_TARBALL: ${RELEASE_TARBALL}
     ARNIKO_SHA256: ${RELEASE_SHA256}
   before_script:
 ${installBeforeScript()}
   script:
     - |
+      git fetch --no-tags origin "$CI_DEFAULT_BRANCH"
       arniko ci \\
         --base origin/$CI_DEFAULT_BRANCH \\
         --head HEAD \\
@@ -227,12 +229,14 @@ arniko:
   stage: check
   image: node:22
   variables:
+    GIT_DEPTH: "0"
     ARNIKO_TARBALL: ${RELEASE_TARBALL}
     ARNIKO_SHA256: ${RELEASE_SHA256}
   before_script:
 ${installBeforeScript()}
   script:
     - |
+      git fetch --no-tags origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
       arniko ci \\
         --base origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME \\
         --head HEAD \\
