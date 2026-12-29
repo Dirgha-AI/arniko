@@ -37,8 +37,7 @@ that value and the input count. Results retain input order rather than
 completion order. A rejection stops new admission without cancelling started
 work; every started task settles before the error escapes.
 
-The table is the only place those names are written for completion. One source,
-three shells, so they cannot disagree.
+The table is the only place those names are written for completion. One source, three shells, so they cannot disagree.
 
 ## Invariants
 
@@ -75,7 +74,6 @@ three shells, so they cannot disagree.
   `--target` takes precedence and `scan --validate` reads that path as a rule
   source, not a scan. The top-level command position selects the scan meaning;
   prompt text such as `shield --check scan --metrics` is not a command.
-
 - **Metrics are a separate, opt-in aggregate, not a findings upload.** They default to off and require an explicit endpoint; no path, finding id, source, git id, private rule id or environment value crosses that boundary. Per-language parsed counts are null unless an exact census supports them. Delivery failure changes the telemetry diagnostic only, never the findings or exit code. `--metrics off` controls this transport only; identifier-bearing findings exports remain separate explicitly requested operations. See `docs/metrics.md`.
 
 ## Tests

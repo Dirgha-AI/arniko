@@ -27,20 +27,18 @@ findings are one. Pure and offline; no scanner runs here.
 - **A weak-crypto finding is excluded only on positive evidence of a
   non-security role.** `cryptoRole.ts` marks a CWE-327 finding `not_applicable`
   with the `crypto-role` exclusion only for a non-security context (keyed HMAC,
-  WebSocket Accept, protocol checksum, format header self-check, SAML artifact
-  handle, cache filename, query hash, lookup key, URL identifier, MIME boundary,
-  email Content-ID, upload checksum, content-change detection, cipher
-  enumeration). A security role, undecided context or unreadable source keeps it.
+  WebSocket Accept, protocol checksum, cache filename, lookup key, URL
+  identifier, MIME boundary, Content-ID and similar). A security role, undecided
+  context or unreadable source keeps it.
 - **A public client key is excluded only on positive evidence of a client
   context.** `publicClientKeys.ts` marks a credential finding `not_applicable`
   with the `public-client-key` exclusion only for a Firebase web or Android
-  client key, a Google installed-app or desktop OAuth client secret, a public
-  analytics, maps or CrUX key, or a Supabase anon JWT naming its issuer and the
-  `anon` role. Signals come from the alert line and its enclosing literal or
-  script block, never an unrelated window; multiple candidates stay reported.
-  Service-account JSON, web OAuth client, server-side key, undecided context,
-  unreadable source and policy-escalated findings (`metadata.policyEscalated`)
-  stay reported.
+  client key, a Google installed-app or desktop OAuth secret, a public analytics,
+  maps or CrUX key, or a Supabase anon JWT naming its issuer and `anon` role.
+  Signals come from the alert line and its enclosing literal or block, never an
+  unrelated window; multiple candidates stay reported. Service-account JSON, web
+  OAuth client, server-side key, undecided context, unreadable source and
+  policy-escalated findings stay reported.
 - **Fixture, mock, stub and snapshot files are test paths.** `testPaths.ts`
   covers `*.fixture.*`, `*.mock.*`, `*.stub.*`, `*.snap`, `__mocks__/`,
   `mocks/` and `__snapshots__/` beside the test directories and test file names.
@@ -81,28 +79,27 @@ findings are one. Pure and offline; no scanner runs here.
   statuses; only a recorded or partial local deliberation counts as triage, and
   invalid, future or absent timestamps keep action-specific reasons without
   editing findings.
+- **Evidence surfaces are explicit and never inferred.** `evidenceBoundary.ts`
+  assesses a supplied `local`, `ci` or `connected` observation. Native surfaces
+  require a completed scan, matching path/revision/file-hash identity and ready
+  independent graph coverage; upload metadata never supplies coverage. Connected
+  metadata needs its own provider, revision, account and tenant. Unknowns are
+  named codes, invalid surfaces are `unknown`, and nothing is wired to a service.
 
 ## Tests
 
-`tests/triage/`: CVSS against known vectors (v4 values from the specification's
-reference calculator), severity precedence, fingerprint stability and
-permutation invariance, merge/correlate behaviour, pinned metrics and the
-false-merge estimate with a planted fault; the crypto-role classifier and
-exclusion on non-security and security snippets; the public-client-key
-classifier and exclusion on client and server fixtures; the test-path filter
-on the fixture corpus; `tests/triage/deliberation.test.ts` covers accept,
-override and ignore, default-deny permission, missing context, malformed and
-partial external terms, identity conflicts, cross-tenant redaction, failure and
-cancellation retention, and the audit row. `confidenceFilter.test.ts` and
-`confidenceFilter.public.test.ts` cover matching, malformed context and root
-exports; `categoryFilter.test.ts` and `categoryFilter.exports.test.ts` cover
-selection, unsupported metadata and root exports; `findingTime.test.ts` and
-`findingTimePackage.test.ts` cover windows, deliberation statuses and exports;
-`codeLifecycle.test.ts` and `codeLifecycle.public.test.ts` cover branch
-classification, change requests, refusals and preservation; `ruleFilter.test.ts`
-and `ruleFilter.public.test.ts` cover exact facets, sparse validation, provenance
-boundaries and root exports.; `findingPresentation.test.ts` covers rule grouping,
-ordering, malformed input and root exports.
+`tests/triage/` covers CVSS vectors and severity precedence, fingerprint
+stability and merge/correlate behaviour, pinned metrics and the false-merge
+estimate, crypto-role and public-client-key exclusions, test paths and
+deliberation (`deliberation.test.ts`). Row tests: `confidenceFilter.test.ts` and
+`.public.test.ts` (matching, malformed context, exports); `categoryFilter.test.ts`
+and `.exports.test.ts` (selection, unsupported metadata, exports);
+`codeLifecycle.test.ts` and `.public.test.ts` (branch classification, refusals);
+`ruleFilter.test.ts` and `.public.test.ts` (facets, sparse validation, provenance);
+`findingPresentation.test.ts` (grouping, ordering, malformed input);
+`findingTime.test.ts` and `findingTimePackage.test.ts` (windows, statuses, exports);
+`evidenceBoundary.test.ts` (surfaces, identity, coverage gaps, connected fields).
+
 ## Owner
 
 Department 4 — Contract and reporting. Severity and identity are words the
