@@ -214,8 +214,10 @@ native implementation.
 `parseRuleCollection` retains the bounds without requiring information about
 one installation. `loadCheckSet` evaluates them, returning an issue naming the
 collection and offending field. An out-of-range or unevaluable collection loads
-no rules; the issue fails `check lint`, `test`, `list` and `run`, and prevents
-any scan findings from being reported. `loadCheckSet(target, { arnikoVersion })`
+no rules; the issue fails `check lint`, `test`, `list --json` and `run`, and
+prevents any scan findings from being reported. The human-readable `check list`
+reports loaded checks but not set issues, and returns success when at least one
+valid check loads. `loadCheckSet(target, { arnikoVersion })`
 injects a version for deterministic module tests. An explicitly
 empty or null injected version is unknown, not a request to use the package
 default. Programmatic load failures and exit-code behaviour are described in

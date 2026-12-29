@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseRuleCollection } from '../../src/extensions/rules.js';
 import { loadCheckSet, runCheckSet } from '../../src/extensions/runner.js';
+import type { LoadCheckSetOptions } from '../../src/extensions/index.js';
 
 const temporary: string[] = [];
 
@@ -53,7 +54,8 @@ describe('native collection Arniko version gates', () => {
 
   it('includes both endpoints and a version between them', async () => {
     for (const arnikoVersion of ['0.3.0', '0.4.0', '1.0.0']) {
-      const set = await loadCheckSet(await bundle('min-version: 0.3.0\nmax-version: 1.0.0\n'), { arnikoVersion });
+      const options: LoadCheckSetOptions = { arnikoVersion };
+      const set = await loadCheckSet(await bundle('min-version: 0.3.0\nmax-version: 1.0.0\n'), options);
       expect(set.issues, arnikoVersion).toEqual([]);
       expect(set.declarative.map((rule) => rule.id), arnikoVersion).toEqual(['acme/versioned-rule']);
     }
