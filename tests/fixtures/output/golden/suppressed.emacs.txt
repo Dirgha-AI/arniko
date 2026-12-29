@@ -1,0 +1,6 @@
+app/billing.env:3:0: critical unknown: AWS access key: A key is committed in plaintext [aws-access-key]
+src/db.ts:12:0: high reachable: SQL injection: User input concatenated into a query [python.lang.security.audit.sqli]
+src/files.ts:20:0: medium reachable excluded: Path traversal: A request parameter reaches readFile [javascript.lang.security.audit.path-traversal]
+pnpm-lock.yaml:42:0: medium not_applicable excluded: Vulnerable dependency: lodash 4.17.15 is affected by CVE-2021-23337 [CVE-2021-23337]
+src/inline.ts:6:0: low present excluded: Hard-coded password: A test fixture uses a fixed password [javascript.lang.security.audit.hardcoded-password]
+src/hash.ts:4:0: low unreachable: Weak hash: md5 is used to hash a password [python.lang.security.audit.weak-hash]
