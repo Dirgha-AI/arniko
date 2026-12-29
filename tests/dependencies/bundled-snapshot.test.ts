@@ -190,6 +190,10 @@ describe.skipIf(!existsSync(join(repoRoot, 'dist', 'cli.js')))('SANC-406 packed 
         const packedHome = join(root, 'home');
         for (const dir of [packDir, installDir, workDir, packedHome]) mkdirSync(dir, { recursive: true });
 
+        // --ignore-scripts skips prepack (tsc); pacote's directory fetcher still
+        // runs `prepare`, which scripts/prepare.mjs makes a no-op when dist/ is
+        // already built, so the pack does not rewrite dist/ under the other
+        // suites spawning dist/cli.js in parallel.
         const pack = spawnSync('npm', ['pack', '--ignore-scripts', '--pack-destination', packDir], {
           cwd: repoRoot,
           encoding: 'utf8',

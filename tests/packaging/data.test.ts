@@ -32,11 +32,12 @@ interface PackEntry {
 }
 
 function packedPaths(): string[] {
-    // `--ignore-scripts` because package.json's `prepack` runs `tsc`, and nine
-  // suites in this repository spawn `dist/cli.js` while vitest runs this file
-  // in parallel with them: the pack would rewrite the tree they are reading.
-  // The question here is what `files` puts in the tarball, which prepack does
-  // not change.
+  // `--ignore-scripts` skips package.json's `prepack` (tsc). pacote's
+  // directory fetcher still runs `prepare` on a directory pack, and
+  // `scripts/prepare.mjs` makes that a no-op when dist/ is already built, so
+  // the pack does not rewrite the dist/cli.js other suites spawn in parallel
+  // (tests/packaging/prepare.test.ts pins that). The question here is what
+  // `files` puts in the tarball, which neither script changes.
   const result = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
     cwd: repoRoot,
     encoding: 'utf8',
