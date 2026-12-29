@@ -29,7 +29,7 @@ import { contractIssues } from '../../src/contract/validate.js';
 import { buildScanReport } from '../../src/exporters/findings.js';
 import { indexLocation } from '../../src/graph/index-location.js';
 import { INDEX_INSIDE_TARGET, isInside, processIndexLocation } from '../../src/graph/scan.js';
-import { openGraphProvider, reachabilityFromTrace, repoRelative } from '../../src/graph/provider.js';
+import { GRAPH_PROVIDER_VERSION, openGraphProvider, reachabilityFromTrace, repoRelative } from '../../src/graph/provider.js';
 import { buildIndex } from '../../src/graph/indexer.js';
 import { openScanGraph } from '../../src/graph/scan.js';
 import { sqliteAvailable } from '../../src/graph/store.js';
@@ -215,7 +215,7 @@ describe.skipIf(!HAS_SQLITE)('a scan carries a route, end to end through the con
 
     // The graph answered, not a refusal: J0 carries the provider's version.
     expect(document.engine.judges).toHaveLength(1);
-    expect(document.engine.judges[0]?.version).toBe('4');
+    expect(document.engine.judges[0]?.version).toBe(GRAPH_PROVIDER_VERSION);
 
     // The scan did not write inside the tree it was reading: the index lives in
     // the per-target cache, unless a `graph build` already put one there.
@@ -266,7 +266,7 @@ describe.skipIf(!HAS_SQLITE)('a scan carries a route, end to end through the con
     const provenance = (located('app/service.ts')?.['properties'] as { 'arniko/provenance'?: { verdict?: string; judges?: Array<{ version?: string }> } })
       ?.['arniko/provenance'];
     expect(provenance?.verdict).toBe('reachable');
-    expect(provenance?.judges?.[0]?.version).toBe('4');
+    expect(provenance?.judges?.[0]?.version).toBe(GRAPH_PROVIDER_VERSION);
   }, 240_000);
 });
 
@@ -425,7 +425,7 @@ describe.skipIf(!HAS_SQLITE)('the MCP report carries the same state and route', 
     expect(finding?.state).toBe('reachable');
     expect(finding?.path?.hops.map((hop) => hop.qualifiedName)).toEqual(['POST /convert', 'runCommand', 'runCommand']);
     expect(report.states.reachable).toBe(1);
-    expect(report.engine.judges[0]?.version).toBe('4');
+    expect(report.engine.judges[0]?.version).toBe(GRAPH_PROVIDER_VERSION);
   }, 120_000);
 });
 

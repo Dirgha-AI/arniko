@@ -420,16 +420,19 @@ export class CairoExtractor {
 			let end = this.separator(start, b, ",");
 			if (end < 0) end = b;
 			const colon = this.separator(start, end, ":");
-			if (colon < 0) return null;
-			for (const name of this.text(start, colon).match(
-				/[A-Za-z_][A-Za-z0-9_]*/g,
-			) ?? [])
-				if (!SKIP.has(name) && name !== "_")
-					result.push({
-						name,
-						index: result.length,
-						line: (this.token(start) as Token).line,
-					});
+			if (colon < 0 || colon + 1 >= end) return null;
+			// Accepted parameter declarators are deliberately narrow. A missing
+			// name or type is malformed input, not a declaration with no parameter.
+			const declarator = this.text(start, colon).trim();
+			if (!/^(?:(?:ref|mut)\s+)?[A-Za-z_][A-Za-z0-9_]*$/.test(declarator))
+				return null;
+			const name = declarator.split(/\s+/).at(-1) as string;
+			if (!SKIP.has(name) && name !== "_")
+				result.push({
+					name,
+					index: result.length,
+					line: (this.token(start) as Token).line,
+				});
 			start = end + 1;
 		}
 		return result;
@@ -524,22 +527,61 @@ export class CairoExtractor {
 		}
 		return rec;
 	}
+	private macroEnd(a: number, b: number): number | undefined {
+		if (!isName(this.token(a)?.text)) return undefined;
+		let cursor = a + 1;
+		while (
+			cursor + 1 < b &&
+			this.match(cursor, "::") &&
+			isName(this.token(cursor + 1)?.text)
+		)
+			cursor += 2;
+		if (!this.match(cursor, "!") || !this.match(cursor + 1, "("))
+			return undefined;
+		return this.pairs.get(cursor + 1);
+	}
+	private chainEnd(a: number, b: number): number {
+		let end = a + 1;
+		while (end < b) {
+			if (
+				end + 1 < b &&
+				[".", "::"].includes(this.token(end)?.text ?? "") &&
+				isName(this.token(end + 1)?.text)
+			) {
+				end += 2;
+				continue;
+			}
+			if (this.match(end, "[") && this.pairs.has(end)) {
+				end = (this.pairs.get(end) as number) + 1;
+				continue;
+			}
+			break;
+		}
+		return end;
+	}
 	private expression(a: number, b: number) {
-		for (let i = a; i < b; i++) if (this.call(i)) i = this.skip(i);
+		for (let i = a; i < b; i++) {
+			if (this.match(i, "!") && this.pairs.has(i + 1)) {
+				i = this.pairs.get(i + 1) as number;
+				continue;
+			}
+			if (this.call(i)) i = this.skip(i);
+		}
 	}
 	private collect(a: number, b: number): RefSet {
 		const refs = new Set<string>(),
 			calls = new Set<string>();
 		for (let i = a; i < b; i++) {
-			let open = this.match(i, "(") ? i : i + 1;
-			while (
-				open < b &&
-				(isName(this.token(open)?.text) ||
-					[".", "::"].includes(this.token(open)?.text ?? ""))
-			)
-				open++;
-			const callee = open < b ? this.callee(open) : null,
-				rec = callee ? this.call(open) : undefined;
+			const macroEnd = this.macroEnd(i, b);
+			if (macroEnd !== undefined) {
+				i = macroEnd;
+				continue;
+			}
+			// Validate only the operand at this cursor, not the remainder of a
+			// binary expression: `left + right` contains two independent reads.
+			const end = this.match(i, "(") ? i : this.chainEnd(i, b),
+				callee = this.match(end, "(") ? this.callee(end) : null,
+				rec = callee ? this.call(end) : undefined;
 			if (callee && rec) {
 				calls.add(rec.id);
 				for (const arg of rec.args) {
@@ -547,31 +589,31 @@ export class CairoExtractor {
 					for (const call of arg.calls) calls.add(call);
 				}
 				if (callee.text.includes(".") && !callee.text.includes("::")) {
-					const value = this.reference(callee.start, open - 2);
+					const value = this.reference(callee.start, end - 2);
 					if (value) refs.add(value);
 				}
-				i = this.pairs.get(open) ?? open;
+				i = this.pairs.get(end) ?? end;
 				continue;
 			}
-			if (this.match(i - 1, ".") || this.match(i - 1, "::")) continue;
 			if (
-				this.token(i + 1)?.text === "::" ||
 				!isName(this.token(i)?.text) ||
 				SKIP.has(this.token(i)?.text as string)
 			)
 				continue;
-			const value = this.reference(i, b);
+			const value = this.reference(i, end);
 			if (!value) continue;
 			const key = this.key(value);
 			if (key) refs.add(key);
-			if (this.match(i + 1, "[")) {
-				const end = this.pairs.get(i + 1);
-				if (end !== undefined) {
-					const inner = this.collect(i + 2, end);
-					for (const ref of inner.refs) refs.add(ref);
-					for (const call of inner.calls) calls.add(call);
-				}
+			for (let bracket = i + 1; bracket < end; bracket++) {
+				if (!this.match(bracket, "[")) continue;
+				const close = this.pairs.get(bracket);
+				if (close === undefined || close > end) continue;
+				const inner = this.collect(bracket + 1, close);
+				for (const ref of inner.refs) refs.add(ref);
+				for (const call of inner.calls) calls.add(call);
+				bracket = close;
 			}
+			i = end - 1;
 		}
 		return { refs: [...refs].sort(), calls: [...calls].sort() };
 	}

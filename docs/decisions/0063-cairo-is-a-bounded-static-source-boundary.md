@@ -21,12 +21,16 @@ new native build step. It records concrete Cairo 1 declarations, lexical spans,
 local references, calls and imports, and exposes malformed input with
 `parseError`. It does not expand macros or infer a module's implementation.
 
-The existing resolver may bind a unique same-file function. It must not invent
-cross-file imports, trait targets, sources, sinks or taint paths. An explicit
-external/executable attribute is enough for a function's entry candidacy; it is
-not an executed check, dispatch resolution or proof of a route. Ambiguous calls
-stay in the graph's unresolved-site records. Zero extracted
-functions is not an entry-point penalty, and parser acceptance is not parity.
+The existing resolver binds only a unique same-file bare name or an exact same-
+file `::` path. It must not invent cross-file imports, trait targets, sources,
+sinks or taint paths; every other call, including one with no local candidate,
+stays explicitly unresolved. Attributes and `pub` remain source records, never
+entry evidence, since this reader establishes no contract or executable
+lifecycle. Binary operand reads are retained. Macro calls and their whole
+balanced argument trees are skipped, not expanded. Parameter declarators are
+deliberately narrow; a missing name or type is malformed rather than silently
+accepted. Zero extracted functions is not an entry-point penalty, and parser
+acceptance is not parity.
 
 ## Consequences
 
@@ -35,9 +39,11 @@ identity and maturity records declare structural capability with a four-file
 corpus. Value-flow semantics, nonlocal dispatch and lifecycle status remain
 unsupported until an independently owned change proves them.
 
-`PARSER_VERSION` advances whenever Cairo record derivation changes. Cairo adds
-no record field, so `RECORD_VERSION` remains unchanged. Any new Cairo source or
-sink rule must separately establish its source-level effect and evidence.
+`PARSER_VERSION` advances whenever Cairo record derivation changes;
+`RESOLVER_VERSION` and `GRAPH_PROVIDER_VERSION` advance when its binding or
+entry answer changes. Cairo adds no record field, so `RECORD_VERSION` remains
+unchanged. Any new Cairo source or sink rule must separately establish its
+source-level effect and evidence.
 
 ## What would reverse this
 

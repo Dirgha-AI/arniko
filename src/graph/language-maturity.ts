@@ -71,8 +71,9 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     capabilities: { ...NO_CAPABILITIES, parse: true, functions: true, classes: true, calls: true, imports: true },
     limits: [
       'A bounded native token reader covers imports, modules, functions, structs, traits, impls, constants, local bindings, calls, attributes and returns; it is not a tree-sitter grammar.',
-      'Only a unique same-file function name binds through the existing resolver. Macro expansion, trait selection, dynamic dispatch, import resolution and cross-file binding are not established.',
-      'No entry, source, sink or nonlocal dataflow claim is made. Malformed syntax records parseError; parsed files without functions remain in the index census.',
+      'Only a unique same-file bare name or exactly qualified :: path binds; global unique-name inference and forced bindings cannot cross that boundary. Every other call stays explicitly unresolved.',
+      'Macro calls and their balanced argument trees are skipped rather than expanded; binary operand references are retained and nameless or typeless parameter declarators record parseError.',
+      'No entry, source, sink or nonlocal dataflow claim is made, including from attributes, exports or API-like paths. Malformed syntax records parseError; parsed files without functions remain in the index census.',
     ],
     conformance: ['tests/graph/parse/cairo.test.ts'],
   },

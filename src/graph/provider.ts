@@ -45,9 +45,10 @@ export const GRAPH_PROVIDER_ID = 'graph';
 /**
  * The version of the thing answering. Bump it when the mapping above or the
  * tracer's answer changes, so a recorded judgement can be re-derived against
- * the analysis that produced it.
+ * the analysis that produced it. Version 5 keeps Cairo's bounded calls and
+ * absence claims separate from cross-file inference and attribute-only entries.
  */
-export const GRAPH_PROVIDER_VERSION = '4';
+export const GRAPH_PROVIDER_VERSION = '5';
 
 export interface GraphProviderOptions {
   /** The repository the findings point into, absolute. */

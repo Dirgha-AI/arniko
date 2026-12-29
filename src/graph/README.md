@@ -85,9 +85,15 @@ PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Cl
 and Scheme. Cairo 1 uses a bounded native token reader (`parse/cairo.ts`) for
 imports, declarations, local references, calls, assignments, attributes and
 returns. It has no tree-sitter grammar and no entry, source, sink or nonlocal
-flow claim. Attributes and exports remain source records rather than inferred
-entry points. Malformed input records `parseError`, macros are not expanded,
-and only unique same-file bindings are used. The four-file corpus in
+flow claim. Attributes and exports, including `#[external]` and
+`#[executable]`, remain source records rather than inferred entry points.
+Malformed headers and unbalanced input record `parseError`; malformed parameter
+declarators are rejected. Binary operands keep their references; macros and
+their balanced argument trees are skipped rather than expanded. Only a unique
+same-file bare name or exact same-file `::` path binds, even with global unique-
+name inference enabled. Other calls retain explicit unresolved records, even
+when there are no local candidates. Imports, traits and dynamic dispatch are
+not resolved. The four-file corpus in
 `tests/graph/fixtures/lang-corpus/cairo/` proves structural and span identity,
 not parser or nonlocal-dataflow parity. See decision 0063.
 

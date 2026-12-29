@@ -848,6 +848,10 @@ export class Resolver {
         this.totalCalls += 1;
         const caller = fnIndex.get(call.caller);
         if (!caller) continue;
+        if (file.lang === 'cairo') {
+          this.resolveCairoCall(file, call, caller, bound);
+          continue;
+        }
         const target = call.prop ?? call.calleeText;
         // A repo-defined name only makes a call repo-internal when the receiver
         // could plausibly be repo code: `res.write` is not, even though some
@@ -901,6 +905,42 @@ export class Resolver {
     }
     this.narrowParameterCalls(bound);
     return bound;
+  }
+
+  /**
+   * Cairo's bounded resolver sees only declarations in the calling file.
+   * A bare name may bind a unique non-method function; a `::` path must equal
+   * one recorded qualified name after Cairo's normal separator conversion.
+   * Imports, global uniqueness, trait selection and values remain unresolved.
+   */
+  private resolveCairoCall(
+    file: ParsedFile,
+    call: CallRec,
+    caller: FuncRec,
+    bound: Map<string, FuncRec>,
+  ): void {
+    const bare = /^[A-Za-z_][A-Za-z0-9_]*$/.test(call.calleeText);
+    const qualified = /^[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+$/.test(call.calleeText);
+    const candidates = file.functions.filter(
+      (fn) =>
+        fn.kind !== 'module' &&
+        ((bare && !fn.className && fn.name === call.calleeText) ||
+          (qualified && fn.qname === call.calleeText.replace(/::/g, '.')))
+    );
+    if (candidates.length > 0) this.internalCalls += 1;
+    const shadowsFunction =
+      bare &&
+      (caller.params.some((param) => param.name === call.calleeText) ||
+        this.localNames.has(`${caller.id}::${call.calleeText}`) ||
+        this.localNames.has(`${file.path}::${call.calleeText}`));
+    const callee = candidates.length === 1 && !shadowsFunction ? candidates[0]! : null;
+    if (!callee) {
+      this.unresolved.push({ call, candidates: candidates.map((fn) => fn.id).slice(0, 8) });
+      return;
+    }
+    bound.set(call.id, callee);
+    this.resolvedCalls += 1;
+    this.resolvedInternal += 1;
   }
 
   /**
@@ -3546,6 +3586,9 @@ function entryPointsFor(
   swiftLibrary = false,
   returnedBy: ReadonlyMap<string, readonly string[]> = new Map(),
 ): EntryPoint[] {
+  // Attributes stay source records; this bounded reader does not infer a
+  // Starknet contract lifecycle, an executable entry or a source of input.
+  if (file.lang === 'cairo') return [];
   const out: EntryPoint[] = [...nextEntries(file)];
   for (const route of file.routes) {
     // A factory route's handlers are the functions the factory returns. A

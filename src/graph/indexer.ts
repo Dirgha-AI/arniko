@@ -174,8 +174,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 23 binds a Julia module-qualified call to the function the repository
  * declares under that name, and keeps an unbound module-qualified call open
  * when the repository defines the member's name.
+ * 24 limits Cairo to unique bare or exactly qualified same-file functions,
+ * retaining every other call as an explicit unresolved site; attributes alone
+ * no longer produce entries.
  */
-const RESOLVER_VERSION = 23;
+const RESOLVER_VERSION = 24;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -251,8 +254,10 @@ const RESOLVER_VERSION = 23;
  * 28 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
  * filed under `language_not_modelled`.
  * 29 adds Cairo's bounded native token extractor and its `.cairo` identity.
+ * 30 preserves Cairo's binary operands, rejects malformed parameter
+ * declarators and keeps balanced macro argument trees out of call records.
  */
-export const PARSER_VERSION = 29;
+export const PARSER_VERSION = 30;
 
 /**
  * Bump when a persisted record's *shape* changes.

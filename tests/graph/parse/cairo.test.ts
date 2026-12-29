@@ -189,7 +189,7 @@ describe("the bounded Cairo 1 extractor", () => {
 			).toBe(true);
 			expect(
 				graph.unresolved?.some(
-					(u) => u.call.calleeText === "duplicate" && u.candidates.length === 2,
+					(u) => u.call.calleeText === "duplicate" && u.candidates.length === 0,
 				),
 			).toBe(true);
 			const records = store.loadParsed();
@@ -244,6 +244,225 @@ describe("the bounded Cairo 1 extractor", () => {
 		expect(parseCairoFile("x.cairo", repeatSource)).toEqual(
 			parseCairoFile("x.cairo", repeatSource),
 		);
+	});
+
+	it("binds only unique file-local names and rederives changed candidates", async () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-bind-"));
+		const stores: GraphStore[] = [];
+		const load = async () => {
+			const dbPath = path.join(root, "index.sqlite");
+			const result = await buildIndex({ root, dbPath });
+			const store = new GraphStore(dbPath);
+			stores.push(store);
+			return { result, graph: store.loadGraph(root), store };
+		};
+		try {
+			fs.writeFileSync(
+				path.join(root, "calls.cairo"),
+				"use other::imported;\nfn used() {}\nmod first { fn duplicate() {} }\nmod second { fn duplicate() {} }\nmod outer { fn nested() {} fn index() {} fn run() { nested(); } }\nfn invoke() { used(); outer::nested(); outer::index(); duplicate(); imported(); other::used(); }\n",
+			);
+			fs.writeFileSync(
+				path.join(root, "other.cairo"),
+				"fn used() {}\nfn imported() {}\n",
+			);
+			const first = await load();
+			expect(
+				first.graph.callEdges.map(
+					(edge) => first.graph.fns.get(edge.callee)?.qname,
+				),
+			).toEqual(["outer.nested", "used", "outer.nested", "outer.index"]);
+			expect(
+				first.graph.unresolved?.map((site) => [
+					site.call.calleeText,
+					site.candidates.map((id) => first.graph.fns.get(id)?.qname),
+				]),
+			).toEqual([
+				["duplicate", ["first.duplicate", "second.duplicate"]],
+				["imported", []],
+				["other::used", []],
+			]);
+			expect(first.result.reparsed).toBe(2);
+
+			fs.writeFileSync(
+				path.join(root, "incremental.cairo"),
+				"fn run() { candidate(); }\n",
+			);
+			const unresolved = await load();
+			expect(
+				unresolved.graph.callEdges.map((edge) => edge.caller),
+			).not.toContain("incremental.cairo:run:1");
+			expect(
+				unresolved.graph.unresolved?.find(
+					(site) => site.call.file === "incremental.cairo",
+				)?.candidates,
+			).toEqual([]);
+			fs.writeFileSync(
+				path.join(root, "incremental.cairo"),
+				"fn run() { candidate(); }\nfn candidate() {}\n",
+			);
+			const added = await load();
+			expect(added.result.reparsed).toBe(1);
+			expect(
+				added.graph.callEdges.find(
+					(edge) => edge.caller === "incremental.cairo:run:1",
+				)?.callee,
+			).toBe("incremental.cairo:candidate:2");
+			expect(
+				added.store
+					.unresolvedCalls()
+					.filter((site) => site.file === "incremental.cairo"),
+			).toEqual([]);
+			fs.writeFileSync(
+				path.join(root, "incremental.cairo"),
+				"fn run() { candidate(); }\nfn candidate() {}\nmod another { fn candidate() {} }\n",
+			);
+			const ambiguous = await load();
+			expect(
+				ambiguous.graph.callEdges.filter(
+					(edge) => edge.caller === "incremental.cairo:run:1",
+				),
+			).toEqual([]);
+			expect(
+				ambiguous.store
+					.unresolvedCalls()
+					.find((site) => site.file === "incremental.cairo")?.candidates,
+			).toEqual([
+				"incremental.cairo:candidate:2",
+				"incremental.cairo:another.candidate:3",
+			]);
+			expect(ambiguous.result.reparsed).toBe(1);
+			fs.writeFileSync(
+				path.join(root, "incremental.cairo"),
+				"fn run() { candidate(); }\n",
+			);
+			const removed = await load();
+			expect(removed.result).toMatchObject({
+				reparsed: 1,
+				reused: 2,
+				changed: ["incremental.cairo"],
+				dependents: [],
+			});
+			expect(
+				removed.graph.callEdges.filter(
+					(edge) => edge.caller === "incremental.cairo:run:1",
+				),
+			).toEqual([]);
+			expect(
+				removed.store
+					.unresolvedCalls()
+					.filter((site) => site.file === "incremental.cairo"),
+			).toMatchObject([{ candidates: [] }]);
+		} finally {
+			for (const store of stores) store.close();
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	it("preserves binary operands and skips balanced macro argument trees", () => {
+		const parsed = parseCairoFile(
+			"binary.cairo",
+			"fn helper() {}\nfn choose(left: felt252, right: felt252) -> felt252 {\nlet sum = left + right;\nassert!(helper());\nreturn left * right;\n}\n",
+		);
+		expect(parsed.parseError).toBeUndefined();
+		expect(parsed.calls).toEqual([]);
+		const refs = [
+			"binary.cairo:choose:2::left",
+			"binary.cairo:choose:2::right",
+		];
+		expect(
+			parsed.assigns.find((entry) => entry.target === "sum")?.value.refs,
+		).toEqual(refs);
+		expect(parsed.returns[0]?.value.refs).toEqual(refs);
+	});
+
+	it("rejects malformed parameters, infers no entries and refreshes old derived records", async () => {
+		for (const params of [
+			": felt252",
+			"value:",
+			"value felt252",
+			"value, other: felt252",
+		])
+			expect(
+				parseCairoFile("bad.cairo", `fn broken(${params}) {}`).parseError,
+				params,
+			).toContain("malformed function parameters");
+		const attributes = parseCairoFile(
+			"pages/api/attributes.cairo",
+			"#[external]\nfn exposed() {}\n#[executable]\nfn start() {}\npub fn default() {}\n",
+		);
+		expect(
+			attributes.functions.filter((fn) => fn.kind !== "module"),
+		).toMatchObject([
+			{ exported: true, decorators: ["#[external]"] },
+			{ exported: true, decorators: ["#[executable]"] },
+			{ exported: true },
+		]);
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "arniko-cairo-cache-"));
+		const dbPath = path.join(root, "index.sqlite");
+		try {
+			fs.writeFileSync(
+				path.join(root, "attributes.cairo"),
+				read("generic.cairo"),
+			);
+			fs.writeFileSync(
+				path.join(root, "changed.cairo"),
+				"fn choose(left: felt252, right: felt252) { let sum = left + right; }\n",
+			);
+			await buildIndex({ root, dbPath });
+			const old = new GraphStore(dbPath);
+			const oldGraph = old.loadGraph(root);
+			expect(oldGraph.entries).toEqual([]);
+			expect(old.getMeta("parser_version")).toBe("29");
+			expect(old.getMeta("resolver_signature")).toBe("resolver-v23|unique|");
+			const oldParsed = old.loadParsed();
+			old.setMeta("parser_version", "28");
+			old.setMeta("resolver_signature", "resolver-v22|unique|");
+			old.close();
+			const refreshed = await buildIndex({ root, dbPath });
+			expect(refreshed).toMatchObject({
+				incremental: false,
+				reparsed: 2,
+				reused: 0,
+				changed: ["attributes.cairo", "changed.cairo"],
+			});
+			const current = new GraphStore(dbPath);
+			const currentParsed = current.loadParsed();
+			expect(
+				currentParsed
+					.get("changed.cairo")
+					?.assigns.find((entry) => entry.target === "sum")?.value.refs,
+			).toEqual([
+				"changed.cairo:choose:1::left",
+				"changed.cairo:choose:1::right",
+			]);
+			expect(currentParsed.get("attributes.cairo")?.sha).toBe(
+				oldParsed.get("attributes.cairo")?.sha,
+			);
+			expect(current.loadGraph(root).entries).toEqual([]);
+			expect(current.getMeta("resolver_signature")).toBe(
+				"resolver-v23|unique|",
+			);
+			current.setMeta("resolver_signature", "resolver-v22|unique|");
+			current.close();
+
+			const rebuilt = await buildIndex({ root, dbPath });
+			expect(rebuilt).toMatchObject({
+				incremental: true,
+				reparsed: 0,
+				reused: 2,
+				changed: [],
+				removed: [],
+			});
+			const cached = new GraphStore(dbPath);
+			const cachedGraph = cached.loadGraph(root);
+			expect(cached.loadParsed()).toEqual(currentParsed);
+			expect(cachedGraph.callEdges).toEqual(oldGraph.callEdges);
+			expect(cachedGraph.entries).toEqual(oldGraph.entries);
+			expect(cached.getMeta("resolver_signature")).toBe("resolver-v23|unique|");
+			cached.close();
+		} finally {
+			fs.rmSync(root, { recursive: true, force: true });
+		}
 	});
 
 	it("leaves argument/local/destructuring records explicit, with no effect, entry or nonlocal claim", () => {
