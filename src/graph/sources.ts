@@ -149,6 +149,9 @@ const SH_STDIN = new Set(['read', 'mapfile', 'readarray']);
 /** Lua's process-level input: the standard library's stdin readers. */
 const LUA_STDIN = new Set(['io.read', 'io.lines']);
 
+/** Julia's process-level input: `readline()` with no stream reads stdin. */
+const JL_STDIN = new Set(['readline']);
+
 /**
  * Jsonnet's external input: `std.extVar("name")` reads a value the caller
  * passed in when the file was evaluated. A file with no ext vars has no input.
@@ -235,6 +238,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   // YAML has no process input: a workflow's expressions are read by the
@@ -281,6 +285,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   if (lang === 'yaml') return false;

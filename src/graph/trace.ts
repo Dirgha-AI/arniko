@@ -113,6 +113,13 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
 /**
+ * Julia seeds `ARGS` (the command line), `stdin` and `readline` (the stdin
+ * source the extractor records as a call). A function's parameters are seeded
+ * by the entry point that hands them over.
+ */
+const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+
+/**
  * Jsonnet seeds `std.extVar`: the call reads a value supplied by whoever
  * evaluates the file, and the state is keyed on the callee text the extractor
  * records.
@@ -340,6 +347,8 @@ export class Tracer {
                     ? LUA_SOURCE_PREFIXES
                     : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
                       ? YAML_SOURCE_PREFIXES
+                      : fn.file.endsWith('.jl')
+                        ? JL_SOURCE_PREFIXES
                     : fn.file.toLowerCase().endsWith('.r')
                       ? R_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
