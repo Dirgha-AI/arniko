@@ -65,6 +65,8 @@ export interface IacScanRequest {
   pack?: ReturnType<typeof loadChecks>;
   /** Overrides the shipped probe catalogue; an empty list asks no live question. */
   probes?: Probe[];
+  /** Check ids this run skips. */
+  excludeRules?: string[];
 }
 
 export function scanInfrastructure(request: IacScanRequest): IacScanResult {
@@ -74,5 +76,6 @@ export function scanInfrastructure(request: IacScanRequest): IacScanResult {
     checks: pack,
     probes: request.probes ?? shippedProbes(),
     ...(request.framework ? { framework: request.framework } : {}),
+    ...(request.excludeRules ? { excludeRules: request.excludeRules } : {}),
   });
 }

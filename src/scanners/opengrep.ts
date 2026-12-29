@@ -674,6 +674,12 @@ export class OpenGrepScanner {
       }
     }
 
+    if (this.config.excludeRules?.length) {
+      for (const ruleId of this.config.excludeRules) {
+        args.push('--exclude-rule', ruleId);
+      }
+    }
+
     if (this.config.maxFileSize) {
       args.push('--max-target-bytes', String(this.config.maxFileSize));
     }

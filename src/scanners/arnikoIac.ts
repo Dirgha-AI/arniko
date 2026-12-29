@@ -26,6 +26,8 @@ export interface IacConfig {
   framework?: IacFramework;
   /** A directory holding check files, to run a subset. */
   packDirectory?: string;
+  /** Check ids this run skips. */
+  excludeRules?: string[];
   [key: string]: unknown;
 }
 
@@ -68,6 +70,7 @@ export class ArnikoIacScanner {
         target: target.identifier,
         ...(this.config.framework ? { framework: this.config.framework } : {}),
         ...(this.config.packDirectory ? { pack: shippedChecks() } : {}),
+        ...(this.config.excludeRules ? { excludeRules: this.config.excludeRules } : {}),
       });
     } catch (error) {
       return {

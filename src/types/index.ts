@@ -269,6 +269,8 @@ export interface OpenGrepConfig {
    */
   interprocedural?: boolean;
   excludePatterns?: string[];
+  /** Rule ids the engine skips; each is passed as --exclude-rule. */
+  excludeRules?: string[];
   maxFileSize?: number;     // Skip files larger than this (bytes)
 }
 

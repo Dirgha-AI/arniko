@@ -128,6 +128,8 @@ export interface ScanOptions {
    * `needs_credentials` rather than silence.
    */
   probes?: Probe[];
+  /** Check ids this run skips. */
+  excludeRules?: string[];
 }
 
 /**
@@ -156,6 +158,7 @@ function isCandidate(rel: string): boolean {
 
 export function scanIac(options: ScanOptions): IacScanResult {
   const target = path.resolve(options.target);
+  const excludedChecks = new Set(options.excludeRules ?? []);
   const resources: IacGraph['resources'] = [];
   const sources: IacSource[] = [];
   const unreadable: IacUnreadable[] = [];
@@ -281,6 +284,7 @@ export function scanIac(options: ScanOptions): IacScanResult {
   const index = indexGraph(graph);
   const results: CheckResult[] = [];
   for (const check of options.checks.checks) {
+    if (excludedChecks.has(check.id)) continue;
     if (options.framework && check.framework !== options.framework) continue;
     results.push(...runCheck(check, graph, index));
   }
@@ -294,7 +298,7 @@ export function scanIac(options: ScanOptions): IacScanResult {
   const probes = resolveProbes(catalogue, resources);
 
   const counts = {
-    checks: options.checks.checks.filter((check) => !options.framework || check.framework === options.framework).length,
+    checks: options.checks.checks.filter((check) => !excludedChecks.has(check.id) && (!options.framework || check.framework === options.framework)).length,
     passed: results.filter((result) => result.status === 'passed').length,
     failed: results.filter((result) => result.status === 'failed').length,
     unknown: results.filter((result) => result.status === 'unknown').length,

@@ -50,6 +50,7 @@ import {
   type OutputFormat,
 } from './exporters/registry.js';
 import { loadRuleSet } from './detectors/ruleEngine.js';
+import { validateRuleFiles } from './rules/validate.js';
 import { runCi, parseFailOn } from './ci/index.js';
 import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
@@ -226,6 +227,12 @@ interface ParsedArgs {
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
   includeDev: boolean;
+  /** `--exclude-rule`: rule ids this run skips. Repeatable. */
+  excludeRules: string[];
+  /** `--strict`: warnings become a nonzero exit. */
+  strict: boolean;
+  /** `--validate`: check rule configuration YAML and run no search. */
+  validate: boolean;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -406,6 +413,9 @@ function parseArgs(): ParsedArgs {
     noInline: false,
     includeTests: false,
     includeDev: false,
+    excludeRules: [],
+    strict: false,
+    validate: false,
     errors: [],
     base: null,
     head: null,
@@ -649,6 +659,23 @@ function parseArgs(): ParsedArgs {
         break;
       case '--include-dev':
         result.includeDev = true;
+        break;
+      case '--exclude-rule':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.excludeRules.push(nextArg);
+          i++;
+        } else {
+          result.errors.push('--exclude-rule needs a rule id');
+        }
+        break;
+      case '--strict':
+        result.strict = true;
+        break;
+      case '--no-strict':
+        result.strict = false;
+        break;
+      case '--validate':
+        result.validate = true;
         break;
       case '--fast':
         result.fast = true;
@@ -922,6 +949,13 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          default: a development tool is not part of the runtime
                          artifact, and its finding is excluded as not-applicable
                          with the 'dev-dependency' rule
+  --exclude-rule <id>    Skip the rule with this id. Repeatable; applies to the
+                         engine rules, the IaC checks and the credential rules
+  --strict               Exit nonzero when a scanner reports a warning, such as
+                         an invalid-configuration warning. Default: --no-strict
+  --validate [path]      Check rule configuration YAML for errors and run the
+                         rule lints, then exit without searching. With no path,
+                         validates the rule sources a scan would load
   --fast                 Skip interprocedural taint: faster, and a value that
                          crosses a call is no longer followed
   --validate-secrets     Ask each credential's provider whether it is live. Off
@@ -1492,6 +1526,29 @@ function projectProduct(target: string, explicit: string | null): { purl?: strin
 
 // Handle scan command
 async function handleScan(args: ParsedArgs): Promise<number> {
+  // `--validate` checks rule configuration and runs no search: no scanner
+  // starts, no target is read, and the exit code is the validation verdict.
+  if (args.validate) {
+    const paths = args.positional
+      ? [args.positional]
+      : args.targetGiven
+        ? [args.target]
+        : process.env[RULES_ENV]
+          ? process.env[RULES_ENV].split(',').map((entry) => entry.trim()).filter(Boolean)
+          : planRuleSources({}).used.map((planned) => planned.locator);
+    const report = validateRuleFiles(paths);
+    if (report.issues.length > 0) {
+      for (const issue of report.issues) {
+        console.error(
+          `${COLORS.critical}${issue.file}${issue.rule ? ` [${issue.rule}]` : ''}: ${issue.message}${COLORS.reset}`
+        );
+      }
+      console.error(`Rule validation failed: ${report.issues.length} issue(s) in ${report.files} file(s).`);
+      return 1;
+    }
+    console.log(`Validated ${report.rules} rule(s) in ${report.files} file(s): no errors.`);
+    return 0;
+  }
   // Everything before this line is the cost of becoming able to scan at all:
   // node boot, then every adapter's module body, then argument parsing.
   stages.sinceStart('startup');
@@ -1603,18 +1660,32 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
     args.includeTests ||
+    args.excludeRules.length > 0 ||
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
+            ...(args.fast || args.excludeRules.length > 0
+              ? {
+                  opengrep: {
+                    config: {
+                      ...(args.fast ? { interprocedural: false } : {}),
+                      ...(args.excludeRules.length > 0 ? { excludeRules: args.excludeRules } : {}),
+                    },
+                  },
+                }
+              : {}),
             ...(args.includeTests
               ? { dependencies: { enabled: true, config: { includeTests: true } } }
+              : {}),
+            ...(args.excludeRules.length > 0
+              ? { 'arniko-iac': { config: { excludeRules: args.excludeRules } } }
               : {}),
             ...(args.validateSecrets ||
             args.history ||
             args.secretsRules ||
             args.secretsBaseline ||
             args.writeSecretsBaseline ||
+            args.excludeRules.length > 0 ||
             process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
@@ -1629,6 +1700,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
                       ...(args.writeSecretsBaseline
                         ? { baselineWritePath: args.writeSecretsBaseline }
                         : {}),
+                      ...(args.excludeRules.length > 0 ? { excludeRules: args.excludeRules } : {}),
                     },
                   },
                 }
@@ -1878,6 +1950,22 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   stages.end('output');
   stages.print();
 
+  // `--strict` promotes a scanner warning (an invalid-configuration warning,
+  // for instance) to a nonzero exit. The default leaves warnings as warnings.
+  const warnings = scannerReports.flatMap((report) => {
+    const raw = report.accounting?.['warnings'];
+    if (Array.isArray(raw)) return raw.map(String);
+    return typeof raw === 'string' && raw !== '' ? [raw] : [];
+  });
+  const strictFailed = args.strict && warnings.length > 0;
+  if (strictFailed) {
+    log(
+      `${COLORS.critical}Strict: ${warnings.length} warning${warnings.length === 1 ? '' : 's'} treated as ${
+        warnings.length === 1 ? 'an error' : 'errors'
+      }: ${warnings.join('; ')}${COLORS.reset}\n`
+    );
+  }
+
   // The final code is the gate's decision plus coverage: `scanExitCode`
   // (src/cliOutcome.ts) is where partial coverage, all-`unknown` findings and
   // an unavailable proof layer become inconclusive (2), and where a run
@@ -1916,7 +2004,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     gate.tripped || failed ? COLORS.critical : exitCode === SCAN_EXIT.inconclusive ? COLORS.high : COLORS.low;
   process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
 
-  return exitCode;
+  return strictFailed ? 1 : exitCode;
 }
 
 // Await a stream write so a large document is fully flushed before the process
