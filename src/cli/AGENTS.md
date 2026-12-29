@@ -45,6 +45,15 @@ three shells, so they cannot disagree.
 
 ## Tests
 
+`ciBaseline.ts` selects a native Git trigger or reports head-only discovery:
+`--baseline-ref` resolves the verified PR fork point, `--baseline-commit` an exact
+commit, and `--no-baseline-commit` the explicit opt-out. Native environment values
+follow flags. PR auto mode chooses neither a branch tip nor an unverified parent.
+An unresolved comparison fails inconclusively; only explicit error suppression
+turns it into a labeled discovery run. Explicit `--base`/`--head` full-tree scans
+remain separate with the same fields and rules (ADR-0050).
+
+
 `tests/packaging/completion.test.ts` covers the table, both directions of the
 command list, the flag-acceptance check against the real parser, a case that
 proves that check would notice a refused flag, and the syntax of each shell

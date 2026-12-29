@@ -30,6 +30,8 @@ import { defaultDatabasePath, resolveAdvisoryDatabasePath } from './dependencies
 import { excludeDevDependencyFindings, DEV_DEPENDENCY_EXCLUSION } from './dependencies/findings.js';
 import { ECOSYSTEMS } from './dependencies/ecosystems.js';
 import { handleBankingCommand } from './knowledge/banking-cli.js';
+import { baselineInvocation, explicitTreeInvocation } from './cli/ciBaseline.js';
+import { BaselineError, type CiBaselineResolution } from './ci/baseline.js';
 import { handleEnergyCommand } from './knowledge/cli.js';
 import { GRAPH_INDEX_ENV } from './graph/index-location.js';
 import { GRAPH_ENV, openScanGraph, type GraphReachabilityProvider } from './graph/scan.js';
@@ -226,6 +228,12 @@ interface ParsedArgs {
   graphIndex: string | null;
   /** `--baseline`: a file of accepted findings. */
   baseline: string | null;
+  /** `--baseline-commit`: an exact Git commit for full-tree CI comparison. */
+  baselineCommit: string | null;
+  /** `--baseline-ref`: a Git ref whose verified PR fork point is the base. */
+  baselineRef: string | null;
+  /** `--no-baseline-commit`: explicitly decline the ambient PR baseline. */
+  noBaselineCommit: boolean;
   /** `--write-baseline`: where this run's findings become a baseline. */
   writeBaseline: string | null;
   /** `--baseline-reason`: recorded on every entry `--write-baseline` writes. */
@@ -286,6 +294,7 @@ interface ParsedArgs {
   errors: string[];
   base: string | null;
   head: string | null;
+  baselineRef: string | null;
   /** Every `--fail-on` value, in the order they were given. */
   failOn: string[];
   scope: 'diff' | 'head';
@@ -457,6 +466,9 @@ function parseArgs(): ParsedArgs {
     writeSecretsBaseline: null,
     proveTimeoutMs: 60_000,
     baseline: null,
+    baselineCommit: null,
+    baselineRef: null,
+    noBaselineCommit: false,
     writeBaseline: null,
     baselineReason: null,
     vex: [],
@@ -491,6 +503,7 @@ function parseArgs(): ParsedArgs {
     errors: [],
     base: null,
     head: null,
+    baselineRef: null,
     failOn: [],
     scope: 'diff',
     onlyIntroduced: false,
@@ -909,6 +922,25 @@ function parseArgs(): ParsedArgs {
           result.base = nextArg;
           i++;
         }
+        break;
+      case '--baseline-ref':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.baselineRef = nextArg;
+          i++;
+        } else {
+          result.errors.push('--baseline-ref needs a Git ref or auto');
+        }
+        break;
+      case '--baseline-commit':
+        if (nextArg && !nextArg.startsWith('-')) {
+          result.baselineCommit = nextArg;
+          i++;
+        } else {
+          result.errors.push('--baseline-commit needs a Git ref or auto');
+        }
+        break;
+      case '--no-baseline-commit':
+        result.noBaselineCommit = true;
         break;
       case '--head':
         if (nextArg && !nextArg.startsWith('-')) {
@@ -1504,6 +1536,9 @@ ${COLORS.bold}EXAMPLES:${COLORS.reset}
   arniko sbom --target . --output sbom/
   arniko iac --target ./infra                          # Terraform, state, Kubernetes, Dockerfile, CloudFormation, ARM, Azure and GCP exports, IAM and RBAC policies
   arniko ci --base origin/main --head HEAD --fail-on exploitable:critical,reachable:critical
+  arniko ci --baseline-ref main --head HEAD       # verified PR fork point
+  arniko ci --baseline-commit 4d2f82e --head HEAD # exact Git commit, not an exclusions file
+  arniko ci --base origin/main --head HEAD        # explicit full-tree comparison
   arniko annex --findings scan.json --sbom bom.cdx.json --image-digest sha256:... -o annex.md --json annex.json
   arniko ci --base origin/main --head HEAD --sarif arniko.sarif --summary arniko-ci.json -o comment.md
   arniko ci --base origin/main --head HEAD --only-introduced   # what this change added
@@ -3291,20 +3326,31 @@ async function handleCi(args: ParsedArgs): Promise<number> {
   try {
     if (args.template !== null) return handleCiTemplate(args);
     if (args.schedule !== null) {
-      throw new CiUsageError('--schedule only applies to --template; a scan takes its refs from --base and --head');
-    }
-    if (!args.base || !args.head) {
-      throw new CiUsageError(
-        'arniko ci needs --base <ref|dir> and --head <ref|dir>, for example --base origin/main --head HEAD'
-      );
+      throw new CiUsageError('--schedule only applies to --template; a scan takes its refs from the comparison options');
     }
     // The default fails on a critical finding the analysis walked a path to. It
     // is not `exploitable`: that state needs executable proof, which no scanner
     // produces and which this command does not run, so a default naming it would
     // never fire. A policy that names `exploitable` is for a pipeline that runs
     // `arniko verify` and attaches the proof.
-    const failOn = parseFailOn(args.failOn.length > 0 ? args.failOn.join(',') : 'reachable:critical');
-    return await runCiInRepository(args, { base: args.base, head: args.head }, failOn, `${args.base} and ${args.head}`);
+    const baselineTrigger = args.baselineCommit !== null || args.baselineRef !== null || args.noBaselineCommit;
+    if (args.base !== null && args.head !== null && baselineTrigger) {
+      throw new CiUsageError('--baseline-ref, --baseline-commit and --no-baseline-commit do not change an explicit --base/--head full-tree comparison');
+    }
+    const pullRequest = ['pull_request', 'pull_request_target'].includes(process.env.GITHUB_EVENT_NAME ?? '') && Boolean(process.env.GITHUB_BASE_REF?.trim());
+    const explicitTrees = !baselineTrigger && (args.base !== null || args.head !== null) && !(args.base !== null && args.head === null && pullRequest);
+    const selection = explicitTrees
+      ? explicitTreeInvocation(args)
+      : await baselineInvocation(args, resolve(args.target), ciSuppressErrors(args));
+    const failOn = selection.discovery
+      ? []
+      : parseFailOn(args.failOn.length > 0 ? args.failOn.join(',') : 'reachable:critical');
+    if (selection.discovery) {
+      args.scope = 'head';
+      args.failOn = ['none'];
+      console.warn(`${COLORS.dim}No verified baseline comparison; this head-only discovery run is not a new-finding check. Use --baseline-ref <ref> on a pull request, --baseline-commit <ref> for an exact commit, or --base/--head for a full-tree comparison.${COLORS.reset}`);
+    }
+    return await runCiInRepository(args, selection.sides, failOn, selection.label, selection.baseline, selection.discovery, !explicitTrees);
   } catch (error) {
     return ciFailure(error, 'arniko ci');
   }
@@ -3317,8 +3363,8 @@ async function handleCi(args: ParsedArgs): Promise<number> {
  * and `--output` mean the same thing. The suggested path goes to stderr.
  */
 function handleCiTemplate(args: ParsedArgs): number {
-  if (args.base !== null || args.head !== null) {
-    throw new CiUsageError('arniko ci --template writes a workflow; --base and --head are for a scan');
+  if (args.base !== null || args.head !== null || args.baselineCommit !== null || args.baselineRef !== null || args.noBaselineCommit) {
+    throw new CiUsageError('arniko ci --template writes a workflow; comparison and baseline flags are for a scan');
   }
   const rendered = renderTemplate(args.template ?? '', {
     tools: args.tools.length > 0 ? args.tools : undefined,
@@ -3397,6 +3443,10 @@ function ciFailure(error: unknown, command: string): number {
     console.error(`${COLORS.high}${message}${COLORS.reset}`);
     return CI_EXIT.usage;
   }
+  if (error instanceof BaselineError) {
+    console.error(`${COLORS.high}baseline comparison error: ${message}${COLORS.reset}`);
+    return CI_EXIT.inconclusive;
+  }
   console.error(`${COLORS.high}${command} could not run: ${message}${COLORS.reset}`);
   return CI_EXIT.usage;
 }
@@ -3409,9 +3459,17 @@ async function runCiInRepository(
   args: ParsedArgs,
   sides: { base: string; head: string },
   failOn: FailOnRule[],
-  label: string
+  label: string,
+  baseline: CiBaselineResolution | null = null,
+  discovery = false,
+  automatic = false
 ): Promise<number> {
   const log = (...parts: unknown[]) => console.error(...parts);
+  if (baseline?.mode === 'auto') {
+    log(
+      `${COLORS.dim}Baseline source ${baseline.sourceRef ?? baseline.source}: base tip ${baseline.baseRevision}, head ${baseline.head}, verified merge-base ${baseline.base}.${COLORS.reset}`
+    );
+  }
   const graphMode = args.graph === null ? 'auto' : args.graph ? 'on' : 'off';
 
   const repo = resolve(args.target);
@@ -3483,6 +3541,9 @@ async function runCiInRepository(
       tools,
       graph: graphMode,
       report: args.onlyIntroduced ? 'introduced' : 'full',
+      discovery,
+      automatic,
+      baseline,
     },
     ({ side, id, target, rules }) =>
       scanTree({
