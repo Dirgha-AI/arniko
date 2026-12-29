@@ -5,6 +5,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 ## [Unreleased]
 
 ### Added
+- **Explicit rule-author confidence filtering (SEM-PLAT-011).** `src/triage/confidenceFilter.ts` filters existing contract findings by exact `low`, `medium` and `high` selections using an id-keyed dictionary of explicit rule-author metadata. Multiple selections use OR, while callers can compose other filter rows with AND. Missing, malformed and unselected entries remain visible as explained exclusions carrying the original finding. Native judgement confidence is never reused or modified, and state, evidence and object identity stay intact; `docs/finding-confidence.md` and ADR 0050 record the distinction.
 - **Native engine resource limits (SEM-RUN-080, SEM-RUN-081, SEM-RUN-082).** `arniko scan` takes `--max-memory <MiB>`, `--timeout <seconds>` and `--timeout-threshold <n>`. Each is a non-negative safe integer validated before any engine probe (a bad value exits 3) and forwarded to the engine adapter as its own limit, without conflating the per-rule timeout with the finite process deadline. `src/cli.ts`, `src/scanners/opengrep.ts`, `src/types/index.ts`, `src/cli/AGENTS.md`, `src/scanners/AGENTS.md` and four focused test files preserve failed-versus-completed execution reporting.
 
 ## [0.3.1] — 2026-12-28

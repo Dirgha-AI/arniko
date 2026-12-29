@@ -110,6 +110,20 @@ export type {
   ContractInput,
   ContractFindingInput,
 } from './contract/index.js';
+// Confidence filtering is public only as supplemental rule-author metadata.
+// Native judgement confidence remains a separate contract concept.
+export {
+  AUTHOR_CONFIDENCES,
+  filterFindingsByAuthorConfidence,
+} from './triage/confidenceFilter.js';
+export type {
+  AuthorConfidenceContext,
+  AuthorConfidenceContextByFindingId,
+  ConfidenceFilterExclusion,
+  ConfidenceFilterExclusionCode,
+  ConfidenceFilterResult,
+} from './triage/confidenceFilter.js';
+
 // Triage: the canonical severity, identity and duplicate relations every
 // report surface shares. Pure and offline; no scanner runs here.
 export {
