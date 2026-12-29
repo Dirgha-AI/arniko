@@ -255,6 +255,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
+  if (lang === 'circom') return false;
   if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
@@ -304,6 +305,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
+  if (lang === 'circom') return false;
   if (lang === 'jsonnet') return JSONNET_SOURCES.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));

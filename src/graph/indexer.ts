@@ -35,6 +35,7 @@ import { parseRFile } from './parse/r.js';
 import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseCircomFile } from './parse/circom.js';
 import { parseJsonnetFile } from './parse/jsonnet.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
@@ -265,8 +266,10 @@ const RESOLVER_VERSION = 25;
  * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
  * 31 adds Jsonnet: `.jsonnet` and `.libsonnet` files are parsed by
  * `parse/jsonnet.ts` instead of being filed under `language_not_modelled`.
+ * 32 adds Circom: `.circom` files are parsed by `parse/circom.ts` instead of
+ * being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 31;
+const PARSER_VERSION = 32;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -578,9 +581,11 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                           ? await parseSchemeFile(file.path, source)
                                                           : file.lang === 'ml'
                                                             ? await parseOcamlFile(file.path, source)
-                                                            : file.lang === 'jsonnet'
-                                                              ? parseJsonnetFile(file.path, source)
-                                                              : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                            : file.lang === 'circom'
+                                                              ? parseCircomFile(file.path, source)
+                                                              : file.lang === 'jsonnet'
+                                                                ? parseJsonnetFile(file.path, source)
+                                                                : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);
