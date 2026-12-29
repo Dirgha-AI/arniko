@@ -263,9 +263,10 @@ const RESOLVER_VERSION = 26;
  * balanced argument-tree boundary.
  * 33 diagnoses an unclosed generic macro prefix rather than accepting it or
  * exposing its body as ordinary dispatch. 34 also suppresses delimiter-less
- * generic failures and the unverifiable same-line remainder.
+ * generic failures and the unverifiable same-line remainder. 35 bounds
+ * multiline malformed statements and unclosed macro bodies.
  */
-export const PARSER_VERSION = 34;
+export const PARSER_VERSION = 35;
 
 /**
  * Bump when a persisted record's *shape* changes.

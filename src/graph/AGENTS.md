@@ -54,7 +54,7 @@ or explicitly unable to answer.
   an external call, because in C a member call is a field.
 - **Declared types and scoped evidence place a call; a name guess does not.**
   PHP types, scoped values, call sites, C fields, Python chains (decision 0035).
-- **Cairo is bounded static-source extraction.** `parse/cairo.ts` emits local records and diagnostics; no macro expansion, inferred entries, cross-file binding, value edges or borrowed source/sink tables. `()`, `{}` and `[]` macro argument calls are skipped; malformed parameter declarators and unclosed `::<...>` generic macro prefixes are rejected, with the affected same-line remainder discarded rather than exposing ordinary dispatch. Only a unique same-file bare name or exact `::` path binds. Every other Cairo call is explicitly unresolved, even with zero candidates.
+- **Cairo is bounded static-source extraction.** `parse/cairo.ts` emits local records and diagnostics; no macro expansion, inferred entries, cross-file binding, value edges or borrowed source/sink tables. `()`, `{}` and `[]` macro argument calls are skipped; malformed parameter declarators and unclosed `::<...>` generic macro prefixes are rejected. Recovery consumes the unverifiable delimiter-less statement or balanced body and remainder, and discards the enclosing range when an unclosed body has no safe boundary. Only a unique same-file bare name or exact `::` path binds. Every other Cairo call is explicitly unresolved, even with zero candidates.
 - **A tree with no `main` is a library, and its exports are its entries.**
   Exported symbols are entries with `paramsTainted: false`: control enters there,
   and the caller's data is not proven. A sink inside one is `reachable`, never

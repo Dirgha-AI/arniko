@@ -557,8 +557,9 @@ export class CairoExtractor {
 					this.errors.push(
 						`L${line}: malformed unclosed generic macro prefix`,
 					);
-				// A missing `>` makes the affected line unverifiable, including a
-				// balanced macro body or a delimiter-less remainder. Later lines resume.
+				// A missing `>` makes its statement or macro body unverifiable.
+				// Resume only after a balanced or structural boundary; never emit its
+				// contents as ordinary dispatch.
 				return this.malformedMacroBodyEnd(cursor + 1, b);
 			}
 			cursor = typeEnd;
@@ -577,15 +578,21 @@ export class CairoExtractor {
 			const open = this.match(i + 1, "!") ? i + 2 : i + 1;
 			if (CLOSE[this.token(open)?.text as string]) {
 				const end = this.pairs.get(open);
-				if (end === undefined) return this.lineRemainderEnd(a, b);
-				// A paired body bounds a malformed macro first. With neither a
-				// closing `>` nor a delimiter, discard the unverifiable line too.
+				// A paired body is opaque through its closing-line remainder.
+				// Without that pair there is no trustworthy recovery boundary.
+				if (end === undefined) return b - 1;
 				return this.lineRemainderEnd(end, b);
 			}
 		}
-		// Returning undefined would expose a delimiter-less malformed prefix to
-		// ordinary expression extraction and could invent resolved call edges.
-		return this.lineRemainderEnd(a, b);
+		// A delimiter-less malformed prefix may continue through a following-line
+		// statement or balanced construct. None of it is ordinary dispatch.
+		return this.malformedStatementEnd(a, b);
+	}
+	private malformedStatementEnd(a: number, b: number): number {
+		for (let i = a; i < b; i = this.skip(i) + 1)
+			if (this.match(i, ";")) return this.lineRemainderEnd(i, b);
+		// A missing statement terminator likewise leaves no safe local boundary.
+		return b - 1;
 	}
 	private lineRemainderEnd(a: number, b: number): number {
 		const line = this.token(a)?.line;

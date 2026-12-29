@@ -29,9 +29,12 @@ entry evidence, since this reader establishes no contract or executable
 lifecycle. Binary operand reads are retained. Macro calls, including explicit
 `::<...>` generic prefixes, and their whole balanced `()`, `{}` and `[]`
 argument trees are skipped, not expanded. An unclosed generic macro prefix
-records a line-tagged `parseError` and treats the remainder of its line as
-unverifiable, with or without a macro delimiter. No body, `>` suffix or other
-call in that remainder becomes ordinary dispatch; later declarations resume.
+records a line-tagged `parseError`. Recovery consumes a balanced body and its
+closing-line remainder, or a delimiter-less statement through its terminator
+and trailing line. An unclosed body has no trustworthy boundary, so it discards
+the remaining unsafe range; recovery across later declarations is not promised
+for that unbalanced shape. None of these suppressed tokens becomes ordinary
+dispatch, and structurally separate later declarations resume where possible.
 Balanced nested type arguments and optional `!!` remain inside the macro
 boundary.
 Parameter declarators are deliberately narrow; a missing name or type is

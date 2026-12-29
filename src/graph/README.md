@@ -90,9 +90,10 @@ is emitted. Attributes and exports, including `#[external]` and
 `#[executable]`, remain source records rather than inferred entry points.
 Cairo spans are line-based; byte offsets are not published or claimed.
 Malformed headers and unbalanced input record `parseError`; malformed parameter
-declarators and unclosed `::<...>` generic macro prefixes are rejected. For an
-unclosed prefix, the extractor conservatively discards through the end of its
-line, with or without a macro delimiter; later declarations remain recoverable.
+declarators and unclosed `::<...>` generic macro prefixes are rejected. For an unclosed prefix, recovery consumes a balanced body and its closing-line
+remainder, or a delimiter-less statement through its terminator and trailing
+line. With no balanced boundary it discards the remaining unsafe range; later
+declarations resume only when structurally separate.
 Binary operands keep their references; macros,
 including explicit generic prefixes, and their balanced `()`, `{}` and `[]`
 argument trees are skipped rather than expanded. Only a unique
