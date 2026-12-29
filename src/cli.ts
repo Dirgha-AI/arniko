@@ -15,7 +15,6 @@ import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } f
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
 import { SarifExporter } from './exporters/sarif.js';
 import { filesWithMatches } from './exporters/matches.js';
-import { sarifFromContract } from './contract/sarif.js';
 import { loadRuleFixDocuments, RuleFixError, ruleFixesFor } from './autofix/ruleFix.js';
 import { verifyFinding, type ReachabilityProbe } from './verify/index.js';
 import { proveLine, proveScanFindings } from './verify/prove.js';
@@ -68,6 +67,7 @@ import { JudgementProtocol } from './judge/protocol.js';
 import { SecurityShield } from './middleware/arnikoMiddleware.js';
 import { stages } from './performance/stages.js';
 import { warmContractValidator } from './contract/validate.js';
+import { sarifFromContract } from './contract/sarif.js';
 import { renderTable, headline, coverageLine, ruleSetsLine } from './contract/present.js';
 import type { ContractDocument } from './contract/types.js';
 
@@ -1054,10 +1054,10 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --vex-product <purl>   The PURL a VEX statement must name to apply to this target
   --emit-vex <file>      Write an OpenVEX document for this run, from the six states
   --no-inline            Ignore 'arniko:ignore -- reason' comments in the source
-  --fix-rules <file>     Rule document whose fix and fix-regex entries define
-                         local replacements. Repeatable
-  --autofix              Apply the rule-defined replacements to the target files.
-                         Needs --fix-rules; the report still describes the scan
+  --fix-rules <file>     Rule document whose fix and fix-regex entries define local
+                         replacements. Repeatable
+  --autofix              Apply the rule-defined replacements to the target files;
+                         needs --fix-rules. The report still describes the scan
   --no-autofix           Negate --autofix; the default is off
   --fail-on <spec>       Fail on a finding at or above a severity that no exclusion
                          covers: critical, high, medium, low, info or none

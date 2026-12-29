@@ -1,9 +1,8 @@
 /**
  * Rule-defined local fixes: a rule document names a replacement (`fix`, literal,
  * or `fix-regex`, a regex and replacement), and this module turns it into a
- * validated edit on the finding's line. An edit is applied only when it changes
- * the text, does not overlap another edit in the file, and the patched source
- * parses again. `fix` is literal: metavariable substitution is not supported.
+ * validated edit on the finding's line span. `fix` is literal: metavariable
+ * substitution is not supported.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,65 +11,18 @@ import { parse as parseYaml } from 'yaml';
 import { applyEdits, editsCollide, languageOfFile, parseSource } from './source.js';
 import type { Edit } from './types.js';
 
-export interface RuleFixRegex {
-  regex: string;
-  replacement: string;
-  count?: number;
-}
-
-export interface RuleFixRule {
-  id: string;
-  fix?: string;
-  fixRegex?: RuleFixRegex;
-}
-
+export interface RuleFixRegex { regex: string; replacement: string; count?: number }
+export interface RuleFixRule { id: string; fix?: string; fixRegex?: RuleFixRegex }
 /** The finding fields a rule fix needs. A contract finding satisfies this. */
-export interface RuleFixFinding {
-  id: string;
-  rule: string | null;
-  location: { file: string; line: number | null; column: number | null } | null;
-}
-
-export interface RuleFixRegion {
-  startLine: number;
-  startColumn: number;
-  endLine: number;
-  endColumn: number;
-}
-
-export interface RuleFixEdit {
-  findingId: string;
-  ruleId: string;
-  file: string;
-  start: number;
-  end: number;
-  deletedRegion: RuleFixRegion;
-  insertedContent: string;
-  description: string;
-}
-
+export interface RuleFixFinding { id: string; rule: string | null; location: { file: string; line: number | null; column: number | null } | null }
+export interface RuleFixRegion { startLine: number; startColumn: number; endLine: number; endColumn: number }
+export interface RuleFixEdit { findingId: string; ruleId: string; file: string; start: number; end: number; deletedRegion: RuleFixRegion; insertedContent: string; description: string }
 export type RuleFixStatus = 'patched' | 'no-rule' | 'not-located' | 'file-unreadable' | 'declined' | 'rejected';
-
-export interface RuleFixOutcome {
-  findingId: string;
-  ruleId: string | null;
-  file: string | null;
-  line: number | null;
-  status: RuleFixStatus;
-  reason?: string;
-}
-
-export interface RuleFixReport {
-  edits: RuleFixEdit[];
-  outcomes: RuleFixOutcome[];
-  summary: Record<RuleFixStatus, number>;
-  complete: boolean;
-}
-
+export interface RuleFixOutcome { findingId: string; ruleId: string | null; file: string | null; line: number | null; status: RuleFixStatus; reason?: string }
+export interface RuleFixReport { edits: RuleFixEdit[]; outcomes: RuleFixOutcome[]; summary: Record<RuleFixStatus, number>; complete: boolean }
 export class RuleFixError extends Error {}
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
 /** Parse one rule document and return the rules that define a fix. */
 export function parseRuleFixDocument(text: string, source: string): RuleFixRule[] {
   let document: unknown;
@@ -91,9 +43,9 @@ export function parseRuleFixDocument(text: string, source: string): RuleFixRule[
     if (typeof id !== 'string' || id.trim().length === 0) throw new RuleFixError(`${source}: rule ${index} has no id`);
     const fix = entry.fix;
     const fixRegex = entry['fix-regex'];
-    if (fix === undefined && fixRegex === undefined) continue;
     if (seen.has(id)) throw new RuleFixError(`${source}: rule ${id} is defined twice`);
     seen.add(id);
+    if (fix === undefined && fixRegex === undefined) continue;
     if (fix !== undefined && fixRegex !== undefined) throw new RuleFixError(`${source}: rule ${id} defines both fix and fix-regex; give one`);
     if (fix !== undefined) {
       if (typeof fix !== 'string' || fix.length === 0) throw new RuleFixError(`${source}: rule ${id} fix must be a non-empty string`);
@@ -135,7 +87,6 @@ export function loadRuleFixDocuments(paths: readonly string[]): RuleFixRule[] {
   }
   return rules;
 }
-
 function lineBounds(text: string, line: number): { start: number; end: number } | null {
   if (!Number.isInteger(line) || line < 1) return null;
   let current = 1;
@@ -153,7 +104,6 @@ function lineBounds(text: string, line: number): { start: number; end: number } 
   }
   return current === line ? { start, end: text.length } : null;
 }
-
 function replaceWithCount(span: string, rule: RuleFixRegex): { text: string; matched: boolean } {
   const regex = new RegExp(rule.regex, rule.count === undefined ? 'u' : 'gu');
   let remaining = rule.count ?? 1;
@@ -162,7 +112,7 @@ function replaceWithCount(span: string, rule: RuleFixRegex): { text: string; mat
     if (remaining <= 0) return String(args[0]);
     remaining -= 1;
     matched = true;
-    const groups = args.slice(0, -2);
+    const groups = args.slice(0, typeof args[args.length - 1] === 'object' ? -3 : -2);
     return rule.replacement.replace(/\$(\$|&|\d{1,2})/g, (whole, token: string) => {
       if (token === '$') return '$';
       if (token === '&') return String(groups[0] ?? '');
@@ -177,7 +127,6 @@ function replaceWithCount(span: string, rule: RuleFixRegex): { text: string; mat
   });
   return { text, matched };
 }
-
 interface Candidate {
   finding: RuleFixFinding;
   rule: RuleFixRule;
@@ -188,7 +137,6 @@ interface Candidate {
   end: number;
   insertedContent: string;
 }
-
 function candidateFor(
   finding: RuleFixFinding,
   rule: RuleFixRule,
@@ -225,7 +173,6 @@ function candidateFor(
   if (insertedContent === span) return { ok: false, status: 'rejected', reason: `the fix for rule ${rule.id} would not change ${file}:${line}` };
   return { ok: true, candidate: { finding, rule, file, line, column, start, end: bounds.end, insertedContent } };
 }
-
 export interface RuleFixOptions {
   root?: string;
   write?: boolean;
@@ -247,10 +194,8 @@ export async function ruleFixesFor(
   const edits: RuleFixEdit[] = [];
   const summary: Record<RuleFixStatus, number> = { patched: 0, 'no-rule': 0, 'not-located': 0, 'file-unreadable': 0, declined: 0, rejected: 0 };
   const record = (finding: RuleFixFinding, ruleId: string | null, status: RuleFixStatus, reason?: string): void => {
-    outcomes.push({ findingId: finding.id, ruleId, file: finding.location?.file ?? null, line: finding.location?.line ?? null, status, ...(reason ? { reason } : {}) });
-    summary[status] += 1;
+    outcomes.push({ findingId: finding.id, ruleId, file: finding.location?.file ?? null, line: finding.location?.line ?? null, status, ...(reason ? { reason } : {}) }); summary[status] += 1;
   };
-
   const files = new Map<string, { text: string; byteLength: number; candidates: Candidate[] }>();
   for (const finding of findings) {
     const rule = finding.rule ? byRule.get(finding.rule) : undefined;
@@ -283,7 +228,6 @@ export async function ruleFixesFor(
     }
     state.candidates.push(result.candidate);
   }
-
   for (const [absolute, state] of files) {
     if (state.candidates.length === 0) continue;
     const file = state.candidates[0]?.file ?? absolute;
@@ -373,7 +317,6 @@ export async function ruleFixesFor(
       record(candidate.finding, candidate.rule.id, 'patched');
     }
   }
-
   const unread: RuleFixStatus[] = ['no-rule', 'file-unreadable', 'not-located', 'rejected'];
   return { edits, outcomes, summary, complete: outcomes.every((outcome) => !unread.includes(outcome.status)) };
 }

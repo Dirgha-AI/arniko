@@ -61,21 +61,20 @@ a person to check the scope.
 
 A rule document can carry its own fix. `--fix-rules <file>` names a YAML or JSON
 rule document with a `rules` list; each entry may carry `fix` or `fix-regex`.
-`--autofix` applies those replacements to the target files. `--no-autofix`
-negates it, and the default is off.
-
-`fix` is a literal replacement for the finding's line span. A `$` in it has no
-special meaning: metavariable substitution is not part of this contract.
-`fix-regex` applies a regular expression to the same span, with `$1` and `$&`
-group references and an optional `count`.
+`--autofix` applies those replacements to the target files; `--no-autofix`
+negates it and the default is off. `fix` is a literal replacement for the
+finding's line span: from the finding's column (column 1 when the contract
+records none) to the end of the line, so a line-level fix replaces the rest of
+that line. A `$` in `fix` has no special meaning. `fix-regex` applies a regular
+expression to the same span, with `$1`, `$&` and `$NN` group references and an
+optional `count`.
 
 Every finding gets one outcome: `patched`, `no-rule`, `not-located`,
 `file-unreadable`, `declined` or `rejected`. An edit is applied only when it
 changes the text, does not overlap another fix in the same file, and the patched
 source parses again. A language with no parser is rejected rather than patched
 blind. The report still describes the scan that ran; the fix summary goes to
-stderr, and a fresh scan is needed to confirm the repair. Nothing here is a
-build, an AI rewrite or a merge.
+stderr, and a fresh scan is needed to confirm the repair.
 
 ## Where the model comes from
 
