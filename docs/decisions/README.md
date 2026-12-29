@@ -66,6 +66,7 @@ design anything.
 | [0050](0050-confidence-filter-is-explicit-metadata.md) | Confidence filtering uses explicit rule-author metadata | `src/triage/confidenceFilter.ts`, `tests/triage/confidenceFilter.test.ts`, `docs/finding-confidence.md` | Accepted |
 | [0051](0051-category-filter-is-metadata.md) | Finding category filtering reads explicit metadata | `src/triage/categoryFilter.ts`, `src/index.ts`, `tests/triage/categoryFilter.test.ts`, `tests/triage/categoryFilter.exports.test.ts`, `docs/finding-categories.md` | Accepted |
 | [0052](0052-code-lifecycle-is-workflow-context.md) | Code lifecycle is workflow context | `src/triage/codeLifecycle.ts`, `tests/triage/codeLifecycle.test.ts`, `docs/finding-lifecycle.md` | Accepted |
+| [0053](0053-rule-filters-are-local.md) | Rule and ruleset filters are local and evidence-preserving | `src/triage/ruleFilter.ts`, `tests/triage/ruleFilter.test.ts`, `docs/finding-rule-filters.md` | Accepted |
 
 ## Writing one
 

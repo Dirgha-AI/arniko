@@ -20,6 +20,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
   rule/language/execution inference. `docs/finding-lifecycle.md` and ADR 0052
   record the contract; semantic and `codeLifecycle.public.test.ts` tests cover
   the package surface, validation and preservation.
+- **Local rule and ruleset finding filters (SEM-PLAT-016).** `src/triage/ruleFilter.ts` selects existing native findings by exact rule id and recorded ruleset provenance, with OR within either selected facet and AND across both. Empty or malformed selected options throw `TypeError` rather than silently meaning all or nothing; missing values and mismatches remain explained exclusions. The original finding and evidence identities are preserved without scanning, inferring supplemental names from rule-id text or policy presence, or changing detection. The triage and package-root barrels expose the runtime and five typed contracts separately. `docs/finding-rule-filters.md` documents the behavior under ADR 0053.
 
 ## [0.3.1] — 2026-12-28
 
