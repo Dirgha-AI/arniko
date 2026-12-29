@@ -1,7 +1,6 @@
 /**
- * Target selection through the built CLI: `--include`, `--exclude`, `.semgrepignore`,
- * `--use-git-ignore`/`--no-git-ignore` and `--project-root`. The credential scanner is the
- * native file walker these tests observe; `pnpm build` must run before this file.
+ * Target selection through the built CLI: `--include`, `--exclude`, `.semgrepignore`, `--use-git-ignore`/`--no-git-ignore`
+ * and `--project-root`. The credential scanner is the native file walker these tests observe; `pnpm build` must run first.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -26,8 +25,7 @@ function run(args: string[], cwd: string): Run {
     maxBuffer: 32 * 1024 * 1024,
     env: { ...process.env, ARNIKO_DATABASE_URL: '', DATABASE_URL: '', ARNIKO_LOG_LEVEL: 'error' },
   });
-  const stdout = result.stdout ?? '';
-  const stderr = result.stderr ?? '';
+  const stdout = result.stdout ?? ''; const stderr = result.stderr ?? '';
   return { status: result.status, stdout, stderr, output: `${stdout}${stderr}` };
 }
 
@@ -56,8 +54,7 @@ function git(root: string, args: string[]): void {
 
 function initRepo(root: string): void {
   git(root, ['init', '-q', '-b', 'main']);
-  git(root, ['config', 'user.name', 'Fixture Author']);
-  git(root, ['config', 'user.email', 'fixture@example.test']);
+  git(root, ['config', 'user.name', 'Fixture Author']); git(root, ['config', 'user.email', 'fixture@example.test']);
   git(root, ['config', 'commit.gpgsign', 'false']);
 }
 
@@ -193,6 +190,9 @@ describe('--project-root sets the directory ignore files are read from', () => {
     expect(analysis.seen).toBe(1); expect(analysis.indexed).toBe(1);
     const iac = scan(linked, ['--target', join(linked, 'alias'), '--project-root', linked], 'arniko-iac');
     expect(iac.stdout).toContain('ARNIKO_DOCKER_LAST_USER_NOT_ROOT');
+    const plain = run(['scan', '--target', join(linked, 'alias'), '--tools', 'arniko-secrets', '--graph', '--fail-on', 'none', '--format', 'json'], linked);
+    const plainAnalysis = (JSON.parse(plain.stdout) as { coverage: { analysis: { seen: number; indexed: number } } }).coverage.analysis;
+    expect(plainAnalysis.seen).toBe(2); expect(plainAnalysis.indexed).toBe(2);
   });
 
   it('refuses a project root that is not a directory ancestor of the target', () => {

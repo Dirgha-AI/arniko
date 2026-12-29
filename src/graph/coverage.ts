@@ -43,7 +43,7 @@ export function analysisCoverage(
     if (selectedFiles) {
       // The selection is the authority on what this scan reads: a file the operator
       // excluded is not a source this run failed to analyse.
-      const selected = new Set(selectedFiles.map((file) => resolve(file)));
+      const selected = new Set(selectedFiles.map((file) => { try { return realpathSync(file); } catch { return resolve(file); } }));
       walk.modelled = walk.modelled.filter((file) => selected.has(resolve(file.abs)));
       walk.unanalysed = walk.unanalysed.filter((file) => selected.has(resolve(root, file.path)));
       walk.excludedDirs = [];
