@@ -94,6 +94,12 @@ record with a reason. *Forbids:* changing a native finding's state, closing a
 finding on a failed or cancelled action, sharing an external finding id with a
 native finding, and treating an external model's verdict as a deliberation actor.
 
+**display-only grouping** — Arranging existing findings for a reader, here by
+exact `rule` equality with null as a distinct group. The original objects,
+evidence and input array remain unchanged, and ordering is deterministic.
+*Forbids:* prefix or fuzzy identity, deduplication, score mutation, or treating
+display order as a measured priority, history or confidence.
+
 **entry point** — A function from which attacker-controlled input can enter the
 program: an HTTP route registration, a CLI that reads argv or stdin, a message
 handler. Discovered syntactically by `src/graph/build.ts`.
@@ -173,6 +179,17 @@ Only a `proven` record with an execution and a failing assertion may be promoted
 **provenance** — Where a value came from, recorded with the value. For a risk
 factor: `measured`, `configured`, `assumed`. For a document: the engine, the
 judges, the binders, their versions and prompt hashes.
+
+**rule filter / ruleset filter** — `filterFindingRules` selects existing native
+findings by exact, case-sensitive ids. Selections are ORed within each facet
+and ANDed across both. Native rule evidence is `finding.rule`; native ruleset
+provenance is `ruleSource.id` and `ruleSources[].id`. Both public barrels
+expose this local projection; it never scans, changes evidence, or infers names.
+
+**supplemental ruleset name** — Explicit caller metadata recorded in
+`FindingRuleEntry.rulesets`, kept apart from the native provenance evidence.
+A name cannot be inferred from a rule-id prefix, substring or policy record.
+*Forbids:* describing caller metadata as native provenance.
 
 **reachability** — Whether code runs because of input an attacker controls. It is
 not "is this file used": it is a question about a route from an entry point to a

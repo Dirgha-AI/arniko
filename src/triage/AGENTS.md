@@ -66,6 +66,16 @@ findings are one. Pure and offline; no scanner runs here.
   request is `pre_production`. Missing, invalid, conflicting or other refs are
   `unknown` with a reason. Invalid selections throw `TypeError` before reading
   context or findings, and exclusions keep nested provenance and evidence.
+- **Rule and ruleset filtering is exact and local.** `ruleFilter.ts` ORs selected
+  rules or rulesets and ANDs across active facets; empty, malformed or sparse
+  selections throw. Ids match exactly and case-sensitively; whitespace-only ids
+  are missing. Supplemental ruleset names are explicit caller input, never
+  inferred from rule text or policy, and exclusions keep original findings.
+- **Finding presentation is display-only grouping and ordering.**
+  `presentFindings` groups existing findings by exact rule id (null is a real
+  group) or returns a flat list, sorts groups by highest severity or count and
+  findings by descending severity then stable id. Malformed options throw
+  `TypeError`; findings, state and evidence are never edited or deduplicated.
 - **Finding-time filtering is a local presentation, not a detection filter.**
   `findingTime.ts` selects supplied observation or deliberation timestamps and
   statuses; only a recorded or partial local deliberation counts as triage, and
@@ -89,8 +99,10 @@ exports; `categoryFilter.test.ts` and `categoryFilter.exports.test.ts` cover
 selection, unsupported metadata and root exports; `findingTime.test.ts` and
 `findingTimePackage.test.ts` cover windows, deliberation statuses and exports;
 `codeLifecycle.test.ts` and `codeLifecycle.public.test.ts` cover branch
-classification, change requests, refusals and preservation.
-
+classification, change requests, refusals and preservation; `ruleFilter.test.ts`
+and `ruleFilter.public.test.ts` cover exact facets, sparse validation, provenance
+boundaries and root exports.; `findingPresentation.test.ts` covers rule grouping,
+ordering, malformed input and root exports.
 ## Owner
 
 Department 4 — Contract and reporting. Severity and identity are words the

@@ -160,6 +160,14 @@ const R_STDIN = new Set(['commandArgs', 'readline', 'scan']);
 const R_KNOWN_NAMESPACES = /^(?:base|utils|DBI|httr|curl)::/;
 
 /**
+ * Scheme's process-level input: `(command-line)` returns the argv list, and
+ * `read-line` / `read-char` read the current input port, which a script's is
+ * stdin.
+ */
+const SCM_STDIN = new Set(['read-line', 'read-char']);
+const SCM_ARGV = new Set(['command-line']);
+
+/**
  * Clojure's stdin reader. The command line is the var `*command-line-args*`,
  * which is a symbol rather than a call; the tracer seeds it by name.
  */
@@ -221,6 +229,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
     return SH_STDIN.has(calleeText);
   }
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   // YAML has no process input: a workflow's expressions are read by the
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
@@ -265,6 +274,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   }
   if (lang === 'sh') return SH_STDIN.has(calleeText);
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
+  if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);

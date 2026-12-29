@@ -128,6 +128,8 @@ export const COMMANDS: CompletionCommand[] = [
       '--emit-vex',
       '--fail-on-new',
       '--no-inline',
+      '--jobs',
+      '-j',
     ],
   },
   {
