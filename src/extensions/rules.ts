@@ -309,7 +309,7 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
     }
 
     const resolved = resolveSeverity(
-      rule,
+      { severity: rule.severity, description: rule.description, metadata: metadata.get(index) },
       `rules.${index}`,
       resolveAuthorSeverity(rule.severity ?? ''),
       `severity '${String(rule.severity)}' is not an author-assigned severity or 'computed'; use ${AUTHOR_SEVERITY_NAMES}`
