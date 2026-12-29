@@ -1,4 +1,4 @@
-# 0053. Rule and ruleset filters are local and evidence-preserving
+# 0054. Rule and ruleset filters are local and evidence-preserving
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

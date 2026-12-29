@@ -7,7 +7,7 @@ public type contracts are exported separately. Import them from the package's
 launch a scan, change detection or policy, import a read service, fetch ruleset
 metadata, or modify any finding. Each input entry and its finding, evidence,
 and state-support objects keep their original identity.
-[ADR-0053](decisions/0053-rule-filters-are-local.md) governs this behavior.
+[ADR-0054](decisions/0054-rule-filters-are-local.md) governs this behavior.
 
 ## Selection
 
