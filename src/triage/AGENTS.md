@@ -56,9 +56,8 @@ findings are one. Pure and offline; no scanner runs here.
   never falls back to `judgement.confidence` or edits findings.
 - **Finding category filtering reads explicit metadata.** `categoryFilter.ts`
   takes only `security`, `correctness` and `maintainability` from an identity
-  map, ORs selections, throws `TypeError` before metadata access on invalid
-  selections, explains `missing_metadata`, `unsupported_metadata` and
-  `not_selected`, and never infers categories from other fields.
+  map, ORs selections, throws `TypeError` on invalid selections before reading
+  metadata, explains each exclusion and never infers categories from other fields.
 - **Code lifecycle filtering reads explicit workflow context.** `codeLifecycle.ts`
   calls only an explicitly primary branch `production`; every valid change
   request is `pre_production`. Missing, invalid, conflicting or other refs are
@@ -81,14 +80,16 @@ findings are one. Pure and offline; no scanner runs here.
   editing findings.
 - **Evidence surfaces are explicit and never inferred.** `evidenceBoundary.ts`
   assesses a supplied `local`, `ci` or `connected` observation. Native surfaces
-  require a completed scan, matching path/revision/file-hash identity and ready
-  independent graph coverage; upload metadata never supplies coverage. Connected
-  metadata needs its own provider, revision, account and tenant. Unknowns are
-  named codes, invalid surfaces are `unknown`, and nothing is wired to a service.
+  require a completed scan, matching source identity and ready independent graph
+  coverage; uploads never supply coverage. Connected metadata needs its own
+  provider, revision, account and tenant. Invalid surfaces are `unknown`.
 - **Taint suppression needs per-witness source-path evidence.** `taintSuppressionLimit.ts`
   admits one path witness only when a rule-scoped directive covers its exact
   start file and line; other witnesses stay retained, bad provenance is
   `unknown`, malformed directives are `refused`, and admission is never exclusion authority.
+- **External compatibility comments have a bounded syntax.** `externalComments.ts`
+  parses one complete JavaScript line, block or hash comment: lowercase `nosemgrep`
+  alone or with an exact rule-id list; malformed input errors and never matches.
 
 ## Tests
 
@@ -104,6 +105,7 @@ and `.exports.test.ts` (selection, unsupported metadata, exports);
 `findingTime.test.ts` and `findingTimePackage.test.ts` (windows, statuses, exports);
 `evidenceBoundary.test.ts` (surfaces, identity, coverage gaps, connected fields);
 `taintSuppressionLimit.test.ts` (per-witness paths, scopes, refusals, exports).
+`externalComments.test.ts` (bounded grammar, malformed errors, root exports).
 
 ## Owner
 
