@@ -29,6 +29,7 @@ import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
 import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
+import { parseRFile } from './parse/r.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
 import { parseMoveFile } from './parse/move.js';
@@ -244,14 +245,17 @@ const RESOLVER_VERSION = 24;
  * becomes a parse failure rather than an unread file.
  * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
- * 27 adds Move: `.move` files are read by the native Aptos/Sui core reader
- * rather than being left outside the denominator.
+ * 27 adds Move and R on their respective reader branches: `.move` files are
+ * read by the native Aptos/Sui core reader and `.r` files by `parse/r.ts`,
+ * rather than being filed under `language_not_modelled`.
  * 28 corrects Move generic/grouped calls, parameter errors, import aliases and
  * untainted transaction entry records at unchanged file SHAs.
  * 29 reads commas in nested generic parameter types and rejects malformed
  * constant declarations instead of silently omitting them.
+ * 30 integrates the concurrent Move and R reader branches, which both allocated
+ * parser version 27, so unchanged files from either branch are parsed again.
  */
-const PARSER_VERSION = 29;
+const PARSER_VERSION = 30;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -551,6 +555,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                               ? await parseHtmlFile(file.path, source)
                                               : file.lang === 'yaml'
                                                 ? await parseYamlFile(file.path, source)
+                                                : file.lang === 'r'
+                                                  ? await parseRFile(file.path, source)
                                                 : file.lang === 'clj'
                                                   ? await parseClojureFile(file.path, source)
                                                   : file.lang === 'scm'

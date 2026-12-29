@@ -127,6 +127,13 @@ const SCM_SOURCE_PREFIXES = ['command-line', 'read-line', 'read-char'];
 const YAML_SOURCE_PREFIXES: string[] = [];
 
 /**
+ * R seeds the process boundary: `commandArgs` is what `Rscript` hands the
+ * program, and `readline`/`scan` read stdin. A function's parameters are seeded
+ * by the entry point that calls it, not by name.
+ */
+const R_SOURCE_PREFIXES = ['commandArgs', 'readline', 'scan', 'base::commandArgs', 'base::readline', 'base::scan'];
+
+/**
  * Clojure seeds the command line: `*command-line-args*` is a var every
  * namespace reads, so the exact key is seeded. Stdin arrives through
  * `read-line`, which the extractor records as a source call.
@@ -329,6 +336,8 @@ export class Tracer {
                     ? LUA_SOURCE_PREFIXES
                     : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
                       ? YAML_SOURCE_PREFIXES
+                    : fn.file.toLowerCase().endsWith('.r')
+                      ? R_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
