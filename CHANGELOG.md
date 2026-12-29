@@ -2,6 +2,11 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+## [Unreleased]
+
+### Added
+- **Target selection: `--include`, `--exclude`, `.semgrepignore`, `--use-git-ignore`/`--no-git-ignore` and `--project-root` (SANC-455).** `src/cli/targets.ts` selects the files a local path scan reads before any scanner starts, and `arniko scan` prints `Targets: N selected, M skipped (...)` when anything was skipped. The default `.semgrepignore` template skips `.git`, `build/`, `vendor/`, `dist/`, `node_modules/`, `test/`, `tests/` and the other documented default paths; a project `.semgrepignore` replaces the template and supports `:include <file>` (any other colon directive is a usage error, exit 3). `.gitignore` is respected by default with tracked files exempt; `--no-git-ignore` disables it. `--exclude` is repeatable and overrides `.semgrepignore`; `--include` is repeatable, applied after excludes, git filtering and `.semgrepignore`, and never re-includes an excluded file. `--project-root` sets the directory ignore files are read from, assumes no VCS, and must be a directory ancestor of the target. The selected files reach `arniko-secrets` and `arniko-iac` as a `files` list, the equivalent flags reach the opengrep adapter, and the coverage census counts only selected files. A run that selects nothing prints the reason and exits 2. `tests/cli-targets.test.ts` covers each flag and the `selectTargets` contract; ADR 0041 records the decision.
+
 ## [0.3.1] — 2026-12-28
 
 ### Fixed

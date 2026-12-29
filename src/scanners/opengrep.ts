@@ -650,7 +650,12 @@ export class OpenGrepScanner {
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */
   private scanArguments(scanPath: string, rules: string[]): string[] {
-    const args: string[] = ['scan', '--json', '--no-git-ignore', '--quiet'];
+    const args: string[] = [
+      'scan',
+      '--json',
+      this.config.useGitIgnore === false ? '--no-git-ignore' : '--use-git-ignore',
+      '--quiet',
+    ];
 
     // Intra-file and cross-file taint. opengrep leaves both off unless asked, so
     // a rule written against a value that crosses a call in the same file
@@ -668,6 +673,12 @@ export class OpenGrepScanner {
       }
     }
 
+    if (this.config.includePatterns?.length) {
+      for (const pattern of this.config.includePatterns) {
+        args.push('--include', pattern);
+      }
+    }
+
     if (this.config.excludePatterns?.length) {
       for (const pattern of this.config.excludePatterns) {
         args.push('--exclude', pattern);
@@ -676,6 +687,10 @@ export class OpenGrepScanner {
 
     if (this.config.maxFileSize) {
       args.push('--max-target-bytes', String(this.config.maxFileSize));
+    }
+
+    if (this.config.projectRoot) {
+      args.push('--project-root', this.config.projectRoot);
     }
 
     args.push(scanPath);

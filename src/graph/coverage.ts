@@ -12,6 +12,7 @@
  * analysed" rather than implying everything was.
  */
 
+import { resolve } from 'node:path';
 import type { AnalysisCoverage } from '../contract/types.js';
 import { notRunCensus, walkRepository } from './indexer.js';
 import type { GraphDescription } from './provider.js';
@@ -25,11 +26,25 @@ import type { GraphDescription } from './provider.js';
  * reports the files as `analysis_not_run`, because "the tool was not asked" and
  * "the tool found nothing" are different sentences.
  */
-export function analysisCoverage(target: string, description: GraphDescription | null): AnalysisCoverage {
+export function analysisCoverage(
+  target: string,
+  description: GraphDescription | null,
+  selectedFiles?: readonly string[] | null
+): AnalysisCoverage {
   if (description?.status === 'ready') return { ...description.census, graph: { status: 'ready', reason: null } };
   try {
+    const walk = walkRepository(target);
+    if (selectedFiles) {
+      // The target selection is the authority on what this scan reads, so the
+      // census counts only the files it selected: a file the operator excluded
+      // is not a source this run failed to analyse.
+      const selected = new Set(selectedFiles.map((file) => resolve(file)));
+      walk.modelled = walk.modelled.filter((file) => selected.has(resolve(file.abs)));
+      walk.unanalysed = walk.unanalysed.filter((file) => selected.has(resolve(target, file.path)));
+      walk.excludedDirs = [];
+    }
     return {
-      ...notRunCensus(walkRepository(target)),
+      ...notRunCensus(walk),
       graph: description?.status === 'unavailable'
         ? { status: 'failed', reason: description.reason }
         : { status: description?.status === 'idle' ? 'idle' : 'off', reason: null },

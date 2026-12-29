@@ -128,6 +128,8 @@ export interface ScanOptions {
    * `needs_credentials` rather than silence.
    */
   probes?: Probe[];
+  /** Absolute files a target selection chose; when set, only these are read. */
+  files?: string[];
 }
 
 /**
@@ -156,6 +158,7 @@ function isCandidate(rel: string): boolean {
 
 export function scanIac(options: ScanOptions): IacScanResult {
   const target = path.resolve(options.target);
+  const selected = options.files ? new Set(options.files.map((file) => path.resolve(file))) : null;
   const resources: IacGraph['resources'] = [];
   const sources: IacSource[] = [];
   const unreadable: IacUnreadable[] = [];
@@ -181,6 +184,7 @@ export function scanIac(options: ScanOptions): IacScanResult {
         continue;
       }
       if (!entry.isFile() || !isCandidate(relPath)) continue;
+      if (selected && !selected.has(path.resolve(absolute))) continue;
       // Terraform's JSON syntax is not read here. Counting it in `files` and
       // naming it nowhere left CDKTF output out of the accounting entirely.
       if (/\.tf\.json$/i.test(relPath)) {
@@ -241,7 +245,9 @@ export function scanIac(options: ScanOptions): IacScanResult {
 
   const stat = fs.statSync(target);
   if (stat.isDirectory()) walk(target, '');
-  else {
+  else if (selected && !selected.has(target)) {
+    // The target selection excluded this file; nothing is read.
+  } else {
     const rel = path.basename(target);
     const text = fs.readFileSync(target, 'utf8');
     const framework = frameworkOf(rel, text);

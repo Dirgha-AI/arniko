@@ -55,6 +55,7 @@ import { CI_EXIT, CiUsageError, type FailOnRule } from './ci/types.js';
 import { GitError, isGitRepository, stagedCommit } from './ci/git.js';
 import { describePolicy, preCommitPolicy } from './ci/precommit.js';
 import { SHELLS, completionScript } from './cli/completion.js';
+import { selectTargets, selectionSummary, TargetSelectionError, type TargetSelection } from './cli/targets.js';
 import { scanTree } from './ci/scan.js';
 import { resolveTreeSource } from './ci/tree.js';
 import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js';
@@ -226,6 +227,10 @@ interface ParsedArgs {
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
   includeDev: boolean;
+  include: string[];
+  exclude: string[];
+  useGitIgnore: boolean;
+  projectRoot: string | null;
   /** Flag problems found while parsing. A usage error exits 3 before any scan runs. */
   errors: string[];
   base: string | null;
@@ -406,6 +411,10 @@ function parseArgs(): ParsedArgs {
     noInline: false,
     includeTests: false,
     includeDev: false,
+    include: [],
+    exclude: [],
+    useGitIgnore: true,
+    projectRoot: null,
     errors: [],
     base: null,
     head: null,
@@ -650,6 +659,24 @@ function parseArgs(): ParsedArgs {
       case '--include-dev':
         result.includeDev = true;
         break;
+      case '--include':
+      case '--exclude':
+      case '--project-root':
+        if (nextArg && !nextArg.startsWith('-')) {
+          if (arg === '--include') result.include.push(nextArg);
+          else if (arg === '--exclude') result.exclude.push(nextArg);
+          else result.projectRoot = nextArg;
+          i++;
+        } else {
+          result.errors.push(`${arg} needs ${arg === '--project-root' ? 'a directory path' : 'a path pattern'}`);
+        }
+        break;
+      case '--use-git-ignore':
+        result.useGitIgnore = true;
+        break;
+      case '--no-git-ignore':
+        result.useGitIgnore = false;
+        break;
       case '--fast':
         result.fast = true;
         break;
@@ -893,6 +920,15 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --all                  Run every registered scanner except the ones whose
                          licence needs a condition you confirm (codeql); name
                          those with --tools
+  --include <glob>       Scan only files matching this gitignore-style pattern.
+                         Repeatable; applied after --exclude, git filtering and
+                         .semgrepignore, and never re-includes an excluded file
+  --exclude <glob>       Skip paths matching this gitignore-style pattern.
+                         Repeatable; overrides .semgrepignore
+  --use-git-ignore       Respect .gitignore in a git repository (default)
+  --no-git-ignore        Do not consult .gitignore
+  --project-root <dir>   Read .gitignore and .semgrepignore from this directory
+                         and assume no VCS for it; must be an ancestor of the target
 
 ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --baseline <file>      Read accepted findings from a baseline. Every exclusion
@@ -1177,6 +1213,7 @@ async function contractFor(
   includeTests = false,
   includeDev = false,
   rescore?: (findings: ScanFinding[]) => ScanState['risk'],
+  selectedFiles?: readonly string[] | null,
 ): Promise<ContractDocument> {
   const rawFindings = [...(state.findings ?? []), ...suppressedFindings(state)];
   // A finding in a test or fixture path is excluded by default: the file is
@@ -1216,7 +1253,7 @@ async function contractFor(
     findings,
     scanners: state.scanners ?? [],
     scannerVersions: state.scannerVersions,
-    analysis: analysisCoverage(target, graph ? graph.describe() : null),
+    analysis: analysisCoverage(target, graph ? graph.describe() : null, selectedFiles),
     startedAt: state.startedAt ?? null,
     completedAt: state.completedAt ?? null,
     durationMs: state.durationMs ?? null,
@@ -1541,6 +1578,38 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   // gets the version with the credential removed.
   const reportedTarget = remote ? scrubUrl(target) : target;
 
+  // Target selection: which files this scan reads, and why the rest were
+  // skipped. A local path target is selected once here, so the native scanners
+  // and the engine adapter read the same set.
+  let selection: TargetSelection | null = null;
+  if (targetKind === 'path' && !remote) {
+    try {
+      selection = selectTargets(target, {
+        include: args.include,
+        exclude: args.exclude,
+        useGitIgnore: args.useGitIgnore,
+        projectRoot: args.projectRoot,
+      });
+    } catch (error) {
+      if (error instanceof TargetSelectionError) {
+        console.error(`${COLORS.critical}${error.message}${COLORS.reset}`);
+        return SCAN_EXIT.usage;
+      }
+      throw error;
+    }
+    if (selection.exists && selection.skipped.length > 0) {
+      logLine(`${COLORS.dim}${selectionSummary(selection)}${COLORS.reset}\n`);
+    }
+    // Nothing selected is a run that checked nothing. A history scan still has
+    // blobs to read, so it is not short-circuited on an empty tree selection.
+    if (selection.exists && selection.files.length === 0 && !args.history) {
+      const reason =
+        selection.skippedReason ?? selection.skipped[0]?.reason ?? 'no file matched the target selection';
+      log(`${COLORS.critical}Scan did not run: ${reason}${COLORS.reset}\n`);
+      return SCAN_EXIT.inconclusive;
+    }
+  }
+
   // Determine which tools to run
   let selectedTools = args.tools;
   if (args.all) {
@@ -1603,18 +1672,37 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
     args.includeTests ||
+    selection ||
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast ? { opengrep: { config: { interprocedural: false } } } : {}),
+            ...(args.fast || selection
+              ? {
+                  opengrep: {
+                    config: {
+                      ...(args.fast ? { interprocedural: false } : {}),
+                      ...(selection
+                        ? {
+                            ...(args.include.length > 0 ? { includePatterns: args.include } : {}),
+                            ...(args.exclude.length > 0 ? { excludePatterns: args.exclude } : {}),
+                            useGitIgnore: args.useGitIgnore,
+                            ...(args.projectRoot ? { projectRoot: resolve(args.projectRoot) } : {}),
+                          }
+                        : {}),
+                    },
+                  },
+                }
+              : {}),
             ...(args.includeTests
               ? { dependencies: { enabled: true, config: { includeTests: true } } }
               : {}),
+            ...(selection ? { 'arniko-iac': { config: { files: selection.files } } } : {}),
             ...(args.validateSecrets ||
             args.history ||
             args.secretsRules ||
             args.secretsBaseline ||
             args.writeSecretsBaseline ||
+            selection ||
             process.env.ARNIKO_SECRET_PACK
               ? {
                   'arniko-secrets': {
@@ -1629,6 +1717,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
                       ...(args.writeSecretsBaseline
                         ? { baselineWritePath: args.writeSecretsBaseline }
                         : {}),
+                      ...(selection ? { files: selection.files } : {}),
                     },
                   },
                 }
@@ -1729,6 +1818,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       args.includeTests,
       args.includeDev,
       (findings) => orchestrator.rescore(findings),
+      selection?.files ?? null,
     )
   );
   if (images.length > 0) log(`${imageLines(images)}\n`);
