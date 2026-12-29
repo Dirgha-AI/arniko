@@ -50,6 +50,13 @@ against a tree, prove them with fixtures, and report them as one scanner
   evidence line is unchanged, and captures never change matching. A capture
   condition with no named group, or a `$NAME` no capture-enabled condition
   binds, fails at load; a non-participating optional group fails the check.
+- **Rule metadata is opaque, bounded plain data.** Nested scalar, null, array
+  and plain-map values survive; keys are canonically ordered without expanding
+  dots. Malformed, cyclic, accessor-bearing, non-finite, prototype-sensitive or
+  excessive input rejects its whole collection with the exact `rules.N` path;
+  dotted keys are quoted to distinguish them from nested properties. Each rule
+  may retain 1,024 entries and containers, counting every container and each own
+  property or reserved array entry.
 - **A rule's severity is literal or explicitly derived.** The existing author
   spellings retain their native mapping. Only a native rule may opt into the
   `computed` likelihood/impact matrix in `severity.ts`, with both inputs exactly
@@ -75,7 +82,7 @@ The first command proves the native likelihood/impact matrix, computed input
 validation, bounded metadata-description fallback, public loader execution and
 the unchanged `arniko.check/1` control.
 
-`spec.test.ts`, `rules.test.ts`, `severity-interface.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
+`rule-metadata.test.ts`, `spec.test.ts`, `rules.test.ts`, `severity-interface.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
 `runner.test.ts`, `harness.test.ts`, `scanner.test.ts`, `compat.test.ts`,
 `cli.test.ts`. No coverage floor is pinned yet; the suites cover every branch that
 decides clean, skipped or failed.

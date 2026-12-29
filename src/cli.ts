@@ -250,7 +250,7 @@ interface ParsedArgs {
   emitVex: string | null;
   /** `--fail-on-new`: any finding no exclusion covers fails the run. */
   failOnNew: boolean;
-  /** `--no-inline`: ignore `arniko:ignore` comments. */
+  /** `--no-inline`: ignore source inline comments. */
   noInline: boolean;
   /** `--text`, `--emacs`, `--vim`: output-format selectors, one at most. */
   text: boolean;
@@ -1364,7 +1364,7 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          attestation) and exclude the findings it refutes. Repeatable
   --vex-product <purl>   The PURL a VEX statement must name to apply to this target
   --emit-vex <file>      Write an OpenVEX document for this run, from the six states
-  --no-inline            Ignore 'arniko:ignore -- reason' comments in the source
+  --no-inline            Ignore native and other source-line inline comments
   --fix-rules <file>     Rule document whose fix and fix-regex entries define local
                          replacements. Repeatable
   --autofix              Apply the rule-defined replacements to the target files;
@@ -2416,7 +2416,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     }
     reported = applySuppressions(document, {
       baseline: baselineFile,
-      inline: args.noInline ? null : { target, read: readSourceFile },
+      inline: { target, read: readSourceFile, enabled: !args.noInline },
       vex: vexDocuments,
       product: productId,
     });
