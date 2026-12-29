@@ -18,10 +18,35 @@ anything else.
 | `github` | `::error`/`::warning`/`::notice` workflow commands | GitHub's workflow-command grammar |
 | `checkstyle` | Checkstyle XML for Jenkins and SonarQube | Checkstyle's documented format; no schema is published |
 | `csv` | RFC 4180 rows, exclusions included | read back by a real CSV parser in the tests |
+| `emacs` | Emacs compile-mode lines: `path:line:column: severity state: message [rule]` | the line grammar in the tests |
+| `vim` | Vim quickfix lines: `path:line:column: message [rule] (severity, state)` | the line grammar in the tests |
+| `gitlab-sast` | GitLab SAST report JSON | GitLab's documented field list; no schema is published |
 
 Aliases: `human` for `text`, `gitlab-code-quality` for `gitlab`,
-`gh-annotations` for `github`, `junit-xml` for `junit`. An unknown name is a usage
+`gh-annotations` for `github`, `junit-xml` for `junit`, `gitlab-sast-report`
+for `gitlab-sast`. An unknown name is a usage
 error with exit code 2, not a quiet fall back to the table.
+
+## Output flags
+
+`--text`, `--emacs` and `--vim` select a format. Two of them, or one beside a
+different `--format`, is a usage error. `--junit-xml <file>` and
+`--gitlab-sast <file>` write that format to a file beside the main report, so a
+pipeline does not need `-o` for every format. `--sarif <file>` does the same for
+SARIF.
+
+`-o` and `--output` write the report to a local file. A URL destination is
+refused before the scan runs: Arniko writes files and does not upload a report.
+A missing value and a directory path are refused too.
+
+`--files-with-matches` prints only the target names that contain a finding, one
+per line, sorted and deduplicated. It requires `--experimental` and cannot be
+combined with `--format`. It is not a count and not a candidate-target list.
+Coverage and the gate sentence stay on stderr.
+
+The editor formats print the contract's column, or `0` when the contract records
+none. A finding with no location is reported against the scanned target at line
+0, column 0, so a scan-wide result is not dropped from the buffer.
 
 The third-party schemas are vendored under `schema/external/` with their source
 URL and sha256 in [`sources.json`](../schema/external/sources.json), so validation
@@ -96,6 +121,29 @@ Run properties carry `coverage` counts, plus `capabilities` and `complete` when
 the contract supplies them. The invocation records `executionSuccessful` and
 names every skipped or failed scanner in a notification, so an empty result set
 is never mistaken for a clean one.
+
+## GitLab SAST report
+
+`--format gitlab-sast` and `--gitlab-sast <file>` write the GitLab SAST report
+shape: a `version`, a `vulnerabilities` array and a `scan` block. Each
+vulnerability carries a deterministic UUID derived from the contract finding id,
+the finding's title, message and description, a severity from GitLab's
+vocabulary, the scanner, a repository-relative location and identifiers (the CWE
+when one parses, otherwise the rule or scanner).
+
+A suppressed finding stays in the report with `Info` severity and the
+suppression in its description. `scan.status` is `success` only when every
+requested scanner completed; a skipped or failed scanner makes it `failure`.
+
+## SARIF result fields
+
+Every SARIF result carries `ruleId`, `ruleIndex`, `level`, `message.text`, the
+location region when the finding has one, `properties` with the state, severity,
+confidence, judgement rule and provenance, `partialFingerprints` and
+`fingerprints`. `fingerprints["arniko/finding/2"]` is the contract finding id;
+`partialFingerprints["arniko/finding/v2"]` is the relocation-stable hash. Local
+and connected runs share one container, and the fields documented here are the
+ones Arniko emits. No peer scanner name or version is claimed.
 
 ## Baselines
 
