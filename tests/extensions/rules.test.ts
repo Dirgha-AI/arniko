@@ -348,3 +348,131 @@ describe('author-assigned severity', () => {
     expect(clean.findings).toEqual([]);
   });
 });
+
+function pythonRule(pattern: string, flags?: string): string {
+  return `version: arniko.rules/1
+rules:
+  - id: acme/one-rule
+    message: one rule
+    severity: high
+    languages: [python]
+    match:
+      all:
+        - kind: text
+          pattern: '${pattern.replace(/'/g, "''")}'
+${flags ? `          flags: ${flags}\n` : ''}`;
+}
+
+describe('language selection', () => {
+  it('fails the check naming the language when the native parser cannot be loaded', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
+    const target = await tree({ 'app.py': 'value = eval(user_input)\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target, {
+      parserFor: async (lang) => {
+        throw new Error(`no grammar for ${lang}`);
+      },
+    });
+    expect(run.status).toBe('failed');
+    expect(run.reason).toContain('python');
+    expect(run.reason).toContain('no grammar for py');
+    expect(run.findings).toEqual([]);
+    expect(run.checks[0]?.status).toBe('failed');
+    expect(run.checks[0]?.failureKind).toBe('internal');
+  });
+
+  it('fails the check with parse_error when a selected file does not parse as the declared language', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
+    const broken = await runCheckSet(await loadCheckSet(bundle), await tree({ 'app.py': 'def broken(:\n  pass\n' }));
+    expect(broken.status).toBe('failed');
+    expect(broken.checks[0]?.failureKind).toBe('parse_error');
+    expect(broken.reason).toContain('app.py');
+    expect(broken.reason).toContain('python');
+    expect(broken.findings).toEqual([]);
+
+    const mixed = await runCheckSet(
+      await loadCheckSet(bundle),
+      await tree({ 'app.py': 'value = eval(user_input)\n', 'broken.py': 'def broken(:\n  pass\n' })
+    );
+    expect(mixed.status).toBe('failed');
+    expect(mixed.checks[0]?.failureKind).toBe('parse_error');
+    expect(mixed.reason).toContain('broken.py');
+  });
+
+  it('fails the check when a selected file cannot be read', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
+    const target = await tree({ 'app.py': 'value = eval(user_input)\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target, { maxFileBytes: 1 });
+    expect(run.status).toBe('failed');
+    expect(run.reason).toContain('app.py');
+    expect(run.findings).toEqual([]);
+  });
+
+  it('selects files by the native language identity and names the language when none matches', async () => {
+    const tsBundle = await tree({ 'acme.rules.yaml': EVAL_RULES.replace('languages: [python]', 'languages: [typescript]') });
+    const tsTarget = await tree({ 'app.tsx': 'const value = eval(input);\n', 'app.mts': 'const other = eval(input);\n' });
+    const tsRun = await runCheckSet(await loadCheckSet(tsBundle), tsTarget);
+    expect(tsRun.status).toBe('completed');
+    expect(tsRun.findings.map((finding) => finding.location?.file)).toEqual(['app.mts', 'app.tsx']);
+    expect(tsRun.examined.files).toBe(2);
+
+    const cBundle = await tree({ 'acme.rules.yaml': EVAL_RULES.replace('languages: [python]', 'languages: [c]') });
+    const headerOnly = await runCheckSet(await loadCheckSet(cBundle), await tree({ 'reader.h': 'int eval(const char *input);\n' }));
+    expect(headerOnly.status).toBe('skipped');
+    expect(headerOnly.reason).toContain('c');
+    expect(headerOnly.examined.files).toBe(0);
+
+    const cppBundle = await tree({ 'acme.rules.yaml': EVAL_RULES.replace('languages: [python]', 'languages: [cpp]') });
+    const cppRun = await runCheckSet(await loadCheckSet(cppBundle), await tree({ 'reader.h': 'int eval(const char *input);\n' }));
+    expect(cppRun.status).toBe('completed');
+    expect(cppRun.findings).toHaveLength(1);
+  });
+
+  it('matches a text condition as a regular expression with its flags', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': pythonRule('os\\.system\\(', 'i') });
+    const target = await tree({ 'app.py': 'OS.SYSTEM(cmd)\nosXsystem(cmd)\n' });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => finding.location?.line)).toEqual([1]);
+  });
+
+  it('reports a text match inside a comment, a string, an interpolation or a shadowed scope', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
+    const target = await tree({
+      'comment.py': '# eval(user_input)\nvalue = 1\n',
+      'string.py': 'text = "eval(user_input)"\n',
+      'interpolated.py': 'text = f"{eval(user_input)}"\n',
+      'scoped.py': 'def run(eval):\n    return eval(user_input)\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => [finding.location?.file, finding.location?.line])).toEqual([
+      ['comment.py', 1],
+      ['interpolated.py', 1],
+      ['scoped.py', 2],
+      ['string.py', 1],
+    ]);
+  });
+
+  it('does not resolve an import alias in a text condition', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': pythonRule('os\\.system\\(') });
+    const target = await tree({
+      'direct.py': 'import os\nos.system(cmd)\n',
+      'aliased.py': 'import os as o\no.system(cmd)\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['direct.py']);
+  });
+
+  it('keeps the native identity of a rule finding', async () => {
+    const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
+    const run = await runCheckSet(await loadCheckSet(bundle), await tree({ 'app.py': 'value = eval(user_input)\n' }));
+    expect(run.findings[0]).toMatchObject({
+      tool: 'custom',
+      ruleId: 'acme/no-eval-call',
+      category: 'extension',
+      severity: 'high',
+    });
+    expect(run.checks[0]?.id).toBe('acme/no-eval-call');
+  });
+});

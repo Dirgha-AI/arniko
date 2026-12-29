@@ -178,6 +178,17 @@ bundle only; nothing fetches a rule from a registry or a URL. `arniko check
 lint`, `test`, `list` and `run` read `*.rules.yaml` and `*.rules.json`; a
 collection that does not validate fails the whole bundle.
 
+A rule collection rule reads each selected file with the native parser for its
+declared language. A parser that cannot be loaded fails the check naming the
+language, and a selected file that does not parse as the declared language fails
+the check with `parse_error` naming the file; neither is skipped or reported as
+no findings. The native parser proves the file is readable as that language; it
+does not narrow a text condition to code. A text condition reads the file's
+text, so a match inside a comment or a string is still a match, and
+interpolation, scopes and import aliases are not resolved. Language identity
+follows the native extension map: `.tsx` and `.mts` are TypeScript, `.h` is C++,
+`.kts` is Kotlin, and `.rake` and `.ru` are Ruby.
+
 ### Infrastructure checks
 
 A text pattern cannot see that an S3 bucket's ACL is public, and it cannot tell a
