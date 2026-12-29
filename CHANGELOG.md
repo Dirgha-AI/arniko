@@ -2,6 +2,12 @@
 
 All notable changes to Arniko are documented here. Entries are derived from git history and verified test results.
 
+### Added
+- **Opt-in aggregate scan telemetry.** `arniko scan --metrics auto|on|off` defaults to off and sends only to an explicitly configured collector; automatic mode requires an operator-confirmed authenticated registry context. `src/cli/metrics.ts` projects language counts, finding/suppression/state counts, scanner outcome classes, enabled features and the requested engine type, but never source, paths, finding identifiers, git identifiers, environment values or raw errors. Rule IDs become sorted SHA-256 digests; an incomplete language partition stays `null`. A missing/invalid endpoint, rejection or timeout stops only telemetry and is named without changing the scan exit code or findings. `docs/metrics.md` states what leaves the machine, what does not leave it and what the counts cannot prove; ADR 0056 records the boundary.
+
+### Fixed
+- **`arniko scan --metrics auto|on|off` is parsed separately from `arniko shield --metrics`,** so telemetry never attempts to load a finding input. An invalid selection fails before any scanner runs.
+
 ## [0.3.1] — 2026-12-28
 
 ### Fixed

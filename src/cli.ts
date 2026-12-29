@@ -10,6 +10,7 @@ import { RULES_ENV } from './scanners/opengrep.js';
 import { planRuleSources, rulePackCitations } from './scanners/ruleSources.js';
 import { packIdentity } from './secrets/pack.js';
 import { classifySource, scrubUrl } from './secrets/git.js';
+import { deliverScanMetrics, buildScanMetrics, resolveMetricsPreference } from './cli/metrics.js';
 import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
@@ -195,6 +196,8 @@ interface ParsedArgs {
   check: string | null;
   findings: string | null;
   metrics: boolean;
+  /** Scan telemetry selector; null means consult the environment, whose default is off. */
+  metricsChoice: 'auto' | 'on' | 'off' | null;
   finding: string | null;
   cwe: string | null;
   graphState: string | null;
@@ -416,7 +419,7 @@ const COLORS = {
 
 // Parse CLI arguments manually
 function parseArgs(): ParsedArgs {
-  const args = process.argv.slice(2);
+  const args = process.argv.slice(2).flatMap((arg) => arg.startsWith('--metrics=') ? ['--metrics', arg.slice('--metrics='.length)] : [arg]);
   const result: ParsedArgs = {
     command: null,
     tools: [],
@@ -438,6 +441,7 @@ function parseArgs(): ParsedArgs {
     imageRef: null,
     json: null,
     metrics: false,
+    metricsChoice: null,
     finding: null,
     cwe: null,
     graphState: null,
@@ -736,7 +740,16 @@ function parseArgs(): ParsedArgs {
         }
         break;
       case '--metrics':
-        result.metrics = true;
+        if (result.command === 'scan') {
+          // A selection is a value, not the next target or flag. Bare --metrics
+          // means auto; the legacy shield boolean keeps its old meaning.
+          const value = !nextArg || nextArg.startsWith('-') ? 'auto' : nextArg;
+          if (value === 'auto' || value === 'on' || value === 'off') result.metricsChoice = value;
+          else result.errors.push(`--metrics accepts auto, on or off; got '${value}'`);
+          if (nextArg && !nextArg.startsWith('-')) i++;
+        } else {
+          result.metrics = true;
+        }
         break;
       case '--graph':
         result.graph = true;
@@ -1255,6 +1268,9 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
                          with the 'dev-dependency' rule
   --exclude-rule <id>    Skip the rule with this id. Repeatable; applies to the
                          engine rules, the IaC checks and the credential rules
+  --metrics [mode]       Scan telemetry: auto, on or off. Off by default; on
+                         sends only aggregate counts and hashed rule ids to the
+                         endpoint configured by ARNIKO_METRICS_URL
   --strict               Exit nonzero when a scanner reports a warning, such as
                          an invalid-configuration warning. Default: --no-strict
   --validate [path]      Check rule configuration YAML for errors and run the
@@ -1851,6 +1867,13 @@ function projectProduct(target: string, explicit: string | null): { purl?: strin
 
 // Handle scan command
 async function handleScan(args: ParsedArgs): Promise<number> {
+  let metricsPreference;
+  try {
+    metricsPreference = resolveMetricsPreference(args.metricsChoice, process.env);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return SCAN_EXIT.usage;
+  }
   // `--validate` checks rule configuration and runs no search: no scanner
   // starts, no target is read, and the exit code is the validation verdict.
   if (args.validate) {
@@ -2144,6 +2167,11 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   if (state.progress > 0) logLine('\n');
 
   const scannerReports = state.scanners || [];
+  const metricsWarnings = scannerReports.flatMap((report) => {
+    const raw = report.accounting?.['warnings'];
+    if (Array.isArray(raw)) return raw;
+    return typeof raw === 'string' && raw !== '' ? [raw] : [];
+  }).length;
 
   log(`\n${formatScannerStatus(scannerReports, args.maxLogListEntries)}`);
   log(`${formatRulePacks(selectedTools, args.maxLogListEntries)}\n`);
@@ -2441,6 +2469,23 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   const decisionColour =
     gate.tripped || failed ? COLORS.critical : exitCode === SCAN_EXIT.inconclusive ? COLORS.high : COLORS.low;
   process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
+
+  // Telemetry is a separately failing operation. Neither a rejected request nor
+  // an absent endpoint can rewrite the findings or their already-decided exit code.
+  const metricsDelivery = await deliverScanMetrics({
+    preference: metricsPreference,
+    context: {
+      registryRules: planRuleSources({}).used.some((planned) => planned.source.origin === 'registry') && process.env.ARNIKO_REGISTRY_AUTHENTICATED === '1',
+      // This build has no hosted CLI login. Do not mistake API-server keys for one.
+      authenticated: false,
+    },
+    endpoint: process.env.ARNIKO_METRICS_URL,
+    payload: buildScanMetrics({
+      document: reported, targetFiles: selection?.relative ?? [], selectedTools, engine: 'native', warnings: metricsWarnings,
+    }),
+  });
+  if (metricsDelivery.sent) process.stderr.write(`${COLORS.dim}Metrics: delivered (HTTP ${metricsDelivery.status}).${COLORS.reset}\n`);
+  else if (metricsDelivery.reason !== 'disabled') process.stderr.write(`${COLORS.high}Metrics: not delivered (${metricsDelivery.reason}); scan results are unchanged.${COLORS.reset}\n`);
 
   return strictFailed ? 1 : exitCode;
 }

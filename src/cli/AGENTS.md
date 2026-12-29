@@ -57,6 +57,8 @@ selection through the built CLI.
 
 Department 7 — Release and distribution.
 
+- **Metrics are a separate, opt-in aggregate, not a findings upload.** They default to off and require an explicit endpoint; no path, finding id, source, git id, private rule id or environment value crosses that boundary. Per-language parsed counts are null unless an exact census supports them. Delivery failure changes the telemetry diagnostic only, never the findings or exit code. `--metrics off` controls this transport only; identifier-bearing findings exports remain separate explicitly requested operations. See `docs/metrics.md`.
+
 ## Never
 
 - Never hand-write a completion file. Render it, and commit the output.
