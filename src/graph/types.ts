@@ -50,6 +50,9 @@
  * expands `:require` aliases for sink matching, and records `let` bindings as
  * assignments.
  * aliases for sink matching, and records `let` bindings as assignments.
+ * Jsonnet is read by `parse/jsonnet.ts` with its own tokenizer and parser:
+ * `local f(x) = …` is a function, `std.extVar` is a source and `std.parseJson`
+ * is a deserialization sink.
  * Circom is read by `parse/circom.ts` with its own tokenizer and parser: a
  * template and a function are functions, `include` is a file read and the main
  * component is the entry.
@@ -57,7 +60,7 @@
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'circom';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'lisp' | 'clj' | 'scm' | 'ml' | 'jsonnet' | 'circom';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

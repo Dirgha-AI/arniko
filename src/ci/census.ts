@@ -88,7 +88,7 @@ const FAMILIES_BY_SCANNER: Record<string, FileFamily[]> = {
 const CODE_EXTENSIONS = new Set([
   'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts', 'py', 'go', 'java', 'rb', 'php', 'cs',
   'rs', 'c', 'h', 'cc', 'cpp', 'cxx', 'hpp', 'kt', 'kts', 'swift', 'scala', 'sh', 'bash', 'zsh',
-  'ps1', 'pl', 'lua', 'ex', 'exs', 'erl', 'hs', 'clj', 'fs', 'vb', 'dart', 'sol', 'r', 'jl', 'scm', 'ss', 'sld', 'circom',
+  'ps1', 'pl', 'lua', 'ex', 'exs', 'erl', 'hs', 'clj', 'fs', 'vb', 'dart', 'sol', 'r', 'jl', 'scm', 'ss', 'sld', 'jsonnet', 'libsonnet', 'circom',
   'groovy', 'sql', 'vue', 'svelte', 'astro',
 ]);
 

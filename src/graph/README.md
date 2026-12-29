@@ -82,7 +82,8 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
-Scheme, OCaml and Circom. A JSON or XML document is data and an HTML document is markup
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
+Scheme, OCaml, Jsonnet and Circom. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
@@ -207,6 +208,17 @@ process argv and `(read-line)` / `(read-char)` read stdin. A quoted form is data
 and contributes no call. A call to a function another file defines stays unbound
 until the graph can name that file, so it answers `unknown` rather than being
 guessed.
+
+Jsonnet is read by `parse/jsonnet.ts` with a tokenizer and precedence-climbing
+parser written for this module: no npm package ships a prebuilt Jsonnet grammar,
+so the extractor reads the language itself and no compiler or vendored binary is
+needed. `local f(x) = …` defines a function and a `function(x) …` expression has its
+body read for calls and assignments; `local x = …` and object fields are
+assignments, and a call is an identifier or member chain followed by arguments. `import`, `importstr` and `importbin` name a file (always
+a string literal) and are recorded as imports and file-read sinks.
+`std.extVar("name")` reads a value the caller supplied, so it is a source, and
+`std.parseJson` / `std.parseYaml` turn that text into values, so they are
+deserialization sinks. A file with no external variables has no input.
 
 Circom is read by `parse/circom.ts` with a tokenizer and a statement-level parser
 written for this module: no npm package ships a prebuilt Circom grammar, so the
