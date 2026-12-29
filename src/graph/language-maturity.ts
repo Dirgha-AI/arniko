@@ -456,6 +456,31 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/ruby.test.ts'],
   },
+  csharp: {
+    id: 'csharp',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A call through a field binds through the declared field type; an interface resolves to the class its `AddScoped` registration names, and a delegate held in a field is reported `not_analysed` with an unknown reason, never unreachable.',
+      '`Request.Query` is the request source and `Main(string[] args)` is the process source; a constant-argument sink is reported reachable, never exploitable.',
+      'A method no entry point reaches is reported unreachable, never clean.',
+      'Build output under `obj/` is skipped, never counted as source.',
+    ],
+    conformance: ['tests/graph/languages/csharp.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
