@@ -188,6 +188,28 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/parse/r.test.ts'],
   },
+  lisp: {
+    id: 'lisp',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      calls: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'Common Lisp has no statement syntax: a list whose head is a symbol is a call and the core binding and clause forms are read by name; macros cannot be enumerated.',
+      'The command line (`uiop:command-line-arguments`, `*posix-argv*`) and the standard-input readers `read`, `read-line` and `read-char` are the process inputs; a sink reached from them is `reachable`, never `exploitable`.',
+      '`.cl` stays unmodelled because it also names OpenCL; imports are not claimed.',
+    ],
+    conformance: ['tests/graph/parse/lisp.test.ts'],
+  },
   jsonnet: {
     id: 'jsonnet',
     state: 'declared',

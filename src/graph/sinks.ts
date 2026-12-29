@@ -339,6 +339,7 @@ export function createSinkMatcher(
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'r') return rMatcher();
+  if (ctx.lang === 'lisp') return lispMatcher();
   // Jsonnet's literal importstr is read by the extractor with the arguments it
   // actually has. No JS effect vocabulary transfers to its standard library.
   if (ctx.lang === 'jsonnet') return (calleeText) => calleeText === 'importstr' ? { kind: 'fs_read', cwe: SINK_CWE.fs_read } : null;
@@ -620,6 +621,54 @@ function rMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const bare = calleeText.replace(R_KNOWN_NAMESPACES, '');
     const rule = R_SINKS[bare];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Common Lisp's effects, named the way the standard library and the common
+ * portability layers spell them. `uiop:run-program` and `sb-ext:run-program`
+ * spawn a process, `eval`/`compile`/`load` run text, the file calls read or
+ * write a path, and the HTTP and SQL clients carry a value to a driver. `open`
+ * is refined by the extractor, because its `:direction` decides read or write.
+ */
+const LISP_SINKS: Record<string, SinkMatch> = {
+  'uiop:run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'uiop:launch-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'uiop:run-shell-command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'sb-ext:run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'run-program': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'run-shell-command': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'cl:eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  compile: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'cl:load': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'uiop:delete-file-if-exists': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'rename-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'uiop:rename-file-overwriting-target': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'uiop:read-file-string': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'uiop:read-file-lines': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'uiop:read-file-form': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  open: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'cl:open': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'drakma:http-request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:put': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:delete': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'dex:request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'postmodern:query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'postmodern:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clsql:execute-command': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'dbi:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'cl-dbi:execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+};
+
+function lispMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = LISP_SINKS[calleeText];
     return rule ? { ...rule } : null;
   };
 }
