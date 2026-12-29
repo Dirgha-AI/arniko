@@ -1,4 +1,4 @@
-# 0042. A rule collection is a native document, not an imported rule format
+# 0043. A rule collection is a native document, not an imported rule format
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
