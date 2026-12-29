@@ -25,7 +25,7 @@ anything else.
 
 Aliases: `human` for `text`, `gitlab-code-quality` for `gitlab`,
 `gh-annotations` for `github`, `junit-xml` for `junit`, `gitlab-sast-report`
-for `gitlab-sast`. An unknown name is a usage
+for `gitlab-sast`, `json-fields` for `findings-json`. An unknown name is a usage
 error with exit code 2, not a quiet fall back to the table.
 
 ## Output flags

@@ -461,6 +461,8 @@ describe('the findings JSON projection', () => {
       const result = projected.results[index] as Record<string, any>;
       for (const field of [
         'check_id',
+        'path',
+        'state',
         'start',
         'end',
         'extra',
@@ -477,6 +479,8 @@ describe('the findings JSON projection', () => {
         expect(Object.hasOwn(result, field), `${field} missing`).toBe(true);
       }
       expect(result.check_id).toBe(finding.rule ?? finding.scanner);
+      expect(result.path).toBe(finding.location?.file ?? null);
+      expect(result.state).toBe(finding.state);
       expect(result.fingerprint).toBe(finding.id);
       expect(result.start).toEqual({ line: finding.location?.line ?? null, col: finding.location?.column ?? null });
       expect(result.end).toEqual(result.start);

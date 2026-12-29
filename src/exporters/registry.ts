@@ -141,7 +141,7 @@ export const FORMATS: Record<OutputFormat, FormatDefinition> = {
   },
   'findings-json': {
     description:
-      'JSON findings with the documented field set: check_id, start, end, extra, engine_kind, fix, message, metadata, severity, lines, metavars, is_ignored, fingerprint',
+      'JSON findings with the documented field set: check_id, path, start, end, extra, engine_kind, fix, message, metadata, severity, lines, metavars, is_ignored, fingerprint, state',
     aliases: ['json-fields'],
     mediaType: 'application/json',
     machineReadable: true,

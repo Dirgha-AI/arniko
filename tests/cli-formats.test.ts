@@ -389,30 +389,3 @@ describe('the findings JSON projection through the CLI', () => {
   });
 });
 
-describe('the findings JSON projection through the CLI', () => {
-  it('writes the documented fields with --format findings-json', () => {
-    const run = runCli([...scanOnce, '--format', 'findings-json'], scannerPathEnv(bin));
-    expect(run.status).toBe(0);
-    const projected = JSON.parse(run.stdout) as {
-      schema: string;
-      results: Array<Record<string, unknown>>;
-      errors: unknown[];
-    };
-    expect(projected.schema).toBe('arniko.findings-json/1');
-    expect(projected.results.length).toBeGreaterThan(0);
-    const first = projected.results[0] as Record<string, any>;
-    expect(first.check_id).toBeTruthy();
-    expect(first.start).toHaveProperty('line');
-    expect(first.end).toHaveProperty('line');
-    expect(first.extra).toHaveProperty('message');
-    expect(first.engine_kind).toBe('native');
-    expect(first).toHaveProperty('fix');
-    expect(first).toHaveProperty('message');
-    expect(first).toHaveProperty('metadata');
-    expect(first).toHaveProperty('severity');
-    expect(first).toHaveProperty('lines');
-    expect(first.metavars).toEqual({});
-    expect(typeof first.is_ignored).toBe('boolean');
-    expect(typeof first.fingerprint).toBe('string');
-  });
-});
