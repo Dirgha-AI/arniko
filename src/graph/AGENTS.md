@@ -54,10 +54,7 @@ or explicitly unable to answer.
   an external call, because in C a member call is a field.
 - **Declared types and scoped evidence place a call; a name guess does not.**
   PHP types, scoped values, call sites, C fields, Python chains (decision 0035).
-- **Cairo is bounded static-source extraction, not an absence claim.**
-  `parse/cairo.ts` emits local structural records and parse diagnostics without
-  expanding macros, inferring entry points, or resolving namespaced/dynamic
-  dispatch. Do not reuse another language's source or sink table for Cairo.
+- **Cairo is bounded static-source extraction.** `parse/cairo.ts` emits local records and diagnostics; no macro expansion, inferred entries, namespaced/dynamic dispatch, or borrowed source/sink tables.
 - **A tree with no `main` is a library, and its exports are its entries.**
   Exported symbols are entries with `paramsTainted: false`: control enters there,
   and the caller's data is not proven. A sink inside one is `reachable`, never
@@ -66,11 +63,9 @@ or explicitly unable to answer.
   by `--bind unique` or by a binder is recorded in `path.inferredEdges`; a route
   through one is `reachable` at most, never `exploitable`. The resolver may fail
   to resolve; it may not guess ("first file sorted", "the only candidate").
-- **The index belongs to the repository, not the working directory:**
-  `<target>/.arniko/graph.db`. The MCP server is the one exception and indexes
-  into `$XDG_CACHE_HOME/arniko/graph/<target key>`, because its tools are
-  advertised read-only. When the cache would sit inside the target, the analysis
-  reports `mcp_index_inside_target` and findings stay `present`.
+- **The index belongs to the repository:** `<target>/.arniko/graph.db`. The MCP indexes into
+  `$XDG_CACHE_HOME/arniko/graph/<target key>`; an inside-target MCP index reports
+  `mcp_index_inside_target` and findings stay `present`.
 - **A handler factory's entries are what it returns, never the factory.**
   `app.use(login())` runs `login` once at registration; the request runs the
   literal it returns (`FuncRec.returnedBy`). An unresolved factory gives no
@@ -102,11 +97,8 @@ cross-file parameter flow, callbacks, framework entries, incremental indexing
 including a deleted file, and the `not_analysed` path when a repository has no
 entry points. Tests skip when `node:sqlite` is absent.
 
-**There is no coverage floor for this directory yet.** The figure has to come
-from the runner, not a local run; `vitest.config.ts` records that as a comment.
-Adding one is an open item in `docs/testing.md`. Cairo's focused conformance
-command is `pnpm exec vitest run tests/graph/parse/cairo.test.ts`; parsing a
-Cairo file never implies an effect or nonlocal-dataflow claim.
+**There is no coverage floor for this directory**; `vitest.config.ts` names that
+open item. Cairo: `pnpm exec vitest run tests/graph/parse/cairo.test.ts`.
 
 ## Owner
 
