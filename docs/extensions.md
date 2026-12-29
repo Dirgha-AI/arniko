@@ -169,7 +169,29 @@ rules:
 | `severity` | Author-assigned: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`. The older `ERROR`, `WARNING` and `INFO` spellings remain accepted and map to `high`, `medium` and `low`; native lowercase `critical`, `high`, `medium`, `low` and `info` are also accepted. A mixed-case or unknown severity is refused with the accepted spellings named; a non-string severity is refused at the same path. |
 | `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`, `lua`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
-| `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
+| `description`, `remediation`, `cwe`, `owasp`, `references`, `examples` | Optional, as in a check document. |
+| `metadata` | Optional plain map of opaque author data: strings, booleans, finite numbers, null, arrays and nested plain maps. Keys are copied recursively in sorted order. |
+
+### Nested metadata limits (SEM-RULE-030)
+
+`metadata` is authoring data only: it does not alter file selection, language,
+severity or finding state. Entries and retained containers share a per-rule
+allowance of 1,024: one per container, including the root map, plus one per own
+property or reserved array entry. Independently, no more than 16 containers may
+be retained, including the root; alias reuse is charged for each occurrence.
+Keys are
+limited to 256 UTF-8 bytes; `__proto__`, `constructor` and `prototype` are
+refused. Every nested map is copied into a null-prototype object so input keys
+are never looked up through a prototype; keys are recursively sorted without
+expanding dotted keys. Arrays retain their order. Proxy descriptor keys must
+agree across observations, and a revoked Proxy fails at its precise path.
+
+Cycles, sparse arrays, accessor properties, symbols, host objects and non-finite
+numbers (including `.inf` or a YAML overflow) fail the whole collection. The
+issue names its source and the exact `rules.N` path. Non-enumerable properties
+are not copied silently either. A collection's existing explicit severity field
+remains required; collection-level paths and display capture remain separate
+`src/extensions` contracts.
 
 The severity is the rule author's assignment, not the platform's risk or
 reachability rating: a finding from a rule collection enters the contract as

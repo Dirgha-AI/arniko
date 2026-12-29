@@ -40,6 +40,13 @@ against a tree, prove them with fixtures, and report them as one scanner
   language is dispatched separately and the outcome carries one `members` entry
   per language; a member that had no file to read is named, and a member that
   failed fails the rule naming the member.
+- **Rule metadata is opaque, bounded plain data.** Nested scalar, null, array
+  and plain-map values survive; keys are canonically ordered without expanding
+  dots. Malformed, cyclic, accessor-bearing, non-finite, prototype-sensitive or
+  excessive input rejects its whole collection with the exact `rules.N` path;
+  dotted keys are quoted to distinguish them from nested properties. Each rule
+  may retain 1,024 entries and containers, counting every container and each own
+  property or reserved array entry.
 - **A rule's severity is the author's assignment.** The author-assigned spellings
   (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`, the older `ERROR`, `WARNING`, `INFO` and
   the native lowercase names) map to the native severity; an unknown spelling is
@@ -55,7 +62,7 @@ against a tree, prove them with fixtures, and report them as one scanner
 pnpm vitest run tests/extensions
 ```
 
-`spec.test.ts`, `rules.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
+`rule-metadata.test.ts`, `spec.test.ts`, `rules.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
 `runner.test.ts`, `harness.test.ts`, `scanner.test.ts`, `compat.test.ts`,
 `cli.test.ts`. No coverage floor is pinned yet; the suites cover every branch that
 decides clean, skipped or failed.
