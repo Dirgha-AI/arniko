@@ -61,6 +61,11 @@ findings are one. Pure and offline; no scanner runs here.
   map, ORs selections, throws `TypeError` before metadata access on invalid
   selections, explains `missing_metadata`, `unsupported_metadata` and
   `not_selected`, and never infers categories from other fields.
+- **Code lifecycle filtering reads explicit workflow context.** `codeLifecycle.ts`
+  calls only an explicitly primary branch `production`; every valid change
+  request is `pre_production`. Missing, invalid, conflicting or other refs are
+  `unknown` with a reason. Invalid selections throw `TypeError` before reading
+  context or findings, and exclusions keep nested provenance and evidence.
 - **Finding-time filtering is a local presentation, not a detection filter.**
   `findingTime.ts` selects supplied observation or deliberation timestamps and
   statuses; only a recorded or partial local deliberation counts as triage, and
@@ -82,7 +87,9 @@ cancellation retention, and the audit row. `confidenceFilter.test.ts` and
 `confidenceFilter.public.test.ts` cover matching, malformed context and root
 exports; `categoryFilter.test.ts` and `categoryFilter.exports.test.ts` cover
 selection, unsupported metadata and root exports; `findingTime.test.ts` and
-`findingTimePackage.test.ts` cover windows, deliberation statuses and exports.
+`findingTimePackage.test.ts` cover windows, deliberation statuses and exports;
+`codeLifecycle.test.ts` and `codeLifecycle.public.test.ts` cover branch
+classification, change requests, refusals and preservation.
 
 ## Owner
 

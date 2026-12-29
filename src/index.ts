@@ -149,6 +149,11 @@ export type {
   FindingCategoryMetadata,
 } from './triage/categoryFilter.js';
 export {
+  CODE_LIFECYCLES, CODE_LIFECYCLE_SELECTIONS, classifyCodeLifecycle, filterCodeLifecycleFindings,
+  type CodeLifecycle, type CodeLifecycleAssessment, type CodeLifecycleExclusion, type CodeLifecycleFilterResult,
+  type CodeLifecycleRefContext, type CodeLifecycleRunContext, type CodeLifecycleSelection, type CodeLifecycleTargetContext,
+} from './triage/codeLifecycle.js';
+export {
   JudgementProtocol,
   DeterministicJudge,
   resolveJudgement,

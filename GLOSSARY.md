@@ -50,6 +50,14 @@ over a surface nobody measured.
 *Forbids:* the token in any user-facing output; `src/contract/present.ts` throws
 rather than print it.
 
+**code lifecycle** — Workflow context for one run's ref: `production` only on
+an explicitly primary branch, `pre_production` on a change request, and `unknown`
+for every other ref or missing, invalid or conflicting scope.
+*Requires:* run/ref evidence supplied separately from the finding.
+*Forbids:* a branch-name convention, non-primary branch, rule, language or
+execution outcome supplying a default lifecycle; treating a primary-target
+change request as production; unknown lifecycle changing the finding's own state.
+
 **conformance annex** — One auditable document per run, written by `arniko annex`:
 the coverage, the findings with their reachability split, the SBOM, the resolved
 container digest, and a clause table for IEC 62443-4-2, the EU Machinery
