@@ -1,4 +1,4 @@
-# 0049. Local target ignore files and default exclusions are one declared contract
+# 0050. Local target ignore files and default exclusions are one declared contract
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

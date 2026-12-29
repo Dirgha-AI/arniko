@@ -62,7 +62,7 @@ design anything.
 | [0046](0046-cli-invocation-error-suppression-and-log-lists.md) | CLI invocation, error suppression and log lists are native behavior | `src/cli.ts`, `src/cli/logList.ts`, `src/versionCheck.ts`, `src/rules/cli.ts`, `src/ci/summary.ts`, `tests/cli-contract.test.ts` | Accepted |
 | [0047](0047-per-check-paths-and-target-size-extension-controls.md) | Per-check paths and target size, extension and language controls | `src/extensions/spec.ts`, `src/extensions/engine.ts`, `src/cli/targets.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `tests/cli-target-scope.test.ts` | Accepted |
 | [0048](0048-one-evidence-envelope-and-projections.md) | One evidence envelope, thirteen sections, deterministic projections | `src/report/`, `schema/evidence-1.schema.json`, `tests/contract/evidence.test.ts`, `docs/enterprise-report.md` | Accepted |
-| [0049](0049-local-target-ignore-and-default-exclusions.md) | Local target ignore files and default exclusions are one declared contract | `src/cli/targets.ts`, `src/cli/AGENTS.md`, `tests/cli-targets.test.ts`, `tests/cli-target-ignore-contract.test.ts`, `docs/target-selection.md` | Accepted |
+| [0050](0050-local-target-ignore-and-default-exclusions.md) | Local target ignore files and default exclusions are one declared contract | `src/cli/targets.ts`, `src/cli/AGENTS.md`, `tests/cli-targets.test.ts`, `tests/cli-target-ignore-contract.test.ts`, `docs/target-selection.md` | Accepted |
 
 ## Writing one
 

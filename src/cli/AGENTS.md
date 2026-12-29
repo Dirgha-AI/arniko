@@ -18,7 +18,7 @@ above it matches, and a run that selects nothing exits 2 before any scanner
 starts. The selected list is authoritative for `arniko-secrets` and
 `arniko-iac`; scanners that walk the target themselves (`dependencies`, the
 external binaries) and `arniko ci`/MCP do not use it yet. The full local ignore
-and default-exclusion contract is `docs/target-selection.md` (ADR 0049).
+and default-exclusion contract is `docs/target-selection.md` (ADR 0050).
 It also applies `--max-target-bytes` (default 1,000,000; zero or negative disables;
 KB/MB/GB decimal units), skips an explicit file with an unknown extension as
 `unknown-extension` unless `--scan-unknown-extensions` or `--lang` is given
