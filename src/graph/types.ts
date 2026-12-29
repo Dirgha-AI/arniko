@@ -25,12 +25,14 @@
  * through its table (`M.run`, `M:run`), and `parse/lua.ts` binds the call to
  * the qualified name it spells. JSON is data rather than a program:
  * `parse/json.ts` records no functions, calls or sinks, so a document is
- * analysed without pretending to be executable.
+ * analysed without pretending to be executable. Clojure has no per-file
+ * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require` aliases
+ * for sink matching, and records `let` bindings as assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json';
+  | 'json' | 'clj';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
