@@ -127,6 +127,13 @@ describe('--autofix and --no-autofix', () => {
     expect(both.output).not.toContain('Starting scan');
   });
 
+  it('refuses --fix-rules with no value', () => {
+    const root = target();
+    const run = runCli(scanArgs(root, ['--fix-rules']), root, scannerPathEnv(bin));
+    expect(run.status).toBe(3);
+    expect(run.output).not.toContain('Starting scan');
+  });
+
   it('refuses a malformed rule document before anything scans', () => {
     const root = target();
     const rules = join(root, 'bad.yml');

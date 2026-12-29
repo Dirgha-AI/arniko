@@ -200,4 +200,58 @@ describe('computing a rule-defined fix', () => {
     expect(report.edits[0]?.deletedRegion).toMatchObject({ startLine: 3, startColumn: column, endLine: 3 });
     expect(readFileSync(join(root, 'app.py'), 'utf8')).toBe('import os\n\nx = "é"; safe()\n');
   });
+
+  it('supports $&, $10 fallback and count in fix-regex replacements', async () => {
+    const root = workspace({ 'app.py': 'import os\n\nx = eval(a) + eval(b)\n' });
+    const rules = [
+      { id: 'arniko.eval', fixRegex: { regex: 'eval\\((\\w+)\\)', replacement: 'safe($&, $1, $10)', count: 2 } },
+    ];
+    const report = await ruleFixesFor([finding('f1', 'arniko.eval', 'app.py', 3)], rules, { root, write: true });
+    expect(report.summary.patched).toBe(1);
+    expect(readFileSync(join(root, 'app.py'), 'utf8')).toBe('import os\n\nx = safe(eval(a), a, a0) + safe(eval(b), b, b0)\n');
+  });
+
+  it('replaces only the first match when count is one', async () => {
+    const root = workspace({ 'app.py': 'import os\n\nx = eval(a) + eval(b)\n' });
+    const rules = [{ id: 'arniko.eval', fixRegex: { regex: 'eval\\((\\w+)\\)', replacement: 'safe($1)', count: 1 } }];
+    const report = await ruleFixesFor([finding('f1', 'arniko.eval', 'app.py', 3)], rules, { root, write: true });
+    expect(report.summary.patched).toBe(1);
+    expect(readFileSync(join(root, 'app.py'), 'utf8')).toBe('import os\n\nx = safe(a) + eval(b)\n');
+  });
+
+  it('rejects a fix-regex that matches but does not change the line', async () => {
+    const root = workspace({ 'app.py': 'import os\n\neval(user_input)\n' });
+    const rules = [{ id: 'arniko.eval', fixRegex: { regex: 'eval', replacement: 'eval' } }];
+    const report = await ruleFixesFor([finding('f1', 'arniko.eval', 'app.py', 3)], rules, { root, write: true });
+    expect(report.summary.rejected).toBe(1);
+    expect(report.outcomes[0]?.reason).toContain('would not change');
+  });
+
+  it('records one edit when two findings produce the same fix', async () => {
+    const root = workspace({ 'app.py': 'import os\n\neval(user_input)\n' });
+    const rules = [{ id: 'arniko.eval', fix: 'safe()' }];
+    const findings = [finding('f1', 'arniko.eval', 'app.py', 3), finding('f2', 'arniko.eval', 'app.py', 3)];
+    const report = await ruleFixesFor(findings, rules, { root, write: true });
+    expect(report.summary.patched).toBe(2);
+    expect(report.edits).toHaveLength(1);
+    expect(readFileSync(join(root, 'app.py'), 'utf8')).toBe('import os\n\nsafe()\n');
+  });
+
+  it('reports a column past the end of the line', async () => {
+    const root = workspace({ 'app.py': 'import os\n\neval(user_input)\n' });
+    const rules = [{ id: 'arniko.eval', fix: 'safe()' }];
+    const report = await ruleFixesFor([finding('f1', 'arniko.eval', 'app.py', 3, 99)], rules, { root, write: true });
+    expect(report.summary.declined).toBe(1);
+    expect(report.outcomes[0]?.reason).toContain('past the end of line 3');
+  });
+
+  it('refuses to write a fix outside the root', async () => {
+    const root = workspace({ 'app.py': 'import os\n\neval(user_input)\n' });
+    const outside = workspace({ 'app.py': 'import os\n\neval(user_input)\n' });
+    const rules = [{ id: 'arniko.eval', fix: 'safe()' }];
+    const report = await ruleFixesFor([finding('f1', 'arniko.eval', join(outside, 'app.py'), 3)], rules, { root, write: true });
+    expect(report.summary.rejected).toBe(1);
+    expect(report.outcomes[0]?.reason).toContain('outside the root');
+    expect(readFileSync(join(outside, 'app.py'), 'utf8')).toBe('import os\n\neval(user_input)\n');
+  });
 });

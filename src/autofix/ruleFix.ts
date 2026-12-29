@@ -154,20 +154,28 @@ function lineBounds(text: string, line: number): { start: number; end: number } 
   return current === line ? { start, end: text.length } : null;
 }
 
-function replaceWithCount(span: string, rule: RuleFixRegex): string {
+function replaceWithCount(span: string, rule: RuleFixRegex): { text: string; matched: boolean } {
   const regex = new RegExp(rule.regex, rule.count === undefined ? 'u' : 'gu');
   let remaining = rule.count ?? 1;
-  return span.replace(regex, (...args) => {
+  let matched = false;
+  const text = span.replace(regex, (...args) => {
     if (remaining <= 0) return String(args[0]);
     remaining -= 1;
+    matched = true;
     const groups = args.slice(0, -2);
     return rule.replacement.replace(/\$(\$|&|\d{1,2})/g, (whole, token: string) => {
       if (token === '$') return '$';
       if (token === '&') return String(groups[0] ?? '');
       const index = Number(token);
-      return index < groups.length ? String(groups[index] ?? '') : whole;
+      if (index >= 1 && index < groups.length) return String(groups[index] ?? '');
+      if (token.length === 2) {
+        const first = Number(token[0]);
+        if (first >= 1 && first < groups.length) return String(groups[first] ?? '') + token[1];
+      }
+      return whole;
     });
   });
+  return { text, matched };
 }
 
 interface Candidate {
@@ -200,13 +208,17 @@ function candidateFor(
       : 1;
   const start = Math.min(bounds.start + (column - 1), bounds.end);
   const span = text.slice(start, bounds.end);
-  if (span.length === 0) return { ok: false, status: 'declined', reason: `line ${line} of ${file} is empty, so there is no text to replace` };
+  if (span.length === 0) {
+    const reason = bounds.end === bounds.start ? `line ${line} of ${file} is empty, so there is no text to replace` : `column ${column} is past the end of line ${line} of ${file}, so there is no text to replace`;
+    return { ok: false, status: 'declined', reason };
+  }
   let insertedContent: string;
   if (rule.fix !== undefined) {
     insertedContent = rule.fix;
   } else if (rule.fixRegex) {
-    insertedContent = replaceWithCount(span, rule.fixRegex);
-    if (insertedContent === span) return { ok: false, status: 'declined', reason: `fix-regex for rule ${rule.id} did not match line ${line} of ${file}` };
+    const replaced = replaceWithCount(span, rule.fixRegex);
+    if (!replaced.matched) return { ok: false, status: 'declined', reason: `fix-regex for rule ${rule.id} did not match line ${line} of ${file}` };
+    insertedContent = replaced.text;
   } else {
     return { ok: false, status: 'no-rule', reason: `rule ${rule.id} defines no fix` };
   }
@@ -239,7 +251,7 @@ export async function ruleFixesFor(
     summary[status] += 1;
   };
 
-  const files = new Map<string, { text: string; candidates: Candidate[] }>();
+  const files = new Map<string, { text: string; byteLength: number; candidates: Candidate[] }>();
   for (const finding of findings) {
     const rule = finding.rule ? byRule.get(finding.rule) : undefined;
     if (!rule) {
@@ -256,7 +268,8 @@ export async function ruleFixesFor(
     let state = files.get(absolute);
     if (!state) {
       try {
-        state = { text: readFileSync(absolute, 'utf8'), candidates: [] };
+        const bytes = readFileSync(absolute);
+        state = { text: bytes.toString('utf8'), byteLength: bytes.length, candidates: [] };
       } catch (error) {
         record(finding, rule.id, 'file-unreadable', `the file could not be read: ${messageOf(error)}`);
         continue;
@@ -276,6 +289,7 @@ export async function ruleFixesFor(
     const file = state.candidates[0]?.file ?? absolute;
     const language = languageOfFile(file);
     const accepted: Candidate[] = [];
+    const owners = new Set<Candidate>();
     const fileEdits: Edit[] = [];
     for (const candidate of state.candidates) {
       const edit: Edit = { start: candidate.start, end: candidate.end, text: candidate.insertedContent };
@@ -285,16 +299,23 @@ export async function ruleFixesFor(
         continue;
       }
       if (editsCollide([...fileEdits, edit])) {
-        record(candidate.finding, candidate.rule.id, 'rejected', `the fix for rule ${candidate.rule.id} overlaps another rule fix in ${file}, so neither was applied`);
+        record(candidate.finding, candidate.rule.id, 'rejected', `the fix for rule ${candidate.rule.id} overlaps another rule fix in ${file}, so it was not applied`);
         continue;
       }
       fileEdits.push(edit);
+      owners.add(candidate);
       accepted.push(candidate);
     }
     if (accepted.length === 0) continue;
     if (!language) {
       for (const candidate of accepted) {
         record(candidate.finding, candidate.rule.id, 'rejected', `no parser for ${path.extname(file) || 'a file with no extension'}, so the patched source could not be re-parsed`);
+      }
+      continue;
+    }
+    if (Buffer.byteLength(state.text, 'utf8') !== state.byteLength) {
+      for (const candidate of accepted) {
+        record(candidate.finding, candidate.rule.id, 'rejected', 'the file is not valid UTF-8, so the bytes written back would differ from the bytes on disk');
       }
       continue;
     }
@@ -332,21 +353,23 @@ export async function ruleFixesFor(
       }
     }
     for (const candidate of accepted) {
-      edits.push({
-        findingId: candidate.finding.id,
-        ruleId: candidate.rule.id,
-        file: candidate.file,
-        start: candidate.start,
-        end: candidate.end,
-        deletedRegion: {
-          startLine: candidate.line,
-          startColumn: candidate.column,
-          endLine: candidate.line,
-          endColumn: candidate.column + (candidate.end - candidate.start),
-        },
-        insertedContent: candidate.insertedContent,
-        description: `Apply the rule-defined fix for ${candidate.rule.id}`,
-      });
+      if (owners.has(candidate)) {
+        edits.push({
+          findingId: candidate.finding.id,
+          ruleId: candidate.rule.id,
+          file: candidate.file,
+          start: candidate.start,
+          end: candidate.end,
+          deletedRegion: {
+            startLine: candidate.line,
+            startColumn: candidate.column,
+            endLine: candidate.line,
+            endColumn: candidate.column + (candidate.end - candidate.start),
+          },
+          insertedContent: candidate.insertedContent,
+          description: `Apply the rule-defined fix for ${candidate.rule.id}`,
+        });
+      }
       record(candidate.finding, candidate.rule.id, 'patched');
     }
   }
