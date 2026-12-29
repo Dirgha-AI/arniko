@@ -27,6 +27,7 @@ import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseClojureFile } from './parse/clojure.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -161,8 +162,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 21 binds a Lua call through a `require`d module to the function in that file,
  * and keeps an unbound Lua dotted call open when the repository defines the
  * method's name.
+ * 22 binds Clojure: a bare call to the `defn` of the same name in its own
+ * namespace, a namespace-qualified call `demo.core/run` through the file that
+ * declares that namespace, and a `:refer`red name through its import.
  */
-const RESOLVER_VERSION = 21;
+const RESOLVER_VERSION = 22;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -222,8 +226,10 @@ const RESOLVER_VERSION = 21;
  * 22 adds XML: `.xml` files are parsed by `parse/xml.ts` instead of being left
  * outside the denominator, and a document the grammar rejects becomes a parse
  * failure rather than an unread file.
+ * 23 adds Clojure: `.clj`, `.cljs` and `.cljc` files are parsed by
+ * `parse/clojure.ts` instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 22;
+const PARSER_VERSION = 23;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -519,6 +525,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                           ? await parseSolidityFile(file.path, source)
                                           : file.lang === 'xml'
                                             ? await parseXmlFile(file.path, source)
+                                          : file.lang === 'clj'
+                                            ? await parseClojureFile(file.path, source)
                                             : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
