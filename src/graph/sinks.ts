@@ -546,6 +546,7 @@ const OCAML_SINKS: Record<string, SinkMatch> = {
   'Unix.create_process_env': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
   'Marshal.from_string': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
   'Marshal.from_channel': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'Marshal.from_bytes': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
   open_out: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
   open_out_bin: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
   open_out_gen: { kind: 'fs_write', cwe: SINK_CWE.fs_write },

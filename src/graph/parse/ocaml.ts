@@ -241,7 +241,10 @@ export class OcamlExtractor {
       };
       this.out.functions.push(fn);
       this.scopes.push({ funcId: id, qname, locals: new Set(params.map((param) => param.name)) });
-      if (body) this.walk(body);
+      if (body) {
+        this.walk(body);
+        this.out.returns.push({ func: id, value: this.refsOf(body, false), line: line(body) });
+      }
       this.scopes.pop();
       return;
     }
@@ -364,13 +367,24 @@ export class OcamlExtractor {
     if (from.built) into.built = true;
   }
 
-  private refsOf(node: TsNode): RefSet {
+  private refsOf(node: TsNode, record = true): RefSet {
     const out: RefSet = { refs: [], calls: [], built: false };
-    this.collectRefs(node, out);
+    this.collectRefs(node, out, record);
     return out;
   }
 
-  private collectRefs(node: TsNode, out: RefSet): void {
+  private findRecordedCall(node: TsNode, calleeText: string): string | null {
+    const caller = this.currentFunc();
+    for (let index = this.out.calls.length - 1; index >= 0; index -= 1) {
+      const call = this.out.calls[index];
+      if (call && call.file === this.rel && call.line === line(node) && call.calleeText === calleeText && call.caller === caller) {
+        return call.id;
+      }
+    }
+    return null;
+  }
+
+  private collectRefs(node: TsNode, out: RefSet, record = true): void {
     switch (node.type) {
       case 'value_path':
       case 'field_get_expression': {
@@ -387,26 +401,38 @@ export class OcamlExtractor {
       case 'infix_expression': {
         const op = this.operatorOf(node);
         if (op === '|>') {
-          const call = this.recordPipe(node);
-          if (call && !out.calls.includes(call.id)) out.calls.push(call.id);
+          if (record) {
+            const call = this.recordPipe(node);
+            if (call && !out.calls.includes(call.id)) out.calls.push(call.id);
+          } else {
+            const right = node.childForFieldName('right');
+            const id = right ? this.findRecordedCall(node, text(right)) : null;
+            if (id && !out.calls.includes(id)) out.calls.push(id);
+          }
           return;
         }
         if (op === '^') out.built = true;
         const left = node.childForFieldName('left');
         const right = node.childForFieldName('right');
-        if (left) this.collectRefs(left, out);
-        if (right) this.collectRefs(right, out);
+        if (left) this.collectRefs(left, out, record);
+        if (right) this.collectRefs(right, out, record);
         return;
       }
       case 'application_expression': {
-        const call = this.recordCall(node);
-        if (call && !out.calls.includes(call.id)) out.calls.push(call.id);
+        if (record) {
+          const call = this.recordCall(node);
+          if (call && !out.calls.includes(call.id)) out.calls.push(call.id);
+        } else {
+          const fnNode = node.childForFieldName('function') ?? node.namedChildren[0];
+          const id = fnNode ? this.findRecordedCall(node, text(fnNode)) : null;
+          if (id && !out.calls.includes(id)) out.calls.push(id);
+        }
         return;
       }
       case 'string':
         return;
       default:
-        for (const child of node.namedChildren) this.collectRefs(child, out);
+        for (const child of node.namedChildren) this.collectRefs(child, out, record);
     }
   }
 }

@@ -62,6 +62,18 @@ const BROKEN = `let run_job cmd =
   ignore (Sys.command cmd)
 let oops =
 `;
+const STDIN_ONLY = `let echo_line () =
+  let line = input_line stdin in
+  ignore (Sys.command line)
+`;
+const RETURN_FLOW = `let identity x = x
+
+let () =
+  let cmd = identity Sys.argv.(1) in
+  ignore (Sys.command cmd)
+`;
+const MARSHAL = `let decode payload = Marshal.from_bytes payload 0
+`;
 
 function lineIn(source: string, needle: string): number {
   const index = source.split('\n').findIndex((entry) => entry.includes(needle));
@@ -92,6 +104,9 @@ beforeEach(() => {
   fs.writeFileSync(path.join(root, 'main.ml'), MAIN);
   fs.writeFileSync(path.join(root, 'literal.ml'), LITERAL);
   fs.writeFileSync(path.join(root, 'broken.ml'), BROKEN);
+  fs.writeFileSync(path.join(root, 'stdin_only.ml'), STDIN_ONLY);
+  fs.writeFileSync(path.join(root, 'return_flow.ml'), RETURN_FLOW);
+  fs.writeFileSync(path.join(root, 'marshal.ml'), MARSHAL);
   fs.writeFileSync(path.join(root, 'web.mli'), 'val run_job : string -> int -> string\n');
 });
 
@@ -148,6 +163,21 @@ describe('the OCaml extractor', () => {
     expect(parsed.assigns.find((assign) => assign.target === 'line')?.value.calls).toEqual([call?.id]);
   });
 
+  it('records `Marshal.from_bytes` as a deserialisation sink', async () => {
+    const parsed = await parseOcamlFile('marshal.ml', MARSHAL);
+    const sink = parsed.sinks.find((entry) => entry.text === 'Marshal.from_bytes');
+    expect(sink?.kind).toBe('deserialization');
+    expect(sink?.cwe).toBe('CWE-502');
+    expect(sink?.args.refs).toEqual([`marshal.ml:Marshal.decode:${lineIn(MARSHAL, 'let decode')}::payload`]);
+  });
+
+  it('records the function body as a return value', async () => {
+    const parsed = await parseOcamlFile('return_flow.ml', RETURN_FLOW);
+    const identity = parsed.functions.find((fn) => fn.qname === 'Return_flow.identity');
+    const ret = parsed.returns.find((entry) => entry.func === identity?.id);
+    expect(ret?.value.refs).toEqual([`${identity?.id}::x`]);
+  });
+
   it('reports a syntax error instead of an empty parse', async () => {
     const parsed = await parseOcamlFile('broken.ml', BROKEN);
     expect(parsed.parseError).toBeDefined();
@@ -158,7 +188,7 @@ describe('the walk counts OCaml files as modelled', () => {
   it('files a `.ml` file under modelled and a `.mli` signature as unmodelled source', () => {
     const walk = walkRepository(root);
     expect(walk.modelled.map((file) => file.path).sort()).toEqual([
-      'broken.ml', 'literal.ml', 'main.ml', 'web.ml',
+      'broken.ml', 'literal.ml', 'main.ml', 'marshal.ml', 'return_flow.ml', 'stdin_only.ml', 'web.ml',
     ]);
     expect(walk.unanalysed.filter((entry) => entry.reason === 'language_not_modelled').map((entry) => entry.path)).toEqual([
       'web.mli',
@@ -176,11 +206,21 @@ describe.skipIf(!HAS_SQLITE)('OCaml in the graph', () => {
     expect(new Set(result.path.map((hop) => hop.function)).size).toBeGreaterThan(1);
   });
 
-  it('proves stdin from `input_line` reaching `run_job`', async () => {
+  it('proves stdin from `input_line` reaching a sink in a file with no argv path', async () => {
     await index();
-    const result = tracer.trace({ file: 'web.ml', line: lineIn(WEB, 'let out = Sys.command cmd in'), cwe: 'CWE-78' });
+    const result = tracer.trace({ file: 'stdin_only.ml', line: lineIn(STDIN_ONLY, 'Sys.command line'), cwe: 'CWE-78' });
     expect(result.state).toBe('exploitable');
     expect(result.evidence).toBe('taint');
+    expect(result.sink?.kind).toBe('command_exec');
+    expect(result.path.some((hop) => hop.function === 'Stdin_only.echo_line')).toBe(true);
+  });
+
+  it('proves `Sys.argv.(1)` reaching a sink through a function return value', async () => {
+    await index();
+    const result = tracer.trace({ file: 'return_flow.ml', line: lineIn(RETURN_FLOW, 'Sys.command cmd'), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+    expect(result.evidence).toBe('taint');
+    expect(result.path.some((hop) => hop.function === 'Return_flow.identity')).toBe(true);
   });
 
   it('reports a literal command as reachable, never exploitable', async () => {
