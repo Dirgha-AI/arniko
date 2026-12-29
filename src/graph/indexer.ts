@@ -29,6 +29,7 @@ import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
 import { parseJuliaFile } from './parse/julia.js';
 import { parseHtmlFile } from './parse/html.js';
+import { parseClojureFile } from './parse/clojure.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -163,11 +164,14 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 21 binds a Lua call through a `require`d module to the function in that file,
  * and keeps an unbound Lua dotted call open when the repository defines the
  * method's name.
- * 22 binds a Julia or OCaml module-qualified call to the function the same file
+ * 22 binds Clojure: a bare call to the `defn` of the same name in its own
+ * namespace, a namespace-qualified call `demo.core/run` through the file that
+ * declares that namespace, and a `:refer`red name through its import.
+ * 23 binds a Julia module-qualified call to the function the repository
  * declares under that name, and keeps an unbound module-qualified call open
  * when the repository defines the member's name.
  */
-const RESOLVER_VERSION = 22;
+const RESOLVER_VERSION = 23;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -227,13 +231,15 @@ const RESOLVER_VERSION = 22;
  * 22 adds XML: `.xml` files are parsed by `parse/xml.ts` instead of being left
  * outside the denominator, and a document the grammar rejects becomes a parse
  * failure rather than an unread file.
- * 23 adds HTML: `.html` and `.htm` files are parsed by `parse/html.ts` instead
+ * 23 adds Clojure: `.clj`, `.cljs` and `.cljc` files are parsed by
+ * `parse/clojure.ts` instead of being filed under `language_not_modelled`.
+ * 24 adds HTML: `.html` and `.htm` files are parsed by `parse/html.ts` instead
  * of being left outside the denominator, and a document the grammar rejects
  * becomes a parse failure rather than an unread file.
- * 24 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
+ * 25 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
  * filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 24;
+const PARSER_VERSION = 25;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -533,6 +539,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                               ? await parseHtmlFile(file.path, source)
                                               : file.lang === 'jl'
                                                 ? await parseJuliaFile(file.path, source)
+                                              : file.lang === 'clj'
+                                                ? await parseClojureFile(file.path, source)
                                             : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);

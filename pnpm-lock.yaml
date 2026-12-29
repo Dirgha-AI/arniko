@@ -253,6 +253,12 @@ importers:
       tree-sitter-typescript:
         specifier: 0.23.2
         version: 0.23.2(tree-sitter@0.25.1)
+      tree-sitter-wasm:
+        specifier: 2.0.5
+        version: 2.0.5
+      web-tree-sitter:
+        specifier: 0.27.3
+        version: 0.27.3
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -3100,6 +3106,9 @@ packages:
       tree-sitter:
         optional: true
 
+  tree-sitter-wasm@2.0.5:
+    resolution: {integrity: sha512-aBpAQT6mm1ARdBq8sD2ynKk01GPDwmq7F8sZsz5CbfVi8ucYFfAF/IkZlHyGMfa13LSnjvSERcWHWgQmrYO8Yg==}
+
   tree-sitter@0.25.1:
     resolution: {integrity: sha512-mrcEdkYtHfrK1A6fs3O6FxkBo0Qig5XUXqHhxUOQu0bmPo00QF4XaSx4edpazdHwxnSCjlGKGgIqWdaN4dvTLA==}
 
@@ -3259,6 +3268,9 @@ packages:
         optional: true
       jsdom:
         optional: true
+
+  web-tree-sitter@0.27.3:
+    resolution: {integrity: sha512-SBd9kag4k16bwomKQ/vMEEAZGsgJkIGaDErvOrCPgRM9W1pPe5C3YOnmQnvEWovAEGEVccm+qgdt3rWkD8Q0pA==}
 
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
@@ -5823,6 +5835,8 @@ snapshots:
     optionalDependencies:
       tree-sitter: 0.25.1
 
+  tree-sitter-wasm@2.0.5: {}
+
   tree-sitter@0.25.1:
     dependencies:
       node-addon-api: 8.9.2
@@ -5968,6 +5982,8 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+
+  web-tree-sitter@0.27.3: {}
 
   which@2.0.2:
     dependencies:

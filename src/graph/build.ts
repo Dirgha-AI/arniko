@@ -188,6 +188,8 @@ export interface ResolverOptions {
 
 export class Resolver {
   private readonly fnsByFile = new Map<string, FuncRec[]>();
+  /** Clojure namespace declared by `(ns …)` to the file that declares it. */
+  private readonly cljNamespaces = new Map<string, string>();
   private readonly classesByFile = new Map<string, Map<string, ClassRec>>();
   private readonly importsByFile = new Map<string, ParsedFile['imports']>();
   private readonly ctorByVar = new Map<string, string>();
@@ -366,6 +368,7 @@ export class Resolver {
       this.fnsByFile.set(file.path, file.functions);
       this.classesByFile.set(file.path, new Map(file.classes.map((c) => [c.name, c])));
       this.importsByFile.set(file.path, file.imports);
+      if (file.lang === 'clj' && file.pkg) this.cljNamespaces.set(file.pkg, file.path);
       if (file.path.endsWith('.go')) {
         const dir = path.posix.dirname(file.path);
         const list = this.goDirFiles.get(dir) ?? [];
@@ -1229,6 +1232,15 @@ export class Resolver {
     // a function the repository declares, so a site whose member exists here
     // stays open instead of becoming library code with no edge.
     if ((call.file.endsWith('.jl') || call.file.endsWith('.ml')) && call.prop) return this.nameIndex.has(call.prop);
+    // A Clojure call through a namespace this tree does not declare is library
+    // code unless the repository defines the var's name; a qualified call that
+    // names a repo namespace was already bound by `cljCall` above.
+    if (
+      (call.file.endsWith('.clj') || call.file.endsWith('.cljs') || call.file.endsWith('.cljc')) &&
+      call.prop
+    ) {
+      return this.nameIndex.has(call.prop);
+    }
     if (call.prop) return false;
     const name = call.calleeText;
     // `cls(...)` in a classmethod builds an instance of the class itself, the
@@ -1556,6 +1568,39 @@ export class Resolver {
     return candidates.length === 1 ? (candidates[0] ?? null) : null;
   }
 
+  /**
+   * Clojure resolves by var, not by file member: a bare call names the `defn`
+   * of that name in its own namespace (the same file), a qualified call
+   * `demo.core/run` names the file whose `(ns demo.core)` declares that
+   * namespace — directly or through the `:as` alias the file's `:require` gave
+   * it — and a `:refer`red name resolves through its import. A namespace this
+   * tree does not declare is library code and is never guessed from a
+   * same-named function somewhere else.
+   */
+  private cljCall(call: CallRec): FuncRec | null {
+    const file = this.files.get(call.file);
+    if (!file) return null;
+    if (call.prop) {
+      const alias = file.imports.find((imp) => imp.namespace === call.root);
+      const target = this.cljNamespaces.get(alias ? alias.source : call.root);
+      if (!target) return null;
+      const candidates = (this.fnsByFile.get(target) ?? []).filter(
+        (fn) => fn.kind !== 'module' && fn.name === call.prop,
+      );
+      return candidates.length === 1 ? (candidates[0] ?? null) : null;
+    }
+    const referred = file.imports.find((imp) => imp.names.some((name) => name.local === call.calleeText));
+    if (referred) {
+      const target = this.cljNamespaces.get(referred.source);
+      const candidates = (target ? (this.fnsByFile.get(target) ?? []) : []).filter(
+        (fn) => fn.kind !== 'module' && fn.name === call.calleeText,
+      );
+      if (candidates.length === 1) return candidates[0] ?? null;
+    }
+    const local = file.functions.filter((fn) => fn.kind !== 'module' && fn.name === call.calleeText);
+    return local.length === 1 ? (local[0] ?? null) : null;
+  }
+
   resolveCall(call: CallRec, caller: FuncRec): FuncRec | null {
     const file = call.file;
     const { root, prop, calleeText } = call;
@@ -1591,6 +1636,10 @@ export class Resolver {
     }
     if (file.endsWith('.lua')) {
       const bound = this.luaCall(call);
+      if (bound) return bound;
+    }
+    if (file.endsWith('.clj') || file.endsWith('.cljs') || file.endsWith('.cljc')) {
+      const bound = this.cljCall(call);
       if (bound) return bound;
     }
 
