@@ -59,7 +59,7 @@ real built CLI. Only the third-party binaries are controlled.
 | `empty-repo` | empty | Two in-process scanners complete over a tree with no source files. |
 | `empty-repo-opengrep` | empty | Opengrep reads no files and must skip rather than call it complete. |
 | `clean-repo` | clean | Every requested scanner completes and finds nothing. |
-| `unsupported-languages` | unsupported | Only Haskell and Lua files: the file census must name them as unmodelled. |
+| `unsupported-languages` | unsupported | Haskell is unmodelled and Lua is modelled: the file census must name `main.hs` as not in a modelled language and `script.lua` as no code analysis ran. |
 | `scanner-version-unverified` | clean | The version probe fails: failed, not missing. |
 | `scanner-reports-errors` | clean | Bandit exits 0 with errors and no results: failed, not clean. |
 | `unknown-scanner` | clean | A requested name is not registered: skipped and named. |
