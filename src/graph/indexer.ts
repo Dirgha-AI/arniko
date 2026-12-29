@@ -38,6 +38,7 @@ import { parseSchemeFile } from './parse/scheme.js';
 import { parseCairoFile } from './parse/cairo.js';
 import { parseCircomFile } from './parse/circom.js';
 import { parseJsonnetFile } from './parse/jsonnet.js';
+import { parseMoveFile } from './parse/move.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -185,8 +186,11 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * name — Lisp has no per-file namespace, so a call in one file reaches a
  * `defun` in another — and keeps an unbound one open when a function of the
  * name exists. An implementation package (`cl`, `uiop`, `sb-ext`) is external.
+ * 26 adds Move: a bare call binds only to the exact declared function in its
+ * own file and module, generic arguments are syntax evidence, and other-file
+ * names are not address, object or generic evidence.
  */
-const RESOLVER_VERSION = 25;
+const RESOLVER_VERSION = 26;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -271,8 +275,10 @@ const RESOLVER_VERSION = 25;
  * being filed under `language_not_modelled`.
  * 33 adds Cairo: `.cairo` files are parsed by `parse/cairo.ts` instead of
  * being filed under `language_not_modelled`.
+ * 34 adds Move: `.move` files are parsed by `parse/move.ts` instead of being
+ * filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 33;
+const PARSER_VERSION = 34;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -590,7 +596,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                                 ? parseJsonnetFile(file.path, source)
                                                                 : file.lang === 'cairo'
                                                                   ? parseCairoFile(file.path, source)
-                                                                  : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                                  : file.lang === 'move'
+                                                                    ? await parseMoveFile(file.path, source)
+                                                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

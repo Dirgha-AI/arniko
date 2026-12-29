@@ -71,8 +71,8 @@ arniko graph stats
 ## What it builds
 
 **Parser** (`parse/typescript.ts`, `parse/python.ts`, and one extractor per
-language). One tree-sitter pass per
-file produces a `ParsedFile`: functions (with kind, class, parameters, start and
+language). A grammar-based language uses one tree-sitter pass; the built-in Move
+reader uses a deterministic token and declaration walk. Each pass produces a `ParsedFile`: functions (with kind, class, parameters, start and
 end line), classes with base classes, calls with the symbol references in each
 argument, assignments, returns, sinks, framework route registrations, and argv
 / stdin reads. Symbol references are frozen to a fully qualified key,
@@ -82,7 +82,7 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
-Scheme, OCaml, Jsonnet, Circom and Cairo. A JSON or XML document is data and an HTML document is markup
+Scheme, OCaml, Jsonnet, Circom, Cairo and Move. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
@@ -97,8 +97,35 @@ Clojure is read by the WebAssembly grammar in `tree-sitter-wasm` through
 `web-tree-sitter`, so it needs no compiler at install time; `defn`/`defn-`/`defmacro`
 and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
 alias expands for sink matching, and `let`-style bindings are recorded as
-assignments. `arniko graph languages` prints each language's identity, lifecycle
-and declared maturity (`docs/languages.md`). Skipped: everything under
+assignments.
+
+#### Move core and Aptos evidence (SEM-LANG-043)
+
+`parse/move.ts` reads `.move` without a new dependency or build toolchain. Move
+on Aptos and Move on Sui share that one `move` identity; the filename alone does
+not establish a dialect. The reader records modules, attributes, `use` paths,
+grouped aliases, resources, constants, functions and native signatures,
+visibility and transaction-entry idioms, generic parameters and calls, local
+value references, assignments, aborts and returns. Every declaration and call
+anchor is 1-based. Strings, nested comments, grouping and generic/comparison
+boundaries are consumed deterministically. An unterminated literal or comment,
+unbalanced delimiter, malformed declaration or unsupported top-level `script`
+sets `parseError`; the index reports `parse_failure` rather than an empty
+successful analysis.
+
+For Aptos, named `event`/`signer` calls are retained with their arguments and
+value references. They are not promoted to filesystem or command sinks. Local
+functions resolve by their declared name or exact qualified name; unique names
+in other files, address linking, generic dispatch and nonlocal object flow stay
+unresolved. An `entry`/`public(script)`/`public(package)` parameter is
+caller-provided transaction evidence, **not** proof of a remote attacker.
+Dialect-unknown files still parse as Move core. This row claims no sink,
+source, taint or cross-file maturity and no GA/Beta status; Sui's object and
+standard-library evidence is the separate SEM-LANG-044 work item. ADR-0063
+records the shared-identity and local-binding boundary.
+`arniko graph languages` prints each
+language's identity, lifecycle and declared maturity (`docs/languages.md`).
+Skipped: everything under
 `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a

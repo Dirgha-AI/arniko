@@ -78,6 +78,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'circom', lang: 'circom', aliases: [], grammar: null },
   { id: 'jsonnet', lang: 'jsonnet', aliases: [], grammar: null },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
+  { id: 'move', lang: 'move', aliases: ['move-on-aptos', 'move-on-sui'], grammar: 'native:src/graph/parse/move.ts' },
   {
     id: 'terraform',
     lang: null,
