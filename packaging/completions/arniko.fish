@@ -36,7 +36,7 @@ complete -c arniko -l help
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l image -r -F
-complete -c arniko -n '__fish_seen_subcommand_from scan' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from scan' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l all
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l graph -r -F
@@ -62,7 +62,7 @@ complete -c arniko -n '__fish_seen_subcommand_from cost' -l diff
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l all
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l token-price -x
-complete -c arniko -n '__fish_seen_subcommand_from cost' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from cost' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from sbom' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from sbom' -l output -r -F
@@ -79,10 +79,10 @@ complete -c arniko -n '__fish_seen_subcommand_from licenses' -l all
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l check -x
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l metrics
 complete -c arniko -n '__fish_seen_subcommand_from shield' -l target -r -F
-complete -c arniko -n '__fish_seen_subcommand_from shield' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from shield' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from compliance' -l findings -r -F
 complete -c arniko -n '__fish_seen_subcommand_from compliance' -l frameworks -x -a 'soc2 iso27001 pci-dss nis2 iec62443 nist800-53'
-complete -c arniko -n '__fish_seen_subcommand_from compliance' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from compliance' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from compliance' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from annex' -l findings -r -F
 complete -c arniko -n '__fish_seen_subcommand_from annex' -l sbom -r -F
@@ -93,11 +93,11 @@ complete -c arniko -n '__fish_seen_subcommand_from annex' -l format -x -a 'md js
 complete -c arniko -n '__fish_seen_subcommand_from annex' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from annex' -l json -x
 complete -c arniko -n '__fish_seen_subcommand_from iac' -l target -r -F
-complete -c arniko -n '__fish_seen_subcommand_from iac' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from iac' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from iac' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from iac' -l framework -x -a 'terraform kubernetes dockerfile cloudformation'
 complete -c arniko -n '__fish_seen_subcommand_from context' -l target -r -F
-complete -c arniko -n '__fish_seen_subcommand_from context' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from context' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from context' -l output -r -F
 complete -c arniko -n '__fish_seen_subcommand_from context' -l findings -r -F
 complete -c arniko -n '__fish_seen_subcommand_from ci' -l base -x
@@ -127,7 +127,7 @@ complete -c arniko -n '__fish_seen_subcommand_from deps' -l offline
 complete -c arniko -n '__fish_seen_subcommand_from deps' -l base-url -x
 complete -c arniko -n '__fish_seen_subcommand_from deps' -l max-age-days -x
 complete -c arniko -n '__fish_seen_subcommand_from deps' -l fail-on -x -a 'exploitable:critical reachable:critical present:critical unreachable:critical not_applicable:critical unknown:critical critical high medium low info none'
-complete -c arniko -n '__fish_seen_subcommand_from deps' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from deps' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from verify' -l finding -x
 complete -c arniko -n '__fish_seen_subcommand_from verify' -l cwe -x
 complete -c arniko -n '__fish_seen_subcommand_from verify' -l graph-state -x -a 'exploitable reachable present unreachable not_applicable unknown'
@@ -167,7 +167,7 @@ complete -c arniko -n '__fish_seen_subcommand_from bundle' -l no-gzip
 complete -c arniko -n '__fish_seen_subcommand_from bundle' -l json
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l base -x
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l head -x
-complete -c arniko -n '__fish_seen_subcommand_from loop' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from loop' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l out -r -F
 complete -c arniko -n '__fish_seen_subcommand_from loop' -l json
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l store -r -F
@@ -183,7 +183,7 @@ complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l out -r -F
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l title
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l port -x
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l host
-complete -c arniko -n '__fish_seen_subcommand_from rules' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv'
+complete -c arniko -n '__fish_seen_subcommand_from rules' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l engine
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l timeout
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l json

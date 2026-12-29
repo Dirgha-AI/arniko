@@ -53,7 +53,7 @@ _arniko() {
         sbom) compadd -- cyclonedx-json spdx-json; return ;;
         licenses) compadd -- table json md; return ;;
         annex) compadd -- md json; return ;;
-        *) compadd -- table text json sarif junit gitlab github checkstyle csv; return ;;
+        *) compadd -- table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json; return ;;
       esac
       ;;
     --fail-on) compadd -- exploitable:critical reachable:critical present:critical unreachable:critical not_applicable:critical unknown:critical critical high medium low info none; return ;;

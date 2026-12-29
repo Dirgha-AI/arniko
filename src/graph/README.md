@@ -81,9 +81,9 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON and Clojure. A JSON document is data
-rather than a program, so it is read and validated but contributes no function,
-call, entry or sink. Clojure is read by the WebAssembly grammar in
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity and Clojure. A JSON document is
+data rather than a program, so it is read and validated but contributes no
+function, call, entry or sink. Clojure is read by the WebAssembly grammar in
 `tree-sitter-wasm` through `web-tree-sitter`, so it needs no compiler at install
 time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions, `-main`
 is the CLI entry, a `:require` alias expands for sink matching, and `let`-style
@@ -750,7 +750,7 @@ Everything is under `src/graph/`, plus:
 - `package.json`: `tree-sitter`, `tree-sitter-typescript`,
   `tree-sitter-javascript`, `tree-sitter-python`, `@tree-sitter-grammars/tree-sitter-kotlin`,
   `tree-sitter-scala`, `tree-sitter-bash`, `@tree-sitter-grammars/tree-sitter-lua`,
-  `tree-sitter-json`, `web-tree-sitter` and `tree-sitter-wasm`.
+  `tree-sitter-json`, `tree-sitter-solidity`, `web-tree-sitter` and `tree-sitter-wasm`.
 - `pnpm-workspace.yaml`: one `allowBuilds` entry per native dependency, including
   each grammar (the grammars ship prebuilt binaries, so the entry only silences
   `ERR_PNPM_IGNORED_BUILDS`).
