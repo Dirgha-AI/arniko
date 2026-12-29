@@ -332,6 +332,7 @@ export function createSinkMatcher(
   if (ctx.lang === 'lua') return luaMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
   if (ctx.lang === 'ml') return ocamlMatcher();
+  if (ctx.lang === 'jl') return juliaMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -442,6 +443,43 @@ function ocamlMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const name = calleeText.startsWith('Stdlib.') ? calleeText.slice(7) : calleeText;
     const rule = OCAML_SINKS[name];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Julia's effects.
+ *
+ * `run` executes a command, and `read`, `readchomp` and `open` execute a
+ * command when the extractor sees a backtick command literal handed to them;
+ * otherwise they read or write a file. `eval`, `include` and the `@eval` macro
+ * execute code, `Downloads.download` and the `HTTP` request functions make an
+ * outbound request, and the SQL clients execute a statement. `Base.` is
+ * stripped so the qualified and bare spellings share one table.
+ */
+const JULIA_SINKS: Record<string, SinkMatch> = {
+  run: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  include: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  '@eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'Downloads.download': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'HTTP.get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'HTTP.post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'HTTP.request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'DBInterface.execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'LibPQ.execute': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  rm: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  mv: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  cp: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  open: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  read: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  readchomp: { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+};
+
+function juliaMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const name = calleeText.startsWith('Base.') ? calleeText.slice(5) : calleeText;
+    const rule = JULIA_SINKS[name];
     return rule ? { ...rule } : null;
   };
 }
