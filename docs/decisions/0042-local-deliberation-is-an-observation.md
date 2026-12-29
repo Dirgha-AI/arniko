@@ -1,4 +1,4 @@
-# 0041. Local deliberation over imported findings is an observation, not a closure
+# 0042. Local deliberation over imported findings is an observation, not a closure
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

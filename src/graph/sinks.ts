@@ -328,7 +328,34 @@ export function createSinkMatcher(
   if (ctx.lang === 'cs') return csharpMatcher();
   if (ctx.lang === 'swift') return swiftMatcher(ctx.imports);
   if (ctx.lang === 'rs') return rustMatcher();
+  if (ctx.lang === 'sh') return shMatcher();
   return tsMatcher(ctx.imports);
+}
+
+/**
+ * Bash's effects.
+ *
+ * A shell command is a call, and the builtins that run a string as code or as a
+ * process are the sinks: `eval` and `source`/`.` execute text, `exec` replaces
+ * the shell with a process, `rm` writes (deletes) a path, and `curl`/`wget`
+ * fetch a URL. The `sh -c` family and the SQL clients are refined by the
+ * extractor, because which argument is dangerous depends on the flag word.
+ */
+const SH_SINKS: Record<string, SinkMatch> = {
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  source: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  '.': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  exec: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  rm: { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  curl: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  wget: { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+};
+
+function shMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = SH_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
 }
 
 /**
