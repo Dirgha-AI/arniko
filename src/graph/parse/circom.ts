@@ -11,9 +11,12 @@ import type { CallRec, FuncRec, ParsedFile, ParamRec, RefSet } from '../types.js
 interface Token { text: string; start: number; end: number; line: number }
 const REFERENCE = /^[A-Za-z_]\w*$/;
 const KEYWORDS = new Set('assert component else for function if include input let log main output parallel pragma public return signal template var'.split(' '));
-const ASSIGN = new Set(['=', '<-', '<--', '<==', '==>', '===', '+=', '-=', '*=', '/=']);
+const NUMBER = /^(?:0[xX][0-9A-Fa-f]+|[0-9]+)$/;
+const ASSIGN = new Set(['=', '<-', '<--', '<==', '==>', '-->', '===', '+=', '-=', '*=', '/=']);
 const PUNCTUATION = '(){}[];,.:?~+-*/%<>=!&|^';
-const OPERATORS = ['<--', '<==', '==>', '===', '<=', '>=', '<<', '>>', '**', '++', '--', '&&', '||', '+=', '-=', '*=', '/=', '==', '!=', '<-'];
+const OPERATORS = ['<--', '<==', '==>', '-->', '===', '<=', '>=', '<<', '>>', '**', '++', '--', '&&', '||', '+=', '-=', '*=', '/=', '==', '!=', '<-'];
+const INFIX = new Set([...ASSIGN, '+', '-', '*', '/', '%', '**', '<', '>', '<=', '>=', '==', '!=', '&&', '||', '&', '|', '^', '<<', '>>']);
+const UNARY = new Set(['+', '-', '!', '~', '++', '--']);
 type Pair = [number, number];
 
 class CircomError extends Error {
@@ -55,8 +58,16 @@ function lex(source: string): Token[] {
       cursor++;
       while (/[A-Za-z0-9_]/.test(source[cursor] ?? '')) cursor++;
     } else if (/\d/.test(char)) {
-      cursor++;
-      while (/\d/.test(source[cursor] ?? '')) cursor++;
+      if (char === '0' && /[xX]/.test(source[cursor + 1] ?? '')) {
+        cursor += 2;
+        if (!/[\da-fA-F]/.test(source[cursor] ?? '')) throw new CircomError(line, 'hex literal needs digits');
+        while (/[\da-fA-F]/.test(source[cursor] ?? '')) cursor++;
+        if (/[A-Za-z0-9_]/.test(source[cursor] ?? '')) throw new CircomError(line, 'invalid hexadecimal literal');
+      } else {
+        cursor++;
+        while (/\d/.test(source[cursor] ?? '')) cursor++;
+        if (/[A-Za-z0-9_]/.test(source[cursor] ?? '')) throw new CircomError(line, 'invalid decimal literal');
+      }
     } else {
       const operator = OPERATORS.find((candidate) => source.startsWith(candidate, cursor));
       if (operator) cursor += operator.length;
@@ -130,26 +141,56 @@ export class CircomExtractor {
   }
 
   /** Exact UTF-16 source offsets for the span, including comments and spaces. */
-  private expression(from: number, to: number): string {
+  private expression(from: number, to: number, allowDeclaration = false): string {
     const first = this.tokens[from];
     const last = this.tokens[to - 1];
     if (from >= to || !first || !last) this.fail(from, 'empty expression');
+    if (allowDeclaration && ['var', 'let'].includes(this.at(from))) from++;
+    let operand = false;
+    let ternary = 0;
     let i = from;
     while (i < to) {
       const token = this.at(i);
       if (['(', '[', '{'].includes(token)) {
+        if (operand && token === '{') this.fail(i, 'invalid expression');
         const end = this.matching(i, token, token === '(' ? ')' : token === '[' ? ']' : '}');
         if (end > to) this.fail(i, 'unterminated expression');
+        if ((end === i + 2 && (!operand || token === '[')) || (!operand && token !== '(')) this.fail(i, 'invalid expression');
+        if (operand && token === '(') {
+          for (const [start, stop] of this.parts(i + 1, end - 1)) this.expression(start, stop);
+        } else if (end > i + 2) this.expression(i + 1, end - 1);
+        operand = true;
         i = end;
-      } else {
-        if ([')', ']', '}'].includes(token)) this.fail(i, 'unexpected delimiter');
-        i++;
+        continue;
       }
+      if ([')', ']', '}'].includes(token)) this.fail(i, 'unexpected delimiter');
+      if (!operand) {
+        if (NUMBER.test(token) || REFERENCE.test(token) || token.startsWith('"')) operand = true;
+        else if (!UNARY.has(token)) this.fail(i, 'expected an operand');
+      } else if (['++', '--'].includes(token)) {
+        // Postfix increment and decrement leave a complete operand.
+      } else if (token === '?') {
+        ternary++;
+        operand = false;
+      } else if (token === ':') {
+        if (ternary === 0) this.fail(i, 'unmatched ternary colon');
+        ternary--;
+        operand = false;
+      } else if (token === ';') {
+        operand = false; // A for header's three expressions are scanned as one span.
+      } else if (INFIX.has(token)) {
+        operand = false;
+      } else if (token === '.' && (REFERENCE.test(this.at(i + 1)) || (NUMBER.test(this.at(i - 1)) && NUMBER.test(this.at(i + 1))))) {
+        i++; // Member suffixes and a pragma's dotted integer version.
+      } else this.fail(i, 'invalid expression sequence');
+      i++;
     }
+    if (!operand) this.fail(to, 'incomplete expression');
+    if (ternary !== 0) this.fail(from, 'incomplete ternary expression');
     return this.source.slice(first.start, last.end);
   }
 
-  private parts(from: number, to: number): Pair[] {
+  private parts(from: number, to: number, separator = ','): Pair[] {
     if (from === to) return [];
     const out: Pair[] = [];
     let start = from;
@@ -161,7 +202,7 @@ export class CircomExtractor {
         if (end > to) this.fail(i, 'unterminated argument or declaration');
         i = end;
       } else {
-        if (token === ',') {
+        if (token === separator) {
           if (start === i) this.fail(i, 'empty list member');
           out.push([start, i]); start = i + 1;
         }
@@ -199,11 +240,13 @@ export class CircomExtractor {
         }
         return open + 1;
       };
-      if (this.at(next) === '[') next = array(next);
-      while (this.at(next) === '.' && REFERENCE.test(this.at(next + 1))) {
-        name += `.${this.at(next + 1)}`;
-        next += 2;
-        if (this.at(next) === '[') next = array(next);
+      while (this.at(next) === '[' || (this.at(next) === '.' && REFERENCE.test(this.at(next + 1)))) {
+        if (this.at(next) === '[') {
+          next = array(next);
+        } else {
+          name += `.${this.at(next + 1)}`;
+          next += 2;
+        }
       }
       if (!KEYWORDS.has(name) && !this.callAt.has(next)) add(name);
       for (const ref of indexRefs) add(ref);
@@ -220,6 +263,7 @@ export class CircomExtractor {
       let nameEnd = i + 1;
       while (this.at(nameEnd) === '.' && REFERENCE.test(this.at(nameEnd + 1))) nameEnd += 2;
       if (this.at(nameEnd) !== '(') { i++; continue; }
+      if (nameEnd !== i + 1 || this.at(i - 1) === '.') this.fail(i, 'qualified calls are outside the declared subset');
       const close = this.matching(nameEnd);
       if (close > to) this.fail(nameEnd, 'unterminated call arguments');
       this.call(i, nameEnd, func);
@@ -249,10 +293,12 @@ export class CircomExtractor {
 
   private assignment(from: number, operator: number, to: number, func: string, target?: string): void {
     this.callsIn(from, operator, func);
+    this.expression(operator + 1, to);
     this.callsIn(operator + 1, to, func);
+    const reverse = ['-->', '==>'].includes(this.at(operator));
     this.out.assigns.push({
-      func, target: target ?? this.expression(from, operator),
-      value: this.values(operator + 1, to, func), line: this.line(from),
+      func, target: target ?? this.expression(reverse ? operator + 1 : from, reverse ? to : operator),
+      value: this.values(reverse ? from : operator + 1, reverse ? operator : to, func), line: this.line(from),
     });
   }
 
@@ -269,8 +315,10 @@ export class CircomExtractor {
     let declaration = false;
     let main = false;
     if (first === 'signal') {
-      if (!['input', 'output'].includes(this.at(start + 1))) this.fail(start, 'signal needs input or output');
-      start += 2;
+      if (func === this.moduleId || func.startsWith(`${this.out.path}#function `)) {
+        this.fail(start, 'signal declaration is only valid in a template');
+      }
+      start += ['input', 'output'].includes(this.at(start + 1)) ? 2 : 1;
       if (this.at(start) === '{') start = this.matching(start, '{', '}');
       declaration = true;
     } else if (first === 'component') {
@@ -308,7 +356,9 @@ export class CircomExtractor {
     let cursor = from + 1;
     if (this.at(cursor) === '(') {
       const close = this.matching(cursor);
-      this.expression(cursor + 1, close - 1);
+      const header = this.parts(cursor + 1, close - 1, kind === 'loop' ? ';' : ',');
+      if (header.length !== (kind === 'loop' ? 3 : 1)) this.fail(cursor, 'invalid control header');
+      header.forEach(([start, end], index) => this.expression(start, end, kind === 'loop' && index === 0));
       this.callsIn(cursor + 1, close - 1, func);
       cursor = close;
     } else this.fail(from, 'control condition needs parentheses');
@@ -340,7 +390,7 @@ export class CircomExtractor {
     });
     if (this.at(paramsClose) !== '{') this.fail(paramsClose, `${kind} needs a body`);
     const close = this.matching(paramsClose, '{', '}');
-    const id = `${this.out.path}#${this.at(name)}`;
+    const id = `${this.out.path}#${kind} ${this.at(name)}:${this.line(from)}`;
     const fn: FuncRec = {
       id, file: this.out.path, qname: this.at(name), name: this.at(name), kind: 'function',
       startLine: this.line(from), endLine: this.line(close - 1), params, exported: false, async: false, decorators: [],

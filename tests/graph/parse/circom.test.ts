@@ -48,11 +48,11 @@ describe('Circom native extractor', () => {
       { qname: 'twice', kind: 'function', startLine: 5, endLine: 7 },
       { qname: 'Witness', kind: 'function', startLine: 9, endLine: 21 },
     ]);
-    expect(parsed.functions.filter(({ kind }) => kind === 'function').map(({ id }) => id)).toEqual(['main.circom#twice', 'main.circom#Witness']);
+    expect(parsed.functions.filter(({ kind }) => kind === 'function').map(({ id }) => id)).toEqual(['main.circom#function twice:5', 'main.circom#template Witness:9']);
     expect(parsed.functions.find(({ name }) => name === 'Witness')?.params).toEqual([{ name: 'N', index: 0, line: 9 }]);
     expect(parsed.calls.map(({ calleeText, line, args }) => ({ calleeText, line, args }))).toEqual([
-      { calleeText: 'Check', line: 12, args: [{ refs: ['main.circom#Witness::N'], calls: [] }] },
-      { calleeText: 'twice', line: 15, args: [{ refs: ['main.circom#Witness::values[...]', 'main.circom#Witness::i'], calls: [] }] },
+      { calleeText: 'Check', line: 12, args: [{ refs: ['main.circom#template Witness:9::N'], calls: [] }] },
+      { calleeText: 'twice', line: 15, args: [{ refs: ['main.circom#template Witness:9::values[...]', 'main.circom#template Witness:9::i'], calls: [] }] },
       { calleeText: 'Witness', line: 23, args: [{ refs: [], calls: [] }] },
     ]);
     expect(parsed.calls.every((call) => call.prop === null && call.dynamic === false)).toBe(true);
@@ -69,14 +69,14 @@ describe('Circom native extractor', () => {
     expect(input).toMatchObject({ target: 'values[N]', value: { refs: [], calls: [] }, line: 10 });
     expect(constraint).toMatchObject({
       target: 'result',
-      value: { refs: ['main.circom#Witness::values[...]', 'main.circom#Witness::i', 'main.circom#Witness::check.out'] },
+      value: { refs: ['main.circom#template Witness:9::values[...]', 'main.circom#template Witness:9::i', 'main.circom#template Witness:9::check.out'] },
       line: 15,
     });
     expect(constraint?.value.calls).toEqual([parsed.calls.find(({ calleeText }) => calleeText === 'twice')?.id]);
-    expect(parsed.returns).toEqual([{ func: 'main.circom#twice', value: { refs: ['main.circom#twice::x'], calls: [] }, line: 6 }]);
+    expect(parsed.returns).toEqual([{ func: 'main.circom#function twice:5', value: { refs: ['main.circom#function twice:5::x'], calls: [] }, line: 6 }]);
     expect(parsed.control).toEqual([
-      { func: 'main.circom#Witness', fromLine: 14, toLine: 16, kind: 'loop' },
-      { func: 'main.circom#Witness', fromLine: 17, toLine: 19, kind: 'branch' },
+      { func: 'main.circom#template Witness:9', fromLine: 14, toLine: 16, kind: 'loop' },
+      { func: 'main.circom#template Witness:9', fromLine: 17, toLine: 19, kind: 'branch' },
     ]);
   });
 
@@ -89,7 +89,7 @@ describe('Circom native extractor', () => {
     const { resolver } = resolveBindings(root, new Map([owner, first, second].map((file) => [file.path, file])));
     expect(resolver.unresolved).toHaveLength(1);
     expect(resolver.unresolved[0]?.call.calleeText).toBe('Pick');
-    expect(resolver.unresolved[0]?.candidates).toEqual(['one.circom#Pick', 'two.circom#Pick']);
+    expect(resolver.unresolved[0]?.candidates).toEqual(['one.circom#template Pick:1', 'two.circom#template Pick:1']);
   });
 
   it('pins callee and argument source spans without adding record fields', () => {
@@ -124,7 +124,60 @@ describe('Circom native extractor', () => {
       { refs: [], calls: [] },
       { refs: [], calls: [addId] },
     ]);
-    expect(parsed.calls.map((call) => call.caller)).toEqual(['spans.circom#Outer', 'spans.circom#Outer']);
+    expect(parsed.calls.map((call) => call.caller)).toEqual(['spans.circom#template Outer:1', 'spans.circom#template Outer:1']);
+  });
+
+  it('gives same-file definitions distinct identities and refuses their ambiguous call', async () => {
+    const file = await parseCircomFile('same.circom', 'template Main() {\n  component c = Pick();\n}\ntemplate Pick(){signal input in;}\ntemplate Pick(n){signal output out;}');
+    file.sha = file.path;
+    expect(file.parseError).toBeUndefined();
+    const { resolver } = resolveBindings('/project', new Map([[file.path, file]]));
+    expect(resolver.unresolved).toHaveLength(1);
+    expect(resolver.unresolved[0]?.candidates).toEqual(['same.circom#template Pick:4', 'same.circom#template Pick:5']);
+    expect(resolver.resolveAll().has(file.calls[0]?.id ?? '')).toBe(false);
+  });
+
+  it('supports internal signals, reverse constraints and hexadecimal literals', async () => {
+    const file = await parseCircomFile('values.circom', 'template M() { signal input in; signal output out; signal x; x <-- in; out <== x; in ==> out; }\nfunction f(a) { var b; a --> b; return 0x10 + b; }');
+    expect(file.parseError).toBeUndefined();
+    expect(file.assigns).toHaveLength(8);
+    expect(file.assigns[3]).toMatchObject({ target: 'x', value: { refs: ['values.circom#template M:1::in'], calls: [] } });
+    expect(file.assigns[4]).toMatchObject({ target: 'out', value: { refs: ['values.circom#template M:1::x'], calls: [] } });
+    expect(file.assigns[5]).toMatchObject({ target: 'out', value: { refs: ['values.circom#template M:1::in'], calls: [] } });
+    expect(file.assigns[7]).toMatchObject({ target: 'b', value: { refs: ['values.circom#function f:2::a'], calls: [] } });
+    expect(file.returns).toEqual([{ func: 'values.circom#function f:2', value: { refs: ['values.circom#function f:2::b'], calls: [] }, line: 2 }]);
+  });
+
+  it('rejects malformed expressions without leaving partial records', async () => {
+    for (const source of [
+      'template M() { var value = ; }',
+      'function f() { return 1 2; }',
+      'template M() { signal input in; signal output out; out <== in[]; }',
+      'function f() { return 0x10ghost; }',
+      'function f() { return 42backup; }',
+      'template M() { signal input in; signal output out; out <== in.run(); }',
+      'template M() { signal input in; signal output out; out <== in[0].run(); }',
+    ]) {
+      const parsed = await parseCircomFile('malformed.circom', source);
+      expect(parsed.parseError, source).toMatch(/circom parse error at line \d+/);
+      expect(parsed.functions, source).toEqual([]);
+      expect(parsed.assigns, source).toEqual([]);
+      expect(parsed.calls, source).toEqual([]);
+    }
+    const invalid = await parseCircomFile('function-signal.circom', 'function f() { signal out; return 0; }');
+    expect(invalid.parseError).toContain('signal declaration is only valid in a template');
+    expect(invalid.functions).toEqual([]);
+    expect(invalid.assigns).toEqual([]);
+  });
+
+  it('keeps every array dimension and its index references', async () => {
+    const parsed = await parseCircomFile('arrays.circom', 'template Read(row, column) {\n  signal output out;\n  out <== values[row][column];\n}');
+    expect(parsed.parseError).toBeUndefined();
+    expect(parsed.assigns.at(-1)?.value.refs).toEqual([
+      'arrays.circom#template Read:1::values[...][...]',
+      'arrays.circom#template Read:1::row',
+      'arrays.circom#template Read:1::column',
+    ]);
   });
 
   it('reports a source line for malformed input and never throws on fuzz fragments', async () => {

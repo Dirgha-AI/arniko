@@ -169,8 +169,9 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 22 binds Clojure: a bare call to the `defn` of the same name in its own
  * namespace, a namespace-qualified call `demo.core/run` through the file that
  * declares that namespace, and a `:refer`red name through its import.
+ * 23 refuses ambiguous direct Circom names rather than inventing an edge.
  */
-const RESOLVER_VERSION = 22;
+const RESOLVER_VERSION = 23;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -242,8 +243,9 @@ const RESOLVER_VERSION = 22;
  * instead of being filed under `language_not_modelled`.
  * 27 adds Circom: `.circom` files are parsed by the deterministic native
  * `parse/circom.ts` rather than filed under `language_not_modelled`.
+ * 28 gives repeated Circom declarations distinct line-qualified identities.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 28;
 
 /**
  * Bump when a persisted record's *shape* changes.

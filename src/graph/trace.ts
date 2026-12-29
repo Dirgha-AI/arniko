@@ -134,8 +134,7 @@ const YAML_SOURCE_PREFIXES: string[] = [];
 const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
 
 const MAX_PATH = 64;
-// Circom input signals are constraint declarations, not input observations.
-// An empty table prevents accidental TypeScript `request`/`argv` inheritance.
+// Circom has no TypeScript source prefixes; signals are not observations.
 const CIRCOM_SOURCE_PREFIXES: readonly string[] = [];
 
 interface Step {

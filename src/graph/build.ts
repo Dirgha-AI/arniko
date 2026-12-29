@@ -1785,6 +1785,10 @@ export class Resolver {
   private findTopLevel(file: string, name: string): FuncRec | null {
     const fns = this.fnsByFile.get(file);
     if (!fns) return null;
+    if (this.files.get(file)?.lang === 'circom') {
+      const candidates = fns.filter((fn) => fn.kind === 'function' && (fn.qname === name || fn.name === name));
+      return candidates.length === 1 ? (candidates[0] ?? null) : null;
+    }
     for (const fn of fns) {
       if (fn.qname === name || (fn.kind !== 'method' && fn.name === name)) return fn;
     }

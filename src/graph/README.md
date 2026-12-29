@@ -93,17 +93,14 @@ install time; `defn`/`defn-`/`defmacro` and `def` with a `fn` define functions,
 `let`-style bindings are recorded as assignments. `arniko graph languages` prints each
 language's identity, lifecycle and declared maturity (`docs/languages.md`).
 
-Circom (`.circom`) uses the deterministic TypeScript reader `parse/circom.ts`,
-not tree-sitter or an install-time toolchain. It reads `pragma`, `include`,
-template and function declarations, component construction as calls, local
-assignments and constraints, and `for`/`if` spans. It adds no entry, input seed
-or sink prefix. A signal declaration is not request input. The reader emits no
-entries, sources, sinks, taint or cross-file resolution evidence, and
-`component main` is not an entry point. Malformed or unsupported input yields
-a source-line `parseError`; duplicate construction targets remain unresolved.
-`PARSER_VERSION` is 27 and `RECORD_VERSION` stays 8. ADR 0062 records the native
-choice after the probed npm package names were absent and the installed
-`tree-sitter-wasm` manifest had no Circom grammar.
+Circom (`.circom`) uses deterministic `parse/circom.ts`, not tree-sitter or an
+install-time toolchain. It reads declarations, includes, component construction
+as calls, local assignments/constraints and `for`/`if` spans. Signals are not
+request input; `component main` is not an entry. The reader emits no entries,
+sources, sinks, taint or cross-file resolution evidence. Malformed or unsupported
+input yields a source-line `parseError`; ambiguous constructions stay unresolved.
+`PARSER_VERSION` is 28 and `RECORD_VERSION` stays 8. ADR 0062 records the absent
+npm grammars and missing `tree-sitter-wasm` manifest entry.
 
 Skipped: everything under
 `node_modules`, `dist`,

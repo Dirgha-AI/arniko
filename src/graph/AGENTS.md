@@ -74,13 +74,8 @@ or explicitly unable to answer.
   one is the router, not a value (decision 0028); `next` elsewhere stays open.
   `tests/graph/express-factories.test.ts` covers these and the above.
 - **A parse change bumps `PARSER_VERSION`; a new record field, `RECORD_VERSION`.**
-  Circom's deterministic native reader (`parse/circom.ts`) records only the
-  declared template/function, construction, include, local-edge and control
-  subset. Unsupported input is a parse failure. A direct grammar request fails
-  rather than selecting another language. The reader returns a file-local
-  `ParsedFile`; no input/sink prefixes are inherited, and no entry, taint,
-  nonlocal-dataflow or semantic constraint claim follows (decision 0062).
-  Parse rows are reused by SHA, so a resolver bump alone never reparses them.
+  Circom's native reader (`parse/circom.ts`) records the structural subset in
+  decision 0062. Parse rows are reused by SHA; resolver bumps never reparse them.
 - **A resolver change bumps `RESOLVER_VERSION`** (`indexer.ts`), which is part of
   the index signature. Without the bump, an incremental rebuild keeps answering
   with the previous resolution. `GRAPH_PROVIDER_VERSION` (`provider.ts`) does the
@@ -120,6 +115,5 @@ built on a missing edge, which looks like a considered verdict.
 - Never let an inferred edge produce `exploitable`, in the graph or downstream.
 - Never write the index into a directory the caller asked to scan from the MCP
   tools.
-- Never raise the number of bound calls as a goal in itself; the README shows
-  that name-unique inference adds 1,603 bindings and nine false `exploitable`
-  claims while recovering no true positive.
+- Never raise the number of bound calls as a goal; the README shows that inference
+  adds 1,603 bindings and nine false `exploitable` claims with no true positive.
