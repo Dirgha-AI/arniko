@@ -3246,6 +3246,9 @@ export function assembleGraph(
       }
       // Python lists `self` as the first parameter, but the call does not pass it.
       const paramOffset = callee.kind === 'method' && callee.params[0]?.name === 'self' ? 1 : 0;
+      // Bash's `$@` and `$*` expand to every positional parameter, so each
+      // argument flows into them as well as into its own `$1`..`$9` slot.
+      const bashSpread = callee.file.endsWith('.sh') || callee.file.endsWith('.bash');
       call.args.forEach((arg, index) => {
         const paramName = callee.params[index + paramOffset]?.name ?? `$arg${index}`;
         const dst = `${callee.id}::${paramName}`;
@@ -3254,6 +3257,17 @@ export function assembleGraph(
         }
         for (const callId of arg.calls) {
           pushEdge({ src: returnStateOf(callId), dst, kind: 'param', file: file.path, line: call.line, func: call.caller });
+        }
+        if (bashSpread) {
+          for (const spread of ['$@', '$*']) {
+            const spreadDst = `${callee.id}::${spread}`;
+            for (const ref of arg.refs) {
+              pushEdge({ src: ref, dst: spreadDst, kind: 'param', file: file.path, line: call.line, func: call.caller });
+            }
+            for (const callId of arg.calls) {
+              pushEdge({ src: returnStateOf(callId), dst: spreadDst, kind: 'param', file: file.path, line: call.line, func: call.caller });
+            }
+          }
         }
       });
     }

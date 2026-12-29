@@ -22,6 +22,7 @@ import { parseCFile, parseCHeaderFile, parseCppFile } from './parse/c.js';
 import { parseCSharpFile } from './parse/csharp.js';
 import { parseSwiftFile } from './parse/swift.js';
 import { parseRustFile } from './parse/rust.js';
+import { parseBashFile } from './parse/bash.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -198,8 +199,11 @@ const RESOLVER_VERSION = 19;
  * function literal or a named function, so the resolver can tell a call
  * through a value that can only be library code from one that can reach the
  * repository.
+ * 17 adds Bash: `.sh` and `.bash` files are parsed by `parse/bash.ts` instead
+ * of being filed under `language_not_modelled`, so a row written before it has
+ * no functions, calls or sinks for those files.
  */
-const PARSER_VERSION = 16;
+const PARSER_VERSION = 17;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -485,7 +489,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                 ? await parseSwiftFile(file.path, source)
                                 : file.lang === 'rs'
                                   ? await parseRustFile(file.path, source)
-                                  : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                  : file.lang === 'sh'
+                                    ? await parseBashFile(file.path, source)
+                                    : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

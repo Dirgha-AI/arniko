@@ -11,19 +11,21 @@
 /**
  * A language the graph has a grammar and an extractor for.
  *
- * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift` and `rs` are here
- * for the same reason `java` is: a repository in one of them gets the six-state
- * treatment rather than a `language_not_modelled` line.
+ * `go`, `rb`, `php`, `kt`, `scala`, `c`, `cpp`, `cs`, `swift`, `rs` and `sh`
+ * are here for the same reason `java` is: a repository in one of them gets the
+ * six-state treatment rather than a `language_not_modelled` line.
  *
  * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
  * Jakarta annotations, servlet and Play controller bases — through
  * `parse/jvm.ts`, and keep their own AST walks. Rust has its own module model:
  * `crate::module::fn` calls, `impl` methods, and handler attributes are read by
- * `parse/rust.ts` and bound by the resolver's Rust branch.
+ * `parse/rust.ts` and bound by the resolver's Rust branch. Bash has positional
+ * parameters (`$1`..`$9`, `$@`, `$*`) rather than declared names, and a
+ * command word is a call; `parse/bash.ts` reads both.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
-  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs';
+  | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
