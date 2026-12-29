@@ -171,11 +171,31 @@ export class LuaExtractor {
     this.scopes.pop();
   }
 
+  /**
+   * A bracket callee is a table lookup: `H["run"]` names `H.run` exactly, while
+   * `H[k]` is a key the file does not spell, so the call stays open.
+   */
+  private calleeOf(callee: TsNode): { text: string; dynamic: boolean } {
+    if (callee.type !== 'bracket_index_expression') return { text: text(callee), dynamic: false };
+    const table = callee.childForFieldName('table');
+    const field = callee.childForFieldName('field');
+    const key =
+      field?.type === 'string'
+        ? field.namedChildren.find((child) => child.type === 'string_content')?.text
+        : undefined;
+    if (table && key !== undefined && /^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+      const base = this.calleeOf(table);
+      return { text: `${base.text}.${key}`, dynamic: base.dynamic };
+    }
+    return { text: text(callee), dynamic: true };
+  }
+
   private recordCall(node: TsNode): CallRec | null {
     const callee = node.namedChildren.find((child) => child.type !== 'arguments' && child.type !== 'comment');
     const argsNode = node.namedChildren.find((child) => child.type === 'arguments');
     if (!callee) return null;
-    const calleeText = text(callee);
+    const resolved = this.calleeOf(callee);
+    const calleeText = resolved.text;
     const sep = calleeText.includes(':') ? ':' : '.';
     const parts = calleeText.split(sep);
     const prop = parts.length > 1 ? (parts[parts.length - 1] ?? null) : null;
@@ -194,6 +214,7 @@ export class LuaExtractor {
       line: line(node),
       args,
       source: source || undefined,
+      ...(resolved.dynamic ? { dynamic: true } : {}),
     };
     this.out.calls.push(call);
     if (source && !this.out.sources.some((entry) => entry.func === call.caller && entry.root === calleeText)) {

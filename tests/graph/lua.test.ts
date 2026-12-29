@@ -9,7 +9,8 @@
  * Pinned here: a table function (`function M.run`) and a method
  * (`function M:run`) are distinct qualified names; `arg` is the command line
  * and `io.read` is stdin; `os.execute`, `loadstring` and `io.open` are sinks,
- * with `io.open` a write when its mode says so.
+ * with `io.open` a write when its mode says so; `H["run"]` is the call
+ * `H.run`, and a computed key `H[k]` stays an open call site.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -30,6 +31,8 @@ const IO = read('io.lua');
 const LITERAL = read('literal.lua');
 const BROKEN = read('broken.lua');
 const WEB = read('web.lua');
+const BRACKET = read('bracket.lua');
+const COMPUTED = read('computed.lua');
 
 function copyTree(from: string, to: string): void {
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
@@ -117,13 +120,24 @@ describe('the Lua extractor', () => {
     const parsed = await parseLuaFile('broken.lua', BROKEN);
     expect(parsed.parseError).toBeDefined();
   });
+
+  it('reads `H["run"]` as the call `H.run` and keeps `H[k]` open', async () => {
+    const bracket = await parseLuaFile('bracket.lua', BRACKET);
+    const literal = bracket.calls.find((call) => call.calleeText === 'H.run');
+    expect(literal?.root).toBe('H');
+    expect(literal?.prop).toBe('run');
+    expect(literal?.dynamic).toBeUndefined();
+    const computed = await parseLuaFile('computed.lua', COMPUTED);
+    const dynamic = computed.calls.find((call) => call.calleeText === 'H[k]');
+    expect(dynamic?.dynamic).toBe(true);
+  });
 });
 
 describe('the walk counts Lua files as modelled', () => {
   it('files a `.lua` file under nothing that says unanalysed', () => {
     const walk = walkRepository(FIXTURE);
     expect(walk.modelled.map((file) => file.path).sort()).toEqual([
-      'broken.lua', 'cli.lua', 'io.lua', 'literal.lua', 'web.lua',
+      'bracket.lua', 'broken.lua', 'cli.lua', 'computed.lua', 'io.lua', 'literal.lua', 'web.lua',
     ]);
     expect(walk.unanalysed.filter((entry) => entry.reason === 'language_not_modelled')).toEqual([]);
   });
@@ -151,5 +165,19 @@ describe.skipIf(!HAS_SQLITE)('Lua in the graph', () => {
     const result = tracer.trace({ file: 'literal.lua', line: lineIn(LITERAL, 'os.execute("ls")'), cwe: 'CWE-78' });
     expect(result.state).toBe('reachable');
     expect(result.evidence).toBe('callgraph');
+  });
+
+  it('proves `arg[1]` reaching `os.execute` through the quoted table key `H["run"]`', async () => {
+    await index();
+    const result = tracer.trace({ file: 'bracket.lua', line: lineIn(BRACKET, 'os.execute(cmd)'), cwe: 'CWE-78' });
+    expect(result.state).toBe('exploitable');
+    expect(result.evidence).toBe('taint');
+  });
+
+  it('never reports a computed-key call `H[k](arg[1])` as unreachable', async () => {
+    await index();
+    const result = tracer.trace({ file: 'computed.lua', line: lineIn(COMPUTED, 'os.execute(cmd)'), cwe: 'CWE-78' });
+    expect(result.state).toBe('not_analysed');
+    expect(result.reason).toMatch(/^unknown: .*H\[k\]/);
   });
 });

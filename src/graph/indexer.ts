@@ -153,8 +153,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * repository never puts a function into — is external, not unknown. It also
  * binds PHP's typed properties, return types and `new X` constructors, and
  * follows an alias or a closure a call is made through before giving up.
+ * 20 binds Lua's table calls, `M.run(...)` and `M:run(...)`, to the function
+ * whose qualified name they spell.
  */
-const RESOLVER_VERSION = 19;
+const RESOLVER_VERSION = 20;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
