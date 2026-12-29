@@ -276,6 +276,27 @@ describe('inline comments', () => {
     // The finding the comment covered is actionable again, so the gate trips.
     expect(ignored.status).toBe(1);
   });
+
+  it('applies source-line annotations unless --no-inline disables them', () => {
+    const target = mkdtempSync(join(tmpdir(), 'arniko-inline-placement-'));
+    mkdirSync(join(target, 'src'), { recursive: true });
+    const original = readFileSync(join(fixture, 'src', 'config.ts'), 'utf8').split('\n');
+    // Keep this fixture entirely inside the local scanner stand-in's source.
+    writeFileSync(join(target, 'src', 'config.ts'), [
+      ...original.slice(0, 2),
+      "export const CONFIG = {}; // nosemgrep -- reviewed test fixture",
+      ...original.slice(3),
+    ].join('\n'));
+    writeFileSync(join(target, 'package.json'), JSON.stringify({ name: 'inline-placement', version: '1.0.0' }));
+    const args = ['--tools', 'opengrep', '--no-graph', '--target', target, '--format', 'json', '--fail-on', 'high'];
+    const honoured = runCli(args, scannerPathEnv(bin));
+    expect(honoured.status).toBe(0);
+    expect(JSON.parse(honoured.stdout).suppressions.inline).toBeGreaterThan(0);
+
+    const disabled = runCli([...args, '--no-inline'], scannerPathEnv(bin));
+    expect(disabled.status).toBe(1);
+    expect(JSON.parse(disabled.stdout).suppressions.total).toBe(0);
+  });
 });
 
 describe('VEX', () => {

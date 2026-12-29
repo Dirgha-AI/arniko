@@ -50,7 +50,7 @@ describe('the Dockerfile identity and maturity declaration', () => {
     for (const file of ['Dockerfile', 'app/Dockerfile.prod', 'Containerfile', 'Containerfile.dev', 'deploy/app.dockerfile']) {
       expect(identityForFile(file)?.id, file).toBe('dockerfile');
     }
-    expect(identityForFile('dockerfile.yml')).toBeNull();
+    expect(identityForFile('dockerfile.yml')?.id).toBe('yaml');
     expect(identityForFile('Dockerfile.dockerignore')).toBeNull();
     expect(identityForFile('notes.txt')).toBeNull();
   });
