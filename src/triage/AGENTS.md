@@ -71,6 +71,11 @@ findings are one. Pure and offline; no scanner runs here.
   selections throw. Ids match exactly and case-sensitively; whitespace-only ids
   are missing. Supplemental ruleset names are explicit caller input, never
   inferred from rule text or policy, and exclusions keep original findings.
+- **Finding presentation is display-only grouping and ordering.**
+  `presentFindings` groups existing findings by exact rule id (null is a real
+  group) or returns a flat list, sorts groups by highest severity or count and
+  findings by descending severity then stable id. Malformed options throw
+  `TypeError`; findings, state and evidence are never edited or deduplicated.
 - **Finding-time filtering is a local presentation, not a detection filter.**
   `findingTime.ts` selects supplied observation or deliberation timestamps and
   statuses; only a recorded or partial local deliberation counts as triage, and
@@ -78,7 +83,6 @@ findings are one. Pure and offline; no scanner runs here.
   editing findings.
 
 ## Tests
-
 
 `tests/triage/`: CVSS against known vectors (v4 values from the specification's
 reference calculator), severity precedence, fingerprint stability and
@@ -97,8 +101,8 @@ selection, unsupported metadata and root exports; `findingTime.test.ts` and
 `codeLifecycle.test.ts` and `codeLifecycle.public.test.ts` cover branch
 classification, change requests, refusals and preservation; `ruleFilter.test.ts`
 and `ruleFilter.public.test.ts` cover exact facets, sparse validation, provenance
-boundaries and root exports.
-
+boundaries and root exports.; `findingPresentation.test.ts` covers rule grouping,
+ordering, malformed input and root exports.
 ## Owner
 
 Department 4 — Contract and reporting. Severity and identity are words the

@@ -68,6 +68,7 @@ design anything.
 | [0052](0052-code-lifecycle-is-workflow-context.md) | Code lifecycle is workflow context | `src/triage/codeLifecycle.ts`, `tests/triage/codeLifecycle.test.ts`, `docs/finding-lifecycle.md` | Accepted |
 | [0053](0053-language-identity-and-maturity.md) | Language identity is one mapping, and maturity is a declared capability set | `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `src/graph/cli.ts`, `docs/languages.md`, `tests/graph/language-identity.test.ts`, `tests/graph/language-maturity.test.ts` | Accepted |
 | [0054](0054-rule-filters-are-local.md) | Rule and ruleset filters are local and evidence-preserving | `src/triage/ruleFilter.ts`, `tests/triage/ruleFilter.test.ts`, `docs/finding-rule-filters.md` | Accepted |
+| [0055](0055-finding-presentation-is-local.md) | Finding presentation is local grouping and ordering | `src/triage/findingPresentation.ts`, `src/index.ts`, `tests/triage/findingPresentation.test.ts`, `docs/finding-presentation.md` | Accepted |
 
 ## Writing one
 
