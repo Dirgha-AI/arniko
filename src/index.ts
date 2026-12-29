@@ -140,6 +140,14 @@ export type {
   FindingTimeWindow, LabelledPair, RecordedDeliberationTarget, RecordedExternalIdentity,
   SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
+export { FINDING_CATEGORIES, filterFindingsByCategory } from './triage/categoryFilter.js';
+export type {
+  CategoryExclusionReason,
+  CategoryFilterExclusion,
+  CategoryFilterResult,
+  FindingCategory,
+  FindingCategoryMetadata,
+} from './triage/categoryFilter.js';
 export {
   JudgementProtocol,
   DeterministicJudge,
