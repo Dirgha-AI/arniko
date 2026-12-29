@@ -164,6 +164,13 @@ does, with a recorded path.
 *Requires:* `stateSupport.kind: graph_path` **and** a `path`. An inferred edge
 drops confidence to `low` and the rule to `graph_reachable_inferred`.
 
+**rule-author confidence** — Explicit `low`, `medium` or `high` metadata from a
+rule author or caller, kept in a stable-finding-id-keyed dictionary beside the
+finding. It selects findings only when `kind: "rule_author"` is explicit. It is
+not `judgement.confidence`, and it does not restate evidence or analysis support.
+*Forbids:* treating it as an inferred probability, percentage or likelihood,
+defaulting a missing label, or using `judgement.confidence` as a fallback.
+
 **risk score** — The product of five factors — base, reachability, exposure,
 exploitability, asset value — with every factor recorded. The scan-level score is
 a union of the finding risks: `100 × (1 − Π(1 − rᵢ/10))`, never above 100. It
