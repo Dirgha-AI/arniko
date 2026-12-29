@@ -213,6 +213,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   cpp: [...CPP_EXT],
   c: [...C_EXT],
   cs: [...CS_EXT],
+  sh: [...SH_EXT],
 };
 
 export function langOf(file: string): Lang | null {

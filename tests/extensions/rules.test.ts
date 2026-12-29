@@ -216,6 +216,20 @@ describe('a rule collection in a bundle', () => {
     expect(await commands.run([bundle], { target })).toBe(0);
   });
 
+  it('reads a bash rule over .sh and .bash files and does not select .zsh', async () => {
+    const bashRule = EVAL_RULES.replace('languages: [python]', 'languages: [bash]').replace("pattern: 'eval\\s*\\('", "pattern: 'eval\\s'");
+    const bundle = await tree({ 'acme.rules.yaml': bashRule });
+    const target = await tree({
+      'deploy.sh': 'eval "$cmd"\n',
+      'lib.bash': 'eval "$other"\n',
+      'notes.zsh': 'eval "$zsh"\n',
+    });
+    const run = await runCheckSet(await loadCheckSet(bundle), target);
+    expect(run.status).toBe('completed');
+    expect(run.findings.map((finding) => finding.location?.file)).toEqual(['deploy.sh', 'lib.bash']);
+    expect(run.examined.files).toBe(2);
+  });
+
   it('keeps the canonical relative path and a deterministic contract id across runs', async () => {
     const bundle = await tree({ 'acme.rules.yaml': EVAL_RULES });
     const target = await tree({ 'src/app.py': 'value = eval(user_input)\n' });

@@ -159,7 +159,7 @@ rules:
 | `id` | Stable identifier, unique in the bundle. Appears as `ruleId` on every finding. |
 | `message` | The finding's title. Required. |
 | `severity` | `critical`, `high`, `medium`, `low` or `info`. Author-assigned. |
-| `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#` and `rs` are accepted. |
+| `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
 | `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
 
