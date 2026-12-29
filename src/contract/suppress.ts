@@ -23,7 +23,7 @@
 
 import { matchBaseline, type Baseline, type BaselineMatch } from './baseline.js';
 import { compareFindings } from './normalise.js';
-import { inlineSuppressions, type InlineOutcome } from './inline.js';
+import { inlinePlacementSuppressions } from './inlinePlacement.js';
 import type { VexReading, VexStatement } from '../vex/consume.js';
 import {
   FINDING_STATES,
@@ -50,7 +50,7 @@ export interface SuppressOptions {
   /** A baseline file, already parsed, and the path it came from. */
   baseline?: { baseline: Baseline; path: string } | null;
   /** Where to read source files for inline directives. Omitted skips the inline pass. */
-  inline?: { target: string; read: (path: string) => string | null } | null;
+  inline?: { target: string; read: (path: string) => string | null; enabled?: boolean } | null;
   /** VEX documents to apply. */
   vex?: VexInput[] | null;
   /** The product PURL statements must name to apply. Null applies only to statements that name none. */
@@ -160,7 +160,7 @@ export function applySuppressions(document: ContractDocument, options: SuppressO
     options.baseline && baselinePath
       ? matchBaseline(document, options.baseline.baseline, baselinePath, now)
       : null;
-  const inlineOutcome: InlineOutcome | null = options.inline ? inlineSuppressions(document, options.inline) : null;
+  const inlineOutcome = options.inline ? inlinePlacementSuppressions(document, options.inline) : null;
 
   const byFinding = new Map<string, ContractFinding>();
   for (const finding of document.findings) byFinding.set(finding.id, finding);
