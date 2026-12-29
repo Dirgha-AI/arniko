@@ -381,6 +381,31 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
     ],
     conformance: ['tests/graph/languages/kotlin.test.ts'],
   },
+  scala: {
+    id: 'scala',
+    state: 'declared',
+    lifecycle: 'extractor',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+      functions: true,
+      classes: true,
+      calls: true,
+      imports: true,
+      entries: true,
+      sinks: true,
+      sources: true,
+      taint: true,
+      crossFile: true,
+    },
+    limits: [
+      'A Spring route, a Play action named by `conf/routes` and an object `main` or `@main` method are entry points; a method no entry point reaches is reported unreachable, never clean.',
+      'A call binds across files through its import; a call on an untyped or dynamic receiver stays an open call site.',
+      'A constant-argument sink is reported reachable, never exploitable.',
+      'A Scala 3 `given` or macro expansion is not modelled by this corpus.',
+    ],
+    conformance: ['tests/graph/languages/scala.test.ts'],
+  },
 };
 
 /** One identity with its maturity state: declared record or explicit unknown. */
