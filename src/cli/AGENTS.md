@@ -63,9 +63,10 @@ proves that check would notice a refused flag, and the syntax of each shell
 script. `tests/cli-contract.test.ts` covers the bare-invocation welcome screen
 and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
-selection through the built CLI. `tests/cli-workflow.test.ts` covers jobs
+selection through the built CLI. `tests/cli-workflow.test.ts` and `tests/cli-jobs.test.ts` cover jobs
 validation, the concurrency bound and clamp, deterministic result order,
-rejection draining, multiple-failure observation and unstarted-work accounting.
+rejection draining, multiple-failure observation, unstarted-work accounting,
+the CLI's native forwarding and real orchestrator dispatch.
 
 ## Owner
 

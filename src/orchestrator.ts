@@ -1047,6 +1047,7 @@ export class ArnikoOrchestrator {
     }
 
     const outcomes: Array<{ report: ScannerReport; findings: Finding[] }> = [];
+    const admitted = new Map<string, Promise<void>>();
     let persistenceError: string | undefined;
     let loggedFindings = 0;
 
@@ -1096,8 +1097,8 @@ export class ArnikoOrchestrator {
         }
         outcomes[index] = outcome;
       } catch (error) {
-        // runOneScanner is designed not to throw. If an adapter ever violates
-        // that contract, do not abandon queued tools or leave a scan pending.
+        // A bounded scheduler may reject between task admissions. Record why
+        // this task failed and stop admitting until its failure is handled.
         outcomes[index] = {
           report: {
             tool,
@@ -1108,6 +1109,10 @@ export class ArnikoOrchestrator {
           },
           findings: [],
         };
+        // Ordinary adapter failures are returned by runOneScanner, not thrown.
+        // A thrown orchestration error stops admission and reaches startScan's
+        // terminal failure path, which records unadmitted tasks explicitly.
+        throw error;
       } finally {
         this.runningScanners -= 1;
         scannersRunning.set({}, this.runningScanners);
@@ -1118,14 +1123,27 @@ export class ArnikoOrchestrator {
 
     stages.begin('scanner_execution');
     try {
-      await runBounded(enabled, this.concurrency, (tool, index) => scannerWorker(tool, index));
+      await runBounded(enabled, this.concurrency, (tool, index) => {
+        const task = scannerWorker(tool, index);
+        admitted.set(tool, task);
+        return task;
+      });
+    } catch (error) {
+      // runBounded drains admitted work and stops admission after an emergency
+      // throw. Every queued scanner still gets a terminal execution outcome.
+      const reason = `scanner worker rejected: ${error instanceof Error ? error.message : String(error)}`;
+      await Promise.allSettled([...admitted.values()]);
+      for (const [index, tool] of enabled.entries()) {
+        if (admitted.has(tool)) continue;
+        outcomes[index] = { report: { tool, status: 'failed', durationMs: 0, findings: 0, reason }, findings: [] };
+        this.queuedScanners -= 1;
+        scanQueueDepth.set({}, this.queuedScanners);
+      }
+      reports.splice(0, reports.length, ...reports.filter((entry) => !enabled.includes(entry.tool)), ...outcomes.filter(Boolean).map((entry) => entry.report));
+      if (mem) mem.scanners = [...reports];
+      throw error;
     } finally {
       stages.end('scanner_execution');
-      // Any unadmitted emergency rejection is still a counted terminal task,
-      // not a queue entry that waits forever. Ordinary worker errors are
-      // converted to failed outcomes above, so this is normally zero already.
-      this.queuedScanners = 0;
-      scanQueueDepth.set({}, this.queuedScanners);
     }
     findings.splice(0, findings.length, ...outcomes.flatMap((outcome) => outcome.findings));
 

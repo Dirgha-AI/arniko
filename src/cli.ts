@@ -63,7 +63,6 @@ import {
   DEFAULT_MAX_TARGET_BYTES,
   normalizeLang,
   parseMaxTargetBytes,
-  parseMaxTargetBytes,
   selectTargets,
   selectionSummary,
   TargetSelectionError,
@@ -604,18 +603,21 @@ function parseArgs(): ParsedArgs {
         break;
       case '--jobs':
       case '-j':
-        if (nextArg && !nextArg.startsWith('-')) {
-          try {
-            result.jobs = parseJobs(nextArg).value;
-          } catch (error) {
-            result.errors.push(error instanceof Error ? error.message : String(error));
+        // A negative number is a value for this option, not an unknown flag.
+        if (nextArg && (!nextArg.startsWith('-') || /^-\d/.test(nextArg))) {
+          const parsed = parseJobs(nextArg);
+          if ('error' in parsed) {
+            result.errors.push(parsed.error);
+          } else {
+            result.jobs = parsed.value;
           }
           i++;
         } else {
           result.errors.push('--jobs needs a positive integer');
         }
         break;
-      case '--baseline':        if (nextArg && !nextArg.startsWith('-')) {
+      case '--baseline':
+        if (nextArg && !nextArg.startsWith('-')) {
           result.baseline = nextArg;
           i++;
         } else {

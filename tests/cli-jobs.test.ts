@@ -2,12 +2,14 @@
 import { execFile } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ScanOrchestrator } from '../src/orchestrator.js';
 import type { ScanResult, ScanTarget } from '../src/types/index.js';
 
+const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const exec = promisify(execFile);
 
 function deferred<T>() {
@@ -73,26 +75,40 @@ describe('--jobs in the real scanner dispatch', () => {
     expect(orchestrator.started).toEqual(['a']);
     expect(orchestrator.stats().queuedScanners).toBe(2);
     orchestrator.gates.get('a')!.reject(new Error('simulated worker rejection'));
-    for (let attempt = 0; attempt < 1200 && orchestrator.gates.size < 3; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-    expect(orchestrator.started).toEqual(['a', 'b', 'c']);
+    // Serial dispatch admits B only after A settles, and C only after B does.
+    // Waiting for real admissions avoids counting two scanner instances as two
+    // admitted workers, and does not make the test hold B while waiting for C.
+    await vi.waitFor(() => expect(orchestrator.started).toEqual(['a', 'b']), { timeout: 5000, interval: 10 });
     orchestrator.resolve('b');
+    await vi.waitFor(() => expect(orchestrator.started).toEqual(['a', 'b', 'c']), { timeout: 5000, interval: 10 });
     orchestrator.resolve('c');
     for (let attempt = 0; attempt < 12000 && orchestrator.getState().status === 'running'; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
-    expect(orchestrator.getState().status).toBe('failed');
-    expect(orchestrator.getState().error).toContain('simulated worker rejection');
+    // The failed adapter is explicit. Other scanners did run and are not
+    // erased; the resulting partial coverage makes the CLI inconclusive.
+    expect(orchestrator.getState().status).toBe('completed');
+    expect(orchestrator.getState().scanners).toMatchObject([
+      { tool: 'a', status: 'failed' }, { tool: 'b', status: 'completed' }, { tool: 'c', status: 'completed' },
+    ]);
+    expect(orchestrator.getState().scanners[0]?.reason).toContain('simulated worker rejection');
     expect(orchestrator.stats()).toMatchObject({ queuedScanners: 0, runningScanners: 0 });
   });
 });
 
 async function runCli(argv: string[], target: string): Promise<{ code: number; stdout: string; stderr: string }> {
   try {
-    const result = await exec(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), resolve('src/cli.ts'), ...argv], {
+    const result = await exec(process.execPath, [join(PROJECT_ROOT, 'node_modules/tsx/dist/cli.mjs'), join(PROJECT_ROOT, 'src/cli.ts'), ...argv], {
       cwd: target,
-      env: { ...process.env, PATH: `${target}:${process.env.PATH ?? ''}`, ARNKO_HOME: join(target, '.arniko-home'), NO_COLOR: '1' },
+      env: {
+        ...process.env,
+        PATH: `${target}:${process.env.PATH ?? ''}`,
+        ARNIKO_HOME: join(target, '.arniko-home'),
+        ARNIKO_CONFIG: join(target, 'missing-config.json'),
+        ARNIKO_DATABASE_URL: '',
+        DATABASE_URL: '',
+        NO_COLOR: '1',
+      },
       timeout: 15_000,
     });
     return { code: 0, ...result };
@@ -111,7 +127,7 @@ describe('scan --jobs reaches the engine', () => {
       writeFileSync(engine, `#!/bin/sh\nif [ "$1" = "--version" ]; then echo 2.0.0; exit 0; fi\nfor arg in "$@"; do printf '%s\\n' "$arg"; done > '${join(target, 'args')}'\nprintf '%s\\n' '{"results":[],"errors":[],"paths":{"scanned":["app.js"]}}'\n`);
       chmodSync(engine, 0o755);
       writeFileSync(join(target, 'app.js'), 'const answer = 42;\n');
-    const result = await runCli(['scan', '--tools', 'opengrep', '--no-graph', '--jobs', '4'], target);
+      const result = await runCli(['scan', '--tools', 'opengrep', '--no-graph', '--jobs', '4'], target);
       expect(result.stderr).not.toContain('unknown option');
       expect(result.code, result.stderr).toBe(0);
       const argv = readFileSync(join(target, 'args'), 'utf8').split('\n');
@@ -119,12 +135,29 @@ describe('scan --jobs reaches the engine', () => {
     } finally { rmSync(target, { recursive: true, force: true }); }
   }, 30_000);
 
-  it.each(['0', '-1', '1.5', 'NaN'])('refuses invalid jobs before starting an engine (%s)', async (value) => {
-    const target = mkdtempSync(join(tmpdir(), 'arniko-cli-jobs-invalid-'));
+  it.each(['0', '-1', '1.5', 'NaN', 'Infinity'])(
+    'refuses invalid jobs before starting an engine (%s)',
+    async (value) => {
+      const target = mkdtempSync(join(tmpdir(), 'arniko-cli-jobs-invalid-'));
+      try {
+        writeFileSync(join(target, 'app.js'), 'const answer = 42;\n');
+        const result = await runCli(['scan', '--tools', 'opengrep', '--jobs', value], target);
+        expect(result.code, `${result.stderr}\n${result.stdout}`).toBe(3);
+        expect(result.stderr).toContain('--jobs');
+        expect(result.stderr).not.toContain('Unknown option');
+      } finally { rmSync(target, { recursive: true, force: true }); }
+    },
+    15_000,
+  );
+
+  it('rejects a missing value without consuming the next option', async () => {
+    const target = mkdtempSync(join(tmpdir(), 'arniko-cli-jobs-missing-'));
     try {
-      const result = await runCli(['scan', '--tools', 'opengrep', '--jobs', value], target);
-      expect(result.code, result.stderr).toBe(3);
+      writeFileSync(join(target, 'app.js'), 'const answer = 42;\n');
+      const result = await runCli(['scan', '--jobs', '--tools', 'opengrep'], target);
+      expect(result.code, `${result.stderr}\n${result.stdout}`).toBe(3);
       expect(result.stderr).toContain('--jobs');
+      expect(result.stderr).not.toContain('Unknown option');
     } finally { rmSync(target, { recursive: true, force: true }); }
   }, 15_000);
 });
