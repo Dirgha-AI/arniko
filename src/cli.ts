@@ -2504,7 +2504,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     payload: () => buildScanMetrics({
       // An explicit file has an empty relative path by design. Its selected
       // absolute path supplies only an extension here; it is never transmitted.
-      document: reported, targetFiles: selection?.explicitFile ? selection.files : selection?.relative ?? [], selectedTools, warnings: metricsWarnings,
+      document: reported, targetFiles: selection?.explicitFile ? selection.files : selection?.relative ?? [],
+      selectedTools, knownToolIds: Object.keys(scanners), warnings: metricsWarnings,
       projectionFault: process.env.VITEST === 'true' && process.env.ARNIKO_TEST_METRICS_PROJECTION_FAILURE === '1',
     }),
   });

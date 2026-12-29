@@ -93,6 +93,8 @@ export function buildScanMetrics(input: {
   document: ContractDocument;
   targetFiles: readonly string[];
   selectedTools: readonly string[];
+  /** Fixed registry vocabulary; unrecognized command-line text never leaves the process. */
+  knownToolIds: readonly string[];
   warnings: number;
   /** Available only in a test child process, after the scan has produced its result. */
   projectionFault?: boolean;
@@ -111,8 +113,8 @@ export function buildScanMetrics(input: {
       not_applicable: document.states.not_applicable,
       unknown: document.states.unknown,
     },
-    rules: { matched: new Set(document.findings.map((finding) => finding.rule)).size },
-    features: [...new Set(input.selectedTools)].sort(),
+    rules: { matched: new Set(document.findings.map((finding) => finding.rule).filter((rule) => rule)).size },
+    features: [...new Set(input.selectedTools.filter((tool) => input.knownToolIds.includes(tool)))].sort(),
     languages: languageStats(input.targetFiles, document.coverage.analysis),
     outcomes: {
       scannerFailures: classes(document.scanners.filter((scanner) => scanner.status === 'failed').map((scanner) => scanner.failureKind)),

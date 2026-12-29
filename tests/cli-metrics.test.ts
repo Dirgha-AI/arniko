@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContractDocument } from '../src/contract/types.js';
+import { fakeOpenGrep, scannerPathEnv } from './support/fake-opengrep.js';
 import {
   buildScanMetrics,
   deliverScanMetrics,
@@ -15,6 +16,7 @@ import {
 } from '../src/cli/metrics.js';
 
 const cli = join(fileURLToPath(new URL('..', import.meta.url)), 'dist', 'cli.js');
+const knownToolIds = ['arniko-secrets', 'opengrep'];
 const directories: string[] = [];
 const servers: Server[] = [];
 afterEach(async () => {
@@ -81,7 +83,7 @@ describe('aggregate metrics payload', () => {
     const document = scanDocument();
     Object.assign(document, { privateError: 'PRIVATE_SOURCE', repository: 'private/repository' });
     const payload = buildScanMetrics({
-      document, targetFiles: ['/home/alice/repo/src/app.ts'], selectedTools: ['arniko-secrets'], warnings: 2,
+      document, targetFiles: ['/home/alice/repo/src/app.ts'], selectedTools: ['arniko-secrets'], knownToolIds, warnings: 2,
     });
     expect(payload).toEqual({
       schema: 'arniko.metrics/1',
@@ -97,23 +99,44 @@ describe('aggregate metrics payload', () => {
     }
   });
 
+  it('counts named rules rather than treating an absent rule id as a rule', () => {
+    const document = scanDocument();
+    document.findings.push(...([
+      { id: 'no-rule', rule: null, state: 'present', suppression: null },
+      { id: 'empty-rule', rule: '', state: 'present', suppression: null },
+    ] as unknown as ContractDocument['findings']));
+    document.states.present = 5;
+    const payload = buildScanMetrics({ document, targetFiles: [], selectedTools: [], knownToolIds, warnings: 0 });
+    expect(payload.rules).toEqual({ matched: 2 });
+    expect(payload.counts).toEqual({ findings: 5, ignored: 1, reported: 4 });
+  });
+
+  it('emits only registered scanner ids, never arbitrary command-line text', () => {
+    const payload = buildScanMetrics({
+      document: scanDocument(), targetFiles: [], selectedTools: ['opengrep', '/home/alice/private-scanner'],
+      knownToolIds, warnings: 0,
+    });
+    expect(payload.features).toEqual(['opengrep']);
+    expect(JSON.stringify(payload)).not.toContain('/home/alice/private-scanner');
+  });
+
   it('reports per-language counts only when the accounting partitions the target set', () => {
     const analysis = {
       seen: 3, indexed: 2, graph: { status: 'ready', reason: null },
       notAnalysed: [{ reason: 'parse_failure', files: ['src/c.py'], count: 1 }],
     } as ContractDocument['coverage']['analysis'];
-    const payload = buildScanMetrics({ document: scanDocument(analysis), targetFiles: ['src/a.ts', 'src/b.ts', 'src/c.py'], selectedTools: [], warnings: 0 });
+    const payload = buildScanMetrics({ document: scanDocument(analysis), targetFiles: ['src/a.ts', 'src/b.ts', 'src/c.py'], selectedTools: [], knownToolIds, warnings: 0 });
     expect(payload.languages).toEqual([
       { language: 'py', targeted: 1, parsed: 0 },
       { language: 'ts', targeted: 2, parsed: 2 },
     ]);
-    expect(buildScanMetrics({ document: scanDocument(), targetFiles: ['src/a.ts'], selectedTools: [], warnings: 0 }).languages)
+    expect(buildScanMetrics({ document: scanDocument(), targetFiles: ['src/a.ts'], selectedTools: [], knownToolIds, warnings: 0 }).languages)
       .toEqual([{ language: 'ts', targeted: 1, parsed: null }]);
   });
 });
 
 describe('metrics transport', () => {
-  const payload = buildScanMetrics({ document: scanDocument(), targetFiles: [], selectedTools: [], warnings: 0 });
+  const payload = buildScanMetrics({ document: scanDocument(), targetFiles: [], selectedTools: [], knownToolIds, warnings: 0 });
   const context = { registryRules: false, authenticated: false };
 
   it('does not call fetch or project when metrics are off or automatic metrics are local-only', async () => {
@@ -168,7 +191,7 @@ function runCli(args: string[], env: NodeJS.ProcessEnv = {}): Promise<CliResult>
     const child = spawn(process.execPath, [cli, ...args], {
       env: {
         ...process.env, ARNIKO_DATABASE_URL: '', DATABASE_URL: '', ARNIKO_LOG_LEVEL: 'error',
-        ARNIKO_METRICS: '', SEMGREP_SEND_METRICS: '', ARNIKO_RULES_SOURCES: '', ARNIKO_RULE_TERMS: '',
+        ARNIKO_METRICS: '', SEMGREP_SEND_METRICS: '', ARNIKO_RULES_SOURCES: '', ARNIKO_ACCEPT_RULE_TERMS: '',
         OPENGREP_RULES: '', ARNIKO_REGISTRY_AUTHENTICATED: '', ...env,
       },
     });
@@ -257,7 +280,7 @@ describe('built CLI metrics', () => {
     expect(requests).toHaveLength(0);
 
     const authenticatedWithoutRegistry = await runCli([...args, '--metrics=auto'], {
-      ARNIKO_METRICS_URL: endpoint, ARNIKO_REGISTRY_AUTHENTICATED: '1', ARNIKO_RULES_SOURCES: 'semgrep-secrets', ARNIKO_RULE_TERMS: 'semgrep-secrets',
+      ARNIKO_METRICS_URL: endpoint, ARNIKO_REGISTRY_AUTHENTICATED: '1', ARNIKO_RULES_SOURCES: 'semgrep-secrets', ARNIKO_ACCEPT_RULE_TERMS: 'semgrep-secrets',
     });
     expect(authenticatedWithoutRegistry.status, authenticatedWithoutRegistry.stderr).toBe(0);
     expect(JSON.parse(authenticatedWithoutRegistry.stdout).schema).toBe('arniko.findings/2');
@@ -292,5 +315,27 @@ describe('built CLI metrics', () => {
     expect(withoutRunMetadata(connectionFailure.stdout)).toBe(withoutRunMetadata(off.stdout));
     expect(connectionFailure.stderr).toContain('request_failed');
     expect(requests).toHaveLength(2);
+
+    const bin = fakeOpenGrep({ version: '2.0.0', results: [], errors: [], paths: { scanned: ['app.ts'] } });
+    directories.push(bin);
+    const registryArgs = ['scan', '--target', root, '--tools', 'opengrep', '--no-graph', '--fail-on', 'none', '--format', 'json', '--metrics=auto'];
+    const registryEnv = {
+      ARNIKO_METRICS_URL: endpoint, ARNIKO_RULES_SOURCES: 'semgrep-secrets', ARNIKO_ACCEPT_RULE_TERMS: 'semgrep-secrets',
+      ...scannerPathEnv(bin),
+    };
+    const unauthenticated = await runCli(registryArgs, registryEnv);
+    expect(unauthenticated.status, unauthenticated.stderr).toBe(0);
+    expect(requests).toHaveLength(2);
+    const automatic = await runCli(registryArgs, { ...registryEnv, ARNIKO_REGISTRY_AUTHENTICATED: '1' });
+    expect(automatic.status, automatic.stderr).toBe(0);
+    expect(requests).toHaveLength(3);
+    expect(JSON.parse(requests[2]!).features).toEqual(['opengrep']);
+
+    const unknownTool = '/home/alice/private-scanner';
+    const unknown = await runCli(['scan', '--target', root, '--tools', `arniko-secrets,${unknownTool}`, '--no-graph', '--fail-on', 'none', '--format', 'json', '--metrics=on'], { ARNIKO_METRICS_URL: endpoint });
+    expect(unknown.status, unknown.stderr).toBe(2);
+    expect(requests).toHaveLength(4);
+    expect(JSON.parse(requests[3]!).features).toEqual(['arniko-secrets']);
+    expect(requests[3]).not.toContain(unknownTool);
   }, 60_000);
 });

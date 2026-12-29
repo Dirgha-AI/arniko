@@ -26,8 +26,9 @@ environment settings. This CLI cannot authenticate to a hosted registry itself;
 an environment flag is an explicit operator declaration, not a login discovery.
 
 `src/cli/metrics.ts` builds a separate `arniko.metrics/1` allowlisted projection.
-It contains aggregate counts, scanner feature ids, failure and warning classes,
-and the count of distinct rule ids with findings. Per-language parsed counts
+It contains aggregate counts, registered scanner feature ids, failure and warning
+classes, and the count of distinct non-empty rule ids with findings. Unrecognized
+`--tools` text is never a feature id. Per-language parsed counts
 are emitted only when the analysis census partitions the selection exactly;
 otherwise they are null. No source, paths, repository identity, finding identity,
 rule id, rule-id digest, rule body or raw error is sent. A predictable private
