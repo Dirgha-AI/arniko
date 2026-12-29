@@ -31,11 +31,23 @@ the language name the engine adapter takes.
 zero keeps the engine's disabled value; a bad value is a usage error (exit 3)
 before any engine probe. The per-rule timeout is not the whole-process deadline.
 
+`workflow.ts` holds the reusable scan-work scheduler. `parseJobs` accepts only
+positive safe integer text, and `runBounded` caps active work at the smaller of
+that value and the input count. Results retain input order rather than
+completion order. A rejection stops new admission without cancelling started
+work; every started task settles before the error escapes.
+
 The table is the only place those names are written for completion. One source,
 three shells, so they cannot disagree.
 
 ## Invariants
 
+- **Work is bounded and ordered.** `--jobs` is a positive safe integer, worker
+  creation is capped by the input count, and scheduler results keep input order.
+- **A rejected task cannot strand overlapping work.** No new task starts after
+  the first rejection. Started tasks are observed until they settle; one reason
+  is rethrown unchanged, and multiple reasons are aggregated in input order.
+  The caller accounts for inputs that were never admitted.
 - **Every flag in the table is a flag the parser accepts.** A completion that
   suggests a flag the parser refuses sends the user into an exit 2. The test runs
   each one through the real binary.
@@ -76,10 +88,14 @@ and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.t
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI. `tests/cli/resource-limits.test.ts` covers the
 engine resource limit flags and their validation through the built CLI.
-selection through the built CLI. `tests/cli-metrics.test.ts` covers the opt-in
+`tests/cli-metrics.test.ts` covers the opt-in
 metrics transport, aggregate-only payload, positional targeting beside the bare
 `--metrics` selector, and validation precedence. `tests/cli-shield.test.ts`
 covers the legacy shield metrics flag when the check content is `scan`.
+`tests/cli-workflow.test.ts` and `tests/cli-jobs.test.ts` cover jobs
+validation, the concurrency bound and clamp, deterministic result order,
+rejection draining, multiple-failure observation, unstarted-work accounting,
+the CLI's native forwarding and real orchestrator dispatch.
 
 ## Owner
 

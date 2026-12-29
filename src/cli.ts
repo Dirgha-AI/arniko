@@ -52,6 +52,7 @@ import {
   resolveFormat,
   type OutputFormat,
 } from './exporters/registry.js';
+import { parseJobs } from './cli/workflow.js';
 import { loadRuleSet } from './detectors/ruleEngine.js';
 import { validateRuleFiles } from './rules/validate.js';
 import { runCi, parseFailOn, renderTemplate, TEMPLATE_NAMES } from './ci/index.js';
@@ -265,6 +266,8 @@ interface ParsedArgs {
   includeTests: boolean;
   /** `--include-dev`: judge development-only dependency findings instead of excluding them. */
   includeDev: boolean;
+  /** `--jobs`: simultaneous scanners and the matching native SAST parallelism. */
+  jobs?: number;
   /** `--max-log-list-entries`: the cap on entries a log list prints; zero or negative disables it. */
   maxLogListEntries: number;
   /** `--suppress-errors` / `--no-suppress-errors`; null when neither was given. */
@@ -499,6 +502,7 @@ function parseArgs(): ParsedArgs {
     fixRules: [],
     includeTests: false,
     includeDev: false,
+    jobs: undefined,
     maxLogListEntries: DEFAULT_MAX_LOG_LIST_ENTRIES,
     suppressErrors: null,
     excludeRules: [],
@@ -625,6 +629,21 @@ function parseArgs(): ParsedArgs {
           i++;
         } else {
           result.errors.push('--frameworks needs a comma-separated list, e.g. nis2,iec62443');
+        }
+        break;
+      case '--jobs':
+      case '-j':
+        // A negative number is a value for this option, not an unknown flag.
+        if (nextArg && (!nextArg.startsWith('-') || /^-\d/.test(nextArg))) {
+          const parsed = parseJobs(nextArg);
+          if ('error' in parsed) {
+            result.errors.push(parsed.error);
+          } else {
+            result.jobs = parsed.value;
+          }
+          i++;
+        } else {
+          result.errors.push('--jobs needs a positive integer');
         }
         break;
       case '--baseline':
@@ -1276,6 +1295,8 @@ ${COLORS.bold}SCAN OPTIONS:${COLORS.reset}
   --no-git-ignore        Do not consult .gitignore
   --project-root <dir>   Read .gitignore and .semgrepignore from this directory
                          and assume no VCS for it; must be an ancestor of the target
+  --jobs, -j <n>         Maximum parallel scanners and native SAST workers
+                         (default: 3). Lower it to bound CPU use.
   --max-target-bytes <n> Skip files larger than this. Bytes, or a number with
                          KB, MB or GB (decimal): 1500000, 1.5MB. Zero or
                          negative disables the filter. Default: 1000000
@@ -2129,7 +2150,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     tools: selectedTools,
     target,
     targetType: image ? 'container' : 'repository',
-    concurrency: 3,
+    concurrency: args.jobs ?? 3,
     // Per-scanner options reach the adapters here. Anything a scanner can be
     // told on the command line goes through this map, or it is a setting with
     // no way to set it.
@@ -2140,6 +2161,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     args.secretsBaseline ||
     args.writeSecretsBaseline ||
     args.includeTests ||
+    args.jobs !== undefined ||
     args.excludeRules.length > 0 ||
     args.maxMemoryMb !== null ||
     args.timeoutSeconds !== null ||
@@ -2148,11 +2170,12 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     process.env.ARNIKO_SECRET_PACK
       ? {
           scanners: {
-            ...(args.fast || args.excludeRules.length > 0 || args.lang || args.maxMemoryMb !== null || args.timeoutSeconds !== null || args.timeoutThreshold !== null
+            ...(args.fast || args.excludeRules.length > 0 || args.jobs !== undefined || selection || args.lang || args.maxMemoryMb !== null || args.timeoutSeconds !== null || args.timeoutThreshold !== null
               ? {
                   opengrep: {
                     config: {
                       ...(args.fast ? { interprocedural: false } : {}),
+                      ...(args.jobs !== undefined ? { jobs: args.jobs } : {}),
                       ...(args.excludeRules.length > 0 ? { excludeRules: args.excludeRules } : {}),
                       ...(args.lang ? { lang: args.lang } : {}),
                       ...(args.maxMemoryMb !== null ? { maxMemoryMb: args.maxMemoryMb } : {}),
