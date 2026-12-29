@@ -61,6 +61,7 @@ export {
   type WriteBaselineOptions,
 } from './baseline.js';
 export { inlineSuppressions, parseDirective, type Directive, type InlineReadOptions } from './inline.js';
+export { inlinePlacementSuppressions, type InlinePlacementOptions } from './inlinePlacement.js';
 export { applySuppressions, actionable, type SuppressOptions, type VexInput } from './suppress.js';
 export {
   STATE_WORDS,
