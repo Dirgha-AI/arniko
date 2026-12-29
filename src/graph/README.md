@@ -82,7 +82,7 @@ points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
 PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, Julia, R, Common Lisp, Clojure,
-Scheme, OCaml, Jsonnet and Circom. A JSON or XML document is data and an HTML document is markup
+Scheme, OCaml, Jsonnet, Circom and Cairo. A JSON or XML document is data and an HTML document is markup
 rather
 than a program, so all three are read and validated but contribute no function,
 call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
@@ -229,6 +229,8 @@ Inside a body `<==`, `<--`, `=` and the compound assignments are assignments, a
 call is an identifier followed by arguments, a member chain `c.in` is one symbol
 reference, and `for`, `while` and `if` are recorded as control. Circom runs no
 process and writes no file, so it has no command or write sink.
+
+A Cairo contract is read by `parse/cairo.ts`, a tokenizer and parser of our own: a `mod` or `impl` names its functions by qualified name, `#[external(v0)]`, `#[constructor]` and `#[l1_handler]` functions are entries whose arguments are caller-chosen, `use` paths are imports, and `library_call_syscall` is a code-injection sink, literal or not.
 
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line

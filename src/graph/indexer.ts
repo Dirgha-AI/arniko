@@ -35,6 +35,7 @@ import { parseRFile } from './parse/r.js';
 import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseCairoFile } from './parse/cairo.js';
 import { parseCircomFile } from './parse/circom.js';
 import { parseJsonnetFile } from './parse/jsonnet.js';
 import { assembleGraph, resolveBindings } from './build.js';
@@ -268,8 +269,10 @@ const RESOLVER_VERSION = 25;
  * `parse/jsonnet.ts` instead of being filed under `language_not_modelled`.
  * 32 adds Circom: `.circom` files are parsed by `parse/circom.ts` instead of
  * being filed under `language_not_modelled`.
+ * 33 adds Cairo: `.cairo` files are parsed by `parse/cairo.ts` instead of
+ * being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 32;
+const PARSER_VERSION = 33;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -585,7 +588,9 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                               ? parseCircomFile(file.path, source)
                                                               : file.lang === 'jsonnet'
                                                                 ? parseJsonnetFile(file.path, source)
-                                                                : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                                : file.lang === 'cairo'
+                                                                  ? parseCairoFile(file.path, source)
+                                                                  : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);
