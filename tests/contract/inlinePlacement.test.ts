@@ -11,7 +11,7 @@ const BASE_LINES = [
 	"  return authenticate(user);",
 	"}",
 	"",
-	"const password = 'test-only-password';",
+	"const password = 'fixture-pass';",
 ];
 
 function source(...edits: Array<[line: number, text: string]>): string {
