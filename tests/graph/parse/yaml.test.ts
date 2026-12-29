@@ -104,6 +104,16 @@ describe('the YAML extractor', () => {
     expect(literal?.args.refs).toEqual([]);
   });
 
+  it('records `script`, `before_script` and `after_script` as command sinks', async () => {
+    const parsed = await parseYamlFile(
+      'pipeline.yml',
+      'before_script:\n  - echo before\nafter_script:\n  - echo after\nscript:\n  - echo run\n',
+    );
+    expect(parsed.sinks.map((sink) => sink.text).sort()).toEqual(['after_script', 'before_script', 'script']);
+    expect(parsed.sinks.every((sink) => sink.kind === 'command_exec')).toBe(true);
+    expect(parsed.sinks.every((sink) => sink.dynamic === false)).toBe(true);
+  });
+
   it('records an `env` entry as the assignment a `$NAME` read resolves to, with its expression reference', async () => {
     const parsed = await parseYamlFile('commands.yml', COMMANDS);
     const target = parsed.assigns.find((assign) => assign.target === 'TARGET');
