@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ContractFinding } from '../../src/contract/types.js';
 import { filterFindingTime, type FindingTimeEntry } from '../../src/triage/findingTime.js';
+import { DELIBERATION_STATUSES, type DeliberationStatus } from '../../src/triage/types.js';
 
 const NOW = new Date('2026-12-29T12:00:00.000Z');
 const YESTERDAY = '2026-12-28T12:00:00.000Z';
 const LAST_WEEK = '2026-12-22T12:00:00.000Z';
 
-function entry(id: string, observedAt = YESTERDAY, decidedAt?: string): FindingTimeEntry {
+function entry(id: string, observedAt = YESTERDAY, decidedAt?: string, status: DeliberationStatus = 'recorded'): FindingTimeEntry {
   const finding = Object.freeze<ContractFinding>({
     id, scanner: 'test', rule: 'rule.example', severity: 'high', title: id,
     message: 'fixture', location: null, path: null, excerpt: null, remediation: null,
@@ -17,7 +18,7 @@ function entry(id: string, observedAt = YESTERDAY, decidedAt?: string): FindingT
     },
     state: 'present', stateSupport: { kind: 'scanner_output', ref: 'event-1' }, suppression: null,
   });
-  return { finding, observedAt, ...(decidedAt === undefined ? {} : { deliberation: { decidedAt } }) };
+  return { finding, observedAt, ...(decidedAt === undefined ? {} : { deliberation: { decidedAt, status } }) };
 }
 
 const ids = (entries: readonly FindingTimeEntry[]) => entries.map(({ finding }) => finding.id);
@@ -75,12 +76,30 @@ describe('filterFindingTime', () => {
     expect(filterFindingTime([entry('bad', YESTERDAY, 'bad')], { action: 'triaged', window: 'last_day', now: NOW }).excluded[0]?.reason).toBe('triaged_at_invalid');
     expect(filterFindingTime([entry('future', YESTERDAY, '2030-01-01T00:00:00Z')], { action: 'triaged', window: 'last_day', now: NOW }).excluded[0]?.reason).toBe('triaged_at_future');
     expect(filterFindingTime([entry('date-only', '2026-12-28')], { action: 'opened', window: 'all_time', now: NOW }).excluded[0]?.reason).toBe('observed_at_invalid');
+    expect(filterFindingTime([entry('sub-millisecond-future', '2026-12-29T12:00:00.000000001Z')], { action: 'opened', window: 'all_time', now: NOW }).excluded[0]?.reason).toBe('observed_at_invalid');
   });
 
   it('rejects malformed filter arguments rather than substituting a clock or default window', () => {
     expect(() => filterFindingTime([], { action: 'opened', window: 'last_day', now: new Date('bad') })).toThrow(/now/);
     expect(() => filterFindingTime([], { action: 'opened', window: 'forever' as 'all_time', now: NOW })).toThrow(/window/);
     expect(() => filterFindingTime([], { action: 'both' as 'opened', window: 'last_day', now: NOW })).toThrow(/action/);
+  });
+
+  it('selects only recorded local deliberations as triaged, including a recorded partial observation', () => {
+    const entries = DELIBERATION_STATUSES.map((status) => entry(status, YESTERDAY, YESTERDAY, status));
+    const result = filterFindingTime(entries, { action: 'triaged', window: 'last_day', now: NOW });
+    expect(ids(result.qualified)).toEqual(['recorded', 'partial']);
+    expect(result.excluded).toEqual(entries.filter(({ finding }) => !['recorded', 'partial'].includes(finding.id)).map((entry) => ({
+      entry,
+      reason: 'triaged_not_recorded',
+    })));
+  });
+
+  it('attributes missing observations to the opened action, not triage', () => {
+    const entries = [undefined, null].map((observedAt, index) => ({ ...entry(`missing-${index}`), observedAt })) as unknown as FindingTimeEntry[];
+    expect(filterFindingTime(entries, { action: 'opened', window: 'all_time', now: NOW }).excluded.map(({ reason }) => reason)).toEqual([
+      'observed_at_missing', 'observed_at_missing',
+    ]);
   });
 
   it('keeps finding identities and evidence unchanged and does not mutate the caller input', () => {
