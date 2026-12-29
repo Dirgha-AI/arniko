@@ -23,7 +23,7 @@ export type MaturityState = 'declared' | 'undeclared';
 
 /** What a declared language proves, one flag per graph capability. */
 export interface LanguageCapabilities {
-  /** A grammar parses the files, and a document it rejects is a parse error. */
+  /** A parser reads the files, and a file it rejects is an explicit failure, never clean. */
   parse: boolean;
   /** Functions and methods with qualified names and start and end lines. */
   functions: boolean;
@@ -162,6 +162,38 @@ export const LANGUAGE_MATURITY: Readonly<Record<string, LanguageMaturity>> = {
       'A literal sink argument is reachable, never exploitable.',
     ],
     conformance: ['tests/graph/parse/solidity.test.ts'],
+  },
+  terraform: {
+    id: 'terraform',
+    state: 'declared',
+    lifecycle: 'infrastructure',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+    },
+    limits: [
+      'Checks evaluate the parsed resource model; this is source analysis, not cloud-resource execution.',
+      'A `.tf.json` document is not read by this reader; it stays a JSON file.',
+      'A file the HCL parser rejects is recorded as unreadable, never as an empty or compliant file.',
+      'A `variable`, `locals` or `module` block is not a resource; a module output is an unresolved reference.',
+    ],
+    conformance: ['tests/graph/languages/terraform.test.ts'],
+  },
+  dockerfile: {
+    id: 'dockerfile',
+    state: 'declared',
+    lifecycle: 'infrastructure',
+    capabilities: {
+      ...NO_CAPABILITIES,
+      parse: true,
+    },
+    limits: [
+      'The reader evaluates the instruction sequence against the IaC check pack; it is not a claim to build or execute containers.',
+      'Dockerfile and Containerfile names are matched case-sensitively; `dockerfile.yml` and `.dockerignore` files are not read as a Dockerfile.',
+      'A file with no instruction is unreadable, never compliant.',
+      'The whole file is one resource; it has no functions, calls, imports or entries.',
+    ],
+    conformance: ['tests/graph/languages/dockerfile.test.ts'],
   },
 };
 
