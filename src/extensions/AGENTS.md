@@ -31,6 +31,11 @@ against a tree, prove them with fixtures, and report them as one scanner
 - **A rule collection is refused, not converted.** Structural pattern syntax is
   not read; a rule selects files by its native `languages`; an unknown or
   unsupported language is an error naming the supported set.
+- **A rule collection rule is read with the native parser.** A parser that
+  cannot be loaded fails the check naming the language; a selected file that
+  does not parse fails the check with `parse_error` naming the file. A text
+  condition reads the file's text, not the syntax tree: comments, strings,
+  interpolation, scopes and import aliases are not resolved.
 - **A rule's severity is the author's assignment.** The author-assigned spellings
   (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`, the older `ERROR`, `WARNING`, `INFO` and
   the native lowercase names) map to the native severity; an unknown spelling is

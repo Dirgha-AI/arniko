@@ -2,7 +2,9 @@
 
 ## Purpose
 
-`completion.ts` holds the command and flag table the three shell completions are
+`logList.ts` holds `--max-log-list-entries`: the cap on entries a log list
+prints (default 100, zero or negative disables), shared by `cli.ts` and
+`src/rules/cli.ts`. `completion.ts` holds the command and flag table the three shell completions are
 rendered from. `arniko completion bash|zsh|fish` prints the result, and
 `packaging/completions/` holds the rendered copies the packages install.
 
@@ -46,7 +48,8 @@ three shells, so they cannot disagree.
 `tests/packaging/completion.test.ts` covers the table, both directions of the
 command list, the flag-acceptance check against the real parser, a case that
 proves that check would notice a refused flag, and the syntax of each shell
-script. `tests/packaging/artifacts.test.ts` compares the committed rendered files
+script. `tests/cli-contract.test.ts` covers the bare-invocation welcome screen
+and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI.
 

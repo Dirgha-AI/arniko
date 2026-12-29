@@ -15,13 +15,14 @@
 
 import { basename, dirname, resolve } from 'node:path';
 import { testPacks, type RulesReport } from './verdict.js';
+import { DEFAULT_MAX_LOG_LIST_ENTRIES, parseMaxLogListEntries } from '../cli/logList.js';
 
 interface Flags {
   [key: string]: string | boolean | string[];
 }
 
 /** The flags this command reads. Anything else is refused, as the other commands do. */
-const KNOWN_FLAGS = new Set(['format', 'engine', 'timeout', 'json', 'help']);
+const KNOWN_FLAGS = new Set(['format', 'engine', 'timeout', 'json', 'help', 'max-log-list-entries']);
 
 function parseFlags(argv: string[]): { positional: string[]; flags: Flags; unknown: string[] } {
   const flags: Flags = {};
@@ -42,7 +43,7 @@ function parseFlags(argv: string[]): { positional: string[]; flags: Flags; unkno
         continue;
       }
       const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith('-')) {
+      if (next !== undefined && (!next.startsWith('-') || (key === 'max-log-list-entries' && /^-?\d+$/.test(next)))) {
         flags[key] = next;
         i += 1;
       } else {
@@ -97,7 +98,7 @@ function pad(text: string, width: number): string {
   return text.length >= width ? text : text + ' '.repeat(width - text.length);
 }
 
-function table(report: RulesReport): string {
+function table(report: RulesReport, maxLogListEntries: number = DEFAULT_MAX_LOG_LIST_ENTRIES): string {
   const lines: string[] = [];
   const headings = ['pack', 'version', 'rules', 'passed', ...STATES.map((state) => state), 'coverage'];
   const rows = report.packs.map((pack) => {
@@ -126,9 +127,13 @@ function table(report: RulesReport): string {
     if (pack.engine.status === 'not-run') lines.push(`  not measured  ${pack.engine.reason ?? ''}`);
     if (pack.engine.status === 'skipped') lines.push(`  not measured  ${pack.engine.reason ?? ''}`);
     for (const problem of pack.problems) lines.push(`  pack          ${problem}`);
-    for (const rule of pack.rules) {
-      if (rule.state === 'pass') continue;
+    const failingRules = pack.rules.filter((rule) => rule.state !== 'pass');
+    const shown = maxLogListEntries <= 0 ? failingRules : failingRules.slice(0, maxLogListEntries);
+    for (const rule of shown) {
       lines.push(`  ${pad(rule.id, 34)} ${pad(rule.state, 15)} ${rule.detail}`);
+    }
+    if (shown.length < failingRules.length) {
+      lines.push(`  … and ${failingRules.length - shown.length} more (--max-log-list-entries 0 shows all)`);
     }
   }
 
@@ -139,11 +144,12 @@ function table(report: RulesReport): string {
 
   if (report.notTested.length > 0) {
     lines.push('');
+    const shown = maxLogListEntries <= 0 ? report.notTested : report.notTested.slice(0, maxLogListEntries);
+    const omitted = report.notTested.length - shown.length;
+    const listed = shown.map((entry) => `${entry.file} (${entry.format})`).join(', ');
+    const one = report.notTested.length === 1;
     lines.push(
-      `${report.notTested.length} pack${report.notTested.length === 1 ? '' : 's'} hold another format and were not tested: ${report.notTested
-        .slice(0, 3)
-        .map((entry) => `${entry.file} (${entry.format})`)
-        .join(', ')}${report.notTested.length > 3 ? ` and ${report.notTested.length - 3} more` : ''}.`
+      `${report.notTested.length} pack${one ? '' : 's'} ${one ? 'holds' : 'hold'} another format and ${one ? 'was' : 'were'} not tested: ${listed}${omitted > 0 ? ` … and ${omitted} more (--max-log-list-entries 0 shows all)` : ''}.`
     );
   }
 
@@ -211,6 +217,17 @@ export async function handleRulesCommand(argv: string[]): Promise<number> {
   const single = /\.ya?ml$/.test(basename(target));
   const root = single ? dirname(target) : target;
 
+  let maxLogListEntries = DEFAULT_MAX_LOG_LIST_ENTRIES;
+  const maxRaw = str(flags['max-log-list-entries']);
+  if (maxRaw !== undefined) {
+    const parsed = parseMaxLogListEntries(maxRaw);
+    if ('error' in parsed) {
+      console.error(parsed.error);
+      return 2;
+    }
+    maxLogListEntries = parsed.value;
+  }
+
   const timeoutSeconds = Number(str(flags['timeout']) ?? '300');
   if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
     console.error(`--timeout must be a positive number of seconds, got '${str(flags['timeout']) ?? ''}'.`);
@@ -230,7 +247,7 @@ export async function handleRulesCommand(argv: string[]): Promise<number> {
     return 2;
   }
 
-  console.log(format === 'json' ? JSON.stringify(report, null, 2) : table(report));
+  console.log(format === 'json' ? JSON.stringify(report, null, 2) : table(report, maxLogListEntries));
 
   if (report.status === 'passed') return 0;
   return report.status === 'failed' ? 1 : 2;

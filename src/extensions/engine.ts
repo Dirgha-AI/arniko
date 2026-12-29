@@ -11,13 +11,19 @@
 import { randomUUID } from 'node:crypto';
 import { redactExcerpt } from '../contract/normalise.js';
 import type { Severity } from '../contract/types.js';
-import { langOf } from '../graph/languages.js';
+import { getParser, hasErrorDeep, langOf, type TsParser } from '../graph/languages.js';
+import type { Lang } from '../graph/types.js';
 import type { ScanFinding } from '../types/index.js';
 import { BinaryFileError, UnreadableFileError, type FileSet } from './files.js';
 import { languageName } from './rules.js';
 import type { CheckOutcome, DeclarativeCheck, TextCondition } from './types.js';
 
 const MAX_EVIDENCE = 200;
+
+export interface EngineOptions {
+  /** Loads the native parser for a language. Injectable so a parser failure can be tested. */
+  parserFor?: (lang: Lang) => Promise<TsParser>;
+}
 
 interface Hit {
   /** Absent when the format carries no positions, which text always does. */
@@ -117,11 +123,38 @@ function outcome(
  * `match.any` must hit that same file, so a check naming two patterns reports a
  * file only where both hold.
  */
-export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSet): Promise<CheckOutcome> {
+export async function evaluateDeclarative(
+  check: DeclarativeCheck,
+  files: FileSet,
+  options: EngineOptions = {}
+): Promise<CheckOutcome> {
   const startedAt = Date.now();
   const all = check.match.all ?? [];
   const any = check.match.any ?? [];
   const conditions: TextCondition[] = [...all, ...any];
+  const declaredLanguages = check.languages && check.languages.length > 0 ? check.languages : null;
+
+  const parsers = new Map<Lang, TsParser>();
+  if (declaredLanguages) {
+    const parserFor = options.parserFor ?? getParser;
+    for (const lang of declaredLanguages) {
+      try {
+        parsers.set(lang, await parserFor(lang));
+      } catch (error) {
+        return {
+          ...outcome(
+            check,
+            'failed',
+            `the native parser for ${languageName(lang)} could not be loaded: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+            startedAt
+          ),
+          failureKind: 'internal',
+        };
+      }
+    }
+  }
 
   let candidates: string[];
   try {
@@ -129,8 +162,8 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
     // and, when paths.include is given, paths.include too. paths.exclude removes
     // files from the set. Both are per check, unlike the CLI's target-wide filters.
     const pathsExclude = check.paths?.exclude ?? [];
-    if (check.languages && check.languages.length > 0) {
-      const declared = new Set(check.languages);
+    if (declaredLanguages) {
+      const declared = new Set(declaredLanguages);
       candidates = (await files.list())
         .filter((file) => {
           const lang = langOf(file);
@@ -156,8 +189,8 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
   }
 
   if (candidates.length === 0) {
-    if (check.languages && check.languages.length > 0) {
-      return outcome(check, 'skipped', `no file in the target is one of the declared languages (${check.languages.map(languageName).join(', ')})`, startedAt);
+    if (declaredLanguages) {
+      return outcome(check, 'skipped', `no file in the target is one of the declared languages (${declaredLanguages.map(languageName).join(', ')})`, startedAt);
     }
     const scope = check.paths?.include
       ? `targets.include (${check.targets.include.join(', ')}) and paths.include (${check.paths.include.join(', ')})`
@@ -185,6 +218,28 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
         return { ...outcome(check, 'failed', error.message, startedAt), failureKind: 'internal', examined, skipped };
       }
       throw error;
+    }
+
+    if (declaredLanguages) {
+      const lang = langOf(file);
+      const parser = lang ? parsers.get(lang) : undefined;
+      if (!lang || !parser) {
+        return {
+          ...outcome(check, 'failed', `no native parser was loaded for ${file}`, startedAt),
+          failureKind: 'internal',
+          examined,
+          skipped,
+        };
+      }
+      const tree = parser.parse(content);
+      if (hasErrorDeep(tree.rootNode)) {
+        return {
+          ...outcome(check, 'failed', `${file} does not parse as ${languageName(lang)}`, startedAt),
+          failureKind: 'parse_error',
+          examined,
+          skipped,
+        };
+      }
     }
     examined.files += 1;
 

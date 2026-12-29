@@ -14,6 +14,7 @@ exports. Nothing else belongs here; a new module gets a directory.
 | `app.ts` | The Hono application, built entirely from injected dependencies |
 | `server.ts` | Process lifecycle: configuration, auth mode, listening, graceful shutdown |
 | `index.ts` | The public library surface (`arnikoMiddleware`, contract, scoring, verify) |
+| `versionCheck.ts` | The automatic version check: one registry request a day, cached, off with `SEMGREP_ENABLE_VERSION_CHECK=0` |
 
 ## Invariants
 
@@ -30,6 +31,12 @@ exports. Nothing else belongs here; a new module gets a directory.
   nothing ran or delivery failed, and `2` only from `arniko verify` — an
   `inconclusive` record, or an argument it cannot use. `tests/cli.test.ts` runs
   the built binary as a child process and asserts the first two.
+- **The version check never changes an exit code.** `versionCheck.ts` prints at
+  most one line to stderr when a newer release is cached or fetched, never runs
+  under a test runner, and is skipped entirely when `SEMGREP_ENABLE_VERSION_CHECK=0`.
+- **A log list is capped, a finding is not.** `--max-log-list-entries` (default
+  100, zero or negative disables) truncates lists in the log through
+  `src/cli/logList.ts`; findings, target selection and coverage are never cut.
 - **Rule flags are decided before a scanner starts.** `--validate` checks rule
   configuration YAML and runs no search (exit 0 clean, 1 with each issue named);
   `--exclude-rule` reaches every native scanner (engine `--exclude-rule`, IaC
@@ -48,6 +55,7 @@ pnpm vitest run tests/cli.test.ts tests/cli-outcome.test.ts \
   tests/orchestrator.test.ts tests/orchestrator-policy.test.ts \
   tests/orchestrator-postscan.test.ts tests/orchestrator-postscan-db.test.ts \
   tests/e2e-scan.test.ts tests/contract/cli-streams.test.ts \
+  tests/cli-contract.test.ts
   tests/cli-rules.test.ts
 ```
 

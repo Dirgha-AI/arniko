@@ -13,6 +13,8 @@ import { evaluateDeclarative } from './engine.js';
 import { evaluatePlugin, loadPlugin, PluginLoadError, IncompatibleSdkError } from './plugin.js';
 import { FileSet, type FileSetOptions } from './files.js';
 import { loadIacFile, runIacPack, type IacPackFile } from './iac.js';
+import type { TsParser } from '../graph/languages.js';
+import type { Lang } from '../graph/types.js';
 import { parseRuleCollection } from './rules.js';
 import { parseCheckDocument } from './spec.js';
 import type { CheckIssue, CheckOutcome, CheckRun, DeclarativeCheck, PluginDefinition } from './types.js';
@@ -273,6 +275,8 @@ async function evaluate(
 
 export interface RunOptions extends FileSetOptions {
   timeoutMs?: number;
+  /** Loads the native parser for a rule collection rule's declared language. */
+  parserFor?: (lang: Lang) => Promise<TsParser>;
 }
 
 /**
@@ -311,7 +315,11 @@ export async function runCheckSet(set: CheckSet, target: string, options: RunOpt
 
   const checks: CheckOutcome[] = [];
   for (const check of set.declarative) {
-    checks.push(await evaluate(check, () => evaluateDeclarative(check, new FileSet(target, { ...options, listing }))));
+    checks.push(
+      await evaluate(check, () =>
+        evaluateDeclarative(check, new FileSet(target, { ...options, listing }), { parserFor: options.parserFor })
+      )
+    );
   }
   for (const plugin of set.plugins) {
     checks.push(
