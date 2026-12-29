@@ -57,6 +57,11 @@ findings are one. Pure and offline; no scanner runs here.
   authorization). A refusal, cancellation, conflict, partial observation or
   failure is a record with a reason and a failure code, never a state change.
 
+- **Finding-time filtering is a local presentation, not a detection filter.**
+  `findingTime.ts` selects separately supplied observation or deliberation
+  timestamps. It reports invalid, future and absent selected timestamps as
+  explained exclusions and never edits a finding or invents history.
+
 ## Tests
 
 `tests/triage/`: CVSS against known vectors (v4 values from the specification's
@@ -68,7 +73,9 @@ classifier and exclusion on client and server fixtures; the test-path filter
 on the fixture corpus; `tests/triage/deliberation.test.ts` covers accept,
 override and ignore, default-deny permission, missing context, malformed and
 partial external terms, identity conflicts, cross-tenant redaction, failure and
-cancellation retention, and the audit row.
+cancellation retention, and the audit row. `tests/triage/findingTime.test.ts`
+covers independent opened/triaged actions, exact windows, invalid and missing
+history, and unchanged finding evidence.
 
 ## Owner
 
