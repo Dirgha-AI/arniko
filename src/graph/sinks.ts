@@ -331,6 +331,10 @@ export function createSinkMatcher(
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
+  // A YAML document's effects are recorded by the extractor itself: a `run`/
+  // `script` key is a command and an alias is a value, neither of which is a
+  // callee name. There is no name table to match here.
+  if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
