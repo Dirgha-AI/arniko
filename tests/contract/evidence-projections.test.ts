@@ -5,7 +5,7 @@
  * from failures.
  */
 import { describe, expect, it } from 'vitest';
-import { EVIDENCE_DISCLAIMER } from '../../src/report/evidence.js';
+import { EVIDENCE_DISCLAIMER, addDays, addMonths } from '../../src/report/evidence.js';
 import { renderExecutive360 } from '../../src/report/executive360.js';
 import { PROJECTION_FRAMEWORKS, PROJECTION_STATUSES, projectFramework, projectFrameworks } from '../../src/report/projections.js';
 import { REPORT, TARGET, validEnvelope } from './evidence-fixture.js';
@@ -22,9 +22,9 @@ describe('framework projections', () => {
       expect(projection.controls.length).toBeGreaterThan(0);
       for (const control of projection.controls) {
         expect(PROJECTION_STATUSES).toContain(control.status);
-        expect(control.scope).toBe(TARGET);
-        expect(control.tested_item).toContain('opengrep@2.0.0');
-        expect(control.evidence_refs).toEqual(['ev_001']);
+        expect(control.scope.length).toBeGreaterThan(0);
+        expect(control.tested_item.length).toBeGreaterThan(0);
+        expect(control.framework.length).toBeGreaterThan(0);
         expect(control.reason.length).toBeGreaterThan(0);
       }
       const total = Object.values(projection.summary).reduce((sum, n) => sum + n, 0);
@@ -42,16 +42,61 @@ describe('framework projections', () => {
     const projection = projectFramework(envelope, 'eu_cra');
     const byId = new Map(projection.controls.map((c) => [c.control_id, c]));
     expect(byId.get('CRA Art. 14(2)(c)')?.status).toBe('not_evidenced');
+    expect(byId.get('CRA Art. 14(2)(c)')?.evidence_refs).toEqual([]);
     expect(byId.get('CRA Annex I Part I(2)(a)')?.status).toBe('finding_open');
     expect(byId.get('CRA Annex I Part I(2)(a)')?.findings).toEqual(['fnd_001']);
+    expect(byId.get('CRA Annex I Part I(2)(a)')?.evidence_refs).toEqual(['ev_001']);
+    expect(byId.get('CRA Annex I Part I(2)(a)')?.tested_item).toContain('opengrep@2.0.0');
     expect(byId.get('CRA Annex I Part II(1)')?.status).toBe('evidenced');
     expect(byId.get('CRA Annex I Part II(3)')?.status).toBe('evidenced');
+    expect(byId.get('CRA Annex I Part II(3)')?.tested_item).toBe('arniko scan --all');
+    expect(byId.get('CRA Annex I Part II(3)')?.framework).toBe('eu_cra');
     expect(projection.overlay).toContain('EU CRA reporting clocks');
     expect(projection.clocks).toHaveLength(2);
     const vuln = projection.clocks.find((row) => row.kind === 'vulnerability');
     expect(vuln?.awareness_at).toBe('2026-12-20T00:00:00Z');
+    expect(vuln?.early_warning_deadline).toBe(addDays('2026-12-20T00:00:00Z', 1));
+    expect(vuln?.notification_deadline).toBe(addDays('2026-12-20T00:00:00Z', 3));
+    expect(vuln?.corrective_measure_available_at).toBe('2026-12-21T00:00:00Z');
+    expect(vuln?.final_update_clock).toBe('cra_vulnerability_14d_after_corrective_measure');
+    expect(vuln?.final_update_deadline).toBe(addDays('2026-12-21T00:00:00Z', 14));
     expect(vuln?.submitted).toBe(false);
-    expect(projection.clocks.find((row) => row.kind === 'incident')?.submitted).toBe(true);
+    const incident = projection.clocks.find((row) => row.kind === 'incident');
+    expect(incident?.early_warning_deadline).toBe(addDays('2026-12-22T00:00:00Z', 1));
+    expect(incident?.notification_deadline).toBe(addDays('2026-12-22T00:00:00Z', 3));
+    expect(incident?.notification_at).toBe('2026-12-23T00:00:00Z');
+    expect(incident?.reported_to_authority_at).toBe('2026-12-23T00:00:00Z');
+    expect(incident?.final_update_clock).toBe('cra_severe_incident_1month_after_notification');
+    expect(incident?.final_update_deadline).toBe(addMonths('2026-12-23T00:00:00Z', 1));
+    expect(incident?.submitted).toBe(true);
+  });
+  it('keeps per-control provenance from the observations and findings that support each status', () => {
+    const envelope = validEnvelope();
+    const row = envelope.evidence_reproducibility.evidence[0]!;
+    envelope.evidence_reproducibility.evidence.push({ ...row, evidence_id: 'ev_002', reproduce_uri: `dirgha://report/${REPORT}/evidence/ev_002` });
+    envelope.findings_control_observations.control_observations.push({
+      control_id: 'CRA Annex I Part I(2)(d)', framework: 'eu_cra', status: 'warning', scope: 'auth-subsystem', tested_item: 'auth unit test',
+      evidence_refs: ['ev_002'], reason: 'warn only',
+    });
+    const byId = new Map(projectFramework(envelope, 'eu_cra').controls.map((c) => [c.control_id, c]));
+    const control = byId.get('CRA Annex I Part I(2)(d)');
+    expect(control?.status).toBe('warning');
+    expect(control?.scope).toBe('auth-subsystem');
+    expect(control?.tested_item).toBe('auth unit test');
+    expect(control?.framework).toBe('eu_cra');
+    expect(control?.evidence_refs).toEqual(['ev_002']);
+    expect(byId.get('CRA Annex I Part I(2)(a)')?.evidence_refs).toEqual(['ev_001']);
+  });
+  it('fails closed when coverage counts do not match a complete flag', () => {
+    const envelope = validEnvelope();
+    envelope.framework_assessment_configuration.coverage = { requested: 2, completed: 1, skipped: 1, failed: 0, complete: true };
+    envelope.findings_control_observations.findings[0]!.status = 'unreachable';
+    const byId = new Map(projectFramework(envelope, 'eu_cra').controls.map((c) => [c.control_id, c]));
+    expect(byId.get('CRA Annex I Part II(3)')?.status).toBe('not_evidenced');
+    expect(byId.get('CRA Annex I Part I(2)(a)')?.status).toBe('not_evidenced');
+    const consistent = validEnvelope();
+    consistent.findings_control_observations.findings[0]!.status = 'unreachable';
+    expect(projectFramework(consistent, 'eu_cra').controls.find((c) => c.control_id === 'CRA Annex I Part I(2)(a)')?.status).toBe('evidenced');
   });
   it('IEC 62443-4-2: an injection finding maps to CR 3.5 and the SBOM requirement fails closed without an SBOM', () => {
     const envelope = validEnvelope();
@@ -99,7 +144,7 @@ describe('Executive 360 dossier', () => {
     expect(dossier).toContain(REPORT);
     expect(dossier).toContain(envelope.document_integrity.canonical_payload_digest);
     expect(dossier).toContain('| now | fnd_001 | high | reachable | platform | 2027-01-05T00:00:00Z | Parameterise the query. |');
-    expect(dossier).toContain('identity_binding_status'.length > 0 ? 'binding: placeholder' : '');
+    expect(dossier).toContain('binding: placeholder');
     expect(dossier).toContain(EVIDENCE_DISCLAIMER);
     expect(dossier).toContain('engine verdict: none');
   });

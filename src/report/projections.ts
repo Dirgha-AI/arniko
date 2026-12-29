@@ -10,19 +10,27 @@ import { clausesFor, type AnnexClauseDefinition } from '../compliance/annex/clau
 import { clauseFor, clauseIdentifiers, mapFinding, normalizeMatchKey } from '../compliance/control-mappings.js';
 import { CONTROLS } from '../knowledge/controls.js';
 import {
-  EVIDENCE_DISCLAIMER, isOpenState, summariseControlStatuses, type ControlObservation, type EvidenceEnvelope, type FindingRecord,
+  EVIDENCE_DISCLAIMER, addDays, isOpenState, summariseControlStatuses, type ControlObservation, type Coverage, type EvidenceEnvelope, type FindingRecord,
 } from './evidence.js';
 export type ProjectionFramework = 'eu_cra' | 'iec_62443_4_2' | 'nis2';
 export const PROJECTION_FRAMEWORKS: readonly ProjectionFramework[] = ['eu_cra', 'iec_62443_4_2', 'nis2'];
 export type ProjectionStatus = 'evidenced' | 'finding_open' | 'warning' | 'not_evidenced' | 'not_applicable' | 'undecided';
 export const PROJECTION_STATUSES: readonly ProjectionStatus[] = ['evidenced', 'finding_open', 'warning', 'not_evidenced', 'not_applicable', 'undecided'];
 export interface ProjectionControl {
-  control_id: string; title: string; source: string; status: ProjectionStatus; scope: string; tested_item: string;
+  control_id: string; title: string; source: string; framework: string; status: ProjectionStatus; scope: string; tested_item: string;
   evidence_refs: string[]; findings: string[]; reason: string;
 }
 export interface CraClockRow {
-  key: string; kind: 'vulnerability' | 'incident'; awareness_at: string | null; final_update_clock: string;
-  final_update_deadline: string | null; notification_status: string; submitted: boolean;
+  key: string; kind: 'vulnerability' | 'incident'; awareness_at: string | null; corrective_measure_available_at: string | null;
+  notification_at: string | null; reported_to_authority_at: string | null; early_warning_deadline: string | null;
+  notification_deadline: string | null; final_update_clock: string; final_update_deadline: string | null;
+  notification_status: string; submitted: boolean;
+}
+function distinct(values: string[]): string[] {
+  return [...new Set(values.filter((value) => value.trim() !== ''))];
+}
+function coverageComplete(coverage: Coverage): boolean {
+  return coverage.complete && coverage.requested > 0 && coverage.completed === coverage.requested && coverage.skipped === 0 && coverage.failed === 0;
 }
 export interface FrameworkProjection {
   schema: 'dirgha.evidence.projection/v1'; framework: ProjectionFramework; framework_version: string; source_schema: 'dirgha.evidence/v1';
@@ -78,9 +86,9 @@ function statusFor(
       return { status: 'evidenced', reason: `SBOM present (${sbom.format ?? 'unknown format'} ${sbom.version ?? ''})`.trim() };
     }
     const coverage = envelope.framework_assessment_configuration.coverage;
-    return coverage.complete && coverage.requested > 0
+    return coverageComplete(coverage)
       ? { status: 'evidenced', reason: `scan coverage complete: ${coverage.completed}/${coverage.requested} scanners` }
-      : { status: 'not_evidenced', reason: `scan coverage incomplete: ${coverage.completed}/${coverage.requested} scanners completed` };
+      : { status: 'not_evidenced', reason: `scan coverage incomplete: ${coverage.completed}/${coverage.requested} completed, ${coverage.skipped} skipped, ${coverage.failed} failed` };
   }
   if (requiresSbom && !envelope.appendices.sbom_reference.present) return { status: 'not_evidenced', reason: 'the SBOM artefact this control needs is absent' };
   const open = mapped.filter((finding) => isOpenState(finding.status));
@@ -101,20 +109,27 @@ function statusFor(
     return { status: 'not_evidenced', reason: 'no passed observation with evidence; none, skipped and not_tested are not passes' };
   }
   const coverage = envelope.framework_assessment_configuration.coverage;
-  if (mapped.length > 0 && coverage.complete && coverage.requested > 0) return { status: 'evidenced', reason: 'no open finding maps; coverage complete' };
-  return { status: 'not_evidenced', reason: coverage.complete ? 'no completed evidence maps to this control' : 'coverage incomplete and no observation maps to this control' };
+  if (mapped.length > 0 && coverageComplete(coverage)) return { status: 'evidenced', reason: 'no open finding maps; coverage complete' };
+  return { status: 'not_evidenced', reason: coverageComplete(coverage) ? 'no completed evidence maps to this control' : 'coverage incomplete and no observation maps to this control' };
+}
+function craDeadlines(awarenessAt: string | null): { early_warning_deadline: string | null; notification_deadline: string | null } {
+  return { early_warning_deadline: awarenessAt ? addDays(awarenessAt, 1) : null, notification_deadline: awarenessAt ? addDays(awarenessAt, 3) : null };
 }
 function craClocks(envelope: EvidenceEnvelope): CraClockRow[] {
   const disclosure = envelope.vulnerability_remediation_disclosure;
   const submitted = (status: string) => status === 'submitted' || status === 'acknowledged';
   return [
     ...disclosure.vulnerabilities.map((v) => ({
-      key: v.vulnerability_id, kind: 'vulnerability' as const, awareness_at: v.awareness_at, final_update_clock: v.final_update_clock,
-      final_update_deadline: v.final_update_deadline, notification_status: v.notification_status, submitted: submitted(v.notification_status),
+      key: v.vulnerability_id, kind: 'vulnerability' as const, awareness_at: v.awareness_at, corrective_measure_available_at: v.corrective_measure_available_at,
+      notification_at: v.notification_at, reported_to_authority_at: v.reported_to_authority_at, ...craDeadlines(v.awareness_at),
+      final_update_clock: v.final_update_clock, final_update_deadline: v.final_update_deadline, notification_status: v.notification_status,
+      submitted: submitted(v.notification_status),
     })),
     ...disclosure.incidents.map((i) => ({
-      key: i.incident_id, kind: 'incident' as const, awareness_at: i.awareness_at, final_update_clock: i.final_update_clock,
-      final_update_deadline: i.final_update_deadline, notification_status: i.notification_status, submitted: submitted(i.notification_status),
+      key: i.incident_id, kind: 'incident' as const, awareness_at: i.awareness_at, corrective_measure_available_at: null,
+      notification_at: i.notification_at, reported_to_authority_at: i.reported_to_authority_at, ...craDeadlines(i.awareness_at),
+      final_update_clock: i.final_update_clock, final_update_deadline: i.final_update_deadline, notification_status: i.notification_status,
+      submitted: submitted(i.notification_status),
     })),
   ];
 }
@@ -124,14 +139,16 @@ function frameworkVersion(framework: ProjectionFramework): string {
   return 'Directive (EU) 2022/2555';
 }
 export function projectFramework(envelope: EvidenceEnvelope, framework: ProjectionFramework): FrameworkProjection {
-  const scope = scopeOf(envelope);
-  const testedItem = testedItemOf(envelope);
-  const evidenceRefs = envelope.evidence_reproducibility.evidence.map((row) => row.evidence_id);
   const observations = envelope.findings_control_observations.control_observations;
   const controls: ProjectionControl[] = [];
   const push = (controlId: string, title: string, source: string, mapped: FindingRecord[], kind: 'finding' | 'artefact' | 'process', artefact?: 'sbom' | 'scan_coverage', requiresSbom = false) => {
-    const { status, reason } = statusFor(mapped, observations.filter((o) => o.control_id === controlId), envelope, kind, artefact, requiresSbom);
-    controls.push({ control_id: controlId, title, source, status, scope, tested_item: testedItem, evidence_refs: evidenceRefs, findings: mapped.map((f) => f.finding_id), reason });
+    const own = observations.filter((o) => o.control_id === controlId);
+    const { status, reason } = statusFor(mapped, own, envelope, kind, artefact, requiresSbom);
+    const scope = own.length > 0 ? distinct(own.map((o) => o.scope)).join('; ') : scopeOf(envelope);
+    const tested = own.length > 0 ? distinct(own.map((o) => o.tested_item)).join('; ') : testedItemOf(envelope);
+    const observationFramework = own.length > 0 ? distinct(own.map((o) => o.framework)).join(', ') : framework;
+    const evidenceRefs = distinct([...own.flatMap((o) => o.evidence_refs), ...mapped.flatMap((f) => f.evidence)]);
+    controls.push({ control_id: controlId, title, source, framework: observationFramework, status, scope, tested_item: tested, evidence_refs: evidenceRefs, findings: mapped.map((f) => f.finding_id), reason });
   };
   if (framework === 'eu_cra') {
     for (const clause of clausesFor('cra')) push(clause.id, clause.title, clause.source, craFindings(envelope, clause), clause.kind, clause.artefact);

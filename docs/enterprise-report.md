@@ -41,8 +41,15 @@ A projection reads the envelope and adds no facts of its own. Each control
 carries one status: `evidenced`, `finding_open`, `warning`, `not_evidenced`,
 `not_applicable` or `undecided`. A process obligation is `not_evidenced`; an
 open finding is `finding_open`; a warning stays a warning; a skipped, missing or
-undecided observation is never a pass. The projection repeats the report id,
-the canonical payload digest and the approved disclaimer.
+undecided observation is never a pass. Each control keeps the scope, tested
+item, observation framework and evidence references of the observations and
+findings that support its status. Coverage is complete only when the counts
+agree: every requested scanner completed with none skipped or failed. The CRA
+clock rows carry the 24-hour early warning and 72-hour notification deadlines
+from awareness, the 14-day vulnerability and one-month incident final-update
+deadlines, and the anchors (`awareness_at`, `corrective_measure_available_at`,
+`notification_at`, `reported_to_authority_at`). The projection repeats the
+report id, the canonical payload digest and the approved disclaimer.
 
 ## Executive 360 dossier
 

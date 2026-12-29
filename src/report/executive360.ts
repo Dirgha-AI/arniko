@@ -4,7 +4,7 @@
  * renders of one envelope are byte-identical.
  */
 import { EVIDENCE_DISCLAIMER, type EvidenceEnvelope } from './evidence.js';
-import { projectFrameworks, type FrameworkProjection, type ProjectionStatus } from './projections.js';
+import { projectFrameworks, type ProjectionStatus } from './projections.js';
 const SEVERITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4, unknown: 5 };
 const OPEN = new Set(['exploitable', 'reachable', 'present']);
 const STAGE: Record<string, string> = { critical: 'now', high: 'now', medium: 'next', low: 'later', info: 'later', unknown: 'later' };
@@ -19,7 +19,8 @@ function summaryLine(summary: Record<ProjectionStatus, number>): string {
 function cell(text: string | null | undefined): string {
   return (text ?? '—').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 }
-export function renderExecutive360(envelope: EvidenceEnvelope, projections: readonly FrameworkProjection[] = projectFrameworks(envelope)): string {
+export function renderExecutive360(envelope: EvidenceEnvelope): string {
+  const projections = projectFrameworks(envelope);
   const admin = envelope.report_administration;
   const integrity = envelope.document_integrity;
   const findings = envelope.findings_control_observations.findings;
