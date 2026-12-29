@@ -15,6 +15,7 @@ import { parseCron } from '../../operator/schedule.js';
 import { parseFailOn } from '../gate.js';
 import { generateGitHubAction, generateGitLabCI, type GitHubActionOptions } from '../github-action.js';
 import { generateJenkinsfile } from './jenkins.js';
+import { generateBitbucketPipelines } from './bitbucket.js';
 import { generateBuildkitePipeline } from './buildkite.js';
 import { CiUsageError } from '../types.js';
 
@@ -34,7 +35,7 @@ export interface RenderedTemplate {
   content: string;
 }
 
-export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'buildkite'] as const;
+export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'bitbucket', 'buildkite'] as const;
 export type TemplateName = (typeof TEMPLATE_NAMES)[number];
 
 /** A template request the command cannot honour. Exits 3 like any usage error. */
@@ -68,6 +69,11 @@ const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     file: 'Jenkinsfile',
     acceptsSchedule: false,
     render: (options) => generateJenkinsfile(options),
+  },
+  'bitbucket': {
+    file: 'bitbucket-pipelines.yml',
+    acceptsSchedule: false,
+    render: (options) => generateBitbucketPipelines(options),
   },
   'buildkite': {
     file: '.buildkite/pipeline.yml',
