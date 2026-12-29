@@ -188,6 +188,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     const mod = (await import('tree-sitter-ocaml')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
     grammar = inner.ocaml;
+  } else if (lang === 'dart') {
+    // tree-sitter-dart (sengac fork), ISC, 1.1.6: the tarball ships a prebuilt
+    // binary for every platform this product installs on, so nothing compiles.
+    const mod = await import('@sengac/tree-sitter-dart');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -353,6 +358,8 @@ const HTML_EXT = new Set(['.html', '.htm']);
 const YAML_EXT = new Set(['.yaml', '.yml']);
 /** Hack source files: the `<?hh` dialect of PHP. */
 const HACK_EXT = new Set(['.hack']);
+/** Dart source files. `.dart` is the extension the Dart toolchain reads. */
+const DART_EXT = new Set(['.dart']);
 /** R source files. The extension is matched case-insensitively, so `.R` too. */
 const R_EXT = new Set(['.r']);
 /**
@@ -422,6 +429,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   ml: [...ML_EXT],
   move: [...MOVE_EXT],
   hack: [...HACK_EXT],
+  dart: [...DART_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -455,6 +463,7 @@ export function langOf(file: string): Lang | null {
   if (ML_EXT.has(ext)) return 'ml';
   if (MOVE_EXT.has(ext)) return 'move';
   if (HACK_EXT.has(ext)) return 'hack';
+  if (DART_EXT.has(ext)) return 'dart';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -492,6 +501,7 @@ const SOURCE_EXT = new Set([
   ...JSONNET_EXT,
   ...MOVE_EXT,
   ...HACK_EXT,
+  ...DART_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,

@@ -38,6 +38,10 @@ allowBuilds:
   tree-sitter-cli: false
   # `tree-sitter-bash` ships the same prebuilds for every supported platform.
   tree-sitter-bash: false
+  # @sengac/tree-sitter-dart ships prebuilt Node binaries for every supported platform.
+  '@sengac/tree-sitter-dart': false
+  # The dart grammar pulls @sengac/tree-sitter (a tree-sitter fork); prebuilt, nothing to compile.
+  '@sengac/tree-sitter': false
   # `tree-sitter-json` ships the same prebuilds, so its install compiles nothing.
   tree-sitter-json: false
   # `tree-sitter-solidity` ships prebuilds for every supported platform, so its

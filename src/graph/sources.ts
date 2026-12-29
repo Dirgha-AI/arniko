@@ -264,6 +264,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
+  if (lang === 'dart') return calleeText === 'stdin' || calleeText.startsWith('stdin.');
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -313,5 +314,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
   if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
+  if (lang === 'dart') return calleeText === 'stdin' || calleeText.startsWith('stdin.');
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }
