@@ -126,6 +126,12 @@ const ML_SOURCE_PREFIXES = ['Sys.argv', 'stdin', 'input_line', 'read_line'];
  */
 const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
 /**
+ * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
+ * `read-line` / `read-char` read the current input port.
+ */
+const SCM_SOURCE_PREFIXES = ['command-line', 'read-line', 'read-char'];
+
+/**
  * YAML seeds nothing. A workflow expression such as `inputs.title` is recorded
  * as a reference by the extractor, but whether an event field is attacker data
  * depends on the trigger, which this graph does not model. Seeding it would
@@ -339,6 +345,8 @@ export class Tracer {
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.ml')
                         ? ML_SOURCE_PREFIXES
+                      : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
+                        ? SCM_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')

@@ -227,6 +227,14 @@ export function resolveReproduceUri(envelope: EvidenceEnvelope, uri: string): Ev
 function iso(date: Date): string {
   return date.toISOString().replace('.000Z', 'Z');
 }
+export function isRealTimestamp(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/.exec(value);
+  const ms = Date.parse(value);
+  if (!match || Number.isNaN(ms)) return false;
+  const date = new Date(ms);
+  return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() + 1 === Number(match[2]) && date.getUTCDate() === Number(match[3])
+    && date.getUTCHours() === Number(match[4]) && date.getUTCMinutes() === Number(match[5]) && date.getUTCSeconds() === Number(match[6]);
+}
 export function addDays(isoTimestamp: string, days: number): string {
   return iso(new Date(Date.parse(isoTimestamp) + days * 86_400_000));
 }
@@ -281,22 +289,27 @@ export function acceptanceViolations(envelope: EvidenceEnvelope): AcceptanceViol
     if ((row.notification_status === 'submitted' || row.notification_status === 'acknowledged') && (!row.reported_to_authority_at || !row.signed_notification_id || !row.signed_notification_receipt)) add(3, 'submission_without_receipt', `${id}: '${row.notification_status}' needs a reported time, notification id and receipt`);
     if (row.notification_status === 'offline_alert_only' && (row.reported_to_authority_at || row.signed_notification_id || row.signed_notification_receipt)) add(3, 'offline_alert_counted_as_submitted', `${id}: an offline alert is not a submitted notification`);
   };
+  const checkTimestamps = (id: string, fields: Array<[string, string | null]>) => {
+    for (const [field, value] of fields) if (value !== null && !isRealTimestamp(value)) add(3, 'cra_timestamp_invalid', `${id}: ${field} '${value}' is not a real timestamp`);
+  };
   for (const vuln of disclosure.vulnerabilities) {
     if (!vuln.awareness_at) add(3, 'cra_awareness_missing', `${vuln.vulnerability_id}: awareness_at is required`);
+    checkTimestamps(vuln.vulnerability_id, [['awareness_at', vuln.awareness_at], ['corrective_measure_available_at', vuln.corrective_measure_available_at], ['notification_at', vuln.notification_at], ['reported_to_authority_at', vuln.reported_to_authority_at], ['final_update_deadline', vuln.final_update_deadline]]);
     if (vuln.final_update_clock !== 'none' && vuln.final_update_clock !== 'cra_vulnerability_14d_after_corrective_measure') add(3, 'cra_clock_unknown', `${vuln.vulnerability_id}: '${vuln.final_update_clock}' is not a CRA vulnerability clock`);
     if (vuln.final_update_clock === 'cra_vulnerability_14d_after_corrective_measure') {
       if (!vuln.corrective_measure_available_at) add(3, 'cra_clock_anchor_missing', `${vuln.vulnerability_id}: the 14-day clock needs corrective_measure_available_at`);
-      const expected = vuln.corrective_measure_available_at ? addDays(vuln.corrective_measure_available_at, 14) : null;
+      const expected = vuln.corrective_measure_available_at && isRealTimestamp(vuln.corrective_measure_available_at) ? addDays(vuln.corrective_measure_available_at, 14) : null;
       if (vuln.final_update_deadline !== expected) add(3, 'cra_final_update_clock_wrong', `${vuln.vulnerability_id}: deadline ${vuln.final_update_deadline} is not ${expected}`);
     }
     checkNotification(vuln.vulnerability_id, vuln);
   }
   for (const incident of disclosure.incidents) {
     if (!incident.awareness_at) add(3, 'cra_awareness_missing', `${incident.incident_id}: awareness_at is required`);
+    checkTimestamps(incident.incident_id, [['awareness_at', incident.awareness_at], ['notification_at', incident.notification_at], ['reported_to_authority_at', incident.reported_to_authority_at], ['final_update_deadline', incident.final_update_deadline]]);
     if (incident.final_update_clock !== 'none' && incident.final_update_clock !== 'cra_severe_incident_1month_after_notification') add(3, 'cra_clock_unknown', `${incident.incident_id}: '${incident.final_update_clock}' is not a CRA incident clock`);
     if (incident.final_update_clock === 'cra_severe_incident_1month_after_notification') {
       if (!incident.notification_at) add(3, 'cra_clock_anchor_missing', `${incident.incident_id}: the 1-month clock needs notification_at`);
-      const expected = incident.notification_at ? addMonths(incident.notification_at, 1) : null;
+      const expected = incident.notification_at && isRealTimestamp(incident.notification_at) ? addMonths(incident.notification_at, 1) : null;
       if (incident.final_update_deadline !== expected) add(3, 'cra_final_update_clock_wrong', `${incident.incident_id}: deadline ${incident.final_update_deadline} is not ${expected}`);
     }
     checkNotification(incident.incident_id, incident);

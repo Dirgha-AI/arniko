@@ -63,6 +63,17 @@ design anything.
 | [0047](0047-per-check-paths-and-target-size-extension-controls.md) | Per-check paths and target size, extension and language controls | `src/extensions/spec.ts`, `src/extensions/engine.ts`, `src/cli/targets.ts`, `src/cli.ts`, `src/scanners/opengrep.ts`, `tests/cli-target-scope.test.ts` | Accepted |
 | [0048](0048-one-evidence-envelope-and-projections.md) | One evidence envelope, thirteen sections, deterministic projections | `src/report/`, `schema/evidence-1.schema.json`, `tests/contract/evidence.test.ts`, `docs/enterprise-report.md` | Accepted |
 | [0049](0049-native-finding-views-are-local.md) | Native finding views are local and evidence-preserving | `src/triage/findingTime.ts`, `tests/triage/findingTime.test.ts`, `docs/finding-time.md` | Accepted |
+| [0050](0050-confidence-filter-is-explicit-metadata.md) | Confidence filtering uses explicit rule-author metadata | `src/triage/confidenceFilter.ts`, `tests/triage/confidenceFilter.test.ts`, `docs/finding-confidence.md` | Accepted |
+| [0051](0051-category-filter-is-metadata.md) | Finding category filtering reads explicit metadata | `src/triage/categoryFilter.ts`, `src/index.ts`, `tests/triage/categoryFilter.test.ts`, `tests/triage/categoryFilter.exports.test.ts`, `docs/finding-categories.md` | Accepted |
+| [0052](0052-code-lifecycle-is-workflow-context.md) | Code lifecycle is workflow context | `src/triage/codeLifecycle.ts`, `tests/triage/codeLifecycle.test.ts`, `docs/finding-lifecycle.md` | Accepted |
+| [0053](0053-language-identity-and-maturity.md) | Language identity is one mapping, and maturity is a declared capability set | `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `src/graph/cli.ts`, `docs/languages.md`, `tests/graph/language-identity.test.ts`, `tests/graph/language-maturity.test.ts` | Accepted |
+| [0054](0054-rule-filters-are-local.md) | Rule and ruleset filters are local and evidence-preserving | `src/triage/ruleFilter.ts`, `tests/triage/ruleFilter.test.ts`, `docs/finding-rule-filters.md` | Accepted |
+| [0055](0055-local-target-ignore-and-default-exclusions.md) | Local target ignore files and default exclusions are one declared contract | `src/cli/targets.ts`, `src/cli/AGENTS.md`, `tests/cli-targets.test.ts`, `tests/cli-target-ignore-contract.test.ts`, `docs/target-selection.md` | Accepted |
+| [0056](0056-scan-metrics-are-opt-in-and-aggregate.md) | Scan metrics are opt-in aggregates over the completed scan document | `src/cli/metrics.ts`, `src/cli.ts`, `docs/metrics.md`, `tests/cli-metrics.test.ts` | Accepted |
+| [0057](0057-ci-baseline-resolution-and-failure-policy.md) | CI baseline selection verifies the fork point and preserves discovery limits | `src/ci/`, `src/cli/`, `src/cli.ts`, `tests/ci/`, `tests/cli/`, `docs/ci.md` | Accepted |
+
+| [0058](0058-finding-presentation-is-local.md) | Finding presentation is local grouping and ordering | `src/triage/findingPresentation.ts`, `src/index.ts`, `tests/triage/findingPresentation.test.ts`, `docs/finding-presentation.md` | Accepted |
+| [0059](0059-evidence-surfaces-are-explicit.md) | Local and connected evidence surfaces are explicit | `src/triage/evidenceBoundary.ts`, `src/triage/index.ts`, `tests/triage/evidenceBoundary.test.ts` | Accepted |
 
 ## Writing one
 

@@ -255,6 +255,7 @@ export async function ciResultFor(options: {
     rules: [],
     rulesSource: options.rulesSource ?? null,
     scope,
+    ciInvocation: null,
     report: options.report ?? 'full',
     failOn,
   };

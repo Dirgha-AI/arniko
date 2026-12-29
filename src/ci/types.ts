@@ -21,6 +21,7 @@
  */
 
 import type { Confidence, ContractDocument, ContractFinding, FindingState, Severity } from '../contract/types.js';
+import type { ResolvedCiBaseline } from './baseline.js';
 
 export type ChangeKind = 'new' | 'state_changed' | 'disappeared' | 'unchanged';
 
@@ -301,6 +302,8 @@ export interface NotCompared {
 export type ReportMode = 'full' | 'introduced';
 
 export interface CiResult {
+  /** Non-null for a native Git-ref/commit trigger, including discovery fallback. */
+  ciInvocation: ResolvedCiBaseline | null;
   base: CiSide;
   head: CiSide;
   diff: FindingDiff;
