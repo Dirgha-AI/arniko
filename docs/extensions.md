@@ -136,6 +136,18 @@ match:
 time, and the finding lands on the line where the match starts. A pattern that
 does not compile fails when the bundle loads.
 
+A text condition may set `captures: true` to opt into display-bound capture
+rendering. The finding title then substitutes each `$NAME` with the text
+matched by the named regex group `(?<NAME>...)` of the matched condition; `$$`
+writes a literal dollar. The substituted text is redacted and the title is
+bounded to 200 characters, while the evidence line stays the raw matched line.
+`captures` never changes which files match or which condition fires. A capture
+condition that declares no named group fails when the bundle loads, and so
+does a `$NAME` in the title that no capture-enabled condition binds. An
+optional named group that did not participate fails the check naming the file
+and the capture. A title with no capture-enabled condition keeps `$NAME` and
+`$$` literal.
+
 The file set comes from `targets.include`. A `paths` block narrows it for this
 check alone: a file must match `targets.include` and, when `paths.include` is
 given, `paths.include` too, and `paths.exclude` removes files from the set. At
