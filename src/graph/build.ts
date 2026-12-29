@@ -844,6 +844,14 @@ export class Resolver {
         if (internal) this.internalCalls += 1;
         const direct = this.resolveCall(call, caller);
         let callee: FuncRec | null = direct;
+        if (!callee && file.lang === 'jsonnet') {
+          // Every unresolved Jsonnet syntactic call remains open. Neither a
+          // missing operand nor a same-named method may turn it into a library.
+          if (call.calleeText !== '%') {
+            this.unresolved.push({ call, candidates: (this.nameIndex.get(target) ?? []).map((f) => f.id).slice(0, 8) });
+          }
+          continue;
+        }
         let how: 'direct' | 'forced' | 'inferred' = this.guessedCallIds.has(call.id) ? 'inferred' : 'direct';
         if (!callee) {
           const forced = this.lookupBinding(call);
@@ -1584,7 +1592,32 @@ export class Resolver {
     return local.length === 1 ? (local[0] ?? null) : null;
   }
 
+  /**
+   * A Jsonnet local can hold an imported object. Its explicit file and the
+   * literal field name bind a call; lexical object evaluation is not claimed.
+   */
+  private jsonnetCall(call: CallRec): FuncRec | null {
+    const file = this.files.get(call.file);
+    if (!file) return null;
+    if (!call.prop) {
+      if (call.localTarget == null) return null;
+      const local = this.fnsById.get(call.localTarget);
+      return local?.file === call.file ? local : null;
+    }
+    if (call.importSource === undefined || call.importReceiver === undefined || call.root.includes('.')) return null;
+    const imports = file.imports.filter((imp) => imp.kind === 'code' && imp.namespace === call.root
+      && imp.namespaceRef === call.importReceiver && imp.source === call.importSource);
+    if (imports.length !== 1) return null;
+    const target = this.jsonnetModule(call.file, call.importSource);
+    if (!target) return null;
+    const candidates = (this.fnsByFile.get(target) ?? []).filter(
+      (fn) => fn.kind === 'method' && fn.jsonnetField === true && fn.name === call.prop,
+    );
+    return candidates.length === 1 ? (candidates[0] ?? null) : null;
+  }
+
   resolveCall(call: CallRec, caller: FuncRec): FuncRec | null {
+    if (this.files.get(call.file)?.lang === 'jsonnet') return this.jsonnetCall(call);
     const file = call.file;
     const { root, prop, calleeText } = call;
 
@@ -1911,6 +1944,9 @@ export class Resolver {
     if (file.endsWith('.cs')) return this.csImportTargets(file);
     const out = new Set<string>();
     for (const imp of this.importsByFile.get(file) ?? []) {
+      // A Jsonnet text read is not a code dependency even when its filename has
+      // a source extension. Only evaluated code participates in re-resolution.
+      if ((file.endsWith('.jsonnet') || file.endsWith('.libsonnet')) && imp.kind !== 'code') continue;
       const base = this.moduleForSpec(file, imp.source);
       if (base) out.add(base);
       for (const name of imp.names) {
@@ -1932,6 +1968,7 @@ export class Resolver {
     if (importer.endsWith('.rb')) return this.rubyModule(importer, spec);
     if (importer.endsWith('.php')) return this.phpModule(importer, spec);
     if (importer.endsWith('.lua')) return this.luaModule(importer, spec);
+    if (importer.endsWith('.jsonnet') || importer.endsWith('.libsonnet')) return this.jsonnetModule(importer, spec);
     if (isCFamilyPath(importer)) return this.cModule(importer, spec);
     // C# has no file-level import: a `using` names a namespace, and a type is
     // found through the class index rather than through a path.
@@ -3091,6 +3128,17 @@ export class Resolver {
     return null;
   }
 
+  /**
+   * Jsonnet's literal, repository-local imports retain their extension. The
+   * reader rejects dynamic paths, so an absent source stays unresolved here.
+   * There is no extension-stripping or TypeScript-style module-name fallback.
+   */
+  private jsonnetModule(importer: string, spec: string): string | null {
+    if (!spec.endsWith('.jsonnet') && !spec.endsWith('.libsonnet')) return null;
+    const target = norm(path.posix.join(path.posix.dirname(importer), spec));
+    return this.fileSet.has(target) ? target : null;
+  }
+
   private pyModule(importer: string, spec: string): string | null {
     if (spec.startsWith('.')) {
       const level = spec.match(/^\.+/)?.[0].length ?? 1;
@@ -3560,6 +3608,17 @@ function entryPointsFor(
       kind: 'cli',
       detail: start.detail,
       paramsTainted: start.kind === 'worker' || start.kind === 'argv',
+    });
+  }
+  if (file.lang === 'jsonnet') {
+    const module = file.functions.find((fn) => fn.kind === 'module');
+    if (module) out.push({
+      fnId: module.id,
+      file: file.path,
+      line: module.startLine,
+      kind: 'cli',
+      detail: 'jsonnet config evaluation',
+      paramsTainted: false,
     });
   }
   if (swiftLibrary && file.lang === 'swift') {

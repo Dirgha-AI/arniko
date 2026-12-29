@@ -47,11 +47,12 @@ export const RULE_LANGUAGES: readonly RuleLanguage[] = [
   { name: 'rust', lang: 'rs', aliases: ['rs'] },
   { name: 'bash', lang: 'sh', aliases: ['sh'] },
   { name: 'lua', lang: 'lua', aliases: [] },
+  { name: 'jsonnet', lang: 'jsonnet', aliases: ['libsonnet'] },
 ];
 
 /** Names the wider rule ecosystem uses for languages this build has no native parser for. */
 const UNSUPPORTED_LANGUAGES = new Set(
-  'apex cairo circom clojure dart dockerfile docker elixir ex generic gosu hack html json jsonnet julia lisp move_on_sui move_on_aptos ocaml promql proto protobuf proto3 python2 ql r scheme solidity sol terraform tf hcl vue xml yaml'.split(
+  'apex cairo circom clojure dart dockerfile docker elixir ex generic gosu hack html json julia lisp move_on_sui move_on_aptos ocaml promql proto protobuf proto3 python2 ql r scheme solidity sol terraform tf hcl vue xml yaml'.split(
     ' '
   )
 );

@@ -81,19 +81,31 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Clojure
-and Scheme. A JSON or XML document is data and an HTML document is markup rather
-than a program, so all three are read and validated but contribute no function,
-call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
-reads anchors and aliases as assignments and reads, and a CI document's
-`run`/`script` text as a command sink. R defines functions with
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Clojure,
+Scheme and Jsonnet. A JSON or XML document is data and an HTML document is markup
+rather than a program, so all three are read and validated but contribute no
+function, call, entry or sink. A YAML file is data rather than a program:
+`parse/yaml.ts` reads anchors and aliases as assignments and reads, and a CI
+document's `run`/`script` text as a command sink. R defines functions with
 `name <- function(...)`; `commandArgs`, `readline` and `scan` are its process
 inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
-Clojure is read by the WebAssembly grammar in `tree-sitter-wasm` through
-`web-tree-sitter`, so it needs no compiler at install time; `defn`/`defn-`/`defmacro`
+Clojure uses the WebAssembly grammar in `tree-sitter-wasm` through
+`web-tree-sitter`, without an install-time compiler; `defn`/`defn-`/`defmacro`
 and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
-alias expands for sink matching, and `let`-style bindings are recorded as
-assignments. `arniko graph languages` prints each language's identity, lifecycle
+alias expands for sink matching, and `let`-style bindings are records. Jsonnet uses the bounded native reader
+in `parse/jsonnet.ts` for the documented scalar, local, object, function, call
+and interpolation forms, not a JSON parser or a general Jsonnet evaluator. A
+literal relative `import` records the code file, and `settings.helper(...)`
+binds only through the explicit import alias to a direct field of the file's
+outermost object; there is no transitive object evaluation. `importstr` is a
+filesystem-read sink with a literal path record, not a code-file dependency or
+an invented `f(arg)` call. Its result is not automatically attacker input.
+Nonliteral imports, `importbin`, `std.native`, computed fields, comprehensions,
+assertions, `self`/`super` and host-dependent evaluation are parse failures with
+no partial function or sink records. `std.extVar` is not evaluated here; it is
+never a request, process-argument, standard-input or environment source by
+convention. Each Jsonnet module is a config-evaluation entry with untainted
+parameters. `arniko graph languages` prints each language's identity, lifecycle
 and declared maturity (`docs/languages.md`). Skipped: everything under
 `node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated

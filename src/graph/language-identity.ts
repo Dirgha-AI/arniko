@@ -27,7 +27,7 @@ export interface LanguageIdentity {
   extensions: readonly string[];
   /** Exact file names the identity maps, for languages whose name carries the language. */
   filenames: readonly string[];
-  /** The npm package that ships the grammar, or null for an evaluator-only identity. */
+  /** The grammar package, or the bounded native reader; null for an evaluator-only identity. */
   grammar: string | null;
   reader: LanguageReader;
 }
@@ -72,6 +72,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'clojure', lang: 'clj', aliases: [], grammar: 'tree-sitter-wasm/clojure' },
   { id: 'scheme', lang: 'scm', aliases: [], grammar: 'tree-sitter-wasm/scheme' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
+  { id: 'jsonnet', lang: 'jsonnet', aliases: ['libsonnet'], grammar: 'bounded TypeScript reader (parse/jsonnet.ts)' },
   {
     id: 'terraform',
     lang: null,

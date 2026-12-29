@@ -1,0 +1,3 @@
+{
+  helper(value): { result: value }
+}

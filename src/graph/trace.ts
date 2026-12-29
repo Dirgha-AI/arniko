@@ -140,6 +140,13 @@ const R_SOURCE_PREFIXES = ['commandArgs', 'readline', 'scan', 'base::commandArgs
  */
 const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
 
+/**
+ * Jsonnet has no attacker-input default. A configuration file can read objects,
+ * environment variables or files; how they reached the process is external to
+ * this bounded reader. None of those names is an untyped request or argv here.
+ */
+const JSONNET_SOURCE_PREFIXES: string[] = [];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -335,15 +342,17 @@ export class Tracer {
                       ? YAML_SOURCE_PREFIXES
                     : fn.file.toLowerCase().endsWith('.r')
                       ? R_SOURCE_PREFIXES
-                    : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
-                      ? CLJ_SOURCE_PREFIXES
-                      : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
-                        ? SCM_SOURCE_PREFIXES
-                      : isCFamilyPath(fn.file)
-                      ? C_SOURCE_PREFIXES
-                      : fn.file.endsWith('.cs')
-                        ? CS_SOURCE_PREFIXES
-                        : TS_SOURCE_PREFIXES;
+                      : fn.file.endsWith('.jsonnet') || fn.file.endsWith('.libsonnet')
+                        ? JSONNET_SOURCE_PREFIXES
+                        : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
+                          ? CLJ_SOURCE_PREFIXES
+                          : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
+                            ? SCM_SOURCE_PREFIXES
+                            : isCFamilyPath(fn.file)
+                              ? C_SOURCE_PREFIXES
+                              : fn.file.endsWith('.cs')
+                                ? CS_SOURCE_PREFIXES
+                                : TS_SOURCE_PREFIXES;
     for (const prefix of prefixes) {
       if (prefix.includes('.')) continue;
       seeds.push(`${fn.id}::${prefix}`);

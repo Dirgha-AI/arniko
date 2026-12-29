@@ -81,6 +81,7 @@ export const LANG_ALIASES: Readonly<Record<string, string>> = {
   scala: 'scala',
   swift: 'swift',
   rs: 'rust', rust: 'rust',
+  jsonnet: 'jsonnet', libsonnet: 'jsonnet',
 };
 
 /** The canonical language name, or null when `--lang` named one this build does not know. */

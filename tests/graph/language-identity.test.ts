@@ -80,6 +80,9 @@ describe('the language identity registry', () => {
     expect(languageIdentity('golang')?.id).toBe('go');
     expect(languageIdentity('  solidity  ')?.id).toBe('solidity');
     expect(languageIdentity('sol')?.id).toBe('solidity');
+    expect(languageIdentity(' LIBSONNET ')?.id).toBe('jsonnet');
+    expect(identityForFile('config/app.jsonnet')?.extensions).toEqual(['.jsonnet', '.libsonnet']);
+    expect(LANG_ALIASES.libsonnet).toBe('jsonnet');
   });
 
   it('returns null for a name it does not know, never a default language', () => {

@@ -1,8 +1,8 @@
 # `src/graph/` — code graph and reachability
 
 `src/graph/README.md` is the long design document: what is parsed, how binding
-works, the measured approximations, and the CVE experiments. Read it before
-changing behaviour here. This file is the contract.
+works, the measured approximations and CVE experiments. Read it before changing
+behaviour here. This file is the contract.
 
 ## Purpose
 
@@ -63,10 +63,10 @@ or explicitly unable to answer.
   through one is `reachable` at most, never `exploitable`. The resolver may fail
   to resolve; it may not guess ("first file sorted", "the only candidate").
 - **The index belongs to the repository, not the working directory:**
-  `<target>/.arniko/graph.db`. The MCP server is the one exception and indexes
-  into `$XDG_CACHE_HOME/arniko/graph/<target key>`, because its tools are
-  advertised read-only. When the cache would sit inside the target, the analysis
-  reports `mcp_index_inside_target` and findings stay `present`.
+  `<target>/.arniko/graph.db`. The MCP server indexes into
+  `$XDG_CACHE_HOME/arniko/graph/<target key>` to keep its tools read-only. When
+  the cache would sit inside the target, analysis reports `mcp_index_inside_target`
+  and findings stay `present`.
 - **A handler factory's entries are what it returns, never the factory.**
   `app.use(login())` runs `login` once at registration; the request runs the
   literal it returns (`FuncRec.returnedBy`). An unresolved factory gives no
@@ -86,21 +86,19 @@ or explicitly unable to answer.
 
 ## Tests
 
-The five conditions a module must meet to count as tested are in
-`docs/testing.md`; the floor, where one exists, is in `vitest.config.ts`.
+The five test conditions are in `docs/testing.md`; any floor is in `vitest.config.ts`.
 
 ```bash
 pnpm vitest run tests/graph tests/e2e/graph.test.ts tests/graph/scan-contract.test.ts
 ```
 
-`tests/graph/reachability.test.ts` covers the four states in both languages,
-cross-file parameter flow, callbacks, framework entries, incremental indexing
-including a deleted file, and the `not_analysed` path when a repository has no
-entry points. Tests skip when `node:sqlite` is absent.
+`tests/graph/reachability.test.ts` covers states, parameter flow, callbacks,
+framework entries and incremental indexing, including deleted files and
+`not_analysed` with no entry points. Tests skip when `node:sqlite` is absent.
+Jsonnet tests: `parse/jsonnet.test.ts`, `jsonnet.test.ts`, `language-identity.test.ts` (ADR 0063).
 
-**There is no coverage floor for this directory yet.** The figure has to come
-from the runner, not a local run; `vitest.config.ts` records that as a comment.
-Adding one is an open item in `docs/testing.md`.
+**There is no coverage floor here yet.** The figure must come from the runner,
+not a local run; `vitest.config.ts` and `docs/testing.md` record that open item.
 
 ## Owner
 
@@ -117,3 +115,5 @@ built on a missing edge, which looks like a considered verdict.
 - Never raise the number of bound calls as a goal in itself; the README shows
   that name-unique inference adds 1,603 bindings and nine false `exploitable`
   claims while recovering no true positive.
+- Never let Jsonnet inherit another language's source or sink conventions. Bind only
+  unambiguous locals and direct root-object fields; unsupported and unresolved stay open.

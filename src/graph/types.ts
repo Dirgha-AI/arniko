@@ -42,11 +42,13 @@
  * data, and `(command-line)` is the process argv. Clojure has no per-file
  * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
  * aliases for sink matching, and records `let` bindings as assignments.
+ * Jsonnet is a configuration language parsed by `parse/jsonnet.ts`; its
+ * supported core is distinct from both JSON data and YAML workflows.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'r' | 'clj' | 'scm';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'r' | 'clj' | 'scm' | 'jsonnet';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
@@ -92,6 +94,8 @@ export interface FuncRec {
   qname: string;
   name: string;
   kind: FuncKind;
+  /** True only for a method directly on a Jsonnet file's outermost object expression. */
+  jsonnetField?: boolean;
   className?: string;
   startLine: number;
   endLine: number;
@@ -185,8 +189,12 @@ export interface ImportName {
 export interface ImportRec {
   source: string;
   names: ImportName[];
+  /** `importstr` reads text; `code` binds evaluated Jsonnet; absent is an older/other-language import. */
+  kind?: 'code' | 'importstr';
   /** `import * as ns from 'x'` in TS, `import x` in Python. */
   namespace?: string;
+  /** Lexically bound Jsonnet `import` receiver, distinct across shadowed aliases. */
+  namespaceRef?: string;
   line: number;
 }
 
@@ -212,6 +220,12 @@ export interface CallRec {
   /** Callee as written: `exec`, `db.query`, `os.system`. */
   calleeText: string;
   root: string;
+  /** Lexically bound Jsonnet literal `import` source; never inferred from a matching name. */
+  importSource?: string;
+  /** Lexical Jsonnet target; `null` keeps an ambiguous repeated binding open. */
+  localTarget?: string | null;
+  /** Lexical key matching `ImportRec.namespaceRef` for a direct imported field. */
+  importReceiver?: string;
   /** Member or attribute name when the callee is `root.prop`, else null. */
   prop: string | null;
   file: string;

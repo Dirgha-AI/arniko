@@ -11,8 +11,8 @@ for the versioned document, or a language name for one language and its limits.
 
 Every native language has one identity record in
 `src/graph/language-identity.ts`. The record holds the public id, the canonical
-name, the accepted aliases, the extensions and the grammar package. The `Lang`
-binding names the extractor that reads the file.
+name, the accepted aliases, the extensions and the grammar package or bounded
+native reader. The `Lang` binding names the extractor that reads the file.
 
 - A name resolves by id, canonical name or alias, without regard to case.
 - An extension maps through `langOf` to exactly one identity.
@@ -39,7 +39,7 @@ three values:
 
 | Lifecycle | What reads the files |
 |---|---|
-| `extractor` | A native tree-sitter grammar and graph extractor |
+| `extractor` | Native syntax reading and graph extraction, with the grammar or bounded reader named by the identity |
 | `infrastructure` | The IaC parser and check evaluator, not the code graph |
 | `data` | A grammar that validates the document, with no executable graph |
 

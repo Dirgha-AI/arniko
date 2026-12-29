@@ -32,6 +32,7 @@ import { parseYamlFile } from './parse/yaml.js';
 import { parseRFile } from './parse/r.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
+import { parseJsonnetFile } from './parse/jsonnet.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -169,8 +170,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 22 binds Clojure: a bare call to the `defn` of the same name in its own
  * namespace, a namespace-qualified call `demo.core/run` through the file that
  * declares that namespace, and a `:refer`red name through its import.
+ * 23-24 bind Jsonnet lexically: only an unambiguous local or a direct method of
+ * the imported file's outermost object resolves; duplicates and nesting stay open.
  */
-const RESOLVER_VERSION = 22;
+const RESOLVER_VERSION = 24;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -243,8 +246,10 @@ const RESOLVER_VERSION = 22;
  * 27 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
  * `language_not_modelled`, so a row written before it has no functions, calls or
  * sinks for those files.
+ * 28 adds the bounded native Jsonnet reader on `.jsonnet` and `.libsonnet`, and
+ * records which methods are direct fields of a file's outermost object.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 28;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -263,9 +268,12 @@ const PARSER_VERSION = 27;
  * 8 adds `ParamRec.type`, `FuncRec.returnType`, `AssignRec.closureId` and
  * `AssignRec.holdsClosure`, and `ParsedFile.fields` for PHP: without them a
  * row written before it has no type for a receiver and no record of what a
- * value was assigned.
+ * value was assigned. 9-10 add Jsonnet's import and lexical call identities,
+ * including null for an ambiguous local, and `FuncRec.jsonnetField`, so text
+ * reads cannot become code edges and shadowed names or nested methods cannot
+ * authorise false bindings.
  */
-const RECORD_VERSION = 8;
+const RECORD_VERSION = 10;
 
 interface Scanned {
   path: string;
@@ -550,6 +558,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                   ? await parseClojureFile(file.path, source)
                                                   : file.lang === 'scm'
                                                     ? await parseSchemeFile(file.path, source)
+                                                  : file.lang === 'jsonnet'
+                                                    ? await parseJsonnetFile(file.path, source)
                                                     : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);

@@ -257,6 +257,8 @@ const RS_EXT = new Set(['.rs']);
  */
 const SH_EXT = new Set(['.sh', '.bash']);
 const LUA_EXT = new Set(['.lua']);
+/** Jsonnet programs and libraries; the bounded reader maps both to the same language. */
+const JSONNET_EXT = new Set(['.jsonnet', '.libsonnet']);
 /**
  * Scheme source files: a program (`.scm`), a Chez or Racket script (`.ss`) and
  * an R7RS library definition (`.sld`). `.sc` is not here: Ammonite and
@@ -359,6 +361,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   r: [...R_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
+  jsonnet: [...JSONNET_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -383,6 +386,7 @@ export function langOf(file: string): Lang | null {
   if (XML_EXT.has(ext)) return 'xml';
   if (R_EXT.has(ext)) return 'r';
   if (HTML_EXT.has(ext)) return 'html';
+  if (JSONNET_EXT.has(ext)) return 'jsonnet';
   if (CLJ_EXT.has(ext)) return 'clj';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
@@ -446,6 +450,8 @@ const SOURCE_EXT = new Set([
   '.exs',
   '.erl',
   '.hs',
+  '.jsonnet',
+  '.libsonnet',
   '.clj',
   '.groovy',
   '.jl',

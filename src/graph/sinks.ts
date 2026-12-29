@@ -337,6 +337,9 @@ export function createSinkMatcher(
   // callee name. There is no name table to match here.
   if (ctx.lang === 'yaml') return () => null;
   if (ctx.lang === 'r') return rMatcher();
+  // Jsonnet's literal importstr is read by the extractor with the arguments it
+  // actually has. No JS effect vocabulary transfers to its standard library.
+  if (ctx.lang === 'jsonnet') return (calleeText) => calleeText === 'importstr' ? { kind: 'fs_read', cwe: SINK_CWE.fs_read } : null;
   if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
