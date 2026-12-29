@@ -100,6 +100,13 @@ describe('the Cairo extractor', () => {
     expect(sinks.find((sink) => !sink.dynamic)?.args.refs).toEqual([]);
   });
 
+  it('visits a call on a `let` RHS once and keeps a `pub fn` decorator', () => {
+    const parsed = parseCairoFile('pub.cairo', '#[external(v0)]\npub fn run(cmd: felt252) {\n  let x = library_call_syscall(cmd, 1);\n}\n');
+    expect(parsed.functions.find((fn) => fn.qname === 'run')?.decorators).toEqual(['external(v0)']);
+    expect(parsed.calls.filter((entry) => entry.calleeText === 'library_call_syscall')).toHaveLength(1);
+    expect(parsed.sinks.filter((sink) => sink.text === 'library_call_syscall')).toHaveLength(1);
+  });
+
   it('reports a syntax error instead of an empty parse', () => {
     expect(parseCairoFile('broken.cairo', BROKEN).parseError).toBeDefined();
   });

@@ -196,6 +196,7 @@ export class CairoExtractor {
       if (this.isOp('#')) { decorators.push(this.collectAttribute()); continue; }
       if (this.isOp('}')) return;
       const token = this.peek() as Token;
+      if (token.kind === 'ident' && (token.text === 'pub' || token.text === 'unsafe')) { this.pos += 1; continue; }
       if (token.kind === 'ident' && token.text === 'use') {
         this.pos += 1;
         this.recordUse(this.collectStatement());
@@ -364,7 +365,6 @@ export class CairoExtractor {
               func: this.currentFunc(), target: nameToken.text,
               value: this.refsOfTokens(tokens.slice(assignAt + 1)), line: token.line,
             });
-            this.analyzeTokens(tokens.slice(assignAt + 1));
           } else this.analyzeTokens(tokens);
           continue;
         }
@@ -372,7 +372,6 @@ export class CairoExtractor {
           this.pos += 1;
           const tokens = this.collectStatement();
           this.out.returns.push({ func: this.currentFunc(), value: this.refsOfTokens(tokens), line: token.line });
-          this.analyzeTokens(tokens);
           continue;
         }
         if (token.text === 'if' || token.text === 'while' || token.text === 'for' || token.text === 'loop') {
@@ -449,7 +448,6 @@ export class CairoExtractor {
     const target = this.chainOf(lhs);
     const value = this.refsOfTokens(rhs);
     if (target !== null) this.out.assigns.push({ func: this.currentFunc(), target, value, line: (tokens[0] as Token).line });
-    this.analyzeCalls(rhs);
     return value;
   }
 

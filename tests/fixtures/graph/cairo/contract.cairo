@@ -14,7 +14,7 @@ mod Runner {
     }
 
     #[external(v0)]
-    fn run(ref self: ContractState, cmd: felt252, class_hash: felt252) {
+    pub fn run(ref self: ContractState, cmd: felt252, class_hash: felt252) {
         let selector = 0x1234;
         library_call_syscall(class_hash, selector, array![cmd]);
     }
