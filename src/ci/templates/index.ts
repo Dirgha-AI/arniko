@@ -20,6 +20,7 @@ import { generateBuildkitePipeline } from './buildkite.js';
 import { generateCircleCIConfig } from './circleci.js';
 import { generateAzurePipelines } from './azure.js';
 import { generateDockerAdapter } from './docker.js';
+import { generatePackageInstallAdapter } from './package-install.js';
 import { CiUsageError } from '../types.js';
 
 export interface TemplateOptions {
@@ -38,7 +39,7 @@ export interface RenderedTemplate {
   content: string;
 }
 
-export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'bitbucket', 'buildkite', 'circleci', 'azure', 'docker'] as const;
+export const TEMPLATE_NAMES = ['github', 'gitlab', 'jenkins', 'bitbucket', 'buildkite', 'circleci', 'azure', 'docker', 'package-install'] as const;
 export type TemplateName = (typeof TEMPLATE_NAMES)[number];
 
 /** A template request the command cannot honour. Exits 3 like any usage error. */
@@ -97,6 +98,11 @@ const TEMPLATES: Record<TemplateName, TemplateDefinition> = {
     file: 'arniko-ci-docker.sh',
     acceptsSchedule: false,
     render: (options) => generateDockerAdapter(options),
+  },
+  'package-install': {
+    file: 'arniko-ci-package-install.sh',
+    acceptsSchedule: false,
+    render: (options) => generatePackageInstallAdapter(options),
   },
 };
 

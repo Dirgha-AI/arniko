@@ -319,6 +319,7 @@ arniko ci --template github --output .github/workflows/arniko.yml
 | `circleci` | `.circleci/config.yml` | CircleCI job and workflow |
 | `azure` | `azure-pipelines.yml` | Azure Pipelines pull request and main steps |
 | `docker` | `arniko-ci-docker.sh` | direct Docker adapter using the published image |
+| `package-install` | `arniko-ci-package-install.sh` | package-install adapter for a custom CI job |
 
 The template pins the release tarball and checks its sha256 before npm sees it.
 It embeds the `--fail-on` policy and the `--tools` list you pass.
