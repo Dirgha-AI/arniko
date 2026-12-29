@@ -2,6 +2,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { sourceErrorsFromMetadata } from '../../src/scanners/executionErrors.js';
 import { OpenGrepScanner } from '../../src/scanners/opengrep.js';
 
 describe('opengrep timeout-threshold file handling', () => {
@@ -80,7 +81,12 @@ REPORT
     expect(result.status).toBe('completed');
     expect(result.findings).toHaveLength(1);
     expect(result.metadata?.ruleSources).toEqual([
-      expect.objectContaining({ errors: [expect.stringContaining('other.py: one rule exceeded the per-file timeout')] }),
+      expect.objectContaining({
+        warnings: [expect.objectContaining({
+          reason: 'Timeout: other.py: one rule exceeded the per-file timeout', reasonCodes: ['Timeout'],
+        })],
+      }),
     ]);
+    expect(sourceErrorsFromMetadata(result.metadata)).toEqual([]);
   });
 });

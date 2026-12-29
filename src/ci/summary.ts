@@ -21,6 +21,7 @@
 
 import { canonicalJsonPretty } from '../contract/canonical.js';
 import type { ContractDocument, ContractFinding, FindingState, Severity } from '../contract/types.js';
+import { executionGatePolicy } from './execution.js';
 import { formatFailOn } from './gate.js';
 import type { CiResult, FindingChange } from './types.js';
 
@@ -85,6 +86,9 @@ export interface CiSideSummary {
 
 export interface CiSummary {
   schema: typeof CI_SUMMARY_SCHEMA;
+  /** Native execution errors, never erased by process-exit suppression. This
+   * does not assert complete file or rule coverage. */
+  execution: NonNullable<CiResult['execution']>;
   base: CiSideSummary;
   head: CiSideSummary;
   /** Which report was written: the comment filters, the summary never does. */
@@ -119,7 +123,11 @@ export interface CiSummary {
   };
   verdict: {
     outcome: CiResult['gate']['outcome'];
+    /** Whether the execution reasons were suppressed. Retained errors still describe an inconclusive execution. */
     exitCode: number;
+    /** The actual process exit, additive here so an older pass cannot hide it. */
+    processExitCode?: number;
+    errorsSuppressed?: true;
   };
 }
 
@@ -191,11 +199,14 @@ function sideSummary(side: CiResult['base'], census: CiResult['census']): CiSide
 }
 
 export function ciSummary(result: CiResult, options: { errorsSuppressed?: boolean } = {}): CiSummary {
+  const gatePolicy = executionGatePolicy(result.gate, result.execution, options.errorsSuppressed === true);
+  const gate = result.gate;
   const changes = result.diff.changes;
   const pick = (kind: FindingChange['kind']): FindingChange[] => changes.filter((change) => change.kind === kind);
 
   return {
     schema: CI_SUMMARY_SCHEMA,
+    execution: result.execution ?? { errors: [] },
     base: sideSummary(result.base, result.baseCensus),
     head: sideSummary(result.head, result.census),
     report: result.report,
@@ -215,20 +226,22 @@ export function ciSummary(result: CiResult, options: { errorsSuppressed?: boolea
       failOn: formatFailOn(result.failOn),
       rules: result.failOn,
       scope: result.scope,
-      matched: result.gate.matched.map((match) => ({
+      matched: gate.matched.map((match) => ({
         rule: `${match.rule.state}:${match.rule.severity}`,
         id: match.finding.id,
         state: match.finding.state,
         severity: match.finding.severity,
         title: match.finding.title,
       })),
-      inconclusive: result.gate.inconclusive,
+      inconclusive: gate.inconclusive,
     },
     rules: { source: result.rulesSource, applied: result.rules },
     verdict: {
-      outcome: result.gate.outcome,
-      exitCode: result.gate.exitCode,
-      ...(options.errorsSuppressed ? { errorsSuppressed: true, processExitCode: 0 } : {}),
+      outcome: gate.outcome,
+      /** The unsuppressed policy gate. */
+      exitCode: gate.exitCode,
+      /** Present only when suppression changed the actual process exit. */
+      ...(gatePolicy.errorsSuppressed ? { processExitCode: gatePolicy.processExitCode, errorsSuppressed: true as const } : {}),
     },
   };
 }

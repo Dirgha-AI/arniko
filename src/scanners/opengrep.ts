@@ -32,6 +32,7 @@
 import { spawn } from 'child_process';
 import { clampReason, failedResult, severityRank } from './contract.js';
 import { runTool } from './execution.js';
+import { classifyNativeExecutionError, sourceDiagnostic } from './executionErrors.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
 import { existsSync, readdirSync, statSync } from 'fs';
@@ -82,11 +83,12 @@ interface OpenGrepRawResult {
 }
 
 export interface OpenGrepError {
-  code?: number;
+  code?: string | number;
   level?: string;
   type?: string;
   message?: string;
   path?: string;
+  rule_id?: string;
 }
 
 export interface OpenGrepOutput {
@@ -492,7 +494,13 @@ export class OpenGrepScanner {
 
     const reported: OpenGrepFinding[] = [];
     const errors: OpenGrepError[] = [];
-    const perSource: Array<{ id: string; locator: string; findings: number; errors?: string[] }> = [];
+    const perSource: Array<{
+      id: string;
+      locator: string;
+      findings: number;
+      errors?: Array<{ reason: string; reasonCodes?: string[] }>;
+      warnings?: Array<{ reason: string; reasonCodes?: string[] }>;
+    }> = [];
     let filesScanned = 0;
 
     for (const planned of plan.used) {
@@ -511,18 +519,30 @@ export class OpenGrepScanner {
         if (run.outcome === 'failed') {
           // The sources that already ran found what they found; throwing those
           // away would lose real results to a later source's failure.
-          return failedResult(
-            'opengrep',
-            target,
-            startedAt,
-            `${planned.source.id}: ${run.reason}`,
-            mergeClaimedFindings(reported),
-            run.failureKind
-          );
+          return {
+            ...failedResult(
+              'opengrep',
+              target,
+              startedAt,
+              `${planned.source.id}: ${run.reason}`,
+              mergeClaimedFindings(reported),
+              run.failureKind
+            ),
+            metadata: {
+              ruleSources: [...perSource, {
+                id: planned.source.id,
+                locator: planned.locator,
+                findings: 0,
+                errors: [{ reason: run.reason, reasonCodes: [run.failureKind] }],
+              }],
+            },
+          };
         }
 
         const parsed = run.report;
         const sourceErrors = parsed.errors ?? [];
+        const failedSources = sourceErrors.filter((error) => this.isExecutionError(error));
+        const warnings = sourceErrors.filter((error) => !this.isExecutionError(error));
         errors.push(...sourceErrors);
         filesScanned = Math.max(filesScanned, (parsed.paths?.scanned ?? []).length);
         const tagged = tagFindings(parseOpenGrepOutput(parsed), planned);
@@ -534,7 +554,8 @@ export class OpenGrepScanner {
           id: planned.source.id,
           locator: planned.locator,
           findings: tagged.length,
-          ...(sourceErrors.length > 0 ? { errors: [this.describeErrors(sourceErrors)] } : {}),
+          ...(failedSources.length > 0 ? { errors: failedSources.map(sourceDiagnostic) } : {}),
+          ...(warnings.length > 0 ? { warnings: warnings.map(sourceDiagnostic) } : {}),
         });
       } catch (error) {
         return {
@@ -547,24 +568,39 @@ export class OpenGrepScanner {
           completedAt: new Date(),
           durationMs: Date.now() - startedAt.getTime(),
           error: error instanceof Error ? error.message : String(error),
+          failureKind: 'parse_error',
+          metadata: {
+            ruleSources: [...perSource, {
+              id: planned.source.id,
+              locator: planned.locator,
+              findings: 0,
+              errors: [{
+                reason: error instanceof Error ? error.message : String(error),
+                reasonCodes: ['parse_error'],
+              }],
+            }],
+          },
         };
       }
     }
 
-    // A rule that could not be loaded is not a rule that found nothing. opengrep
-    // exits 0 and still reports what the other rules found, so a run with a
-    // broken rule file looks complete while covering less than it was asked to —
-    // which is why it is a skip even when the other sources produced findings.
-    // Per-source provenance records which source it was; this decides whether the
-    // scan may call itself complete, and it may not.
-    const ruleFailures = errors.filter((error) => error.level === 'error');
-    if (ruleFailures.length > 0) {
-      return skippedResult(
-        'opengrep',
-        target,
-        startedAt,
-        `opengrep could not apply its rules to ${scanPath}: ${this.describeErrors(ruleFailures)}`
-      );
+    // Classify the untrusted engine report by its structured type/code, never
+    // by prose. A failed source keeps usable findings and is `failed`, not
+    // `skipped`: no scanner ran is a different fact from partial execution.
+    const executionErrors = errors.filter(this.isExecutionError);
+    if (executionErrors.length > 0) {
+      const classes = executionErrors.map((error) => classifyNativeExecutionError(
+        [error.type, error.code].filter((value) => value !== undefined).map(String),
+      ));
+      return {
+        ...failedResult(
+          'opengrep', target, startedAt,
+          `opengrep could not apply its rules to ${scanPath}: ${this.describeErrors(executionErrors)}`,
+          mergeClaimedFindings(reported),
+          classes.includes('canceled') ? 'timeout' : classes.every((kind) => kind === 'parser_error') ? 'parse_error' : 'internal',
+        ),
+        metadata: { excludedRuleSources: plan.excluded, ruleSources: perSource, filesScanned },
+      };
     }
 
     // A source that read files and found nothing is not the same as a run in
@@ -575,7 +611,8 @@ export class OpenGrepScanner {
           'opengrep',
           target,
           startedAt,
-          `opengrep could not apply its rules to ${scanPath}: ${this.describeErrors(errors)}`
+          `opengrep could not apply its rules to ${scanPath}: ${this.describeErrors(errors)}`,
+          { excludedRuleSources: plan.excluded, ruleSources: perSource, filesScanned }
         );
       }
 
@@ -660,6 +697,14 @@ export class OpenGrepScanner {
    */
   async checkInstalled(): Promise<boolean> {
     return (await probeTool('opengrep', this.binary, ['--version'], 20_000)).kind === 'ok';
+  }
+
+  /** Only a known advisory native level may make a diagnostic non-blocking. */
+  private isExecutionError(error: OpenGrepError): boolean {
+    const level = error.level?.toLowerCase() ?? '';
+    // A native type alone (including MATCH_INSUFFICIENT_RULE) is not evidence
+    // that an error-level or unlevelled structured failure recovered.
+    return !['warn', 'warning', 'info', 'information'].includes(level);
   }
 
   /** The arguments for one scan. The wrapper owns the process; this owns the flags. */

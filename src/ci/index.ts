@@ -8,6 +8,11 @@
  */
 
 export * from './types.js';
+export { buildCiExecutionOutcome, executionFromScan, executionGatePolicy, policyForExecutionOutcome, sourceErrorsFromMetadata } from './execution.js';
+export type {
+  CiExecutionCode, CiExecutionError, CiExecutionInput, CiExecutionOutcome,
+  ExecutionPolicy, ExecutionScan, ExecutionGatePolicy,
+} from './execution.js';
 export { censusFiles, familiesOf, familiesForScanner, declaredScanners, isExcludedPath } from './census.js';
 export {
   diffDocuments,

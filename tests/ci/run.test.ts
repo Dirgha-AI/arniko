@@ -122,6 +122,8 @@ describe('arniko ci against a repository', () => {
 
     expect(result.diff.counts.new).toBe(1);
     expect(result.gate).toMatchObject({ outcome: 'policy_failed', exitCode: 1 });
+    // The legacy callback supplies no execution projection; do not invent a successful one.
+    expect(result.execution).toBeUndefined();
     expect(renderCiComment(result)).toContain('Gate: failed.');
   });
 

@@ -96,4 +96,9 @@ quietly and reads as a clean result.
 - Never add a licence value you have not read in the upstream project's own
   files, and never mark a tool `hostable: true` without a stated position in
   `NOTICE`.
+- Never drop a parser or source error from a report with usable findings;
+  preserve the diagnostic in `sourceErrors` (ADR 0063) without inferring file
+  coverage. Only explicitly advisory native levels may stay in `warnings`;
+  structured errors at any other level fail closed. If no source ID was recorded,
+  retain it against an explicit no-ID label rather than inventing a source name.
 - Never normalise severity at the call site; the single mapping is the contract.

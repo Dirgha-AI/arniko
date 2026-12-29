@@ -22,6 +22,7 @@ import { JudgementProtocol } from '../judge/protocol.js';
 import type { ContractDocument } from '../contract/types.js';
 import type { Finding } from '../orchestrator.js';
 import type { PolicyRule } from '../detectors/ruleEngine.js';
+import { executionFromScan } from './execution.js';
 import { applyRulesForCi, type RuleApplication } from './rules.js';
 import { excludeTestPathFindings } from '../triage/testPaths.js';
 import { excludeNonSecurityCryptoFindings, targetSourceReader } from '../triage/cryptoRole.js';
@@ -31,6 +32,8 @@ import { excludeDevDependencyFindings } from '../dependencies/findings.js';
 export interface ScanTreeOptions {
   /** Absolute path to the materialised tree. */
   target: string;
+  /** Which side's native source failures this scan contributes. */
+  side?: 'base' | 'head';
   tools: string[];
   graph: GraphMode;
   scanId: string;
@@ -47,6 +50,8 @@ export interface ScanTreeOptions {
 export interface ScanTreeResult {
   document: ContractDocument;
   applied: RuleApplication[];
+  /** Native per-source failure evidence, from the adapter's structured report. */
+  execution: { errors: ReturnType<typeof executionFromScan>['errors'] };
 }
 
 const POLL_MS = 200;
@@ -140,7 +145,7 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
   const document = await normaliseScan(
     {
       scanId: options.scanId,
-      status: state.status === 'failed' ? 'failed' : 'completed',
+      status: state.status === 'completed' ? 'completed' : 'failed',
       target: options.target,
       findings,
       scanners: state.scanners,
@@ -153,5 +158,13 @@ export async function scanTree(options: ScanTreeOptions): Promise<ScanTreeResult
     new JudgementProtocol(graph ? { reachability: graph } : {}),
   );
 
-  return { document, applied };
+  return {
+    document,
+    applied,
+    execution: executionFromScan({
+      status: state.status === 'completed' ? 'completed' : 'failed',
+      ...(state.error ? { error: state.error } : {}),
+      scanners: state.scanners,
+    }, options.side),
+  };
 }
