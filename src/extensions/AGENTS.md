@@ -3,9 +3,10 @@
 ## Purpose
 
 Let a customer write a check without forking Arniko: a declarative text document,
-an infrastructure pack in the format the shipped pack already uses, or a plugin
-module. Load them, run them against a tree, prove them with fixtures, and report
-them as one scanner (`custom`) in a normal scan.
+a rule collection under a top-level `rules` key, an infrastructure pack in the
+format the shipped pack already uses, or a plugin module. Load them, run them
+against a tree, prove them with fixtures, and report them as one scanner
+(`custom`) in a normal scan.
 
 ## Invariants
 
@@ -23,6 +24,9 @@ them as one scanner (`custom`) in a normal scan.
   load with the version named.
 - **A bundle is all or nothing.** One document that does not validate stops the
   run. Half a policy applied silently is worse than none.
+- **A rule collection is refused, not converted.** Structural pattern syntax is
+  not read; a rule selects files by its native `languages`; an unknown or
+  unsupported language is an error naming the supported set.
 - **The harness fails on what it cannot prove.** A check with no vulnerable
   example, no clean example, a fixture it did not fire on, or an example it only
   partly read is a failure.
@@ -33,10 +37,10 @@ them as one scanner (`custom`) in a normal scan.
 pnpm vitest run tests/extensions
 ```
 
-`spec.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`, `runner.test.ts`,
-`harness.test.ts`, `scanner.test.ts`, `compat.test.ts`, `cli.test.ts`. No coverage
-floor is pinned yet; the suites cover every branch that decides clean, skipped or
-failed.
+`spec.test.ts`, `rules.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
+`runner.test.ts`, `harness.test.ts`, `scanner.test.ts`, `compat.test.ts`,
+`cli.test.ts`. No coverage floor is pinned yet; the suites cover every branch that
+decides clean, skipped or failed.
 
 ## Owner
 

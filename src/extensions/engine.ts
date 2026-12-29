@@ -11,8 +11,10 @@
 import { randomUUID } from 'node:crypto';
 import { redactExcerpt } from '../contract/normalise.js';
 import type { Severity } from '../contract/types.js';
+import { langOf } from '../graph/languages.js';
 import type { ScanFinding } from '../types/index.js';
 import { BinaryFileError, UnreadableFileError, type FileSet } from './files.js';
+import { languageName } from './rules.js';
 import type { CheckOutcome, DeclarativeCheck, TextCondition } from './types.js';
 
 const MAX_EVIDENCE = 200;
@@ -123,7 +125,17 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
 
   let candidates: string[];
   try {
-    candidates = await files.match([...check.targets.include], check.targets.exclude ?? []);
+    if (check.languages && check.languages.length > 0) {
+      const declared = new Set(check.languages);
+      candidates = (await files.list())
+        .filter((file) => {
+          const lang = langOf(file);
+          return lang !== null && declared.has(lang);
+        })
+        .sort();
+    } else {
+      candidates = await files.match([...check.targets.include], check.targets.exclude ?? []);
+    }
   } catch (error) {
     return {
       ...outcome(check, 'failed', error instanceof Error ? error.message : String(error), startedAt),
@@ -132,7 +144,11 @@ export async function evaluateDeclarative(check: DeclarativeCheck, files: FileSe
   }
 
   if (candidates.length === 0) {
-    return outcome(check, 'skipped', `no file matched targets.include (${check.targets.include.join(', ')})`, startedAt);
+    const reason =
+      check.languages && check.languages.length > 0
+        ? `no file in the target is one of the declared languages (${check.languages.map(languageName).join(', ')})`
+        : `no file matched targets.include (${check.targets.include.join(', ')})`;
+    return outcome(check, 'skipped', reason, startedAt);
   }
   if (conditions.length === 0) {
     return { ...outcome(check, 'failed', 'the check has no conditions', startedAt), failureKind: 'internal' };

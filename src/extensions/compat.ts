@@ -27,6 +27,12 @@ export const CHECK_DOCUMENT_VERSION = 'arniko.check/1';
 /** Every document version this build accepts. A version outside this list is refused. */
 export const CHECK_DOCUMENT_VERSIONS = [CHECK_DOCUMENT_VERSION] as const;
 
+/** The rule collection document version this build writes and reads. */
+export const RULES_DOCUMENT_VERSION = 'arniko.rules/1';
+
+/** Every rule collection version this build accepts. A version outside this list is refused. */
+export const RULES_DOCUMENT_VERSIONS = [RULES_DOCUMENT_VERSION] as const;
+
 /** The range of SDK versions a new plugin should declare. */
 export const PLUGIN_SDK_RANGE = '^1.0.0';
 
@@ -45,6 +51,13 @@ export const STABLE_API = [
   'document.targets',
   'document.match',
   'document.examples',
+  'rules.document.version',
+  'rules.document.rules',
+  'rules.rule.id',
+  'rules.rule.message',
+  'rules.rule.severity',
+  'rules.rule.languages',
+  'rules.rule.match',
   'plugin.defineCheck',
   'plugin.run',
   'plugin.sdk',
@@ -68,6 +81,8 @@ export interface SdkStatement {
   sdk: string;
   documentVersion: string;
   documentVersions: readonly string[];
+  rulesDocumentVersion: string;
+  rulesDocumentVersions: readonly string[];
   recommendedPluginRange: string;
   stable: readonly string[];
   experimental: readonly string[];
@@ -80,6 +95,8 @@ export function compatibilityStatement(): SdkStatement {
     sdk: EXTENSION_SDK_VERSION,
     documentVersion: CHECK_DOCUMENT_VERSION,
     documentVersions: CHECK_DOCUMENT_VERSIONS,
+    rulesDocumentVersion: RULES_DOCUMENT_VERSION,
+    rulesDocumentVersions: RULES_DOCUMENT_VERSIONS,
     recommendedPluginRange: PLUGIN_SDK_RANGE,
     stable: STABLE_API,
     experimental: EXPERIMENTAL_API,
@@ -205,4 +222,9 @@ export function satisfies(range: string, version: string = EXTENSION_SDK_VERSION
 /** Whether this build can read a document of the given version. */
 export function documentVersionSupported(version: string): boolean {
   return (CHECK_DOCUMENT_VERSIONS as readonly string[]).includes(version);
+}
+
+/** Whether this build can read a rule collection of the given version. */
+export function ruleDocumentVersionSupported(version: string): boolean {
+  return (RULES_DOCUMENT_VERSIONS as readonly string[]).includes(version);
 }

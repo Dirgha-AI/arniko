@@ -73,8 +73,9 @@ USAGE
   arniko check run [path] --target <dir>    Run a bundle against a tree
   arniko check sdk [--json]                 Print the compatibility contract
 
-A bundle holds *.check.yaml (text checks), *.check.mjs (plugins) and *.iac.yaml
-(infrastructure checks in the shipped pack format).
+A bundle holds *.check.yaml (text checks), *.check.mjs (plugins), *.iac.yaml
+(infrastructure checks in the shipped pack format) and *.rules.yaml (rule
+collections under a top-level rules key).
 
 OPTIONS
   --json          Machine-readable output
