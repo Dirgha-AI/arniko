@@ -34,6 +34,12 @@ surface that needs a field the contract lacks changes the contract first.
   suppressed finding is absent from `findings` and otherwise indistinguishable
   from a scan that found less (ADR-0012). Totals are recomputed from the rules,
   and the validator rejects a rule that matched nothing.
+- **Native-first inline exclusions.** `inlinePlacementSuppressions` composes
+  native directives with source-line annotations from one source snapshot.
+  `--no-inline` reaches its `enabled` option through `applySuppressions`.
+  Matching requires an exact source line and rule scope, preserves mandatory
+  reasons and records refusals instead of excluding. It never changes a
+  finding's analysis state or proves all-source/taint suppression coverage.
 - **Nothing here is written by a model.** Judges annotate; the state comes from
   the deterministic layer.
 

@@ -32,6 +32,7 @@ import { parseYamlFile } from './parse/yaml.js';
 import { parseRFile } from './parse/r.js';
 import { parseLispFile } from './parse/lisp.js';
 import { parseClojureFile } from './parse/clojure.js';
+import { parseSchemeFile } from './parse/scheme.js';
 import { assembleGraph, resolveBindings } from './build.js';
 import { GraphStore } from './store.js';
 import type { Graph, GraphStats, Lang, ParsedFile } from './types.js';
@@ -242,13 +243,15 @@ const RESOLVER_VERSION = 22;
  * 25 adds HTML: `.html` and `.htm` files are parsed by `parse/html.ts` instead
  * of being left outside the denominator, and a document the grammar rejects
  * becomes a parse failure rather than an unread file.
- * 26 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
+ * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
+ * instead of being filed under `language_not_modelled`.
+ * 27 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
  * `language_not_modelled`, so a row written before it has no functions, calls or
  * sinks for those files.
- * 27 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
+ * 28 adds Common Lisp: `.lisp`, `.lsp` and `.asd` files are parsed by
  * `parse/lisp.ts` instead of being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 28;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -554,6 +557,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                                   ? await parseLispFile(file.path, source)
                                                   : file.lang === 'clj'
                                                     ? await parseClojureFile(file.path, source)
+                                                    : file.lang === 'scm'
+                                                      ? await parseSchemeFile(file.path, source)
                                                     : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);

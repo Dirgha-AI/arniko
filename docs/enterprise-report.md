@@ -26,6 +26,44 @@ Section 1 carries `identity_id`, `posture_attestation_digest` and
 are a typed placeholder until the dirgha-identity crate lands. Seven acceptance
 gates run on every envelope and throw on a violation.
 
+## Framework projections
+
+`src/report/projections.ts` turns one envelope into deterministic views for
+three frameworks, in this order:
+
+| Framework | Version | Overlay | Clocks |
+| --- | --- | --- | --- |
+| `eu_cra` | Regulation (EU) 2024/2847 | EU CRA reporting clocks | 24-hour early warning, 72-hour notification, 14-day final report |
+| `iec_62443_4_2` | IEC 62443-4-2:2019 | — | — |
+| `nis2` | Directive (EU) 2022/2555 | UK NCSC CAF / Energy Supply-Chain Resilience | — |
+
+A projection reads the envelope and adds no facts of its own. Each control
+carries one status: `evidenced`, `finding_open`, `warning`, `not_evidenced`,
+`not_applicable` or `undecided`. A process obligation is `not_evidenced`; an
+open finding is `finding_open`; a warning stays a warning; a skipped, missing or
+undecided observation is never a pass. Each control keeps the scope, tested
+item, observation framework and evidence references of the observations and
+findings that support its status. Observations are selected by the projection's
+framework (`cra` and `iec62443` are recognized aliases), so an observation from
+another framework is ignored even when the control id matches. Coverage is
+complete only when the counts agree: every requested scanner completed with
+none skipped or failed. Acceptance gate 3 rejects timestamps that are not real
+calendar dates before any clock arithmetic runs. The CRA clock rows carry the
+24-hour early warning and 72-hour notification deadlines from awareness, the
+14-day vulnerability and one-month incident final-update deadlines, and the
+anchors (`awareness_at`, `corrective_measure_available_at`, `notification_at`,
+`reported_to_authority_at`). The projection repeats the report id, the
+canonical payload digest and the approved disclaimer.
+
+## Executive 360 dossier
+
+`src/report/executive360.ts` renders the two-page dossier from the envelope and
+its projections: the operational risk snapshot and policy posture on page 1,
+the staged remediation queue and the cryptographic audit trail on page 2. It
+takes no clock, no random id and no input beyond the envelope, so two renders
+of one envelope are byte-identical. The dossier repeats the approved disclaimer
+and never calls a control compliant, passed or clean.
+
 ## Disclaimer
 
 Dirgha produces cryptographically signed, offline-verifiable technical evidence for your engineering, security, and audit teams. Formal conformity declarations, legal attestations, and third-party certifications remain under the authority of your organization and accredited auditors.

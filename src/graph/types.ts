@@ -35,19 +35,20 @@
  * interface or library is a class and its public or external functions are
  * entries, read by `parse/solidity.ts`. HTML is markup rather than a program:
  * `parse/html.ts` records no functions, calls or sinks, so a document is read
- * and validated without pretending to be executable. YAML is data: `parse/yaml.ts` reads
- * anchors and aliases as assignments and reads, and a CI document's
- * `run`/`script` text as a command sink. Common Lisp has only forms: a list
- * whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
- * functions, and `parse/lisp.ts` reads the binding and clause forms by name.
- * Clojure has no per-file namespace: `parse/clojure.ts` reads `defn`/`-main`,
- * expands `:require` aliases for sink matching, and records `let` bindings as
- * assignments.
+ * and validated without pretending to be executable. YAML is data:
+ * `parse/yaml.ts` reads anchors and aliases as assignments and reads, and a CI
+ * document's `run`/`script` text as a command sink. Common Lisp has only forms: a
+ * list whose head is a symbol is a call, `defun`/`defmethod`/`lambda` define the
+ * functions, and `parse/lisp.ts` reads the binding and clause forms by name. Scheme
+ * is a Lisp-1 read by `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a
+ * quoted form is data, and `(command-line)` is the process argv. Clojure has no
+ * per-file namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
+ * aliases for sink matching, and records `let` bindings as assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'r' | 'lisp' | 'clj';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'r' | 'lisp' | 'clj' | 'scm';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 
