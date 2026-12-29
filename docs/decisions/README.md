@@ -69,6 +69,7 @@ design anything.
 | [0053](0053-language-identity-and-maturity.md) | Language identity is one mapping, and maturity is a declared capability set | `src/graph/language-identity.ts`, `src/graph/language-maturity.ts`, `src/graph/cli.ts`, `docs/languages.md`, `tests/graph/language-identity.test.ts`, `tests/graph/language-maturity.test.ts` | Accepted |
 | [0054](0054-rule-filters-are-local.md) | Rule and ruleset filters are local and evidence-preserving | `src/triage/ruleFilter.ts`, `tests/triage/ruleFilter.test.ts`, `docs/finding-rule-filters.md` | Accepted |
 | [0055](0055-local-target-ignore-and-default-exclusions.md) | Local target ignore files and default exclusions are one declared contract | `src/cli/targets.ts`, `src/cli/AGENTS.md`, `tests/cli-targets.test.ts`, `tests/cli-target-ignore-contract.test.ts`, `docs/target-selection.md` | Accepted |
+| [0056](0056-scan-metrics-are-opt-in-and-aggregate.md) | Scan metrics are opt-in aggregates over the completed scan document | `src/cli/metrics.ts`, `src/cli.ts`, `docs/metrics.md`, `tests/cli-metrics.test.ts` | Accepted |
 
 ## Writing one
 

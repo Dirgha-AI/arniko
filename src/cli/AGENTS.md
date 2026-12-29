@@ -57,6 +57,14 @@ three shells, so they cannot disagree.
   cmd.exe` exits 2 and prints why.
 - **The rendered files in `packaging/completions/` match the binary byte for
   byte.** A drift here is a suggestion the CLI no longer makes.
+- **A positional scan path stays a target beside the optional metrics selector.**
+  Bare `--metrics` selects automatic mode and consumes only a following
+  `auto`, `on` or `off`. The positional path is not its value; explicit
+  `--target` takes precedence and `scan --validate` reads that path as a rule
+  source, not a scan. The top-level command position selects the scan meaning;
+  prompt text such as `shield --check scan --metrics` is not a command.
+
+- **Metrics are a separate, opt-in aggregate, not a findings upload.** They default to off and require an explicit endpoint; no path, finding id, source, git id, private rule id or environment value crosses that boundary. Per-language parsed counts are null unless an exact census supports them. Delivery failure changes the telemetry diagnostic only, never the findings or exit code. `--metrics off` controls this transport only; identifier-bearing findings exports remain separate explicitly requested operations. See `docs/metrics.md`.
 
 ## Tests
 
@@ -68,6 +76,10 @@ and `--max-log-list-entries` through the built CLI. `tests/packaging/artifacts.t
 with what the binary prints. `tests/cli-targets.test.ts` covers target
 selection through the built CLI. `tests/cli/resource-limits.test.ts` covers the
 engine resource limit flags and their validation through the built CLI.
+selection through the built CLI. `tests/cli-metrics.test.ts` covers the opt-in
+metrics transport, aggregate-only payload, positional targeting beside the bare
+`--metrics` selector, and validation precedence. `tests/cli-shield.test.ts`
+covers the legacy shield metrics flag when the check content is `scan`.
 
 ## Owner
 
