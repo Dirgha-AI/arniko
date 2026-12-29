@@ -37,4 +37,6 @@ allowBuilds:
   tree-sitter-cli: false
   # `tree-sitter-bash` ships the same prebuilds for every supported platform.
   tree-sitter-bash: false
+  # `tree-sitter-json` ships the same prebuilds, so its install compiles nothing.
+  tree-sitter-json: false
   "@tree-sitter-grammars/tree-sitter-lua": false

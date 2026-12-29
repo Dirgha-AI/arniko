@@ -1,0 +1,8 @@
+{
+  "name": "demo-document",
+  "scripts": {
+    "build": "echo build"
+  },
+  "enabled": true,
+  "items": [1, 2, null]
+}
