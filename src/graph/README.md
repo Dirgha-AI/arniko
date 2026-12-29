@@ -81,25 +81,24 @@ phases never re-derive scoping and a closure reading an outer local already
 points at the outer function's key.
 
 Supported: TypeScript, TSX, JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby,
-PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Common Lisp,
-Clojure and Scheme. A JSON or XML document is data and an HTML document is markup
-rather than a program, so all three are read and validated but contribute no
-function, call, entry or sink. A YAML file is data rather than a program:
-`parse/yaml.ts` reads anchors and aliases as assignments and reads, and a CI
-document's `run`/`script` text as a command sink. R defines functions with
+PHP, C, C#, C++, Swift, Bash, Lua, JSON, Solidity, XML, YAML, HTML, R, Common Lisp, Clojure
+and Scheme. A JSON or XML document is data and an HTML document is markup rather
+than a program, so all three are read and validated but contribute no function,
+call, entry or sink. A YAML file is data rather than a program: `parse/yaml.ts`
+reads anchors and aliases as assignments and reads, and a CI document's
+`run`/`script` text as a command sink. R defines functions with
 `name <- function(...)`; `commandArgs`, `readline` and `scan` are its process
 inputs and `system`, `eval`, file and SQL calls its sinks, read by `parse/r.ts`.
 Common Lisp defines functions with `defun`, `defmethod` and `lambda`; its command
 line and standard-input readers are the process inputs and its process, eval,
-file, HTTP and SQL calls are sinks, read by `parse/lisp.ts`. Clojure is read by
-the WebAssembly grammar in `tree-sitter-wasm` through `web-tree-sitter`, so it
-needs no compiler at install time; `defn`/`defn-`/`defmacro` and `def` with a
-`fn` define functions, `-main` is the CLI entry, a `:require` alias expands for
-sink matching, and `let`-style bindings are recorded as assignments. Scheme is a
-Lisp-1 read by `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a
-quoted form is data, and `(command-line)` is the process argv. `arniko graph
-languages` prints each language's identity, lifecycle and declared maturity
-(`docs/languages.md`). Skipped: everything under `node_modules`, `dist`,
+file, HTTP and SQL calls are sinks, read by `parse/lisp.ts`.
+Clojure is read by the WebAssembly grammar in `tree-sitter-wasm` through
+`web-tree-sitter`, so it needs no compiler at install time; `defn`/`defn-`/`defmacro`
+and `def` with a `fn` define functions, `-main` is the CLI entry, a `:require`
+alias expands for sink matching, and `let`-style bindings are recorded as
+assignments. `arniko graph languages` prints each language's identity, lifecycle
+and declared maturity (`docs/languages.md`). Skipped: everything under
+`node_modules`, `dist`,
 `vendor`, `.venv`, `tests`, C#'s `bin` and `obj` (the compiler writes generated
 source into `obj`), and `.d.ts` / `test_*` files — a taint path through a
 dependency or a test is never the answer.
