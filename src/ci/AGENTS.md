@@ -2,13 +2,16 @@
 
 ## Purpose
 
-`github-action.ts` renders a workflow YAML for a customer's repository: checkout,
-install Arniko, run `scan` with the chosen types, upload SARIF.
+`github-action.ts` renders the GitHub Actions and GitLab CI workflow templates.
+`templates/index.ts` is the registry behind `arniko ci --template <name>`: one
+public CI job definition per provider or adapter, each with a pinned install,
+the `arniko ci` gate and a header comment naming its boundary.
 
-**The generator is exercised by a test, not by a command.** No command imports
-it. `tests/ci/github-action.test.ts` renders both templates, lifts the `arniko
-ci` command line each one produces, and runs the shipped binary with that argv
-against a real repository. The YAML itself is not executed by CI here.
+`tests/ci/github-action.test.ts` renders both templates, lifts the `arniko ci`
+command line each one produces, and runs the shipped binary with that argv
+against a real repository. `tests/ci/templates.test.ts` runs the command and
+checks the names, the policy and the refusals. The YAML itself is not executed
+by CI here.
 
 ## The comparison
 
@@ -38,6 +41,14 @@ compared.
 - **The install step names a version**, not a moving `install | sh`.
 - **`if: always()` belongs on the SARIF upload**, so a failing scan still
   publishes its findings.
+- **A template names a command and a policy that exist.** `renderTemplate`
+  validates `--fail-on` through `parseFailOn` and `--schedule` through the
+  operator's UTC five-field parser before it prints. A template that embeds a
+  policy the scanner refuses is a pipeline that fails a day later.
+- **A template name is matched exactly.** `github-actions` and `GitHub` are
+  refused with the list of names; no prefix, case or substring match.
+- **A template creates no credentials and claims no hosted app.** The header
+  comment names the boundary; the provider's runner executes the file.
 
 ## Tests
 
@@ -46,6 +57,7 @@ The five conditions a module must meet to count as tested are in
 
 `tests/ci/github-action.test.ts` imports `github-action.ts` and `gate.ts`, and
 runs the command line each generated template produces.
+`tests/ci/templates.test.ts` runs `arniko ci --template` through the built CLI.
 
 ## Owner
 
@@ -57,3 +69,6 @@ Department 7 — Release and distribution.
   repository.
 - Never claim the generated configuration is tested while nothing runs it.
 - Never wire it to a route without a test that renders and parses the YAML.
+- Never render a template for a name the registry does not list, or by prefix
+  or case match.
+- Never embed a policy or cron the scanner would refuse.
