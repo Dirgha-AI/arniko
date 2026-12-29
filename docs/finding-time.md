@@ -69,7 +69,7 @@ An empty selection is not a statement that the analysed subset had no findings.
 
 Unsupported actions or windows and an invalid `now` throw `TypeError` rather
 than choosing a default. No connected history, remote triage or deployment is
-implemented or implied by this helper. See ADR 0048 for the boundary.
+implemented or implied by this helper. See ADR 0049 for the boundary.
 
 `tests/triage/findingTime.test.ts` demonstrates the missing behavior failing
 before the implementation and the exact windows, strict timestamp components,
