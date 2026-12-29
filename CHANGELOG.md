@@ -8,6 +8,18 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 - **Explicit rule-author confidence filtering (SEM-PLAT-011).** `src/triage/confidenceFilter.ts` filters existing contract findings by exact `low`, `medium` and `high` selections using an id-keyed dictionary of explicit rule-author metadata. Multiple selections use OR, while callers can compose other filter rows with AND. Missing, malformed and unselected entries remain visible as explained exclusions carrying the original finding. Native judgement confidence is never reused or modified, and state, evidence and object identity stay intact; `docs/finding-confidence.md` and ADR 0050 record the distinction.
 - **Native engine resource limits (SEM-RUN-080, SEM-RUN-081, SEM-RUN-082).** `arniko scan` takes `--max-memory <MiB>`, `--timeout <seconds>` and `--timeout-threshold <n>`. Each is a non-negative safe integer validated before any engine probe (a bad value exits 3) and forwarded to the engine adapter as its own limit, without conflating the per-rule timeout with the finite process deadline. `src/cli.ts`, `src/scanners/opengrep.ts`, `src/types/index.ts`, `src/cli/AGENTS.md`, `src/scanners/AGENTS.md` and four focused test files preserve failed-versus-completed execution reporting.
 - **Robotics ROS 2 package gate (SANC-491).** `arniko robotics gate <dir>` checks an exported ROS 2 robotics package across four families: `urdf` (joint limits, effort and velocity bounds, duplicate joints, parent and child links, mimic targets), `srdf` (group chains, joints, links and group states against the matching URDF), `ros2_package` (name, semver, licence, maintainer, an `ament_` build tool dependency, `project()` and `ament_package()`) and `controllers` (controller joints and enabled `joint_limits` bounds against the URDF, with no velocity or effort limit disabled). `src/robotics/checks.ts` holds the pure checks and `src/robotics/gate.ts` walks the target and records a coverage entry per family: a family with no artifact is `not_run` with a reason, a family that claims `checked` with no artifact is a silent pass that fails the gate, and an empty target fails with `gate.no_robotics_artifacts`. `src/cli.ts` dispatches the command and `docs/robotics.md` documents it. `tests/robotics/robotics-gate.test.ts` covers every family with clean and broken fixtures, the coverage and silent-pass accounting, and the CLI exit codes. `docs/robotics.md` documents the command.
+- **Code lifecycle filtering (SEM-PLAT-015).** `src/index.ts` exposes `src/triage/codeLifecycle.ts`,
+  its constants, and all `CodeLifecycle*` types; generic results default to
+  `ContractFinding`. Only a primary branch is production; a change request is
+  pre-production even when primary-labelled or targeting primary, with a
+  missing/null target. Other, missing, invalid or conflicting scope is unknown
+  with a reason, including any target on a branch. Non-array, unsupported or
+  sparse selections throw `TypeError` before context or finding reads; valid
+  empty findings retain their assessment and empty projections. Exclusions
+  preserve finding order plus nested identity, source, state and evidence without
+  rule/language/execution inference. `docs/finding-lifecycle.md` and ADR 0052
+  record the contract; semantic and `codeLifecycle.public.test.ts` tests cover
+  the package surface, validation and preservation.
 
 ## [0.3.1] — 2026-12-28
 
