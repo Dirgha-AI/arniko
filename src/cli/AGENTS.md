@@ -17,7 +17,8 @@ is always excluded, an explicitly named target is scanned even when a pattern
 above it matches, and a run that selects nothing exits 2 before any scanner
 starts. The selected list is authoritative for `arniko-secrets` and
 `arniko-iac`; scanners that walk the target themselves (`dependencies`, the
-external binaries) and `arniko ci`/MCP do not use it yet.
+external binaries) and `arniko ci`/MCP do not use it yet. The full local ignore
+and default-exclusion contract is `docs/target-selection.md` (ADR 0055).
 It also applies `--max-target-bytes` (default 1,000,000; zero or negative disables;
 KB/MB/GB decimal units), skips an explicit file with an unknown extension as
 `unknown-extension` unless `--scan-unknown-extensions` or `--lang` is given
@@ -38,6 +39,14 @@ three shells, so they cannot disagree.
 - **Every flag in the table is a flag the parser accepts.** A completion that
   suggests a flag the parser refuses sends the user into an exit 2. The test runs
   each one through the real binary.
+- **A broken ignore rule is a named usage error, not a raw regex error.** A
+  pattern that does not compile in `.semgrepignore`, an included file, a
+  `.gitignore` file, `--exclude` or `--include` throws `TargetSelectionError`
+  naming the file and line (or the flag) and the pattern; the run exits 3 before
+  any scanner starts. An unreadable ignore file is named the same way.
+- **`:include` stays inside the project root.** A path that resolves outside the
+  root, directly or through a symlink, is refused. Only the project-root
+  `.semgrepignore` is read; a nested one is not consulted unless included.
 - **Every command in the table appears in `arniko --help`, and every command in
   `--help` appears in the table.** Both directions, so a renamed command cannot
   leave a stale completion behind.
