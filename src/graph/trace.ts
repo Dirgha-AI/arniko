@@ -126,6 +126,13 @@ const ML_SOURCE_PREFIXES = ['Sys.argv', 'stdin', 'input_line', 'read_line'];
  */
 const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
 
+/**
+ * Clojure seeds the command line: `*command-line-args*` is a var every
+ * namespace reads, so the exact key is seeded. Stdin arrives through
+ * `read-line`, which the extractor records as a source call.
+ */
+const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -319,6 +326,8 @@ export class Tracer {
                     ? LUA_SOURCE_PREFIXES
                     : fn.file.endsWith('.jl')
                       ? JL_SOURCE_PREFIXES
+                    : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
+                      ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.ml')
                         ? ML_SOURCE_PREFIXES
                       : isCFamilyPath(fn.file)

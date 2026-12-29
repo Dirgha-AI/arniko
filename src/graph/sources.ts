@@ -156,6 +156,12 @@ const ML_STDIN = new Set(['input_line', 'read_line', 'Stdlib.input_line', 'Stdli
 const JL_STDIN = new Set(['readline']);
 
 /**
+ * Clojure's stdin reader. The command line is the var `*command-line-args*`,
+ * which is a symbol rather than a call; the tracer seeds it by name.
+ */
+const CLJ_STDIN = new Set(['read-line', 'clojure.core/read-line']);
+
+/**
  * Process-level inputs only: argv, stdin, `input()`. These make a function a
  * CLI entry point. Request-object calls are *not* here, because a library
  * function that happens to call `req.get(...)` is not an entry point.
@@ -213,6 +219,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
+  if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
 
@@ -254,5 +261,6 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'lua') return LUA_STDIN.has(calleeText);
   if (lang === 'ml') return ML_STDIN.has(calleeText);
   if (lang === 'jl') return JL_STDIN.has(calleeText);
+  if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }
