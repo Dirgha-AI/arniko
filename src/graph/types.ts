@@ -15,6 +15,10 @@
  * `yaml` are here for the same reason `java` is: a repository in one of them
  * gets the six-state treatment rather than a `language_not_modelled` line.
  *
+ * `r` is the R language: `name <- function(...)` defines the function `name`,
+ * `commandArgs` is the script's command line, and `system`/`system2`/`eval`
+ * are effects. `parse/r.ts` reads it.
+ *
  * `kt` and `scala` share Java's JVM model — package-qualified types, Spring and
  * Jakarta annotations, servlet and Play controller bases — through
  * `parse/jvm.ts`, and keep their own AST walks. Rust has its own module model:
@@ -33,20 +37,20 @@
  * `parse/html.ts` records no functions, calls or sinks, so a document is read
  * and validated without pretending to be executable. Julia names a function
  * with `function f(x) ... end` or `f(x) = expr`, and a module qualifies it
- * (`Web.run_job`), read by `parse/julia.ts`. YAML is data: `parse/yaml.ts`
+ * (`Web.run_job`), read by `parse/julia.ts`. OCaml names a function with
+ * `let f x = ...` or `let f = fun x -> ...`, and a file's module name qualifies
+ * it (`Web.run_job`), read by `parse/ocaml.ts`. YAML is data: `parse/yaml.ts`
  * reads anchors and aliases as assignments and reads, and a CI document's
  * `run`/`script` text as a command sink. Scheme is a Lisp-1 read by
  * `parse/scheme.ts`: `(define (run cmd) ...)` is a function, a quoted form is
  * data, and `(command-line)` is the process argv. Clojure has no per-file
  * namespace: `parse/clojure.ts` reads `defn`/`-main`, expands `:require`
- * aliases for sink matching, and records `let` bindings as assignments. OCaml
- * names a function with `let f x = ...` or `let f = fun x -> ...`, and a
- * file's module name qualifies it (`Web.run_job`), read by `parse/ocaml.ts`.
+ * aliases for sink matching, and records `let` bindings as assignments.
  */
 export type Lang =
   | 'ts' | 'js' | 'py' | 'java' | 'go' | 'rb' | 'php'
   | 'kt' | 'scala' | 'c' | 'cpp' | 'cs' | 'swift' | 'rs' | 'sh' | 'lua'
-  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'clj' | 'scm' | 'ml';
+  | 'json' | 'sol' | 'xml' | 'yaml' | 'html' | 'jl' | 'r' | 'clj' | 'scm' | 'ml';
 
 export type FuncKind = 'function' | 'method' | 'constructor' | 'getter' | 'setter' | 'module';
 

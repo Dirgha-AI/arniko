@@ -23,6 +23,8 @@ import type { ScanFinding } from '../types/index.js';
 
 export type CheckStatus = 'completed' | 'skipped' | 'failed';
 export type Confidence = 'low' | 'medium' | 'high';
+/** JSON-compatible authoring data. No control-plane or execution meaning is attached. */
+export type RuleMetadataValue = string | number | boolean | null | readonly RuleMetadataValue[] | { readonly [key: string]: RuleMetadataValue };
 
 /** A regular expression over the lines of a text file. */
 export interface TextCondition {
@@ -64,7 +66,7 @@ export interface DeclarativeCheck {
   cwe?: string;
   owasp?: string;
   references?: readonly string[];
-  metadata?: Readonly<Record<string, string | number | boolean>>;
+  metadata?: Readonly<Record<string, RuleMetadataValue>>;
   targets: {
     include: readonly string[];
     exclude?: readonly string[];
@@ -90,6 +92,9 @@ export interface DeclarativeCheck {
 export interface RuleCollection {
   version: string;
   source: string;
+  /** Inclusive Arniko versions; distinct from the document version and plugin SDK range. */
+  'min-version'?: string | undefined;
+  'max-version'?: string | undefined;
   rules: DeclarativeCheck[];
 }
 

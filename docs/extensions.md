@@ -176,13 +176,35 @@ rules:
 
 | Key | Meaning |
 | --- | --- |
+| `min-version`, `max-version` | Optional top-level strict SemVer bounds on the **Arniko package version**, both inclusive. |
 | `id` | Stable identifier, unique in the bundle. Appears as `ruleId` on every finding. |
 | `message` | The finding's title. Required. |
 | `severity` | Author-assigned: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`. The older `ERROR`, `WARNING` and `INFO` spellings remain accepted and map to `high`, `medium` and `low`; native lowercase `critical`, `high`, `medium`, `low` and `info` are also accepted. A mixed-case or unknown severity is refused with the accepted spellings named; a non-string severity is refused at the same path. |
 | `languages` | One or more native languages the rule reads: `python`, `javascript`, `typescript`, `java`, `go`, `ruby`, `php`, `kotlin`, `scala`, `c`, `cpp`, `csharp`, `swift`, `rust`, `bash`, `lua`. Aliases such as `py`, `js`, `ts`, `golang`, `c++`, `c#`, `rs` and `sh` are accepted. |
 | `match` | Native text conditions, the same `all`/`any` shape a check document uses. |
 | `paths` | Optional `paths.include` / `paths.exclude` globs that narrow the rule's own file set after language selection. Same shape and glob dialect as a check document's `paths`; at least one is required, an unknown key is refused, and a glob that does not compile fails at load. |
-| `description`, `remediation`, `cwe`, `owasp`, `references`, `metadata`, `examples` | Optional, as in a check document. |
+| `description`, `remediation`, `cwe`, `owasp`, `references`, `examples` | Optional, as in a check document. |
+| `metadata` | Optional plain map of opaque author data: strings, booleans, finite numbers, null, arrays and nested plain maps. Keys are copied recursively in sorted order. |
+
+### Nested metadata limits (SEM-RULE-030)
+
+`metadata` is authoring data only: it never alters file selection, language or
+finding state, and only the separately configured `likelihood` and `impact`
+entries feed computed severity. Entries and retained containers share a per-rule
+allowance of 1,024: one per container, including the root map, plus one per own
+property or reserved array entry. Independently, no more than 16 containers may
+be retained, including the root; alias reuse is charged for each occurrence.
+Keys are
+limited to 256 UTF-8 bytes; `__proto__`, `constructor` and `prototype` are
+refused. Every nested map is copied into a null-prototype object so input keys
+are never looked up through a prototype; keys are recursively sorted without
+expanding dotted keys. Arrays retain their order. Proxy descriptor keys must
+agree across observations, and a revoked Proxy fails at its precise path.
+
+Cycles, sparse arrays, accessor properties, symbols, host objects and non-finite
+numbers (including `.inf` or a YAML overflow) fail the whole collection. The
+issue names its source and the exact `rules.N` path. Non-enumerable properties
+are not copied silently either. Collection-level `paths` and display capture are separate `src/extensions` contracts.
 
 The severity is the rule author's assignment, not the platform's risk or
 reachability rating: a finding from a rule collection enters the contract as
@@ -221,6 +243,53 @@ Likelihood and impact are configured rule-author inputs, not independent
 platform measurements. The result is not a risk or reachability rating: a
 finding from a rule collection enters the contract as `present` with
 `scanner_output` support whatever severity the rule names.
+
+A collection may bound the **Arniko version it requires** with top-level
+`min-version` and `max-version` fields. Both are optional; a bounded collection
+still requires `version: arniko.rules/1`.
+
+```yaml
+version: arniko.rules/1
+min-version: 0.3.0
+max-version: 1.0.0
+rules:
+  - id: acme/no-eval-call
+    message: eval() runs its argument as code
+    severity: high
+    languages: [python]
+    match:
+      all:
+        - kind: text
+          pattern: 'eval\s*\('
+```
+
+Each bound is one strict SemVer version: `0.3.0`, `1.0.0-rc.1`, or with build
+metadata such as `1.0.0+build.2`. Prefixes such as `v`, ranges such as `>=`,
+and leading or trailing whitespace are rejected. A numeric prerelease cannot
+have a leading zero. Build metadata does not affect precedence. Both endpoints
+are inclusive: `min-version: 0.3.0` accepts Arniko 0.3.0 and `max-version:
+1.0.0` accepts Arniko 1.0.0. An interval whose minimum follows its maximum is
+rejected.
+
+The comparison uses the installed Arniko version from `package.json`, resolved
+relative to the module in both the source and emitted package layouts. An
+unreadable manifest or a version that is missing or not strict SemVer is
+unknown and cannot satisfy a bound; an unbounded collection does not need this
+lookup. No environment flag or external-engine version changes this comparison.
+These bounds do not claim compatibility with another engine's rule semantics or
+native implementation.
+
+`parseRuleCollection` retains the bounds without requiring information about
+one installation. `loadCheckSet` evaluates them, returning an issue naming the
+collection and offending field. An out-of-range or unevaluable collection loads
+no rules; the issue fails `check lint`, `test`, `list --json` and `run`, and
+prevents any scan findings from being reported. The human-readable `check list`
+reports loaded checks but not set issues, and returns success when at least one
+valid check loads. `loadCheckSet(target, { arnikoVersion })`
+injects a version for deterministic module tests. An explicitly
+empty or null injected version is unknown, not a request to use the package
+default. Programmatic load failures and exit-code behaviour are described in
+[Errors](#errors).
 
 A rule collection is a native document, not an import of another engine's rule
 format. Structural pattern syntax (`pattern`, `patterns`, `pattern-either`,

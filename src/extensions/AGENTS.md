@@ -32,6 +32,13 @@ against a tree, prove them with fixtures, and report them as one scanner
   It never admits another language or a file outside the target selection.
 - **A bundle is all or nothing.** One document that does not validate stops the
   run. Half a policy applied silently is worse than none.
+- **A collection's version bounds can always be checked.** Top-level
+  `min-version` / `max-version` are strict SemVer, inclusive, and compared with
+  this Arniko installation's package version. An invalid or unknown version,
+  an inverted interval or an out-of-range version loads no collection rules.
+  `loadCheckSet` accepts an injected version for tests; only omission uses the
+  package manifest. No environment flag or external-runtime version bypasses
+  the gate.
 - **A rule collection is refused, not converted.** Structural pattern syntax is
   not read; a rule selects files by its native `languages`; an unknown or
   unsupported language is an error naming the supported set.
@@ -50,6 +57,13 @@ against a tree, prove them with fixtures, and report them as one scanner
   evidence line is unchanged, and captures never change matching. A capture
   condition with no named group, or a `$NAME` no capture-enabled condition
   binds, fails at load; a non-participating optional group fails the check.
+- **Rule metadata is opaque, bounded plain data.** Nested scalar, null, array
+  and plain-map values survive; keys are canonically ordered without expanding
+  dots. Malformed, cyclic, accessor-bearing, non-finite, prototype-sensitive or
+  excessive input rejects its whole collection with the exact `rules.N` path;
+  dotted keys are quoted to distinguish them from nested properties. Each rule
+  may retain 1,024 entries and containers, counting every container and each own
+  property or reserved array entry.
 - **A rule's severity is literal or explicitly derived.** The existing author
   spellings retain their native mapping. Only a native rule may opt into the
   `computed` likelihood/impact matrix in `severity.ts`, with both inputs exactly
@@ -75,9 +89,11 @@ The first command proves the native likelihood/impact matrix, computed input
 validation, bounded metadata-description fallback, public loader execution and
 the unchanged `arniko.check/1` control.
 
-`spec.test.ts`, `rules.test.ts`, `severity-interface.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
+`rule-metadata.test.ts`, `spec.test.ts`, `rules.test.ts`, `severity-interface.test.ts`, `engine.test.ts`, `plugin.test.ts`, `iac.test.ts`,
 `runner.test.ts`, `harness.test.ts`, `scanner.test.ts`, `compat.test.ts`,
-`cli.test.ts`. No coverage floor is pinned yet; the suites cover every branch that
+`cli.test.ts`, `rule-version.test.ts`. No coverage floor is pinned yet; the
+version-gate suite also imports the emitted loader from a source-less temporary
+install. The suites cover every branch that
 decides clean, skipped or failed.
 
 ## Owner

@@ -14,6 +14,8 @@ import type { Severity } from '../contract/types.js';
 import { LANG_EXTENSIONS } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
+import { canonicalizeRuleMetadata } from './metadata.js';
+import type { CanonicalRuleMetadata } from './metadata.js';
 import { resolveSeverity } from './severity.js';
 import { captureDisplayProblems, CheckIdSchema, ExampleSchema, PathsSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
@@ -133,12 +135,14 @@ const RuleSchema = z.strictObject({
   cwe: z.string().regex(/^CWE-\d+$/, 'a CWE is written CWE-<number>').optional(),
   owasp: z.string().min(1).optional(),
   references: z.array(z.string().url()).optional(),
-  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  metadata: z.unknown().optional(),
   examples: z.array(ExampleSchema).optional(),
 });
 
 const RuleCollectionSchema = z.strictObject({
   version: z.string().min(1),
+  'min-version': z.string().optional(),
+  'max-version': z.string().optional(),
   rules: z.array(RuleSchema).min(1, 'a rule collection holds at least one rule under rules'),
 });
 
@@ -199,6 +203,7 @@ function ruleProblems(rule: z.infer<typeof RuleSchema>): RuleProblem[] {
 function toDeclarativeCheck(
   rule: z.infer<typeof RuleSchema>,
   severity: Severity,
+  metadata: CanonicalRuleMetadata | undefined,
   description = rule.description
 ): DeclarativeCheck {
   const languages: Lang[] = [];
@@ -217,7 +222,7 @@ function toDeclarativeCheck(
     cwe: rule.cwe,
     owasp: rule.owasp,
     references: rule.references,
-    metadata: rule.metadata,
+    metadata,
     targets: { include },
     paths: rule.paths,
     match: rule.match,
@@ -287,6 +292,14 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
     return { collection: null, issues };
   }
 
+  const metadata = new Map<number, CanonicalRuleMetadata | undefined>();
+  for (const [index, rule] of result.data.rules.entries()) {
+    const canonical = canonicalizeRuleMetadata(rule.metadata);
+    for (const problem of canonical.issues) issues.push(issue(source, `rules.${index}.${problem.path}`, problem.message));
+    metadata.set(index, canonical.metadata);
+  }
+  if (issues.length > 0) return { collection: null, issues };
+
   const seen = new Map<string, number>();
   const rules: DeclarativeCheck[] = [];
   result.data.rules.forEach((rule, index) => {
@@ -298,7 +311,7 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
     }
 
     const resolved = resolveSeverity(
-      rule,
+      { severity: rule.severity, description: rule.description, metadata: metadata.get(index) },
       `rules.${index}`,
       resolveAuthorSeverity(rule.severity ?? ''),
       `severity '${String(rule.severity)}' is not an author-assigned severity or 'computed'; use ${AUTHOR_SEVERITY_NAMES}`
@@ -326,9 +339,18 @@ export function parseRuleCollection(text: string, source: string): RuleCollectio
     for (const problem of ruleProblems(rule)) {
       issues.push(issue(source, [`rules.${index}`, ...problem.path].join('.'), problem.message));
     }
-    if (resolved.ok) rules.push(toDeclarativeCheck(rule, resolved.severity, resolved.description));
+    if (resolved.ok) rules.push(toDeclarativeCheck(rule, resolved.severity, metadata.get(index), resolved.description));
   });
 
   if (issues.length > 0) return { collection: null, issues };
-  return { collection: { version: result.data.version, source, rules }, issues: [] };
+  return {
+    collection: {
+      version: result.data.version,
+      source,
+      'min-version': result.data['min-version'],
+      'max-version': result.data['max-version'],
+      rules,
+    },
+    issues: [],
+  };
 }

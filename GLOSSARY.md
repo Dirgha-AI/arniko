@@ -13,6 +13,11 @@ a scanner parsed, the languages the graph supports, the scanners that ran. Every
 honest statement about a scan is a statement about this subset, named.
 *Requires:* the coverage denominators that define it.
 
+**admit** — A taint admission assessment for one path witness whose validated
+path start matches a source directive under its rule scope.
+*Forbids:* treating it as exclusion authority, a finding state, all-source coverage,
+or attestation of sink identity, source range/span or current source revision.
+
 **arrival evidence** — The record that an executed check actually reached the
 code under test: process output, an HTTP response, a log line the payload caused.
 A proof record without arrival evidence is not a proof.
@@ -208,6 +213,19 @@ finding. It selects findings only when `kind: "rule_author"` is explicit. It is
 not `judgement.confidence`, and it does not restate evidence or analysis support.
 *Forbids:* treating it as an inferred probability, percentage or likelihood,
 defaulting a missing label, or using `judgement.confidence` as a fallback.
+**refused** — A separate directive-level outcome: the source directive is malformed
+and cannot participate in admission. It is not a finding state or a scanner failure.
+
+**retain** — A taint admission assessment for a supported path that no supplied
+source directive covers. The witness stays visible; retaining it is not a reachability
+or exploitability judgement.
+**external compatibility comment** — One bounded source comment that carries the
+lowercase `nosemgrep` token alone or with an exact colon-separated rule-id list.
+It is parsed by `src/triage/externalComments.ts` for syntax only. Placement and
+application are separate decisions, and native `arniko:ignore` directives are
+unchanged.
+*Forbids:* prefix, substring or case-folded rule matching, prose or malformed
+input acting as a directive, and treating it as a native `arniko:ignore` comment.
 
 **risk score** — The product of five factors — base, reachability, exposure,
 exploitability, asset value — with every factor recorded. The scan-level score is
@@ -221,6 +239,10 @@ present in the document. A scanner that is silently omitted is a lie by omission
 file write, file read, dynamic code, deserialisation, outbound HTTP. Resolved
 against the file's own imports, so `child_process.exec` is a sink and
 `re.exec(s)` is not.
+
+**sourceDirective** — Structured evidence for a parsed taint source annotation:
+a stable `ref`, an exact rule scope or explicit `null`, and the source file/line. An
+empty directive list means none were supplied, not that source has no annotations.
 
 **skip reason** — Why a scanner never ran, from a finite list so a consumer can
 branch on it: `binary_missing`, `service_unavailable`, `unsupported_target`,
@@ -243,6 +265,11 @@ by a model vote.
 **state support** — The evidence field that pairs with a state
 (`stateSupport.kind` plus `ref`). It is what makes an unsupported claim
 uncompilable and unparseable rather than merely discouraged.
+
+**taint admission assessment** — The guard's per-path answer: `admit`, `retain`
+or `unknown`; malformed directives are separately `refused`. Its `unknown` names
+missing or invalid path provenance and is not the six-state finding `unknown`: it has
+no `stateSupport`, does not alter a finding, and never becomes exclusion authority.
 
 **taint** — The value-flow question the graph answers: does a value derived from
 attacker input reach a sink's argument. Tracked as a member-path prefix, not a heap
