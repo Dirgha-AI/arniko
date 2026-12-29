@@ -258,6 +258,20 @@ describe('--validate checks rule configuration and runs no search', () => {
     expect(result.output).toContain('no pattern, patterns, pattern-either or pattern-regex');
   });
 
+  it('rejects a missing path, a non-YAML file and an empty directory instead of passing with zero rules', () => {
+    const root = fixture({ 'notes.txt': 'not a rule file\n' });
+    mkdirSync(join(root, 'empty'));
+    const missing = run(['scan', '--validate', join(root, 'missing.yml')], root);
+    expect(missing.status).toBe(1);
+    expect(missing.output).toContain('could not be read');
+    const notYaml = run(['scan', '--validate', join(root, 'notes.txt')], root);
+    expect(notYaml.status).toBe(1);
+    expect(notYaml.output).toContain('not a YAML rule file');
+    const empty = run(['scan', '--validate', join(root, 'empty')], root);
+    expect(empty.status).toBe(1);
+    expect(empty.output).toContain('no rule files found');
+  });
+
   it('validates the shipped rule sources when no path is given, and starts no scanner', () => {
     const root = fixture({ 'src/app.ts': CREDENTIAL });
     const result = run(['scan', '--validate'], root);

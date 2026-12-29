@@ -37,35 +37,52 @@ const PATTERN_KEYS = [
 ];
 const SKIP_DIRS = new Set(['fixtures', 'node_modules', '.git']);
 
-function collectYaml(path: string, out: string[]): void {
+function collectYaml(path: string, out: string[], issues: RuleValidationIssue[]): void {
   let stat;
   try {
     stat = statSync(path);
-  } catch {
+  } catch (error) {
+    issues.push({ file: path, message: `could not be read: ${error instanceof Error ? error.message : String(error)}` });
     return;
   }
   if (stat.isFile()) {
+    if (!/\.ya?ml$/i.test(path)) {
+      issues.push({ file: path, message: 'not a YAML rule file (.yml or .yaml)' });
+      return;
+    }
     out.push(path);
     return;
   }
-  if (!stat.isDirectory()) return;
-  const entries = readdirSync(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  if (!stat.isDirectory()) {
+    issues.push({ file: path, message: 'not a file or directory' });
+    return;
+  }
+  const before = out.length;
+  let entries;
+  try {
+    entries = readdirSync(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  } catch (error) {
+    issues.push({ file: path, message: `could not be read: ${error instanceof Error ? error.message : String(error)}` });
+    return;
+  }
   for (const entry of entries) {
     const abs = join(path, entry.name);
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) collectYaml(abs, out);
+      if (!SKIP_DIRS.has(entry.name)) collectYaml(abs, out, issues);
       continue;
     }
     if (entry.isFile() && /\.ya?ml$/i.test(entry.name)) out.push(abs);
   }
+  if (out.length === before) issues.push({ file: path, message: 'no rule files found' });
 }
 
 /** Validates every rule file under `paths`; returns the issues rather than throwing. */
 export function validateRuleFiles(paths: readonly string[]): RuleValidationResult {
   const found: string[] = [];
-  for (const path of paths) collectYaml(resolve(path), found);
-  const files = [...new Set(found)].sort();
   const issues: RuleValidationIssue[] = [];
+  if (paths.length === 0) issues.push({ file: '.', message: 'no rule files to validate' });
+  for (const path of paths) collectYaml(resolve(path), found, issues);
+  const files = [...new Set(found)].sort();
   const seenIds = new Map<string, string>();
   let rules = 0;
 
