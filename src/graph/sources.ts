@@ -174,6 +174,17 @@ const SCM_STDIN = new Set(['read-line', 'read-char']);
 const SCM_ARGV = new Set(['command-line']);
 
 /**
+ * Common Lisp's process-level input: the stream readers that default to
+ * `*standard-input*`. The command line is read through the symbol
+ * `uiop:command-line-arguments` and its function spelling of the same name.
+ */
+const LISP_STDIN = new Set(['read', 'read-line', 'read-char']);
+
+/** The command line read as a call (`uiop:command-line-arguments`); the
+ * variable spellings (`*posix-argv*`) are recorded by the extractor. */
+const LISP_ARGV = new Set(['uiop:command-line-arguments', 'uiop:raw-command-line-arguments', 'command-line-arguments']);
+
+/**
  * Clojure's stdin reader. The command line is the var `*command-line-args*`,
  * which is a symbol rather than a call; the tracer seeds it by name.
  */
@@ -242,6 +253,7 @@ export function isProcessSource(lang: Lang, calleeText: string): boolean {
   // extractor as references, not as calls, so none of them is a process start.
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
+  if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return calleeText.startsWith('process.argv') || calleeText.startsWith('process.stdin');
 }
@@ -287,6 +299,7 @@ export function isSourceCall(lang: Lang, calleeText: string): boolean {
   if (lang === 'scm') return SCM_STDIN.has(calleeText) || SCM_ARGV.has(calleeText);
   if (lang === 'yaml') return false;
   if (lang === 'r') return R_STDIN.has(calleeText.replace(R_KNOWN_NAMESPACES, ''));
+  if (lang === 'lisp') return LISP_STDIN.has(calleeText) || LISP_ARGV.has(calleeText);
   if (lang === 'clj') return CLJ_STDIN.has(calleeText);
   return TS_PREFIXES.some((prefix) => calleeText.startsWith(prefix));
 }
