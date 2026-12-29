@@ -112,6 +112,14 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
  */
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
+/**
+ * YAML seeds nothing. A workflow expression such as `inputs.title` is recorded
+ * as a reference by the extractor, but whether an event field is attacker data
+ * depends on the trigger, which this graph does not model. Seeding it would
+ * turn an unproven shell interpolation into a proven injection.
+ */
+const YAML_SOURCE_PREFIXES: string[] = [];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -303,7 +311,9 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : isCFamilyPath(fn.file)
+                    : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
+                      ? YAML_SOURCE_PREFIXES
+                      : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
                         ? CS_SOURCE_PREFIXES
