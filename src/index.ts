@@ -110,20 +110,62 @@ export type {
   ContractInput,
   ContractFindingInput,
 } from './contract/index.js';
+// Confidence filtering is public only as supplemental rule-author metadata.
+// Native judgement confidence remains a separate contract concept.
+export {
+  AUTHOR_CONFIDENCES,
+  filterFindingsByAuthorConfidence,
+} from './triage/confidenceFilter.js';
+export type {
+  AuthorConfidenceContext,
+  AuthorConfidenceContextByFindingId,
+  ConfidenceFilterExclusion,
+  ConfidenceFilterExclusionCode,
+  ConfidenceFilterResult,
+} from './triage/confidenceFilter.js';
+
 // Triage: the canonical severity, identity and duplicate relations every
 // report surface shares. Pure and offline; no scanner runs here.
 export {
-  assessSeverity, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
+  assessSeverity, assessEvidenceBoundary, assessTaintSuppressionLimit, assignStableIds, attachDeliberation, checkDeliberationPermission, deduplicate, deliberate,
   DELIBERATION_ACTIONS, DELIBERATION_FAILURE_CODES, DELIBERATION_ROLES, DELIBERATION_STATUSES, DELIBERATION_TRUSTS,
-  estimateFalseMerge, fingerprintFinding, parseCvss, severityForScanModel, stableFindingId,
+  estimateFalseMerge, externalDirectiveMatches, filterFindingRules, filterFindingTime, fingerprintFinding, parseCvss, parseExternalComment, severityForScanModel, stableFindingId,
 } from './triage/index.js';
 export type {
   CanonicalSeverity, CvssResult, DedupMetrics, DeliberatedFinding, DeliberationAction, DeliberationActor,
   DeliberationFailureCode, DeliberationOptions, DeliberationPrevious, DeliberationRecord, DeliberationRequest,
   DeliberationRole, DeliberationScope, DeliberationStatus, DeliberationTarget, DeliberationTrust,
-  ExternalFindingIdentity, FalseMergeEstimate, FindingClass, LabelledPair, RecordedDeliberationTarget,
-  RecordedExternalIdentity, SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
+  EvidenceBoundaryAssessment, EvidenceBoundaryObservation, EvidenceBoundaryUnknown,
+  EvidenceBoundaryUnknownCode, EvidenceSurface, ExternalCommentLanguage, ExternalDirective,
+  ExternalFindingIdentity, FalseMergeEstimate, FindingClass, FindingRuleEntry, FindingRuleExclusion,
+  FindingRuleExclusionReason, FindingRuleFilter, FindingRuleFilterResult, FindingTimeAction, FindingTimeEntry,
+  FindingTimeExclusion, FindingTimeExclusionReason, FindingTimeFilter, FindingTimeFilterResult,
+  FindingTimeWindow, LabelledPair, NativeEvidence, NativeSourceIdentity, RecordedDeliberationTarget,
+  RecordedExternalIdentity, SeverityAssessment, TaintPathEvidence, TaintPathFinding, TaintPathHop,
+  TaintSourceDirective, TaintSourcePoint, TaintSuppressionAssessment, TaintSuppressionAssessmentResult,
+  TaintSuppressionRefusal, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
+export { FINDING_CATEGORIES, filterFindingsByCategory } from './triage/categoryFilter.js';
+export type {
+  CategoryExclusionReason,
+  CategoryFilterExclusion,
+  CategoryFilterResult,
+  FindingCategory,
+  FindingCategoryMetadata,
+} from './triage/categoryFilter.js';
+export {
+  CODE_LIFECYCLES, CODE_LIFECYCLE_SELECTIONS, classifyCodeLifecycle, filterCodeLifecycleFindings,
+  type CodeLifecycle, type CodeLifecycleAssessment, type CodeLifecycleExclusion, type CodeLifecycleFilterResult,
+  type CodeLifecycleRefContext, type CodeLifecycleRunContext, type CodeLifecycleSelection, type CodeLifecycleTargetContext,
+} from './triage/codeLifecycle.js';
+export { presentFindings } from './triage/findingPresentation.js';
+export type {
+  FindingGroup,
+  FindingGroupKey,
+  FindingGroupSort,
+  FindingPresentation,
+  FindingPresentationOptions,
+} from './triage/findingPresentation.js';
 export {
   JudgementProtocol,
   DeterministicJudge,

@@ -330,8 +330,14 @@ export function createSinkMatcher(
   if (ctx.lang === 'rs') return rustMatcher();
   if (ctx.lang === 'sh') return shMatcher();
   if (ctx.lang === 'lua') return luaMatcher();
+  if (ctx.lang === 'scm') return scmMatcher();
   if (ctx.lang === 'circom') return circomMatcher();
   if (ctx.lang === 'sol') return solidityMatcher();
+  // A YAML document's effects are recorded by the extractor itself: a `run`/
+  // `script` key is a command and an alias is a value, neither of which is a
+  // callee name. There is no name table to match here.
+  if (ctx.lang === 'yaml') return () => null;
+  if (ctx.lang === 'clj') return cljMatcher();
   return tsMatcher(ctx.imports);
 }
 
@@ -379,6 +385,39 @@ const LUA_SINKS: Record<string, SinkMatch> = {
 };
 
 /**
+ * Scheme's effects, named the way the standard libraries and the common
+ * implementations spell them. `system`, `system*` and the pipe openers run a
+ * process; `eval` and `load` execute code; the file openers read or write.
+ */
+const SCM_SINKS: Record<string, SinkMatch> = {
+  system: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'system*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-pipe*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-input-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'open-output-pipe': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  process: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'process*': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  popen: { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  eval: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  load: { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'open-input-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'call-with-input-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'with-input-from-file': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'open-output-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'call-with-output-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'with-output-to-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+};
+
+function scmMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const rule = SCM_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
  * Circom's one file effect: `include "path";` reads a circuit source file at
  * compile time. Circom runs no process and writes no file, so there is no
  * command or write sink here.
@@ -393,6 +432,46 @@ function circomMatcher() {
 function luaMatcher() {
   return (calleeText: string): SinkMatch | null => {
     const rule = LUA_SINKS[calleeText];
+    return rule ? { ...rule } : null;
+  };
+}
+
+/**
+ * Clojure's effects, named the way the standard library and the widely used
+ * database and HTTP libraries spell them. The extractor expands a `:require`
+ * alias and a `:refer`red name before matching, so `sh/sh` arrives as
+ * `clojure.java.shell/sh`; a bare `eval` or `slurp` is `clojure.core`'s.
+ * `clojure.edn/read-string` is absent on purpose: EDN has no reader evaluation.
+ */
+const CLJ_SINKS: Record<string, SinkMatch> = {
+  'clojure.java.shell/sh': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'clojure.java.shell/start': { kind: 'command_exec', cwe: SINK_CWE.command_exec },
+  'clojure.core/eval': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'clojure.core/load-string': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'clojure.core/load-file': { kind: 'code_injection', cwe: SINK_CWE.code_injection },
+  'clojure.core/read-string': { kind: 'deserialization', cwe: SINK_CWE.deserialization },
+  'clojure.core/slurp': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'clojure.core/spit': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'clojure.java.io/reader': { kind: 'fs_read', cwe: SINK_CWE.fs_read },
+  'clojure.java.io/copy': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'clojure.java.io/delete-file': { kind: 'fs_write', cwe: SINK_CWE.fs_write },
+  'clojure.java.jdbc/query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clojure.java.jdbc/execute!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clojure.java.jdbc/insert!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clojure.java.jdbc/update!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'next.jdbc/execute!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'next.jdbc/execute-one!': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'next.jdbc/query': { kind: 'sql_injection', cwe: SINK_CWE.sql_injection },
+  'clj-http.client/get': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'clj-http.client/post': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'clj-http.client/put': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+  'clj-http.client/request': { kind: 'outbound_http', cwe: SINK_CWE.outbound_http },
+};
+
+function cljMatcher() {
+  return (calleeText: string): SinkMatch | null => {
+    const qualified = calleeText.includes('/') ? calleeText : `clojure.core/${calleeText}`;
+    const rule = CLJ_SINKS[qualified];
     return rule ? { ...rule } : null;
   };
 }

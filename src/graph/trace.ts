@@ -112,6 +112,27 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
  */
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
+/**
+ * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
+ * `read-line` / `read-char` read the current input port.
+ */
+const SCM_SOURCE_PREFIXES = ['command-line', 'read-line', 'read-char'];
+
+/**
+ * YAML seeds nothing. A workflow expression such as `inputs.title` is recorded
+ * as a reference by the extractor, but whether an event field is attacker data
+ * depends on the trigger, which this graph does not model. Seeding it would
+ * turn an unproven shell interpolation into a proven injection.
+ */
+const YAML_SOURCE_PREFIXES: string[] = [];
+
+/**
+ * Clojure seeds the command line: `*command-line-args*` is a var every
+ * namespace reads, so the exact key is seeded. Stdin arrives through
+ * `read-line`, which the extractor records as a source call.
+ */
+const CLJ_SOURCE_PREFIXES = ['*command-line-args*'];
+
 const MAX_PATH = 64;
 
 interface Step {
@@ -303,7 +324,13 @@ export class Tracer {
                   ? SH_SOURCE_PREFIXES
                   : fn.file.endsWith('.lua')
                     ? LUA_SOURCE_PREFIXES
-                    : isCFamilyPath(fn.file)
+                    : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
+                      ? YAML_SOURCE_PREFIXES
+                    : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
+                      ? CLJ_SOURCE_PREFIXES
+                      : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
+                        ? SCM_SOURCE_PREFIXES
+                      : isCFamilyPath(fn.file)
                       ? C_SOURCE_PREFIXES
                       : fn.file.endsWith('.cs')
                         ? CS_SOURCE_PREFIXES

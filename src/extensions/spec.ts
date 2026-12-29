@@ -25,10 +25,81 @@ export const TextConditionSchema = z.strictObject({
     .string()
     .regex(/^[imsug]*$/, 'flags may only contain i, m, s, u and g')
     .optional(),
+  captures: z.boolean().optional(),
   multiline: z.boolean().optional(),
 });
 
 const ConditionSchema = TextConditionSchema;
+
+export interface CaptureProblem {
+  /** Index in the flattened all-then-any condition list; absent for a title reference. */
+  condition?: number;
+  message: string;
+}
+
+/** Named capture groups a pattern declares, read without compiling it. */
+function declaredGroups(pattern: string): string[] {
+  const names: string[] = [];
+  let inClass = false;
+  for (let index = 0; index < pattern.length; index += 1) {
+    const char = pattern[index];
+    if (char === '\\') {
+      index += 1;
+      continue;
+    }
+    if (inClass) {
+      if (char === ']') inClass = false;
+      continue;
+    }
+    if (char === '[') {
+      inClass = true;
+      continue;
+    }
+    if (char === '(' && pattern[index + 1] === '?' && pattern[index + 2] === '<') {
+      const next = pattern[index + 3];
+      if (next === '=' || next === '!') continue;
+      const end = pattern.indexOf('>', index + 3);
+      if (end > index + 3) names.push(pattern.slice(index + 3, end));
+    }
+  }
+  return names;
+}
+
+/**
+ * Load-time checks for display-bound capture rendering: a capture-enabled
+ * condition must declare a named group, and every $NAME in the title must be
+ * bound by a capture-enabled condition. `$$` stays a literal dollar.
+ */
+export function captureDisplayProblems(
+  title: string,
+  conditions: readonly { pattern: string; flags?: string; captures?: boolean }[]
+): CaptureProblem[] {
+  const problems: CaptureProblem[] = [];
+  if (!conditions.some((condition) => condition.captures === true)) return problems;
+  const bound = new Set<string>();
+  conditions.forEach((condition, index) => {
+    if (condition.captures !== true) return;
+    const groups = declaredGroups(condition.pattern);
+    if (groups.length === 0) {
+      problems.push({
+        condition: index,
+        message: 'captures is true, but the pattern declares no named capture group; write (?<NAME>...)',
+      });
+    }
+    for (const name of groups) bound.add(name);
+  });
+  for (const match of title.matchAll(/\$\$|\$[$_A-Za-z][$_0-9A-Za-z]*/g)) {
+    const reference = match[0];
+    if (reference === '$$') continue;
+    const name = reference.slice(1);
+    if (!bound.has(name)) {
+      problems.push({
+        message: `${reference} is not a named capture in a condition with captures: true; add (?<${name}>...) to a capture-enabled condition or write $$ for a literal dollar`,
+      });
+    }
+  }
+  return problems;
+}
 
 /**
  * `paths`: the per-check path scope, beside `targets`.
@@ -39,7 +110,7 @@ const ConditionSchema = TextConditionSchema;
  * too; `paths.exclude` removes files from the set. At least one of the two is
  * required, and a glob that does not compile fails at load.
  */
-const PathsSchema = z
+export const PathsSchema = z
   .strictObject({
     include: z.array(GlobSchema).min(1).optional(),
     exclude: z.array(GlobSchema).optional(),
@@ -137,6 +208,20 @@ const CheckDocumentSchema = z
         });
       }
     });
+
+    for (const problem of captureDisplayProblems(check.name, conditions)) {
+      if (problem.condition === undefined) {
+        ctx.addIssue({ code: 'custom', path: ['name'], message: problem.message });
+      } else {
+        const allLength = check.match.all?.length ?? 0;
+        const inAll = problem.condition < allLength;
+        ctx.addIssue({
+          code: 'custom',
+          path: ['match', inAll ? 'all' : 'any', inAll ? problem.condition : problem.condition - allLength, 'captures'],
+          message: problem.message,
+        });
+      }
+    }
 
     const names = new Set<string>();
     for (const example of check.examples ?? []) {
