@@ -49,7 +49,6 @@
  * Clojure has no per-file namespace: `parse/clojure.ts` reads `defn`/`-main`,
  * expands `:require` aliases for sink matching, and records `let` bindings as
  * assignments.
- * aliases for sink matching, and records `let` bindings as assignments.
  * Jsonnet is a configuration language with its own tokenizer and bounded
  * native parser. `std.parseJson` is a deserialization sink, but `std.extVar`
  * alone does not establish attacker-controlled input. Unlike a JSON

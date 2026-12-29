@@ -233,7 +233,6 @@ call is an identifier followed by arguments, a member chain `c.in` is one symbol
 reference, and `for`, `while` and `if` are recorded as control. Circom runs no
 process and writes no file, so it has no command or write sink.
 
-
 Swift's starts are the platform's, not a router's. Top-level code in
 `main.swift` is a program — it is legal only in that file, and a command-line
 tool written that way is the whole program. `@main` on a type with a
