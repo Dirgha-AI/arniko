@@ -8,6 +8,7 @@ import { LANG_EXTENSIONS, langOf } from '../../../src/graph/languages.js';
 import { identityForFile } from '../../../src/graph/language-identity.js';
 import { languageStatus } from '../../../src/graph/language-maturity.js';
 import { buildIndex, walkRepository } from '../../../src/graph/indexer.js';
+import { GraphStore } from '../../../src/graph/store.js';
 import { parseMoveFile } from '../../../src/graph/parse/move.js';
 import { Tracer } from '../../../src/graph/trace.js';
 import type { FuncRec, Graph, ParsedFile } from '../../../src/graph/types.js';
@@ -15,9 +16,9 @@ import type { FuncRec, Graph, ParsedFile } from '../../../src/graph/types.js';
 const ROOT = path.join(__dirname, '..', '..', 'fixtures', 'graph', 'move-aptos');
 const FILE = 'sources/audit_log.move';
 const SOURCE = fs.readFileSync(path.join(ROOT, FILE), 'utf8');
-const line = (needle: string): number => {
-  const result = SOURCE.split('\n').findIndex((row) => row.includes(needle));
-  if (result < 0) throw new Error(`missing Aptos fixture anchor ${needle}`);
+const line = (needle: string, source = SOURCE): number => {
+  const result = source.split('\n').findIndex((row) => row.includes(needle));
+  if (result < 0) throw new Error(`missing Move fixture anchor ${needle}`);
   return result + 1;
 };
 const found = (items: FuncRec[], name: string): FuncRec => {
@@ -346,5 +347,39 @@ describe('SEM-LANG-043 honest graph boundaries', () => {
     expect(parsed.calls[0]?.id.endsWith('@5')).toBe(true);
     const graph = await graphOf([['calls.move', parsed]]);
     expect(graph.callEdges.map((edge) => edge.callee)).toEqual(['calls.move:0x1::calls::helper:3']);
+  });
+
+  it('reparses Move corrections and rewrites derived rows for an unchanged source', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'move-stale-index-'));
+    const store = new GraphStore(path.join(root, 'graph.sqlite'));
+    try {
+      const bytes = 'module 0x1::a { entry fun run() { helper<u64>() } fun helper<T>() {} }';
+      fs.writeFileSync(path.join(root, 'a.move'), bytes);
+      await buildIndex({ root, dbPath: path.join(root, 'graph.sqlite') });
+      const stale = await parseMoveFile('a.move', bytes);
+      stale.calls = [];
+      stale.console = [];
+      store.writeFile(stale, store.files().get('a.move')?.sha ?? '', Buffer.byteLength(bytes));
+      // This is the parser metadata of the prior Move revision. The cache does
+      // not know that unchanged bytes need its corrected calls and entry kind.
+      store.setMeta('parser_version', '27');
+      store.setMeta('resolver_version', '23');
+      store.writeDerived({ ...store.loadGraph(root), callEdges: [], entries: [] }, new Set(['a.move']));
+      const before = store.loadGraph(root);
+      expect(before.callEdges).toEqual([]);
+      expect(before.entries).toEqual([]);
+      expect((await buildIndex({ root, dbPath: path.join(root, 'graph.sqlite') })).reparsed).toBe(1);
+      const graph = store.loadGraph(root);
+      expect(graph.callEdges.map((edge) => edge.callee)).toEqual([
+        `a.move:0x1::a::helper:${line('fun helper', bytes)}`,
+      ]);
+      expect(graph.entries.map((entry) => ({ kind: entry.kind, tainted: entry.paramsTainted }))).toEqual([
+        { kind: 'cli', tainted: false },
+      ]);
+      expect(store.loadParsed().get('a.move')?.calls.map((call) => call.calleeText)).toEqual(['helper<u64>']);
+    } finally {
+      store.close();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

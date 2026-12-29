@@ -171,8 +171,10 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * declares that namespace, and a `:refer`red name through its import.
  * 23 binds Move only to the exact declared name in its own file; other-file
  * unique names are not address, object or generic evidence.
+ * 24 adds the file-local Move namespace so a same-file but different-module
+ * function is not bound by a bare name, and binds helper<T>() to helper().
  */
-const RESOLVER_VERSION = 23;
+const RESOLVER_VERSION = 24;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -244,8 +246,10 @@ const RESOLVER_VERSION = 23;
  * instead of being filed under `language_not_modelled`.
  * 27 adds Move: `.move` files are read by the native Aptos/Sui core reader
  * rather than being left outside the denominator.
+ * 28 corrects Move generic/grouped calls, parameter errors, import aliases and
+ * untainted transaction entry records at unchanged file SHAs.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 28;
 
 /**
  * Bump when a persisted record's *shape* changes.
