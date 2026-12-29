@@ -39,7 +39,7 @@ const ConditionSchema = TextConditionSchema;
  * too; `paths.exclude` removes files from the set. At least one of the two is
  * required, and a glob that does not compile fails at load.
  */
-const PathsSchema = z
+export const PathsSchema = z
   .strictObject({
     include: z.array(GlobSchema).min(1).optional(),
     exclude: z.array(GlobSchema).optional(),

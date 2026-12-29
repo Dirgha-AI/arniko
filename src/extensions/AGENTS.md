@@ -26,6 +26,10 @@ against a tree, prove them with fixtures, and report them as one scanner
   `paths.include` / `paths.exclude` block narrows the check's own file set; at
   least one is required, an unknown key is refused, and a glob that does not
   compile fails at load. It never widens `targets.include`.
+- **A rule collection rule uses the same `paths` block as a check.** The rule's
+  `paths` narrows its own file set after language selection, through the same
+  schema and glob compiler; at least one of `include` and `exclude` is required.
+  It never admits another language or a file outside the target selection.
 - **A bundle is all or nothing.** One document that does not validate stops the
   run. Half a policy applied silently is worse than none.
 - **A rule collection is refused, not converted.** Structural pattern syntax is

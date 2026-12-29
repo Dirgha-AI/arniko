@@ -15,7 +15,7 @@ import { LANG_EXTENSIONS } from '../graph/languages.js';
 import type { Lang } from '../graph/types.js';
 import { RULES_DOCUMENT_VERSION, RULES_DOCUMENT_VERSIONS } from './compat.js';
 import { resolveSeverity } from './severity.js';
-import { CheckIdSchema, ExampleSchema, TextConditionSchema } from './spec.js';
+import { CheckIdSchema, ExampleSchema, PathsSchema, TextConditionSchema } from './spec.js';
 import type { CheckIssue, DeclarativeCheck, RuleCollection } from './types.js';
 
 export interface RuleLanguage {
@@ -110,7 +110,6 @@ const UNREAD_RULE_KEYS: Readonly<Record<string, string>> = Object.fromEntries([
   ['mode', 'rule modes are not read by this build; a rule collection rule is a text-condition rule'],
   ['options', 'rule options are not read by this build'],
   ['fix', 'automatic fixes are not read by this build'],
-  ['paths', 'per-rule paths are not read by this build; a rule collection rule selects its files with languages'],
   ['min-version', 'rule version gates are not read by this build'],
   ['max-version', 'rule version gates are not read by this build'],
   ['targets', 'a rule collection rule selects its files with languages; targets is a check document field'],
@@ -124,6 +123,7 @@ const RuleSchema = z.strictObject({
   // Undefined remains invalid unless metadata supplies both computed inputs.
   severity: z.string().optional(),
   languages: z.array(z.string().min(1)).min(1, 'a rule names at least one language in languages'),
+  paths: PathsSchema.optional(),
   match: z.strictObject({
     all: z.array(TextConditionSchema).optional(),
     any: z.array(TextConditionSchema).optional(),
@@ -206,6 +206,7 @@ function toDeclarativeCheck(
     references: rule.references,
     metadata: rule.metadata,
     targets: { include },
+    paths: rule.paths,
     match: rule.match,
     examples: rule.examples,
     languages,

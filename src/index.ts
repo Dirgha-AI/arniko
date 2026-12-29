@@ -110,6 +110,20 @@ export type {
   ContractInput,
   ContractFindingInput,
 } from './contract/index.js';
+// Confidence filtering is public only as supplemental rule-author metadata.
+// Native judgement confidence remains a separate contract concept.
+export {
+  AUTHOR_CONFIDENCES,
+  filterFindingsByAuthorConfidence,
+} from './triage/confidenceFilter.js';
+export type {
+  AuthorConfidenceContext,
+  AuthorConfidenceContextByFindingId,
+  ConfidenceFilterExclusion,
+  ConfidenceFilterExclusionCode,
+  ConfidenceFilterResult,
+} from './triage/confidenceFilter.js';
+
 // Triage: the canonical severity, identity and duplicate relations every
 // report surface shares. Pure and offline; no scanner runs here.
 export {
@@ -126,6 +140,19 @@ export type {
   FindingTimeWindow, LabelledPair, RecordedDeliberationTarget, RecordedExternalIdentity,
   SeverityAssessment, TriageFinding, TriageResult, TriagedFinding,
 } from './triage/index.js';
+export { FINDING_CATEGORIES, filterFindingsByCategory } from './triage/categoryFilter.js';
+export type {
+  CategoryExclusionReason,
+  CategoryFilterExclusion,
+  CategoryFilterResult,
+  FindingCategory,
+  FindingCategoryMetadata,
+} from './triage/categoryFilter.js';
+export {
+  CODE_LIFECYCLES, CODE_LIFECYCLE_SELECTIONS, classifyCodeLifecycle, filterCodeLifecycleFindings,
+  type CodeLifecycle, type CodeLifecycleAssessment, type CodeLifecycleExclusion, type CodeLifecycleFilterResult,
+  type CodeLifecycleRefContext, type CodeLifecycleRunContext, type CodeLifecycleSelection, type CodeLifecycleTargetContext,
+} from './triage/codeLifecycle.js';
 export {
   JudgementProtocol,
   DeterministicJudge,
