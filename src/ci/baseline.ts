@@ -36,8 +36,25 @@ export class BaselineError extends Error {
   }
 }
 
-/** Explicit commit > explicit ref > commit environment > ref environment > PR default. */
+export class BaselineSelectionError extends BaselineError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BaselineSelectionError';
+  }
+}
+
+/** Selection problems are usage errors, not failures a user may suppress into discovery. */
 export function selectCiBaseline(options: BaselineSelectionOptions): CiBaselineSelection {
+  try {
+    return selectCiBaselineImpl(options);
+  } catch (error) {
+    if (error instanceof BaselineError) throw new BaselineSelectionError(error.message);
+    throw error;
+  }
+}
+
+/** Explicit commit > explicit ref > commit environment > ref environment > PR default. */
+function selectCiBaselineImpl(options: BaselineSelectionOptions): CiBaselineSelection {
   const head = options.head ?? 'HEAD';
   if (options.noBaselineCommit) {
     if (options.baselineCommit != null || options.baselineRef != null) {
@@ -97,7 +114,8 @@ const executeGit = (repo: string): CiGitRunner => {
       return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (error) {
       const detail = (error as { stderr?: string | Buffer })?.stderr;
-      throw new BaselineError(`git ${args.join(' ')} failed: ${String(detail || error).trim()}`);
+      const exitStatus = (error as { status?: unknown })?.status;
+      throw Object.assign(new BaselineError(`git ${args.join(' ')} failed: ${String(detail || error).trim()}`), { exitStatus });
     }
   };
 };
@@ -121,19 +139,26 @@ function commit(_repo: string, ref: string, git: CiGitRunner): string {
   }
 }
 
-/** Prefer the event's remote branch, with an exact local branch as the offline fallback. */
+/** Prefer a verified event remote branch; only its confirmed absence permits an offline fallback. */
 function automaticBase(repo: string, base: string, git: CiGitRunner): string {
   const remote = `refs/remotes/origin/${base}`;
   try {
     git('show-ref', '--verify', '--quiet', remote);
-    return commit(repo, remote, git);
-  } catch {
+  } catch (error) {
+    // Exit 1 from show-ref --verify confirms absence. Any other read failure
+    // is preserved, rather than selecting a local branch with the same name.
+    const exitStatus = error instanceof BaselineError
+      ? (error as Error & { exitStatus?: unknown }).exitStatus
+      : (error as { status?: unknown })?.status;
+    if (exitStatus !== 1) throw error;
     try {
       return commit(repo, base, git);
     } catch (error) {
       throw new BaselineError(`pull-request base ${JSON.stringify(base)} is not an available commit: ${String(error)}`);
     }
   }
+  // An existing ref that cannot be read or resolved fails; it cannot fall back.
+  return commit(repo, remote, git);
 }
 
 /** Resolve a revision or merge base and prove its ancestry before scanning. */

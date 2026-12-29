@@ -1,5 +1,5 @@
 import { CiUsageError } from '../ci/types.js';
-import { resolveCiBaseline, selectCiBaseline, type CiHeadOnlyDiscovery } from '../ci/baseline.js';
+import { resolveCiBaseline, selectCiBaseline, BaselineError, BaselineSelectionError, type CiHeadOnlyDiscovery } from '../ci/baseline.js';
 import type { ResolvedCiBaseline, CiBaselineSelection } from '../ci/baseline.js';
 
 export interface CiInvocation {
@@ -68,7 +68,10 @@ export function baselineInvocation(
   try {
     return select();
   } catch (error) {
-    if (error instanceof CiUsageError || !failOpen) throw error;
+    if (args.noBaselineCommit && (args.baselineRef !== null || args.baselineCommit !== null)) {
+      throw new CiUsageError('--no-baseline-commit cannot be combined with --baseline-ref or --baseline-commit');
+    }
+    if (error instanceof CiUsageError || error instanceof BaselineSelectionError || !(error instanceof BaselineError) || !failOpen) throw error;
     console.error(`Suppressed baseline-comparison error (--suppress-errors): ${error instanceof Error ? error.message : String(error)}`);
     console.error('This is head-only discovery, not a two-sided comparison or a claim of no introduced findings.');
     return discoveryInvocation(root, args.head, `Suppressed baseline-comparison error: ${error instanceof Error ? error.message : String(error)}`);

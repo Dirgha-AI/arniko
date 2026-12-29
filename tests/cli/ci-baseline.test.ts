@@ -10,7 +10,7 @@ import { CiUsageError } from '../../src/ci/types.js';
 const commit = (c: string) => c.repeat(40);
 const ids = { fork: commit('a'), base: commit('b'), head: commit('c'), old: commit('d') };
 const git = (...args: string[]) => {
-  if (args[0] === 'show-ref') throw new Error('no remote');
+  if (args[0] === 'show-ref') throw Object.assign(new Error('no remote'), { status: 1 });
   const rev = args[2];
   if (args[0] === 'rev-parse' && rev === 'main^{commit}') return ids.base;
   if (args[0] === 'rev-parse' && rev === 'feature^{commit}') return ids.head;
@@ -67,6 +67,15 @@ describe('native baseline triggers', () => {
     });
     expect(() => explicitTreeInvocation(args)).toThrow(CiUsageError);
     expect(() => invoke({ baselineRef: 'main', baselineCommit: 'old' })).toThrow(CiUsageError);
+  });
+
+  it('does not suppress contradictory baseline flags into head-only discovery', () => {
+    expect(() => baselineInvocation(
+      { ...args, baselineRef: 'HEAD', noBaselineCommit: true }, '/repo', true, { runner: git },
+    )).toThrow(CiUsageError);
+    expect(() => baselineInvocation(
+      { ...args, noBaselineCommit: true, baselineCommit: 'HEAD' }, '/repo', true, { runner: git },
+    )).toThrow(CiUsageError);
   });
 
   it('fails closed on unresolved comparison and opts out without requiring a base ref', () => {

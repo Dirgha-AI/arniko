@@ -2,9 +2,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const cli = join(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs');
+const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
+const cli = join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 let root: string;
 let tools: string;
 let fork: string;
@@ -20,9 +22,9 @@ function commit(name: string, text: string): string {
   return git('rev-parse', 'HEAD');
 }
 function ci(args: string[], extra: NodeJS.ProcessEnv = {}) {
-  const result = spawnSync(process.execPath, [cli, join(process.cwd(), 'src', 'cli.ts'), 'ci',
+  const result = spawnSync(process.execPath, [cli, join(projectRoot, 'src', 'cli.ts'), 'ci',
     '--target', root, '--tools', 'opengrep', '--fail-on', 'none', ...args], {
-    encoding: 'utf8', cwd: process.cwd(),
+    encoding: 'utf8', cwd: projectRoot,
     env: { PATH: `${tools}:${process.env.PATH ?? ''}`, HOME: root, TMPDIR: tmpdir(),
       CI: '', GITHUB_EVENT_NAME: '', GITHUB_BASE_REF: '', GITHUB_WORKSPACE: root,
       ARNIKO_GRAPH: 'off', GIT_AUTHOR_NAME: 'CI fixture', GIT_AUTHOR_EMAIL: 'ci@example.invalid',

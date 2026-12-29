@@ -60,7 +60,10 @@ base tip or turns an unread comparison into "no findings". The existing suppress
 switch is the only opt-in to head-only fallback. Native `--base`/`--head` remains an
 explicit full-tree comparison with unchanged scope/rule behavior. No baseline
 trigger outside relevant PR Git state is a head-only discovery report, not a
-new-code coverage or introduction claim (`ciBaseline.ts`, ADR-0050).
+new-code coverage or introduction claim (`ciBaseline.ts`, ADR-0048).
+Contradictory selection flags are usage errors. Suppression covers only Git
+revision, history and resolution failures; an unreadable remote ref never
+falls back to a local branch with the same name.
 
 ## Tests
 
@@ -71,7 +74,9 @@ The five conditions a module must meet to count as tested are in
 runs the command line each generated template produces.
 `tests/ci/templates.test.ts` runs `arniko ci --template` through the built CLI.
 
-| 0050 | `src/ci/baseline.ts`, `src/cli/ciBaseline.ts`, `src/cli.ts` | `tests/ci/baseline.test.ts`, `tests/cli/ci-baseline.test.ts`, `tests/ci/run.test.ts` |
+`tests/ci/baseline.test.ts`, `tests/cli/ci-baseline.test.ts` and
+`tests/ci/nativeBaselineCli.test.ts` cover selection, failure policy and native
+CLI routing. `tests/ci/run.test.ts` covers the explicit input paths.
 
 ## Owner
 

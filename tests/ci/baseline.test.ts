@@ -90,7 +90,7 @@ describe('local CI baseline selection', () => {
     const head = 'c'.repeat(40);
     const git: CiGitRunner = (...args) => {
       calls.push(args);
-      if (args[0] === 'show-ref') throw new Error('no remote ref');
+      if (args[0] === 'show-ref') throw Object.assign(new Error('no remote ref'), { status: 1 });
       if (args[0] === 'rev-parse' && args.includes('main^{commit}')) return `${base}\n`;
       if (args[0] === 'rev-parse' && args.includes('HEAD^{commit}')) return `${head}\n`;
       if (args[0] === 'merge-base' && args[1] === '--all') return `${fork}\n`;
@@ -108,6 +108,20 @@ describe('local CI baseline selection', () => {
     git('commit', '--quiet', '--allow-empty', '-m', 'unrelated root');
     expect(() => resolve(root, ({ pr }), git)).toThrow(BaselineError);
     expect(() => resolve(root, ({ pr }), git)).toThrow(/merge-base|ancestor|history/);
+  });
+
+  it('does not replace an unreadable remote base with an unrelated local branch', () => {
+    const { root, git } = repository();
+    expect(() => resolve(root, { pr }, (...args) => {
+      if (args[0] === 'show-ref') throw Object.assign(new Error('permission denied reading remote refs'), { status: 128 });
+      return git(...args);
+    })).toThrow(/permission denied|show-ref/);
+    expect(() => resolve(root, { pr }, (...args) => {
+      if (args.includes('refs/remotes/origin/main^{commit}')) {
+        throw Object.assign(new Error('cannot resolve remote commit'), { status: 1 });
+      }
+      return git(...args);
+    })).toThrow(/cannot resolve remote commit|rev-parse/);
   });
 
   it('names multiple equally-best bases and bad revisions as comparison errors', () => {

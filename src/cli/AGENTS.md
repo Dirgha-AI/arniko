@@ -51,7 +51,7 @@ commit, and `--no-baseline-commit` the explicit opt-out. Native environment valu
 follow flags. PR auto mode chooses neither a branch tip nor an unverified parent.
 An unresolved comparison fails inconclusively; only explicit error suppression
 turns it into a labeled discovery run. Explicit `--base`/`--head` full-tree scans
-remain separate with the same fields and rules (ADR-0050).
+remain separate with the same fields and rules (ADR-0048).
 
 
 `tests/packaging/completion.test.ts` covers the table, both directions of the
