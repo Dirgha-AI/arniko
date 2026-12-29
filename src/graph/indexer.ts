@@ -27,8 +27,11 @@ import { parseLuaFile } from './parse/lua.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
+import { parseJuliaFile } from './parse/julia.js';
+import { parseOcamlFile } from './parse/ocaml.js';
 import { parseHtmlFile } from './parse/html.js';
 import { parseYamlFile } from './parse/yaml.js';
+import { parseRFile } from './parse/r.js';
 import { parseClojureFile } from './parse/clojure.js';
 import { parseSchemeFile } from './parse/scheme.js';
 import { parseCircomFile } from './parse/circom.js';
@@ -169,8 +172,14 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
  * 22 binds Clojure: a bare call to the `defn` of the same name in its own
  * namespace, a namespace-qualified call `demo.core/run` through the file that
  * declares that namespace, and a `:refer`red name through its import.
+ * 23 binds a Julia module-qualified call to the function the repository
+ * declares under that name, and keeps an unbound module-qualified call open
+ * when the repository defines the member's name.
+ * 24 adds OCaml: a module-qualified call binds to the function the repository
+ * declares under that name, and an unbound module-qualified call stays open
+ * when the repository defines the member's name.
  */
-const RESOLVER_VERSION = 22;
+const RESOLVER_VERSION = 24;
 
 /**
  * Bump when a parse produces different records for the same bytes — a new field,
@@ -240,10 +249,17 @@ const RESOLVER_VERSION = 22;
  * becomes a parse failure rather than an unread file.
  * 26 adds Scheme: `.scm`, `.ss` and `.sld` files are parsed by `parse/scheme.ts`
  * instead of being filed under `language_not_modelled`.
- * 27 adds Circom: `.circom` files are parsed by `parse/circom.ts` instead of
+ * 27 adds R: `.r` files are parsed by `parse/r.ts` instead of being filed under
+ * `language_not_modelled`, so a row written before it has no functions, calls or
+ * sinks for those files.
+ * 28 adds Julia: `.jl` files are parsed by `parse/julia.ts` instead of being
+ * filed under `language_not_modelled`.
+ * 29 adds OCaml: `.ml` files are parsed by `parse/ocaml.ts` instead of being
+ * filed under `language_not_modelled`.
+ * 30 adds Circom: `.circom` files are parsed by `parse/circom.ts` instead of
  * being filed under `language_not_modelled`.
  */
-const PARSER_VERSION = 27;
+const PARSER_VERSION = 30;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -543,13 +559,19 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                               ? await parseHtmlFile(file.path, source)
                                               : file.lang === 'yaml'
                                                 ? await parseYamlFile(file.path, source)
-                                                : file.lang === 'clj'
-                                                  ? await parseClojureFile(file.path, source)
-                                                  : file.lang === 'scm'
-                                                    ? await parseSchemeFile(file.path, source)
-                                                    : file.lang === 'circom'
-                                                      ? parseCircomFile(file.path, source)
-                                                      : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
+                                                : file.lang === 'jl'
+                                                  ? await parseJuliaFile(file.path, source)
+                                                  : file.lang === 'r'
+                                                    ? await parseRFile(file.path, source)
+                                                    : file.lang === 'clj'
+                                                      ? await parseClojureFile(file.path, source)
+                                                      : file.lang === 'scm'
+                                                        ? await parseSchemeFile(file.path, source)
+                                                        : file.lang === 'ml'
+                                                          ? await parseOcamlFile(file.path, source)
+                                                          : file.lang === 'circom'
+                                                            ? parseCircomFile(file.path, source)
+                                                            : await parseTsFile(file.path, source, file.lang as 'ts' | 'js');
         parsed.sha = sha;
         if (parsed.parseError) parseErrors.push(file.path);
         parsedNow.push(parsed);

@@ -152,6 +152,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // product installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-solidity');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'jl') {
+    // tree-sitter-julia ships prebuilt binaries for every platform this product
+    // installs on, so the grammar needs no compiler at install time.
+    const mod = await import('tree-sitter-julia');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else if (lang === 'html') {
     // tree-sitter-html ships prebuilt binaries for every platform this product
     // installs on, so the grammar needs no compiler at install time.
@@ -160,6 +165,18 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
   } else if (lang === 'yaml') {
     const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'r') {
+    // r-lib/tree-sitter-r, MIT. The tarball carries a prebuilt binary for
+    // every platform this product installs on, so nothing compiles here.
+    const mod = await import('@davisvaughan/tree-sitter-r');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'ml') {
+    // tree-sitter-ocaml ships prebuilt binaries for every platform this product
+    // installs on. The package carries three grammars; `.ml` implementation
+    // files use the `ocaml` one.
+    const mod = (await import('tree-sitter-ocaml')) as unknown as Record<string, unknown>;
+    const inner = (mod.default ?? mod) as Record<string, unknown>;
+    grammar = inner.ocaml;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -289,6 +306,15 @@ const XML_EXT = new Set(['.xml']);
 /** Solidity source files. `.sol` is the extension every toolchain writes. */
 const SOL_EXT = new Set(['.sol']);
 /**
+ * OCaml implementation files.
+ *
+ * `.mli` is not here: an interface file declares signatures and no body, so it
+ * is counted as unmodelled source rather than read as implementation code.
+ */
+const ML_EXT = new Set(['.ml']);
+/** Julia source files. `.jmd` is a literate notebook and is not source. */
+const JL_EXT = new Set(['.jl']);
+/**
  * HTML documents.
  *
  * `.xhtml` is not here: XHTML is an XML dialect with its own well-formedness
@@ -305,6 +331,8 @@ const HTML_EXT = new Set(['.html', '.htm']);
  * Lockfiles are skipped by name; they are generated dependency data, not code.
  */
 const YAML_EXT = new Set(['.yaml', '.yml']);
+/** R source files. The extension is matched case-insensitively, so `.R` too. */
+const R_EXT = new Set(['.r']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -355,8 +383,11 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   sol: [...SOL_EXT],
   yaml: [...YAML_EXT],
   xml: [...XML_EXT],
+  r: [...R_EXT],
   html: [...HTML_EXT],
+  jl: [...JL_EXT],
   clj: [...CLJ_EXT],
+  ml: [...ML_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -380,8 +411,11 @@ export function langOf(file: string): Lang | null {
   if (SOL_EXT.has(ext)) return 'sol';
   if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
+  if (R_EXT.has(ext)) return 'r';
   if (HTML_EXT.has(ext)) return 'html';
+  if (JL_EXT.has(ext)) return 'jl';
   if (CLJ_EXT.has(ext)) return 'clj';
+  if (ML_EXT.has(ext)) return 'ml';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -408,8 +442,11 @@ const SOURCE_EXT = new Set([
   ...YAML_EXT,
   ...XML_EXT,
   ...HTML_EXT,
+  ...JL_EXT,
   ...CLJ_EXT,
   ...SCM_EXT,
+  ...ML_EXT,
+  '.mli',
   ...CIRCOM_EXT,
   ...C_EXT,
   ...CPP_EXT,

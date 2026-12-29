@@ -113,6 +113,19 @@ const SH_SOURCE_PREFIXES = ['read', 'mapfile', 'readarray'];
 const LUA_SOURCE_PREFIXES = ['arg', 'io'];
 
 /**
+ * OCaml seeds `Sys.argv` (the command line), `stdin` and the stdin readers the
+ * extractor records as source calls. A function's parameters are seeded by the
+ * entry point that hands them over.
+ */
+const ML_SOURCE_PREFIXES = ['Sys.argv', 'stdin', 'input_line', 'read_line'];
+
+/**
+ * Julia seeds `ARGS` (the command line), `stdin` and `readline` (the stdin
+ * source the extractor records as a call). A function's parameters are seeded
+ * by the entry point that hands them over.
+ */
+const JL_SOURCE_PREFIXES = ['ARGS', 'stdin', 'readline'];
+/**
  * Scheme seeds the command line and stdin: `(command-line)` returns argv, and
  * `read-line` / `read-char` read the current input port.
  */
@@ -125,6 +138,13 @@ const SCM_SOURCE_PREFIXES = ['command-line', 'read-line', 'read-char'];
  * turn an unproven shell interpolation into a proven injection.
  */
 const YAML_SOURCE_PREFIXES: string[] = [];
+
+/**
+ * R seeds the process boundary: `commandArgs` is what `Rscript` hands the
+ * program, and `readline`/`scan` read stdin. A function's parameters are seeded
+ * by the entry point that calls it, not by name.
+ */
+const R_SOURCE_PREFIXES = ['commandArgs', 'readline', 'scan', 'base::commandArgs', 'base::readline', 'base::scan'];
 
 /**
  * Clojure seeds the command line: `*command-line-args*` is a var every
@@ -326,6 +346,12 @@ export class Tracer {
                     ? LUA_SOURCE_PREFIXES
                     : fn.file.endsWith('.yaml') || fn.file.endsWith('.yml')
                       ? YAML_SOURCE_PREFIXES
+                      : fn.file.endsWith('.jl')
+                        ? JL_SOURCE_PREFIXES
+                      : fn.file.endsWith('.ml')
+                        ? ML_SOURCE_PREFIXES
+                    : fn.file.toLowerCase().endsWith('.r')
+                      ? R_SOURCE_PREFIXES
                     : fn.file.endsWith('.clj') || fn.file.endsWith('.cljs') || fn.file.endsWith('.cljc')
                       ? CLJ_SOURCE_PREFIXES
                       : fn.file.endsWith('.scm') || fn.file.endsWith('.ss') || fn.file.endsWith('.sld')
