@@ -707,14 +707,44 @@ export class OpenGrepScanner {
   }
 }
 
+/** A fixture tree a rule pack keeps beside its rules (`rules/first-party/fixtures`). */
+const FIXTURE_DIRECTORY = 'fixtures';
+
+/** A rule YAML file, not an upstream test fixture such as `rule.test.yaml`. */
+function isRuleYaml(name: string): boolean {
+  if (!name.endsWith('.yml') && !name.endsWith('.yaml')) return false;
+  return !name.endsWith('.test.yml') && !name.endsWith('.test.yaml');
+}
+
+/** Every rule YAML under a directory, at any depth, skipping fixture trees. */
+function collectRuleFiles(directory: string): string[] {
+  const entries = readdirSync(directory, { withFileTypes: true }).sort((left, right) =>
+    left.name < right.name ? -1 : left.name > right.name ? 1 : 0
+  );
+  const files: string[] = [];
+  for (const entry of entries) {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== FIXTURE_DIRECTORY) files.push(...collectRuleFiles(entryPath));
+    } else if (entry.isFile() && isRuleYaml(entry.name)) {
+      files.push(entryPath);
+    }
+  }
+  return files;
+}
+
 /**
  * The `--config` values for one rule locator.
  *
  * opengrep loads a directory recursively, so a rule pack that keeps its test
  * fixtures beside the rules (`benchmark/rules/fixtures`, `rules/first-party/fixtures`)
  * hands the engine fixture YAML as if it were a rule file and the scan exits 7
- * with "Invalid YAML". A directory with rule files at its top level is passed as
- * those files; a directory without any (a tree of nested packs) is passed as-is.
+ * with "Invalid YAML". A directory is therefore expanded to every rule YAML
+ * under it, at any depth: upstream packs nest rules in `audit/` and `injection/`
+ * subdirectories, and loading only the top level silently drops them.
+ * `fixtures/` directories and `*.test.yaml`/`*.test.yml` test fixtures are left
+ * out. A directory with no rule YAML in it is passed as-is so the engine reports
+ * its own error.
  */
 function ruleConfigs(locator: string): string[] {
   let isDirectory = false;
@@ -724,11 +754,8 @@ function ruleConfigs(locator: string): string[] {
     return [locator];
   }
   if (!isDirectory) return [locator];
-  const top = readdirSync(locator)
-    .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
-    .sort()
-    .map((name) => path.join(locator, name));
-  return top.length > 0 ? top : [locator];
+  const found = collectRuleFiles(locator);
+  return found.length > 0 ? found : [locator];
 }
 
 export function createOpenGrepScanner(config: OpenGrepConfig = {}): OpenGrepScanner {

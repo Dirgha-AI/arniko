@@ -34,6 +34,12 @@ happened: it found something, it ran and found nothing, or it broke.
   directory exists to prevent.
 - **Severity is normalised once**, by `normaliseSeverity` in `contract.ts`, which
   maps numeric CVSS and the dozen label spellings tools use onto five levels.
+- **A rule directory is expanded recursively to its rule YAMLs, never to its
+  fixtures.** Opengrep loads a directory recursively, so `src/scanners/opengrep.ts`
+  passes each rule YAML under a directory at any depth (nested `audit/` packs
+  included) and leaves out `fixtures/` directories and `*.test.yaml`/`*.test.yml`
+  test fixtures. Loading only top-level YAMLs silently drops nested upstream
+  rules, and passing fixture YAML exits 7 with "Invalid YAML".
 - **A licence is a field on the registry entry.** A hosted deployment
   (`ARNIKO_DEPLOYMENT=hosted`) does not run a tool whose licence forbids it, and
   reports `skipped` with the licence named. A missing licence record is not
