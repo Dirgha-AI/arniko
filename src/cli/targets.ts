@@ -1,9 +1,7 @@
 /**
- * Which files a scan reads, and why the rest were skipped: `.semgrepignore` (or
- * the default template), `.gitignore` unless `--no-git-ignore`, repeatable
- * `--exclude` and `--include` patterns and `--project-root`. `.git` is always
- * excluded. Patterns follow gitignore syntax and are checked against ancestors
- * too, so an ignored directory takes its contents with it.
+ * Which files a scan reads, and why the rest were skipped: `.semgrepignore` (or the default
+ * template), `.gitignore` unless `--no-git-ignore`, repeatable `--exclude` and `--include`
+ * patterns and `--project-root`. `.git` is always excluded; patterns follow gitignore syntax.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -11,8 +9,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 export const DEFAULT_SEMGREPIGNORE: readonly string[] = [
-  '.git', '.svn', '.hg', '_darcs', 'CVS',
-  'build/', 'vendor/', 'dist/', '*.min.js', '.env/', '.tox/',
+  '.git', '.svn', '.hg', '_darcs', 'CVS', 'build/', 'vendor/', 'dist/', '*.min.js', '.env/', '.tox/',
   'node_modules/', '.npm/', '.yarn/', '.venv/', '_opam/', '_build/', '_cargo/',
   'test/', 'tests/', 'testsuite/', '*_test.go',
 ];
@@ -23,22 +20,11 @@ export type SkipKind = 'git' | 'semgrepignore' | 'gitignore' | 'exclude' | 'incl
 
 export interface SkippedTarget { path: string; kind: SkipKind; reason: string }
 
-export interface TargetSelectionOptions {
-  include?: readonly string[];
-  exclude?: readonly string[];
-  useGitIgnore?: boolean;
-  projectRoot?: string | null;
-}
+export interface TargetSelectionOptions { include?: readonly string[]; exclude?: readonly string[]; useGitIgnore?: boolean; projectRoot?: string | null }
 
 export interface TargetSelection {
-  target: string;
-  projectRoot: string;
-  exists: boolean;
-  explicitFile: boolean;
-  files: string[];
-  relative: string[];
-  skipped: SkippedTarget[];
-  skippedReason: string | null;
+  target: string; projectRoot: string; exists: boolean; explicitFile: boolean;
+  files: string[]; relative: string[]; skipped: SkippedTarget[]; skippedReason: string | null;
 }
 
 interface IgnoreRule { regex: RegExp; negated: boolean; dirOnly: boolean }
@@ -74,7 +60,7 @@ function globBody(pattern: string): string {
   return out;
 }
 
-function compileRule(rawLine: string, baseRel: string, dialect: 'gitignore' | 'semgrepignore'): IgnoreRule | null {
+function compileRule(rawLine: string, baseRel: string): IgnoreRule | null {
   let line = rawLine.replace(/\r$/, '');
   if (line.trim() === '' || line.startsWith('#')) return null;
   line = line.replace(/(?<!\\)\s+$/, '');
@@ -107,9 +93,7 @@ class IgnoreMatcher {
   }
   ignored(relPath: string, isDir: boolean, minDepth = 0): boolean {
     const parts = relPath.split('/');
-    for (let i = Math.max(1, minDepth + 1); i < parts.length; i += 1) {
-      if (this.matchSelf(parts.slice(0, i).join('/'), true)) return true;
-    }
+    for (let i = Math.max(1, minDepth + 1); i < parts.length; i += 1) if (this.matchSelf(parts.slice(0, i).join('/'), true)) return true;
     return this.matchSelf(relPath, isDir);
   }
   matches(relPath: string): boolean {
@@ -119,22 +103,17 @@ class IgnoreMatcher {
   }
 }
 
-function parseIgnoreLines(text: string, baseRel: string, dialect: 'gitignore' | 'semgrepignore'): IgnoreRule[] {
-  const rules: IgnoreRule[] = [];
-  for (const line of text.split('\n')) {
-    const rule = compileRule(line, baseRel, dialect);
-    if (rule) rules.push(rule);
-  }
-  return rules;
+function parseIgnoreLines(text: string, baseRel: string): IgnoreRule[] {
+  return text.split('\n').map((line) => compileRule(line, baseRel)).filter((rule): rule is IgnoreRule => rule !== null);
 }
 
-function parseSemgrepIgnore(text: string, projectRoot: string, depth = 0): { rules: IgnoreRule[]; errors: string[] } {
+function parseSemgrepIgnore(text: string, projectRoot: string, depth = 0, baseDir = projectRoot): { rules: IgnoreRule[]; errors: string[] } {
   const rules: IgnoreRule[] = [];
   const errors: string[] = [];
   for (const raw of text.split('\n')) {
     const line = raw.replace(/\r$/, '');
     if (line.startsWith('\\:')) {
-      const rule = compileRule(line.slice(1), '', 'semgrepignore');
+      const rule = compileRule(line.slice(1), '');
       if (rule) rules.push(rule);
       continue;
     }
@@ -143,7 +122,8 @@ function parseSemgrepIgnore(text: string, projectRoot: string, depth = 0): { rul
       if (!match) { errors.push(`.semgrepignore: unsupported directive '${line.trim()}'; only :include <file> is allowed`); continue; }
       if (depth >= 10) { errors.push(`.semgrepignore: :include ${match[1]} nests more than 10 files deep`); continue; }
       try {
-        const nested = parseSemgrepIgnore(readFileSync(resolve(projectRoot, match[1] ?? ''), 'utf8'), projectRoot, depth + 1);
+        const included = resolve(baseDir, match[1] ?? '');
+        const nested = parseSemgrepIgnore(readFileSync(included, 'utf8'), projectRoot, depth + 1, dirname(included));
         rules.push(...nested.rules);
         errors.push(...nested.errors);
       } catch (error) {
@@ -151,7 +131,7 @@ function parseSemgrepIgnore(text: string, projectRoot: string, depth = 0): { rul
       }
       continue;
     }
-    const rule = compileRule(line, '', 'semgrepignore');
+    const rule = compileRule(line, '');
     if (rule) rules.push(rule);
   }
   return { rules, errors };
@@ -167,9 +147,7 @@ function findGitRoot(startDir: string): string | null {
 function gitTrackedFiles(projectRoot: string): Set<string> {
   const tracked = new Set<string>();
   try {
-    const result = spawnSync('git', ['-C', projectRoot, 'ls-files', '-z'], {
-      encoding: 'utf8', timeout: 5000, maxBuffer: 32 * 1024 * 1024,
-    });
+    const result = spawnSync('git', ['-C', projectRoot, 'ls-files', '-z'], { encoding: 'utf8', timeout: 5000, maxBuffer: 32 * 1024 * 1024 });
     if (result.status !== 0 || typeof result.stdout !== 'string') return tracked;
     for (const entry of result.stdout.split('\0')) if (entry !== '') tracked.add(entry);
   } catch {
@@ -210,8 +188,8 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
     if (realTarget !== realRoot && !realTarget.startsWith(prefix)) {
       throw new TargetSelectionError(`--project-root ${options.projectRoot} is not a directory ancestor of the scan target ${targetInput}`);
     }
-    // Walk the path the ancestor check validated: a symlink target outside the
-    // project root would otherwise be matched under its unresolved name.
+    // Walk the path the ancestor check validated: a symlink target outside the project root
+    // would otherwise be matched under its unresolved name.
     target = realTarget;
     projectRoot = realRoot;
     novcs = true;
@@ -225,7 +203,7 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
     if (parsed.errors.length > 0) throw new TargetSelectionError(parsed.errors.join('; '));
     semgrepRules = parsed.rules;
   } else {
-    semgrepRules = parseIgnoreLines(DEFAULT_SEMGREPIGNORE.join('\n'), '', 'semgrepignore');
+    semgrepRules = parseIgnoreLines(DEFAULT_SEMGREPIGNORE.join('\n'), '');
   }
   const semgrepMatcher = new IgnoreMatcher(semgrepRules);
   const useGit = options.useGitIgnore !== false && !novcs && findGitRoot(targetDir) !== null;
@@ -233,8 +211,7 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
   let tracked = new Set<string>();
   const trackedDirs = new Set<string>();
   if (useGit) {
-    // Every .gitignore from the project root down to the target applies, not
-    // only the root's: a subdirectory target sits under its ancestors' rules.
+    // Every .gitignore from the project root down to the target applies, not only the root's.
     const chain: string[] = [];
     for (let dir = targetDir; ; dir = dirname(dir)) {
       chain.unshift(dir);
@@ -242,17 +219,17 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
     }
     for (const dir of chain) {
       const file = join(dir, '.gitignore');
-      if (existsSync(file)) gitMatcher.add(parseIgnoreLines(readFileSync(file, 'utf8'), toPosix(relative(projectRoot, dir)), 'gitignore'));
+      if (existsSync(file)) gitMatcher.add(parseIgnoreLines(readFileSync(file, 'utf8'), toPosix(relative(projectRoot, dir))));
     }
     tracked = gitTrackedFiles(projectRoot);
-    // git ls-files names files, not their directories: a tracked file inside an
-    // ignored directory keeps that directory in the walk.
+    // git ls-files names files, not their directories: a tracked file inside an ignored
+    // directory keeps that directory in the walk.
     for (const file of tracked) {
       for (let dir = dirname(file); dir !== '.' && dir !== '' && !trackedDirs.has(dir); dir = dirname(dir)) trackedDirs.add(dir);
     }
   }
-  const excludeMatcher = new IgnoreMatcher(exclude.flatMap((pattern) => compileRule(pattern, '', 'gitignore') ?? []));
-  const includeMatcher = new IgnoreMatcher(include.flatMap((pattern) => compileRule(pattern, '', 'gitignore') ?? []));
+  const excludeMatcher = new IgnoreMatcher(exclude.flatMap((pattern) => compileRule(pattern, '') ?? []));
+  const includeMatcher = new IgnoreMatcher(include.flatMap((pattern) => compileRule(pattern, '') ?? []));
   const relToProject = (abs: string): string => toPosix(relative(projectRoot, abs));
   const relToTarget = (abs: string): string => toPosix(relative(target, abs));
   const targetRel = relToProject(target);
@@ -261,9 +238,7 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
     const relP = relToProject(abs);
     if (basename(abs) === '.git') return { selected: false, kind: 'git', reason: '.git is always excluded' };
     if (semgrepMatcher.ignored(relP, isDir, minDepth)) return { selected: false, kind: 'semgrepignore', reason: 'ignored by .semgrepignore' };
-    if (useGit && !tracked.has(relP) && !trackedDirs.has(relP) && gitMatcher.ignored(relP, isDir, minDepth)) {
-      return { selected: false, kind: 'gitignore', reason: 'ignored by .gitignore' };
-    }
+    if (useGit && !tracked.has(relP) && !trackedDirs.has(relP) && gitMatcher.ignored(relP, isDir, minDepth)) return { selected: false, kind: 'gitignore', reason: 'ignored by .gitignore' };
     if (excludeMatcher.ignored(relP, isDir, minDepth)) return { selected: false, kind: 'exclude', reason: 'excluded by --exclude' };
     if (isDir) return { selected: true };
     if (include.length > 0 && !includeMatcher.matches(relP)) return { selected: false, kind: 'include', reason: 'not matched by --include' };
@@ -275,18 +250,14 @@ export function selectTargets(targetInput: string, options: TargetSelectionOptio
   const skipped: SkippedTarget[] = [];
   if (explicitFile) {
     const verdict = evaluate(target, false);
-    if (verdict.selected) {
-      files.push(target);
-      relativeFiles.push(relToTarget(target));
-    } else {
-      skipped.push({ path: relToTarget(target), kind: verdict.kind ?? 'unreadable', reason: verdict.reason ?? 'skipped' });
-    }
+    if (verdict.selected) { files.push(target); relativeFiles.push(relToTarget(target)); }
+    else skipped.push({ path: relToTarget(target), kind: verdict.kind ?? 'unreadable', reason: verdict.reason ?? 'skipped' });
     return { target, projectRoot, exists: true, explicitFile: true, files, relative: relativeFiles, skipped, skippedReason: skipped[0]?.reason ?? null };
   }
   const walk = (dir: string): void => {
-    if (useGit && dir !== projectRoot) {
+    if (useGit && dir !== projectRoot && dir !== targetDir) {
       const nested = join(dir, '.gitignore');
-      if (existsSync(nested)) gitMatcher.add(parseIgnoreLines(readFileSync(nested, 'utf8'), relToProject(dir), 'gitignore'));
+      if (existsSync(nested)) gitMatcher.add(parseIgnoreLines(readFileSync(nested, 'utf8'), relToProject(dir)));
     }
     let entries;
     try {

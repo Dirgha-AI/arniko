@@ -12,9 +12,11 @@
  * analysed" rather than implying everything was.
  */
 
-import { resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { basename, relative, resolve, sep } from 'node:path';
 import type { AnalysisCoverage } from '../contract/types.js';
 import { notRunCensus, walkRepository } from './indexer.js';
+import { isSourceFile, shouldSkipDir } from './languages.js';
 import type { GraphDescription } from './provider.js';
 
 /**
@@ -35,42 +37,43 @@ export function analysisCoverage(
     return { ...description.census, graph: { status: 'ready', reason: null } };
   }
   try {
-    const walk = walkRepository(target);
+    // The selection resolves symlinks, so the census walks the same real path.
+    const root = realpathSync(target);
+    const walk = walkRepository(root);
     if (selectedFiles) {
-      // The target selection is the authority on what this scan reads, so the
-      // census counts only the files it selected: a file the operator excluded
-      // is not a source this run failed to analyse.
+      // The selection is the authority on what this scan reads: a file the operator
+      // excluded is not a source this run failed to analyse.
       const selected = new Set(selectedFiles.map((file) => resolve(file)));
       walk.modelled = walk.modelled.filter((file) => selected.has(resolve(file.abs)));
-      walk.unanalysed = walk.unanalysed.filter((file) => selected.has(resolve(target, file.path)));
+      walk.unanalysed = walk.unanalysed.filter((file) => selected.has(resolve(root, file.path)));
       walk.excludedDirs = [];
+      const seen = new Set([...walk.modelled.map((file) => resolve(file.abs)), ...walk.unanalysed.map((file) => resolve(root, file.path))]);
+      for (const file of selected) {
+        // A selected source file under a directory the graph walker skips was not read:
+        // it is reported as excluded, never dropped from the census.
+        if (seen.has(file) || !isSourceFile(basename(file))) continue;
+        const parts = relative(root, file).split(sep);
+        if (parts.slice(0, -1).some((dir) => dir.startsWith('.') || shouldSkipDir(dir))) walk.unanalysed.push({ path: parts.join('/'), reason: 'excluded' });
+      }
     }
     const census = notRunCensus(walk);
     if (description?.status === 'ready') {
-      // A ready graph indexed the modelled files; only the rest is not analysed.
-      const indexed = walk.modelled.length;
+      // A ready graph indexed the modelled files that parsed; a selected file whose
+      // parse failed is reported, not counted as indexed.
+      const failures = new Set((description.census.notAnalysed.find((group) => group.reason === 'parse_failure')?.files ?? []).map((file) => resolve(root, file)));
+      const failed = walk.modelled.filter((file) => failures.has(resolve(file.abs)));
+      const indexed = walk.modelled.length - failed.length;
       const notAnalysed = census.notAnalysed.filter((group) => group.reason !== 'analysis_not_run');
-      return {
-        seen: indexed + notAnalysed.reduce((total, group) => total + group.count, 0),
-        indexed,
-        notAnalysed,
-        graph: { status: 'ready', reason: null },
-      };
+      if (failed.length > 0) notAnalysed.push({ reason: 'parse_failure', files: failed.map((file) => file.path).sort(), count: failed.length });
+      return { seen: indexed + notAnalysed.reduce((total, group) => total + group.count, 0), indexed, notAnalysed, graph: { status: 'ready', reason: null } };
     }
     return {
       ...census,
-      graph: description?.status === 'unavailable'
-        ? { status: 'failed', reason: description.reason }
-        : { status: description?.status === 'idle' ? 'idle' : 'off', reason: null },
+      graph: description?.status === 'unavailable' ? { status: 'failed', reason: description.reason } : { status: description?.status === 'idle' ? 'idle' : 'off', reason: null },
     };
   } catch {
-    // An unreadable target is a scan-level failure the caller already reports;
-    // an empty census here must not pretend the tree was covered.
-    return {
-      seen: 0,
-      indexed: 0,
-      notAnalysed: [],
-      graph: { status: 'failed', reason: 'the scan target could not be read' },
-    };
+    // An unreadable target is a scan-level failure the caller already reports; an empty
+    // census here must not pretend the tree was covered.
+    return { seen: 0, indexed: 0, notAnalysed: [], graph: { status: 'failed', reason: 'the scan target could not be read' } };
   }
 }

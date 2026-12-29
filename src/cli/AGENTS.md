@@ -43,7 +43,7 @@ command list, the flag-acceptance check against the real parser, a case that
 proves that check would notice a refused flag, and the syntax of each shell
 script. `tests/packaging/artifacts.test.ts` compares the committed rendered files
 with what the binary prints. `tests/cli-targets.test.ts` covers target
-selection through the built CLI and the `selectTargets` unit contract.
+selection through the built CLI.
 
 ## Owner
 

@@ -1708,7 +1708,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   const image = args.image;
   const targetKind: 'path' | 'image' = image ? 'image' : 'path';
   const remote = !image && classifySource(args.target).kind === 'remote';
-  const target = image ?? (remote ? args.target : resolve(args.target));
+  let target = image ?? (remote ? args.target : resolve(args.target));
   // The target is printed and written into the document, and a remote URL can
   // carry a token in its userinfo. The scanner needs the real URL to clone.
   // Nothing that is reported does, so everything a person or a pipeline reads
@@ -1734,6 +1734,9 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       }
       throw error;
     }
+    // The selection resolved the target (a symlinked --project-root target is
+    // walked under its real path), so every later reader gets the same path.
+    if (selection.exists) target = selection.target;
     if (selection.exists && selection.skipped.length > 0) {
       logLine(`${COLORS.dim}${selectionSummary(selection)}${COLORS.reset}\n`);
     }
@@ -1820,12 +1823,12 @@ async function handleScan(args: ParsedArgs): Promise<number> {
                   opengrep: {
                     config: {
                       ...(args.fast ? { interprocedural: false } : {}),
-                      ...(selection
+                      ...(selection?.exists
                         ? {
                             ...(args.include.length > 0 ? { includePatterns: args.include } : {}),
                             ...(args.exclude.length > 0 ? { excludePatterns: args.exclude } : {}),
                             useGitIgnore: args.useGitIgnore,
-                            ...(args.projectRoot ? { projectRoot: resolve(args.projectRoot) } : {}),
+                            ...(args.projectRoot ? { projectRoot: selection.projectRoot } : {}),
                           }
                         : {}),
                     },
@@ -1835,7 +1838,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
             ...(args.includeTests
               ? { dependencies: { enabled: true, config: { includeTests: true } } }
               : {}),
-            ...(selection ? { 'arniko-iac': { config: { files: selection.files } } } : {}),
+            ...(selection?.exists ? { 'arniko-iac': { config: { files: selection.files } } } : {}),
             ...(args.validateSecrets ||
             args.history ||
             args.secretsRules ||
@@ -1856,7 +1859,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
                       ...(args.writeSecretsBaseline
                         ? { baselineWritePath: args.writeSecretsBaseline }
                         : {}),
-                      ...(selection ? { files: selection.files } : {}),
+                      ...(selection?.exists ? { files: selection.files } : {}),
                     },
                   },
                 }
