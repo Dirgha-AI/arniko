@@ -21,6 +21,7 @@ allowBuilds:
   # @parcel/watcher ships a prebuilt binary for every supported platform;
   # its install script has nothing to compile.
   '@parcel/watcher': false
+  '@mmissey/tree-sitter-hacklang': false
   tree-sitter-go: false
   tree-sitter-rust: false
   tree-sitter-ruby: false

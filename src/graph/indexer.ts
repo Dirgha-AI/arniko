@@ -24,6 +24,7 @@ import { parseSwiftFile } from './parse/swift.js';
 import { parseRustFile } from './parse/rust.js';
 import { parseBashFile } from './parse/bash.js';
 import { parseLuaFile } from './parse/lua.js';
+import { parseHackFile } from './parse/hack.js';
 import { parseJsonFile } from './parse/json.js';
 import { parseXmlFile } from './parse/xml.js';
 import { parseSolidityFile } from './parse/solidity.js';
@@ -237,7 +238,7 @@ const RESOLVER_VERSION = 22;
  * of being left outside the denominator, and a document the grammar rejects
  * becomes a parse failure rather than an unread file.
  */
-const PARSER_VERSION = 25;
+const PARSER_VERSION = 26;
 
 /**
  * Bump when a persisted record's *shape* changes.
@@ -527,6 +528,8 @@ export async function buildIndex(options: IndexOptions): Promise<IndexResult> {
                                     ? await parseBashFile(file.path, source)
                                     : file.lang === 'lua'
                                       ? await parseLuaFile(file.path, source)
+                                      : file.lang === 'hack'
+                                        ? await parseHackFile(file.path, source)
                                       : file.lang === 'json'
                                         ? await parseJsonFile(file.path, source)
                                         : file.lang === 'sol'

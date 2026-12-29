@@ -157,6 +157,11 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-html');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'hack') {
+    // tree-sitter-hack fork, MIT, packaged with prebuilt binaries by
+    // `@mmissey/tree-sitter-hacklang`; the binding exposes the grammar as `.hack`.
+    const mod = (await import('@mmissey/tree-sitter-hacklang')) as unknown as { default?: { hack?: unknown }; hack?: unknown };
+    grammar = mod.default?.hack ?? mod.hack;
   } else if (lang === 'yaml') {
     const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
@@ -292,6 +297,8 @@ const HTML_EXT = new Set(['.html', '.htm']);
  * Lockfiles are skipped by name; they are generated dependency data, not code.
  */
 const YAML_EXT = new Set(['.yaml', '.yml']);
+/** Hack source files: the `<?hh` dialect of PHP. */
+const HACK_EXT = new Set(['.hack']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -342,6 +349,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   xml: [...XML_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
+  hack: [...HACK_EXT],
 };
 
 export function langOf(file: string): Lang | null {
@@ -365,6 +373,7 @@ export function langOf(file: string): Lang | null {
   if (XML_EXT.has(ext)) return 'xml';
   if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
+  if (HACK_EXT.has(ext)) return 'hack';
   if (CPP_EXT.has(ext)) return 'cpp';
   if (C_EXT.has(ext)) return 'c';
   if (CS_EXT.has(ext)) return 'cs';
@@ -392,6 +401,7 @@ const SOURCE_EXT = new Set([
   ...XML_EXT,
   ...HTML_EXT,
   ...CLJ_EXT,
+  ...HACK_EXT,
   ...C_EXT,
   ...CPP_EXT,
   ...KT_EXT,
