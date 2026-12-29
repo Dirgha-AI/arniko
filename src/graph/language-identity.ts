@@ -77,6 +77,7 @@ const IDENTITY_SEEDS: readonly IdentitySeed[] = [
   { id: 'bash', lang: 'sh', aliases: ['sh'], grammar: 'tree-sitter-bash' },
   { id: 'lua', lang: 'lua', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-lua' },
   { id: 'json', lang: 'json', aliases: [], grammar: 'tree-sitter-json', reader: 'data' },
+  { id: 'xml', lang: 'xml', aliases: [], grammar: '@tree-sitter-grammars/tree-sitter-xml', reader: 'data' },
   { id: 'solidity', lang: 'sol', aliases: ['sol'], grammar: 'tree-sitter-solidity' },
   {
     id: 'terraform',
