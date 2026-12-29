@@ -157,6 +157,9 @@ async function loadGrammar(lang: Lang): Promise<unknown> {
     // installs on, so the grammar needs no compiler at install time.
     const mod = await import('tree-sitter-html');
     grammar = (mod as unknown as { default?: unknown }).default ?? mod;
+  } else if (lang === 'yaml') {
+    const mod = await import('@tree-sitter-grammars/tree-sitter-yaml');
+    grammar = (mod as unknown as { default?: unknown }).default ?? mod;
   } else {
     const mod = (await import('tree-sitter-typescript')) as unknown as Record<string, unknown>;
     const inner = (mod.default ?? mod) as Record<string, unknown>;
@@ -280,6 +283,15 @@ const SOL_EXT = new Set(['.sol']);
  * dialect rejects.
  */
 const HTML_EXT = new Set(['.html', '.htm']);
+/**
+ * YAML documents.
+ *
+ * A YAML file is data rather than a program, but a CI document holds the
+ * commands it runs and a configuration's anchors are its value flow, so the
+ * extractor reads that structure instead of filing the file as unmodelled.
+ * Lockfiles are skipped by name; they are generated dependency data, not code.
+ */
+const YAML_EXT = new Set(['.yaml', '.yml']);
 const C_EXT = new Set(['.c']);
 /**
  * C++ extensions, and `.h` with them.
@@ -326,6 +338,7 @@ export const LANG_EXTENSIONS: Readonly<Record<Lang, readonly string[]>> = {
   lua: [...LUA_EXT],
   json: [...JSON_EXT],
   sol: [...SOL_EXT],
+  yaml: [...YAML_EXT],
   xml: [...XML_EXT],
   html: [...HTML_EXT],
   clj: [...CLJ_EXT],
@@ -348,6 +361,7 @@ export function langOf(file: string): Lang | null {
   if (LUA_EXT.has(ext)) return 'lua';
   if (JSON_EXT.has(ext)) return 'json';
   if (SOL_EXT.has(ext)) return 'sol';
+  if (YAML_EXT.has(ext)) return 'yaml';
   if (XML_EXT.has(ext)) return 'xml';
   if (HTML_EXT.has(ext)) return 'html';
   if (CLJ_EXT.has(ext)) return 'clj';
@@ -374,6 +388,7 @@ const SOURCE_EXT = new Set([
   ...SH_EXT,
   ...LUA_EXT,
   ...JSON_EXT,
+  ...YAML_EXT,
   ...XML_EXT,
   ...HTML_EXT,
   ...CLJ_EXT,
@@ -416,6 +431,8 @@ const SOURCE_EXT = new Set([
   '.sh',
   '.bash',
   '.zsh',
+  '.yaml',
+  '.yml',
   '.ps1',
   '.sol',
   '.vue',
@@ -486,6 +503,9 @@ const SKIP_FILE_SUFFIX = [
   '.spec.ts',
   '.test.tsx',
   '.spec.tsx',
+  '.lock.yaml',
+  '.lock.yml',
+  'pnpm-lock.yaml',
   '_test.py',
   '_test.go',
   '_tests.py',
