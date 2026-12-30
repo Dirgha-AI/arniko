@@ -3,7 +3,7 @@ name: Drift gate
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "train/batch-*"]
   workflow_dispatch:
 
 permissions:
@@ -17,4 +17,4 @@ jobs:
   drift-gate:
     uses: Dirgha-AI/.github/.github/workflows/drift-gate.yml@e6ef8abf212fe7332013100962ad65edfe2c4f75 # v1 2026-12-27
     with:
-      repo-name: arniko
+      repo-name: lokahi
