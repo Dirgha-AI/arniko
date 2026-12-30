@@ -55,6 +55,15 @@ anchors (`awareness_at`, `corrective_measure_available_at`, `notification_at`,
 `reported_to_authority_at`). The projection repeats the report id, the
 canonical payload digest and the approved disclaimer.
 
+The IEC 62443-4-2 view lists all 58 base component requirements from the 2019
+table of contents, plus the 62443-4-1 clause 9 SVV-1 testing clause. A CR with
+no mapped finding or framework-scoped observation is `not_evidenced`. The NIS2
+view lists every Article 21(2) measure (a) to (j), Article 21(3), the Article
+23 reporting obligations and the CAF overlay. Article 23 rows are process
+obligations, stay `not_evidenced`, and carry no findings or evidence references.
+The envelope holds no separate NIS2 notification ledger and the CRA clocks are
+not reused. The matrices live in `src/report/matrices.ts`.
+
 ## Executive 360 dossier
 
 `src/report/executive360.ts` renders the two-page dossier from the envelope and

@@ -4,7 +4,8 @@ One canonical evidence envelope for the enterprise report: twelve core sections
 and the appendices, defined in `schema/evidence-1.schema.json` and built by
 `src/report/evidence.ts`. Framework views (`src/report/projections.ts`) and the
 Executive 360 dossier (`src/report/executive360.ts`) are deterministic
-projections over it and add no facts of their own.
+projections over it and add no facts of their own. The clause matrices the
+projections enumerate live in `src/report/matrices.ts`.
 ## Invariants
 - **One envelope, thirteen sections.** `EVIDENCE_SECTIONS` names the sections;
   the schema and the types describe one document (`tests/contract/evidence.test.ts`).
@@ -32,6 +33,12 @@ projections over it and add no facts of their own.
   rows keep the 24-hour, 72-hour, 14-day and one-month deadlines with their
   anchors. Acceptance gate 3 rejects invalid calendar timestamps before clock
   arithmetic (`tests/contract/evidence-projections.test.ts`).
+- **Every clause in the matrix is named.** The IEC 62443-4-2 view lists all 58
+  base CRs plus 62443-4-1 SVV-1; the NIS2 view lists Article 21(2)(a) to (j),
+  Article 21(3), the Article 23 reporting obligations and the CAF overlay.
+  Article 23 rows are process obligations, stay `not_evidenced` and carry no
+  findings or evidence references; the CRA clocks are never reused as NIS2
+  clocks (`src/report/matrices.ts`).
 - **The Executive 360 dossier is two pages and byte-identical.**
   `renderExecutive360` takes no clock, no random id, no caller-supplied
   projection and no input beyond the envelope; two renders of one envelope are
