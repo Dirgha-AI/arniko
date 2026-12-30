@@ -15,17 +15,38 @@ node dist/cli.js <command> [options]
 | Command | Purpose |
 |---|---|
 | `scan` | Run scanners against a target |
-| `ci` | Scan both sides of a pull request, diff the findings, gate, and print the comment |
 | `cost` | Preview CPU seconds and model tokens before a scan |
-| `verify` | Run an executable check for one finding and print the proof record |
-| `benchmark` | Score the labelled corpus: recall, precision, false negatives |
-| `loop` | Compare two scan documents: state transitions and proposed tasks |
-| `sbom` | Write a CycloneDX 1.5 SBOM for the project's dependencies |
-| `context` | Measure how exposed each deployed service is |
-| `graph` | Build the code graph, then trace or classify findings |
-| `mcp` | Serve Arniko's tools over MCP on stdin and stdout |
+| `sbom` | Write a CycloneDX 1.6 or SPDX 2.3 SBOM for every ecosystem the tree has a manifest for |
+| `licenses` | Check dependency licences: SPDX normalization, findings and a policy gate |
 | `shield` | Check one input string, or print shield metrics |
+| `iac` | Check Terraform, Kubernetes, Dockerfiles, CloudFormation, ARM, Azure, GCP and IAM policies |
+| `context` | Measure how exposed each deployed service is |
+| `ci` | Scan both sides of a pull request, diff the findings, gate, and print the comment |
+| `pre-commit` | Gate the staged index against HEAD |
+| `completion` | Print the bash, zsh or fish completion script |
+| `deps` | Offline package-vulnerability matching: `deps update`, then `deps scan` |
+| `mcp` | Serve Arniko's tools over MCP on stdin and stdout |
+| `lsp` | Serve findings as editor diagnostics over LSP |
+| `verify` | Run an executable check for one finding and print the proof record |
+| `compliance` | Map a scan's findings to the controls six frameworks name |
+| `annex` | Write the conformance annex: coverage, reachability, SBOM, digest and clauses |
 | `dashboard` | Start the HTTP API and dashboard |
+| `graph` | Build the code graph, then trace or classify findings |
+| `benchmark` | Score the benchmark corpus: recall, precision, false negatives |
+| `feeds` | Refresh and inspect the KEV, EPSS and NVD snapshot the risk score reads |
+| `pool` | Publish, verify and query the public threat-intelligence pool |
+| `bundle` | Build, verify and install an air-gapped enterprise bundle |
+| `loop` | Compare two scan documents: state transitions, KPIs, proposed tasks |
+| `aggregate` | Imported runs: SARIF import, history, diff, trend, VEX, dashboard, API |
+| `energy` | Annotate a scan with energy domain knowledge |
+| `banking` | Annotate a scan with banking domain knowledge |
+| `robotics` | Supply-chain gate for robotics packages |
+| `operator` | Watch ArnikoScan resources and post scan results on a Kubernetes cluster |
+| `check` | Write, lint, test and run your own checks |
+| `rules` | Rule packs: run every rule against its fixtures |
+| `policy` | Declarative gate over a findings document: check, baseline |
+
+`arniko --help` prints the same list with each command's one-line summary.
 
 ## `scan`
 
@@ -37,9 +58,10 @@ arniko scan --target . --no-graph
 
 | Option | Effect |
 |---|---|
-| `--tools <list>` | Comma-separated scanner names. Defaults to `opengrep, trufflehog, trivy, indirect-injection, agentic-security` |
+| `--tools <list>` | Comma-separated scanner names. Defaults to `opengrep, arniko-secrets, trufflehog, trivy, arniko-iac, dependencies, indirect-injection, agentic-security` |
 | `--target <path>` | Directory to scan. Defaults to `.` |
-| `--format <type>` | `table`, `json` or `sarif`. Defaults to `table` |
+| `--image <ref>` | Scan a container image instead of a directory; trivy is the only tool that reads an image |
+| `--format <type>` | `table`, `text`, `json`, `sarif`, `junit`, `gitlab`, `github`, `checkstyle`, `csv`, `emacs`, `vim`, `gitlab-sast` or `findings-json`. Defaults to `table` |
 | `--output, -o <file>` | Write to a file instead of stdout |
 | `--all` | Every registered scanner except the ones whose licence needs a condition you confirm |
 | `--graph` | Analyse reachability. On by default where an index can be built |
@@ -52,8 +74,11 @@ arniko scan --target . --no-graph
 With `--format json` or `--format sarif`, stdout carries the document and nothing
 else. Progress and the scanner summary go to stderr, so the output pipes.
 
-Exit 0 when the scan completed with no critical finding. Exit 1 when a critical
-finding was reported, or when no scanner completed.
+The exit contract for `scan` and `ci` has four codes. Exit 0 means the scan
+completed and no finding crossed the gate. Exit 1 means a finding crossed the
+gate, or the scan failed after its scanners ran. Exit 2 means the result is
+inconclusive: no scanner completed, some requested scanners did not finish, or
+every finding is `unknown`. Exit 3 is a usage or configuration error.
 
 ## `ci`
 
@@ -164,10 +189,12 @@ arniko sbom > bom.cdx.json
 arniko sbom --target . --output sbom/
 ```
 
-CycloneDX 1.5, built from `pnpm-lock.yaml`. Name, version and purl come from the
-resolved package set. Hashes are the lockfile's `resolution.integrity` values,
-decoded to hex. Licences are read from each installed package's own
-`package.json`.
+CycloneDX 1.6 (the default) or SPDX 2.3, built from the lockfile or manifest of
+every supported ecosystem in the tree, including `pnpm-lock.yaml`, requirements
+files, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock` and `pom.xml`.
+Name, version and purl come from the resolved package set. Hashes are the
+lockfile's integrity values, decoded to hex. Licences are read from each
+installed package's own `package.json`.
 
 A licence that cannot be read is omitted and counted on stderr. Nothing is filled
 in with a default.

@@ -20,7 +20,7 @@ election, no shared work queue and no replica coordination. `src/app.ts` builds
 one Hono app, and the queue lives in the orchestrator's memory.
 
 **No hosted public tier.** Nothing is served at a public address. `package.json`
-names `@dirgha/arniko`, and the package is not on npm. The site you are reading
+names `@dirgha/arniko` 0.3.1, which is published on npm. The site you are reading
 is built from the repository and is not published either.
 
 **No managed service.** The licence gate in `src/scanners/licensing.ts` reads
@@ -29,8 +29,11 @@ That gate exists for a deployment that does not exist yet.
 
 ## Analysis
 
-**Reachability covers fourteen languages.** TypeScript, JavaScript, Python 3,
-Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust, with JSX partial.
+**Reachability covers thirty-three languages.** The core languages are TypeScript,
+JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and
+Rust. The rest are Bash, Lua, JSON, XML, YAML, HTML, R, Lisp, Clojure, Scheme,
+Julia, OCaml, Cairo, Circom, Jsonnet, Solidity, Move, Hack and Dart, with JSX
+partial.
 `src/graph/languages.ts` lists them and nothing else selects a parser. Rust call
 graphs read `crate::` paths, `impl` methods, and the handler declarations of
 Actix, Axum, Rocket, Warp and Tonic.
@@ -95,8 +98,8 @@ source of false negatives in the recorded validation.
 
 **No points-to analysis.** Taint follows member paths, not heap objects.
 
-**Twenty-eight of the thirty-six adapters need something you must provide.**
-Twenty need a binary on `PATH`, eight call a service or a provider endpoint,
+**Twenty-nine of the thirty-seven adapters need something you must provide.**
+Twenty-one need a binary on `PATH`, eight call a service or a provider endpoint,
 and eight run inside Arniko. A scan in a bare container reports almost every
 adapter `skipped`.
 

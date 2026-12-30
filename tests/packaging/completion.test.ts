@@ -16,7 +16,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,7 +106,7 @@ function helpCommands(): string[] {
  * `benchmark` and `deps` print their own wording.
  */
 function refused(stderr: string): boolean {
-  return /unknown option/i.test(stderr);
+  return /unknown (option|flag)/i.test(stderr);
 }
 
 /**
@@ -188,6 +188,16 @@ describe('completion scripts', () => {
       expect({ shell, detail: parsed.detail }).toEqual({ shell, detail: '' });
     }, 120_000);
   }
+
+  it('lists every command the CLI dispatches in its help text', () => {
+    const source = readFileSync(join(repoRoot, 'src', 'cli.ts'), 'utf8');
+    const start = source.indexOf('switch (args.command)');
+    const end = source.indexOf('default:', start);
+    const dispatched = [...source.slice(start, end).matchAll(/case '([a-z][a-z-]*)':/g)].map((match) => match[1] ?? '');
+    const listed = new Set(helpCommands());
+    expect(dispatched.length).toBeGreaterThan(10);
+    expect(dispatched.filter((name) => !listed.has(name))).toEqual([]);
+  });
 
   it('offers every command the help text lists', () => {
     const offered = new Set(COMMANDS.map((command) => command.name));
