@@ -468,6 +468,8 @@ export class ArnikoOrchestrator {
   /** Opened on first use, so a process with no database never loads the driver. */
   private persistence: Persistence | null = null;
   private openingPersistence: Promise<Persistence | null> | null = null;
+  /** The first open resolved to no database; never read the environment again. */
+  private persistenceAbsent = false;
   /** Set by `close()`: after it, nothing is persisted again. */
   private databaseClosed = false;
   private concurrency: number;
@@ -574,8 +576,12 @@ export class ArnikoOrchestrator {
     // would let a scan be admitted into memory and then have its row looked for
     // in a database, which is a scan that vanishes rather than a scan that was
     // never stored.
-    if (this.persistence || this.openingPersistence) return true;
-    if (this.databaseClosed) return false;
+    if (this.persistence) return true;
+    if (this.databaseClosed || this.persistenceAbsent) return false;
+    // A still-open promise is an answer in progress, not an absence: the scan
+    // starts on the database path while the pool opens. The memo used to stay
+    // truthy after it resolved null, which claimed a database forever.
+    if (this.openingPersistence) return true;
     return Boolean(process.env.ARNIKO_DATABASE_URL || process.env.DATABASE_URL);
   }
 
@@ -587,7 +593,10 @@ export class ArnikoOrchestrator {
    * pool, and `testConnection` waits on the same promise the writers use.
    */
   private persistenceFor(): Promise<Persistence | null> {
-    this.openingPersistence ??= this.openPersistence();
+    this.openingPersistence ??= this.openPersistence().then((persistence) => {
+      if (persistence === null) this.persistenceAbsent = true;
+      return persistence;
+    });
     return this.openingPersistence;
   }
 
@@ -984,6 +993,7 @@ export class ArnikoOrchestrator {
     // client whose pool is ended and throws, where the contract for a closed
     // orchestrator is that it reads from memory like a scan with no database.
     this.openingPersistence = null;
+    this.persistenceAbsent = false;
     await store?.close();
   }
 

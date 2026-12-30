@@ -10,6 +10,7 @@ Patch release: security hardening from the SAL-241 audit plus scanner logic
 fixes.
 
 ### Fixed
+- **Orchestrator persistence memo and SBOM validator crashes from the SAL-241 audit (SANC-605).** `hasDatabase` no longer treats the `openingPersistence` promise as a database after it resolved `null`; the first null open is remembered as absent, so a process without a database URL stops claiming one. `validateSbomStructure` reports malformed `components`/`dependencies` (non-arrays, null entries, non-array `hashes`/`dependsOn`) as errors instead of throwing a `TypeError`, and `timestampFromEnv` rejects a `SOURCE_DATE_EPOCH` that is not a safe integer or does not name a valid date. `tests/supplychain/sbom.test.ts` and `tests/orchestrator-persistence-memo.test.ts` pin both.
 - **Scanner logic cluster (SANC-605).** `RebuffScanner` keeps per-check
   heuristic, canary and vector findings; `ToolAttestationScanner` hashes the
   same `{name, description, parameters}` payload as `computeToolHash`;
