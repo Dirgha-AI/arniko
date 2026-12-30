@@ -153,4 +153,4 @@ The mapping is evidence for your own review, not a certification.
 - **Security:** email [hello@dirgha.ai](mailto:hello@dirgha.ai) with `SECURITY` in the subject
 - **Dirgha:** [github.com/Dirgha-AI/dirgha](https://github.com/Dirgha-AI/dirgha)
 
-Apache-2.0 OR MPL-2.0, at your choice.
+Apache-2.0.

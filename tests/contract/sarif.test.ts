@@ -144,7 +144,7 @@ describe('the rule source a merged finding carries', () => {
     const provenance = (id: string, ref: string) => ({
       id,
       origin: 'first-party' as const,
-      licence: 'Apache-2.0 OR MPL-2.0',
+      licence: 'Apache-2.0',
       redistributable: true,
       commercialUse: true,
       ref,
@@ -202,7 +202,7 @@ describe('the rule source a merged finding carries', () => {
             ruleSource: {
               id: 'arniko-core',
               origin: 'first-party',
-              licence: 'Apache-2.0 OR MPL-2.0',
+              licence: 'Apache-2.0',
               redistributable: true,
               commercialUse: true,
               ref: 'rules/first-party',

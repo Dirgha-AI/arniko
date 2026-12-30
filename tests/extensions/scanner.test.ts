@@ -43,7 +43,7 @@ describe('the registry', () => {
     expect(entry).toBeDefined();
     expect(entry?.adapter).toBe('ExtensionChecksScanner');
     expect(entry?.transport).toBe('in-process');
-    expect(entry?.licence.spdx).toBe('Apache-2.0 OR MPL-2.0');
+    expect(entry?.licence.spdx).toBe('Apache-2.0');
   });
 });
 

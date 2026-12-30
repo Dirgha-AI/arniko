@@ -262,7 +262,7 @@ describe('a registry set is opt-in and its findings record the source', () => {
       expect(bySource.get('arniko.sql-injection.python')).toMatchObject({
         id: 'arniko-core',
         origin: 'first-party',
-        licence: 'Apache-2.0 OR MPL-2.0',
+        licence: 'Apache-2.0',
         ref: firstPartyRulesDir(),
       });
       expect(bySource.get('generic.secrets.aws-key')).toMatchObject({
@@ -358,7 +358,7 @@ describe('the finding carries its rule’s provenance into the contract', () => 
           ruleSource: {
             id: 'arniko-core',
             origin: 'first-party',
-            licence: 'Apache-2.0 OR MPL-2.0',
+            licence: 'Apache-2.0',
             redistributable: true,
             commercialUse: true,
             ref: 'rules/first-party',
@@ -381,7 +381,7 @@ describe('the finding carries its rule’s provenance into the contract', () => 
     expect(firstParty?.ruleSource).toEqual({
       id: 'arniko-core',
       origin: 'first-party',
-      licence: 'Apache-2.0 OR MPL-2.0',
+      licence: 'Apache-2.0',
       redistributable: true,
       commercialUse: true,
       ref: 'rules/first-party',

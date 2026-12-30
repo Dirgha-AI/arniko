@@ -8,7 +8,7 @@ members = [
 [workspace.package]
 version = "0.4.0"
 edition = "2021"
-license = "Apache-2.0 OR MPL-2.0"
+license = "Apache-2.0"
 repository = "https://github.com/Dirgha-AI/arniko"
 authors = ["Salik Shah <salik@dirgha.ai>", "Sabin Ranjit <sabin@dirgha.ai>"]
 keywords = ["security", "sarif", "sbom", "cyclonedx", "vex"]

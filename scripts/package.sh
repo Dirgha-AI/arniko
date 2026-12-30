@@ -152,7 +152,7 @@ build_deb() {
   install_completions "$stage"
 
   mkdir -p "$stage/usr/share/doc/arniko"
-  install -m 0644 "$ROOT/LICENSE" "$ROOT/LICENSE-MPL-2.0" "$stage/usr/share/doc/arniko/"
+  install -m 0644 "$ROOT/LICENSE" "$stage/usr/share/doc/arniko/"
   gzip -9 -n -c "$ROOT/packaging/debian/copyright" > "$stage/usr/share/doc/arniko/copyright"
 
   local installed_kb
@@ -185,7 +185,7 @@ build_rpm() {
   cp "$stage/usr/share/bash-completion/completions/arniko" "$srcdir/completions/arniko.bash"
   cp "$stage/usr/share/zsh/site-functions/_arniko" "$srcdir/completions/_arniko"
   cp "$stage/usr/share/fish/vendor_completions.d/arniko.fish" "$srcdir/completions/arniko.fish"
-  install -m 0644 "$ROOT/LICENSE" "$ROOT/LICENSE-MPL-2.0" "$srcdir/"
+  install -m 0644 "$ROOT/LICENSE" "$srcdir/"
 
   if command -v rpmbuild >/dev/null 2>&1; then
     build_rpm_locally "$srcdir"

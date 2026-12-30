@@ -30,7 +30,7 @@ The pattern rules exclude the safe shapes. SQLAlchemy requires a connection-like
 
 ## Consequences
 
-- A default install covers the nine classes offline. The rules are Apache-2.0 OR MPL-2.0. They need no registry fetch and no licence acceptance.
+- A default install covers the nine classes offline. The rules are Apache-2.0. They need no registry fetch and no licence acceptance.
 - The OWASP Python 0.1 default-install figure did not move: 56.6% TPR at 12.2% FPR, CWE-matched. The finding count stayed at 476. None of the new rules fires on the suite's cases. The OWASP Java default-install figure did not move either: 61.3% TPR at 8.5% FPR. On the Java suite the two markup rules report 96 findings on unlabelled suite files: 6 GitHub Actions pins and 90 missing-SRI tags. The Java finding count rose from 1,344 to 1,440. No labelled case changed.
 - The GitHub Actions rule reports every remote action pinned to a mutable tag. That includes `actions/*`. A repository that pins third-party actions but not GitHub's own will see those findings. The rule's limitation says so.
 - The SRI rule is a regex over HTML tags. It does not see a `<script>` element created by JavaScript. It does not verify a hash that is present.

@@ -2,7 +2,7 @@
 
 Arniko ships two knowledge graphs and one advisory snapshot as data. All three
 are separate works from the program and none is covered by the
-`Apache-2.0 OR MPL-2.0` licence that governs the code. The graphs are published
+`Apache-2.0` licence that governs the code. The graphs are published
 under **CC0-1.0**; the advisory snapshot is a redistribution of third-party
 records under their own licences.
 
