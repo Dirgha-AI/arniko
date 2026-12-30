@@ -55,6 +55,11 @@ happened: it found something, it ran and found nothing, or it broke.
   setting instead of asking the adapter to skip files. Recoverable per-file
   errors keep their findings and named errors rather than becoming success with
   an unexplained reduction in coverage.
+- **Targets and paths are arguments, never shell text.** A CLI adapter passes
+  caller-supplied paths, images and targets through the execution wrapper or
+  `execFile` as argument arrays, with `--` before positional targets and no
+  shell interpolation. Network adapters bound every `fetch` with an abort
+  timeout.
 - **A licence is a field on the registry entry.** A hosted deployment
   (`ARNIKO_DEPLOYMENT=hosted`) does not run a tool whose licence forbids it, and
   reports `skipped` with the licence named. A missing licence record is not
