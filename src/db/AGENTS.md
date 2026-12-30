@@ -23,8 +23,9 @@ migrations that generate it.
 - **Tenancy is a column, not a convention.** Every scan, finding and project
   belongs to an `organisation_id`, and every read filters on it.
 - **Tests use PGlite, not a real database**, through the same query API.
-- **`persistence.ts` is dead.** It imports `./gateway/services/neon`, which does
-  not exist, and nothing imports it. Do not build on it; wire it or delete it.
+- **`persistence.ts` loads on demand.** `src/orchestrator.ts` imports it with
+  `import()` only when a connection string or injected client exists, so a scan
+  with no database never loads the driver.
 
 ## Tests
 

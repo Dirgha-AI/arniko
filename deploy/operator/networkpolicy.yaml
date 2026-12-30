@@ -1,0 +1,32 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: arniko-operator
+  namespace: security
+  labels:
+    app.kubernetes.io/name: arniko-operator
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: arniko-operator
+  policyTypes:
+    - Ingress
+    - Egress
+  # The operator serves nothing, so it accepts no inbound connection.
+  ingress: []
+  egress:
+    # DNS, so the operator can resolve the API and any registry it pulls from.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # HTTPS to the Kubernetes API, and to a container registry when a resource
+    # scans an image. The API server is not a pod, so no pod selector names it.
+    - ports:
+        - protocol: TCP
+          port: 443
