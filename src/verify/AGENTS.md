@@ -28,6 +28,9 @@ nothing else produces it.
   failure into a finding's `reason`.
 - **Four CWEs have templates**: `CWE-89`, `CWE-78`, `CWE-22`, `CWE-95`. Anything
   else is refused with a reason, never guessed at.
+- **Generated source escapes every JavaScript line terminator.** `escapeJs`
+  escapes CR, LF, U+2028 and U+2029 so a payload cannot break out of a quoted
+  literal.
 - **Framework detection reads manifests and nothing else.** No framework is
   inferred from a filename; an unreadable manifest is reported.
 - **The proof record carries the evidence a reviewer needs**: the assertion, the
