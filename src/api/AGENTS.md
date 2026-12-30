@@ -22,8 +22,8 @@ first, acts inside that principal's organisation, and audits what it did.
 - **A refused scan is `503` with `Retry-After` while draining**, and `403` when
   the role cannot scan. Neither is an empty findings list.
 - **A pool is never created per request.** The dashboard uses the injected
-  `ArnikoDb`; `dashboard-real.ts` and `db/persistence.ts` are unwired leftovers
-  and are not part of the surface (see `docs/testing.md`).
+  `ArnikoDb`; the orchestrator opens `db/persistence.ts` lazily only when a
+  database is configured.
 
 ## Tests
 

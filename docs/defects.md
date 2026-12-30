@@ -12,11 +12,11 @@ than a label.
 | D-001 | A failed analysis read as a clean one (the false-clean class) | `src/scanners/` | Defect — product claim | Closed | 1 |
 | D-002 | `unreachable` read as "no route exists" rather than "the graph found none" | `src/graph/`, `src/judge/` | Risk — absence claim | Accepted risk | 2 |
 | D-003 | A stale comment describes the graph as unlanded | `src/judge/protocol.ts:27` | Question — documentation | Closed | 2 |
-| D-004 | Two files import modules that do not exist and nothing loads them | `src/db/persistence.ts:2`, `src/api/dashboard-real.ts:3` | Defect — dead code with a broken import | Open | 5 |
+| D-004 | Two files import modules that do not exist and nothing loads them | `src/db/persistence.ts:2`, `src/api/dashboard-real.ts:3` | Defect — dead code with a broken import | Closed | 5 |
 | D-005 | Six directories contain unwired scaffolding | `src/security/`, `src/monitors/`, `src/services/`, `src/ci/`, `src/performance/`, `src/integrations/` | Risk — claims we cannot back | Open | per module |
 | D-006 | The default coverage measures six units and floors five; nothing measures the rest, and the graph has no floor | `vitest.config.ts:28-52`, `vitest.audit.config.ts` | Risk — silent regression | Open | 2 |
 | D-007 | The README asserted test counts and a badge no command produces | `README.md` | Question — unsupported claim | Closed | 7 |
-| D-008 | `src/performance/batch-scanner.ts` is a scanner-shaped stub returning no findings | `src/performance/batch-scanner.ts:16` | Defect if adopted — false clean | Open | 7 |
+| D-008 | `src/performance/batch-scanner.ts` is a scanner-shaped stub returning no findings | `src/performance/batch-scanner.ts:16` | Defect if adopted — false clean | Closed | 7 |
 | D-009 | The README source tree lists a directory that does not exist and describes four modules as something they are not | `README.md:168-216` | Question — unsupported claim | Closed | 7 |
 | D-011 | A suppressed finding left no record: the scan dropped every rule application | `src/orchestrator.ts`, `src/contract/normalise.ts` | Defect — silent narrowing | Closed | 1 |
 | D-012 | The fixture-capture merge that preserves other tools' versions has no test | `scripts/capture-scanner-fixtures.mjs:271-281` | Risk — a capture can drop a version silently | Open | 1 |
@@ -150,14 +150,18 @@ import time.
 They are dead, not disabled. Fix is deletion as part of the post-release
 restructuring (ADR-0010), or wiring them with a test that proves the path.
 
+**Closed.** `src/api/dashboard-real.ts` is deleted. `src/db/persistence.ts` is
+the orchestrator's lazy persistence import (`src/orchestrator.ts`) and its
+imports resolve. `tests/honesty/source-integrity.test.ts` fails on any relative
+import under `src/` that names no file.
+
 ## D-005 — unwired modules
 
 `src/security/sif.ts`, `src/security/dast-authorization.ts`,
 `src/security/tool-attestation.ts` and `src/monitors/` (eBPF analyzer and
 loader, runtime governance) have no production importer. Nor do
 `src/services/lightningBilling.ts`, `src/ci/github-action.ts`,
-`src/integrations/alerts.ts`, `bucky-mesh.ts`, `githubActions.ts` and
-`src/performance/batch-scanner.ts`.
+`src/integrations/alerts.ts`, `bucky-mesh.ts` and `githubActions.ts`.
 
 Some have tests that drive them directly. That shows the code works but not that
 the product uses it. The department rule is wire or delete
@@ -213,6 +217,10 @@ returns to the README. Closed because reverting it fails a test.
 Its `scanBatch` returns a result per repository with an empty finding list and
 no error. It is unwired today, which is the only reason it is not a shipped
 false clean. If it is ever adopted as-is, it is D-001 with a progress bar.
+
+**Closed.** The stub is deleted. A future batch runner calls `ArnikoOrchestrator`
+instead of cloning and returning an empty list. `tests/honesty/source-integrity.test.ts`
+fails on a run-scanners-here placeholder under `src/`.
 
 ## D-016 — coverage read from the artefact, not from the work
 
