@@ -5,8 +5,8 @@ sidebar_position: 3
 
 # Release status
 
-**Status: Preview.** The source is available today. `@dirgha/arniko` 0.3.1 is
-published on npm, and 0.4.0 is prepared and its tag is not created yet.
+**Status: Preview.** The source is available today. `@dirgha/arniko` 0.4.0 is
+published on npm and tagged `v0.4.0`.
 
 What is verified, and what is waiting.
 
