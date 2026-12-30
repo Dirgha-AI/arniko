@@ -47,7 +47,7 @@ describe('the Azure Pipelines template', () => {
     };
     expect(parsed.pr.branches.include).toContain('main');
     expect(parsed.steps.length).toBeGreaterThan(3);
-    expect(rendered.content).toContain('ARNIKO_SHA256: cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39');
+    expect(rendered.content).toContain('ARNIKO_SHA256: a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f');
     expect(rendered.content).toContain('--fail-on exploitable:critical,reachable:critical');
   });
 

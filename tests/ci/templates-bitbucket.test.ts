@@ -45,7 +45,7 @@ describe('the Bitbucket Pipelines template', () => {
     };
     expect(parsed.definitions.steps.length).toBe(1);
     expect(parsed.pipelines['pull-requests']).toBeDefined();
-    expect(rendered.content).toContain('cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39');
+    expect(rendered.content).toContain('a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f');
     expect(rendered.content).toContain('--fail-on exploitable:critical,reachable:critical');
   });
 

@@ -217,7 +217,7 @@ exit 0
     // recorded from the tag build (SHA256SUMS) and pinned here afterwards.
     // Written out here so an edit to the template that leaves the pin behind
     // fails.
-    expect(workflow).toContain('ARNIKO_SHA256: cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39');
+    expect(workflow).toContain('ARNIKO_SHA256: a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f');
     expect(workflow).toMatch(/sha256sum -c -/);
     expect(workflow).not.toMatch(/\|\s*sh\b/);
   });

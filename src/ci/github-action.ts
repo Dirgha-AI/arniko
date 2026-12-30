@@ -36,7 +36,7 @@
  */
 export const RELEASE_VERSION = '0.4.0';
 export const RELEASE_TARBALL = `dirgha-arniko-${RELEASE_VERSION}.tgz`;
-export const RELEASE_SHA256 = 'cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39';
+export const RELEASE_SHA256 = 'a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f';
 
 /** The release URL the pin above refers to. */
 export const RELEASE_URL_EXAMPLE = `https://github.com/Dirgha-AI/arniko/releases/download/v${RELEASE_VERSION}`;
