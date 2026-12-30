@@ -19,7 +19,7 @@
  *   convention, not this module's business.
  */
 
-import { readFileSync } from 'fs';
+import { readFileSync, realpathSync } from 'fs';
 import { isAbsolute, relative, resolve } from 'path';
 import { parsePyFile } from '../../graph/parse/python.js';
 import type { RouteRec } from '../../graph/types.js';
@@ -157,9 +157,32 @@ export async function requestTarget(options: {
     };
   }
 
-  const source = readFileSync(options.absolutePath, 'utf8');
-  const rel = isAbsolute(options.absolutePath) ? relative(options.projectRoot, options.absolutePath) : options.absolutePath;
-  if (rel.startsWith('..') || rel.length === 0) return { ok: false, reason: `${options.absolutePath} is outside the project root` };
+  const root = resolve(options.projectRoot);
+  const abs = resolve(root, options.absolutePath);
+  const lexicalRel = relative(root, abs);
+  const lexicalSegments = lexicalRel.split(/[\\/]/);
+  if (lexicalRel.length === 0 || isAbsolute(lexicalRel) || lexicalSegments[0] === '..') {
+    return { ok: false, reason: `${options.absolutePath} is outside the project root` };
+  }
+  let realRoot: string;
+  let realAbs: string;
+  try {
+    realRoot = realpathSync(root);
+    realAbs = realpathSync(abs);
+  } catch (error) {
+    return { ok: false, reason: `cannot read ${options.absolutePath}: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  const rel = relative(realRoot, realAbs);
+  const segments = rel.split(/[\\/]/);
+  if (rel.length === 0 || isAbsolute(rel) || segments[0] === '..') {
+    return { ok: false, reason: `${options.absolutePath} is outside the project root` };
+  }
+  let source: string;
+  try {
+    source = readFileSync(realAbs, 'utf8');
+  } catch (error) {
+    return { ok: false, reason: `cannot read ${options.absolutePath}: ${error instanceof Error ? error.message : String(error)}` };
+  }
 
   const parsed = await parsePyFile(rel, source);
   const functions = parsed.functions.map((fn) => ({ id: fn.id, startLine: fn.startLine, endLine: fn.endLine }));

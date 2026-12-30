@@ -9,7 +9,7 @@
  * finding.
  */
 
-import { mkdtempSync, writeFileSync } from 'fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
@@ -183,5 +183,59 @@ def init(app):
     const value = 'q1234;printf X >/tmp/arniko-1234.txt';
     expect(encodeCookieValue(value)).toContain('%3B');
     expect(encodeCookieValue(value)).toContain('%20');
+  });
+});
+
+describe('request target containment', () => {
+  it('refuses a path outside the project root before reading it', async () => {
+    const root = project({ 'case.py': CASE });
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: join(root, '..', 'outside.py'),
+      line: 1,
+      language: 'python',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toMatch(/outside the project root/);
+  });
+
+  it('refuses a dot-dot traversal relative to the root', async () => {
+    const root = project({ 'case.py': CASE });
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: '../outside.py',
+      line: 1,
+      language: 'python',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toMatch(/outside the project root/);
+  });
+
+  it('refuses a symlink inside the root that points outside it', async () => {
+    const root = project({ 'case.py': CASE });
+    const outsideRoot = project({ 'outside.py': CASE });
+    symlinkSync(join(outsideRoot, 'outside.py'), join(root, 'linked.py'));
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: join(root, 'linked.py'),
+      line: 11,
+      language: 'python',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toMatch(/outside the project root/);
+  });
+
+  it('keeps a file whose name begins with two dots inside the root', async () => {
+    const root = project({ '..case.py': CASE });
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: join(root, '..case.py'),
+      line: 11,
+      language: 'python',
+    });
+    expect(result.ok).toBe(true);
   });
 });
