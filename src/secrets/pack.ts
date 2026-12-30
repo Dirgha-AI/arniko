@@ -129,6 +129,22 @@ function requireString(value: unknown, field: string, id: string): string {
 const ENCODINGS: readonly SecretEncoding[] = ['base64', 'base64url', 'hex', 'url'];
 const CONFIDENCE_RANK: Record<string, number> = { low: 1, medium: 2, high: 3 };
 
+function confidenceRank(value: unknown): number | undefined {
+  return typeof value === 'string' && Object.hasOwn(CONFIDENCE_RANK, value) ? CONFIDENCE_RANK[value] : undefined;
+}
+
+function isTable(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringArray(value: unknown, field: string, id: string): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+    throw new Error(`${SECRET_PACK_ID}: ${id} '${field}' must be an array of strings`);
+  }
+  return value as string[];
+}
+
 /**
  * Reads the decode block, or refuses the pack.
  *
@@ -138,14 +154,20 @@ const CONFIDENCE_RANK: Record<string, number> = { low: 1, medium: 2, high: 3 };
  */
 export function compileDecode(raw: unknown, rules: CompiledRule[]): CompiledDecodePolicy | undefined {
   if (raw === undefined || raw === null) return undefined;
+  if (!isTable(raw)) {
+    throw new Error(`${SECRET_PACK_ID}: the decode policy must be a table`);
+  }
   const policy = raw as Partial<DecodePolicy>;
+  if (policy.encodings !== undefined && !Array.isArray(policy.encodings)) {
+    throw new Error(`${SECRET_PACK_ID}: the decode policy's encodings must be an array`);
+  }
 
   const encodings: SecretEncoding[] = [];
   for (const encoding of policy.encodings ?? []) {
-    if (!ENCODINGS.includes(encoding)) {
+    if (typeof encoding !== 'string' || !ENCODINGS.includes(encoding as SecretEncoding)) {
       throw new Error(`${SECRET_PACK_ID}: the decode policy names '${String(encoding)}', which this detector cannot unwrap`);
     }
-    if (!encodings.includes(encoding)) encodings.push(encoding);
+    if (!encodings.includes(encoding as SecretEncoding)) encodings.push(encoding as SecretEncoding);
   }
   if (encodings.length === 0) {
     throw new Error(`${SECRET_PACK_ID}: the decode policy names no encodings, so it would decode nothing`);
@@ -157,13 +179,14 @@ export function compileDecode(raw: unknown, rules: CompiledRule[]): CompiledDeco
   }
 
   const confidence = policy.confidence ?? 'high';
-  if (CONFIDENCE_RANK[confidence] === undefined) {
+  const confidenceLevel = confidenceRank(confidence);
+  if (confidenceLevel === undefined) {
     throw new Error(`${SECRET_PACK_ID}: the decode policy's confidence must be high, medium or low`);
   }
-  const floor = CONFIDENCE_RANK[confidence] ?? 3;
+  const floor = confidenceLevel;
   const ruleIds = new Set(
     rules
-      .filter((rule) => (CONFIDENCE_RANK[rule.confidence] ?? 0) >= floor)
+      .filter((rule) => (confidenceRank(rule.confidence) ?? 0) >= floor)
       .map((rule) => rule.id)
   );
   if (ruleIds.size === 0) {
@@ -262,7 +285,11 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
     throw new Error(`${SECRET_PACK_ID}: the pack file declares no '# version:' header, so a finding cannot cite it`);
   }
 
-  const document = parse(text) as { rules?: unknown; denylist?: unknown; decode?: unknown; allowlists?: unknown } | null;
+  const parsedDocument: unknown = parse(text);
+  if (parsedDocument !== null && parsedDocument !== undefined && !isTable(parsedDocument)) {
+    throw new Error(`${SECRET_PACK_ID}: the pack file must hold a mapping`);
+  }
+  const document = parsedDocument as { rules?: unknown; denylist?: unknown; decode?: unknown; allowlists?: unknown } | null;
   const rawRules = Array.isArray(document?.rules) ? (document?.rules as unknown[]) : [];
   const rawDenylist = Array.isArray(document?.denylist) ? (document?.denylist as unknown[]) : [];
   if (rawRules.length === 0) {
@@ -270,8 +297,13 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
   }
 
   const rules: CompiledRule[] = rawRules.map((entry) => {
+    if (!isTable(entry)) {
+      throw new Error(`${SECRET_PACK_ID}: a rule entry must be a table`);
+    }
     const rule = entry as Partial<SecretRule>;
     const ruleId = requireString(rule.id, 'id', '(unnamed rule)');
+    const keywords = stringArray(rule.keywords, 'keywords', ruleId);
+    const cwe = stringArray(rule.cwe, 'cwe', ruleId);
     const regex = requireString(rule.regex, 'regex', ruleId);
     if (rule.secretGroup !== undefined && (!Number.isInteger(rule.secretGroup) || rule.secretGroup < 0)) {
       throw new Error(`${SECRET_PACK_ID}: ${ruleId} has an invalid secretGroup`);
@@ -289,8 +321,8 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
       ...(rule as SecretRule),
       id: ruleId,
       regex,
-      keywords: (rule.keywords ?? []).map((keyword) => keyword.toLowerCase()),
-      cwe: rule.cwe ?? [],
+      keywords: keywords.map((keyword) => keyword.toLowerCase()),
+      cwe,
       pattern: compilePattern(regex, rule.multiline === true),
       allowlists: compileRuleAllowlists(entry as Record<string, unknown>, ruleId),
       ...(pathPattern !== undefined ? { pathPattern } : {}),
@@ -302,6 +334,9 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
     throw new Error(`${SECRET_PACK_ID}: two rules share an id`);
   }
   for (const rule of rules) {
+    if (rule.components !== undefined && !Array.isArray(rule.components)) {
+      throw new Error(`${SECRET_PACK_ID}: ${rule.id} 'components' must be an array of tables`);
+    }
     const components = rule.components ?? [];
     // The detector keeps one partner per match. A rule that declared two would
     // report with one of them and lose the other silently, so the shape is
@@ -310,6 +345,9 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
       throw new Error(`${SECRET_PACK_ID}: ${rule.id} declares ${components.length} components; the detector pairs one`);
     }
     for (const component of components) {
+      if (!isTable(component) || typeof component.id !== 'string') {
+        throw new Error(`${SECRET_PACK_ID}: ${rule.id} has a component entry with no id`);
+      }
       if (!ids.has(component.id)) {
         throw new Error(`${SECRET_PACK_ID}: ${rule.id} pairs with ${component.id}, which the pack does not declare`);
       }
@@ -327,15 +365,19 @@ export function compilePack(text: string, fallbackId = SECRET_PACK_ID): Compiled
   }
 
   const denylist: CompiledDenylistEntry[] = rawDenylist.map((entry) => {
+    if (!isTable(entry)) {
+      throw new Error(`${SECRET_PACK_ID}: a denylist entry must be a table`);
+    }
     const item = entry as Partial<DenylistEntry>;
     const denyId = requireString(item.id, 'id', '(unnamed denylist entry)');
     const regex = requireString(item.regex, 'regex', denyId);
+    const keywords = stringArray(item.keywords, 'keywords', denyId);
     return {
       id: denyId,
       provider: item.provider ?? 'generic',
       reason: requireString(item.reason, 'reason', denyId),
       regex,
-      keywords: (item.keywords ?? []).map((keyword) => keyword.toLowerCase()),
+      keywords: keywords.map((keyword) => keyword.toLowerCase()),
       pattern: compilePattern(regex),
     };
   });
