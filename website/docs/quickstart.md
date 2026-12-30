@@ -23,7 +23,7 @@ node dist/cli.js --version
 native VEX addon, and skips that step when no Rust toolchain is present. To skip
 it deliberately, set `ARNIKO_SKIP_NATIVE_BUILD=1`.
 
-The package is `@dirgha/arniko` at 0.4.0, published on npm and tagged `v0.4.0`,
+The package is `@dirgha/arniko` at 0.4.1, prepared for the next patch release (0.4.0 is published on npm and tagged `v0.4.0`),
 so `npm install -g @dirgha/arniko` installs it. Run `node dist/cli.js` from the
 checkout, or link it with `pnpm link --global`.
 

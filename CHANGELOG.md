@@ -4,6 +4,34 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-30
+
+Patch release: security hardening from the SAL-241 audit plus scanner logic
+fixes.
+
+### Fixed
+- **Scanner logic cluster (SANC-605).** `RebuffScanner` keeps per-check
+  heuristic, canary and vector findings; `ToolAttestationScanner` hashes the
+  same `{name, description, parameters}` payload as `computeToolHash`;
+  `SIGNALS.codeql.empty` reads `results` inside each SARIF run; and
+  `PurpleLlamaScanner` treats an empty model answer as an error instead of the
+  1.0 default.
+- **Secret validation responses are bounded and scrubbed** of every credential
+  form (composite and encoded variants), and an AWS 5xx/429 is classified as a
+  transport failure before body inspection.
+- **DAST ownership verification no longer becomes an SSRF probe** (rejects
+  localhost and private addresses, forbids redirects and non-443 ports, bounds
+  timeout and body).
+- **Git clone, TOML rules and generated JavaScript escape untrusted input.**
+- **Scanner target arguments and secret redaction are hardened** (no shell in
+  Snyk/container/IaC scans, explicit `docker://` for TruffleHog, bounded fetch
+  timeouts in Vigil and PurpleLlama).
+
+### Changed
+- **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is licensed under
+  Apache-2.0 only. Releases already distributed keep the licence they shipped
+  under.
+
 ### Fixed
 - **Scanner logic cluster from the SAL-241 audit (SANC-605).** `RebuffScanner` now returns the per-check heuristic, canary and vector findings beside the aggregate score instead of dropping them after building them; `ToolAttestationScanner.attestToolDescription` hashes the same `{name, description, parameters}` payload as the public `computeToolHash`, so a known-good hash can match; `SIGNALS.codeql.empty` reads `results` inside each SARIF run (like detekt) so a clean `runs: [{results: []}]` is clean and a non-array `results` throws; and `PurpleLlamaScanner` treats an empty model answer as an error instead of scoring the 1.0 default. `tests/scanners/scanner-logic.test.ts` and `tests/scanners/rebuff.test.ts` pin each fix.
 - **Secret validation response handling is bounded and scrubbed of every credential form.** `src/secrets/validate.ts` reads at most 64 KiB of a provider response instead of buffering an unbounded body, scrubs composite-match components and their URL/base64/Basic encoded forms from every reason text, and classifies an AWS 5xx or 429 response as a transport failure before it inspects the body for `ExpiredToken`. `tests/secrets/validation.test.ts` covers the composite/encoded scrub, the bounded stream read and the 5xx ordering.

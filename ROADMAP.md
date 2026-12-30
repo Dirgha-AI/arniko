@@ -1,7 +1,7 @@
 # Roadmap
 
 Scope: this repository, the source of Dirgha Scan (Arniko). The current release
-line is `@dirgha/arniko` 0.4.0, Preview.
+line is `@dirgha/arniko` 0.4.1, Preview.
 
 ## Today
 

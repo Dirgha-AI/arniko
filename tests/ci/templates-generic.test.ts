@@ -31,7 +31,7 @@ describe('the generic CI provider template', () => {
   it('names the portable shell file and installs the pinned tarball', () => {
     expect(rendered.name).toBe('generic');
     expect(rendered.file).toBe('arniko-ci-generic.sh');
-    expect(rendered.content).toContain('dirgha-arniko-0.4.0.tgz');
+    expect(rendered.content).toContain('dirgha-arniko-0.4.1.tgz');
     expect(rendered.content).toContain('a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f');
     expect(rendered.content).toContain('sha256sum -c -');
     expect(rendered.content).toContain('npm install -g');

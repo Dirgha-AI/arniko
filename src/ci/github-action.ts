@@ -25,7 +25,7 @@
  *
  * Bump VERSION and SHA256 together with a release. A stale pair fails the
  * install loudly instead of quietly running last year's scanner. The sha256
- * below is the prepared 0.4.0 release tarball; the published digest is recorded
+ * below is the prepared 0.4.1 release tarball; the published digest is recorded
  * from the tag build (SHA256SUMS) and pinned here afterwards. Regenerate it
  * with `./scripts/package.sh pins <asset>` after any rebuild.
  *
@@ -34,7 +34,7 @@
  * `RELEASE_URL_EXAMPLE`. That switch is a separate change; the required
  * variable stays the honest form until then.
  */
-export const RELEASE_VERSION = '0.4.0';
+export const RELEASE_VERSION = '0.4.1';
 export const RELEASE_TARBALL = `dirgha-arniko-${RELEASE_VERSION}.tgz`;
 export const RELEASE_SHA256 = 'a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f';
 

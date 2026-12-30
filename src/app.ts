@@ -192,7 +192,7 @@ function createHealthCheck(
     const body = {
       status: queue.draining ? 'draining' : 'ok',
       service: 'arniko',
-      version: '0.4.0',
+      version: '0.4.1',
       commit: buildCommit(),
       engine: engine.label,
       engine_detail: engine.detail,

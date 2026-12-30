@@ -18,7 +18,7 @@ test = false
 doctest = false
 
 [dependencies]
-dtrack-rs = { version = "0.4.0", path = "../dtrack-rs" }
+dtrack-rs = { version = "0.4.1", path = "../dtrack-rs" }
 napi = { version = "3.16", default-features = false, features = ["napi8"] }
 napi-derive = "3.5"
 serde = { workspace = true }

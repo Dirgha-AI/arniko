@@ -534,7 +534,7 @@ export function createScanRoutes(deps: ScanRouteDeps): Hono<ApiEnv> {
         tool: {
           driver: {
             name: 'Arniko',
-            version: '0.4.0',
+            version: '0.4.1',
             informationUri: 'https://arniko.security'
           }
         },
