@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parse as parseYaml } from 'yaml';
+import { parse as parseYaml, parseAllDocuments } from 'yaml';
 import { TARGET_TYPES, parseScanSpec } from '../../src/operator/crd.js';
 
 const crd = parseYaml(readFileSync(new URL('../../deploy/operator/crd.yaml', import.meta.url), 'utf8')) as {
@@ -86,5 +86,157 @@ describe('the ArnikoScan CRD', () => {
       targetType: 'repository',
       schedule: '0 3 * * *',
     });
+  });
+});
+
+interface OperatorDeployment {
+  kind: string;
+  metadata: { name: string; namespace: string };
+  spec: {
+    template: {
+      metadata: { labels: Record<string, string> };
+      spec: {
+        serviceAccountName: string;
+        automountServiceAccountToken?: boolean;
+        securityContext?: {
+          runAsNonRoot?: boolean;
+          seccompProfile?: { type?: string };
+        };
+        containers: Array<{
+          name: string;
+          image: string;
+          imagePullPolicy?: string;
+          command?: string[];
+          args: string[];
+          resources?: {
+            requests?: Record<string, string>;
+            limits?: Record<string, string>;
+          };
+          securityContext?: {
+            allowPrivilegeEscalation?: boolean;
+            readOnlyRootFilesystem?: boolean;
+            capabilities?: { drop?: string[] };
+            seccompProfile?: { type?: string };
+          };
+          livenessProbe?: { exec?: { command?: string[] } };
+          readinessProbe?: { exec?: { command?: string[] } };
+          volumeMounts?: Array<{ name: string; mountPath: string; readOnly?: boolean }>;
+        }>;
+        volumes?: Array<{
+          name: string;
+          projected?: {
+            sources?: Array<{
+              serviceAccountToken?: { path?: string; expirationSeconds?: number };
+              configMap?: { name?: string; items?: Array<{ key: string; path: string }> };
+            }>;
+          };
+        }>;
+      };
+    };
+  };
+}
+
+const deployment = parseAllDocuments(
+  readFileSync(new URL('../../deploy/operator/deployment.yaml', import.meta.url), 'utf8')
+)
+  .map((document) => document.toJS() as Partial<OperatorDeployment>)
+  .find((document) => document.kind === 'Deployment') as OperatorDeployment;
+
+const podSpec = deployment.spec.template.spec;
+const operatorContainer = podSpec.containers[0]!;
+const operatorArgs = operatorContainer.args;
+
+describe('the operator Deployment', () => {
+  it('runs the CLI through node, because the image has no entrypoint of its own', () => {
+    expect(operatorContainer.command).toEqual(['node', '/app/dist/cli.js']);
+    expect(operatorArgs.slice(0, 2)).toEqual(['operator', '--namespace']);
+  });
+
+  it('pins the image by digest and always pulls it', () => {
+    expect(operatorContainer.image).toMatch(/^dirgha\/arniko:0\.3\.1@sha256:[0-9a-f]{64}$/);
+    expect(operatorContainer.imagePullPolicy).toBe('Always');
+  });
+
+  it('sets CPU and memory limits as well as requests', () => {
+    expect(operatorContainer.resources?.limits?.cpu).toBeDefined();
+    expect(operatorContainer.resources?.limits?.memory).toBe('2Gi');
+    expect(operatorContainer.resources?.requests?.cpu).toBe('250m');
+    expect(operatorContainer.resources?.requests?.memory).toBe('512Mi');
+  });
+
+  it('runs with RuntimeDefault seccomp, no privilege escalation and a read-only root', () => {
+    expect(podSpec.securityContext?.runAsNonRoot).toBe(true);
+    expect(podSpec.securityContext?.seccompProfile?.type).toBe('RuntimeDefault');
+    expect(operatorContainer.securityContext?.seccompProfile?.type).toBe('RuntimeDefault');
+    expect(operatorContainer.securityContext?.allowPrivilegeEscalation).toBe(false);
+    expect(operatorContainer.securityContext?.readOnlyRootFilesystem).toBe(true);
+    expect(operatorContainer.securityContext?.capabilities?.drop).toEqual(['ALL']);
+  });
+
+  it('turns off the default token mount and mounts a projected token instead', () => {
+    expect(podSpec.automountServiceAccountToken).toBe(false);
+    const mount = operatorContainer.volumeMounts?.find(
+      (candidate) => candidate.mountPath === '/var/run/secrets/kubernetes.io/serviceaccount'
+    );
+    expect(mount?.readOnly).toBe(true);
+    const volume = podSpec.volumes?.find((candidate) => candidate.name === mount?.name);
+    expect(volume?.projected?.sources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ serviceAccountToken: expect.objectContaining({ path: 'token' }) }),
+        expect.objectContaining({ configMap: expect.objectContaining({ name: 'kube-root-ca.crt' }) }),
+      ])
+    );
+  });
+
+  it('probes with the identity check, on the namespace the operator watches', () => {
+    const namespace = operatorArgs[operatorArgs.indexOf('--namespace') + 1];
+    expect(namespace).toBe('security');
+    const expected = ['node', '/app/dist/cli.js', 'operator', '--namespace', namespace, '--check'];
+    expect(operatorContainer.livenessProbe?.exec?.command).toEqual(expected);
+    expect(operatorContainer.readinessProbe?.exec?.command).toEqual(expected);
+  });
+});
+
+interface OperatorNetworkPolicy {
+  kind: string;
+  metadata: { namespace: string };
+  spec: {
+    podSelector: { matchLabels?: Record<string, string> };
+    policyTypes?: string[];
+    ingress?: unknown[];
+    egress?: Array<{ to?: unknown[]; ports?: Array<{ protocol?: string; port?: number }> }>;
+  };
+}
+
+function readNetworkPolicy(): OperatorNetworkPolicy {
+  return parseYaml(
+    readFileSync(new URL('../../deploy/operator/networkpolicy.yaml', import.meta.url), 'utf8')
+  ) as OperatorNetworkPolicy;
+}
+
+describe('the operator NetworkPolicy', () => {
+  it('selects the operator pods in the namespace the Deployment uses', () => {
+    const policy = readNetworkPolicy();
+    expect(policy.kind).toBe('NetworkPolicy');
+    expect(policy.metadata.namespace).toBe(deployment.metadata.namespace);
+    expect(policy.spec.podSelector.matchLabels).toEqual(deployment.spec.template.metadata.labels);
+  });
+
+  it('accepts no ingress and allows only DNS and HTTPS egress', () => {
+    const policy = readNetworkPolicy();
+    expect(policy.spec.policyTypes).toEqual(['Ingress', 'Egress']);
+    expect(policy.spec.ingress).toEqual([]);
+    const egress = policy.spec.egress ?? [];
+    const ports = egress.flatMap((rule) => rule.ports ?? []);
+    expect(
+      ports
+        .filter((port) => port.port === 53)
+        .map((port) => port.protocol)
+        .sort()
+    ).toEqual(['TCP', 'UDP']);
+    const httpsRule = egress.find((rule) => (rule.ports ?? []).some((port) => port.port === 443));
+    expect(httpsRule?.ports).toEqual([{ protocol: 'TCP', port: 443 }]);
+    // No pod selector on the HTTPS rule: the API server is not a pod.
+    expect(httpsRule?.to).toBeUndefined();
   });
 });

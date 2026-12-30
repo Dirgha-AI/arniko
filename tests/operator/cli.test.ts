@@ -3,7 +3,10 @@
  * an operator watches the wrong namespace, so every refusal here is deliberate.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:https';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +52,17 @@ describe('parseOperatorFlags', () => {
       errors: [],
     });
   });
+
+  it('reads --check as its own mode, so a probe never starts a reconcile pass', () => {
+    const flags = parseOperatorFlags(['--namespace', 'security', '--check']);
+    expect(flags.errors).toEqual([]);
+    expect(flags).toMatchObject({ namespace: 'security', check: true, once: false });
+  });
+
+  it('refuses --check together with --once rather than picking one silently', () => {
+    const flags = parseOperatorFlags(['--namespace', 'security', '--check', '--once']);
+    expect(flags.errors).toContain('--check and --once cannot be combined');
+  });
 });
 
 describe('arniko operator, as a user runs it', () => {
@@ -86,5 +100,93 @@ describe('arniko operator, as a user runs it', () => {
     const result = run(['operator', '--namespace', 'security', '--watch-all']);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('unknown flag --watch-all');
+  });
+
+  it('prints --check in its usage, so the probe command is discoverable', () => {
+    const result = run(['operator', '--help']);
+    expect(result.stdout).toContain('--check');
+  });
+});
+
+// A throwaway self-signed certificate for 127.0.0.1, generated for this test
+// only. It names no service and secures nothing.
+const TEST_CERT = readFileSync(new URL('../fixtures/operator/self-signed-cert.pem', import.meta.url), 'utf8');
+const TEST_KEY = readFileSync(new URL('../fixtures/operator/self-signed-key.pem', import.meta.url), 'utf8');
+
+describe('arniko operator --check, against a fake API server', () => {
+  const cli = join(fileURLToPath(new URL('../..', import.meta.url)), 'dist', 'cli.js');
+
+  const runAsync = (args: string[]) =>
+    new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
+      const child = spawn(process.execPath, [cli, ...args], {
+        env: {
+          ...process.env,
+          ARNIKO_KUBERNETES_API_URL: '',
+          KUBERNETES_SERVICE_HOST: '',
+          ARNIKO_KUBERNETES_TOKEN: '',
+          ARNIKO_LOG_LEVEL: 'error',
+        },
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));
+      child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
+      child.on('close', (status) => resolve({ status, stdout, stderr }));
+    });
+
+  const withApiServer = async (
+    status: number,
+    body: string,
+    assert: (context: { requests: string[]; run: (args: string[]) => Promise<{ status: number | null; stdout: string; stderr: string }> }) => Promise<void>
+  ) => {
+    const requests: string[] = [];
+    const server = createServer({ key: TEST_KEY, cert: TEST_CERT }, (request, response) => {
+      requests.push(`${request.method} ${request.url}`);
+      response.writeHead(status, { 'content-type': 'application/json' });
+      response.end(body);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const dir = mkdtempSync(join(tmpdir(), 'arniko-operator-check-'));
+    const caFile = join(dir, 'ca.crt');
+    writeFileSync(caFile, TEST_CERT);
+    const run = (args: string[]) =>
+      runAsync([
+        ...args,
+        '--api-url',
+        `https://127.0.0.1:${port}`,
+        '--token',
+        'probe-token',
+        '--ca-file',
+        caFile,
+      ]);
+    try {
+      await assert({ requests, run });
+    } finally {
+      server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('exits 0 after the identity call, and runs no reconcile pass', async () => {
+    await withApiServer(200, JSON.stringify({ items: [] }), async ({ requests, run }) => {
+      const result = await run(['operator', '--namespace', 'security', '--check']);
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('can list arnikoscans in security: 0 found');
+      expect(result.stdout).not.toContain('Watching');
+      expect(requests).toEqual(['GET /apis/arniko.dirgha.ai/v1alpha1/namespaces/security/arnikoscans']);
+    });
+  });
+
+  it('exits 1 when the API refuses the identity call, so the probe is not ready', async () => {
+    await withApiServer(403, JSON.stringify({ kind: 'Status', message: 'forbidden' }), async ({ run }) => {
+      const result = await run(['operator', '--namespace', 'security', '--check']);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('the check failed');
+      expect(result.stderr).toContain('answered 403');
+      expect(result.stdout).not.toContain('Watching');
+    });
   });
 });
