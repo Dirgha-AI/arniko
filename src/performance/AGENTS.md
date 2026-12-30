@@ -15,11 +15,6 @@ recorder that says where its time went.
   input position whatever order the workers finish in, plus
   `defaultConcurrency()` (cores clamped to 1..4, so 2 on the 2-core host).
 - `stages.ts` — the `ARNIKO_STAGES` recorder (see its own header).
-- `batch-scanner.ts` — a placeholder. It contains an empty findings loop
-  (`const findings: Finding[] = []; // run scanners here`), nothing is wired,
-  and no test covers it. A batch runner that returns no findings for every
-  repository is the false-clean shape the product forbids, so it must not be
-  adopted as-is.
 
 ## Invariants
 
@@ -38,8 +33,8 @@ recorder that says where its time went.
   must not read the same.
 - **Nothing secret is cached.** Only the normalised, reportable finding is
   stored: no credential, no raw matched text.
-- **A stub that returns no findings is not a scanner.** It is a placeholder and
-  is named as one.
+- **A placeholder scanner is not a scanner.** Nothing under `src/` may return
+  an empty finding list for work it did not do.
 
 ## Tests
 
@@ -65,8 +60,6 @@ Department 7 — Release and distribution.
 
 ## Never
 
-- Never run `batch-scanner.ts` against a customer's repository list while the
-  scan body is empty.
 - Never report a batch whose every repository produced zero findings as a
   clean batch.
 - Never keep a second copy of the clone/scan logic; when it is needed, it calls
