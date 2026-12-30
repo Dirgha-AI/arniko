@@ -40,7 +40,7 @@ describe('the Jenkins template', () => {
 
   it('pins the tarball and its sha256 and passes the policy through', () => {
     expect(rendered.content).toContain("ARNIKO_TARBALL = 'dirgha-arniko-0.4.1.tgz'");
-    expect(rendered.content).toContain("ARNIKO_SHA256 = 'a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f'");
+    expect(rendered.content).toContain("ARNIKO_SHA256 = '606a67d632db84b2d1cf2448b4ddc9df4d04c5da51447419dd70d9dab79bc3c9'");
     const custom = renderTemplate('jenkins', { failOn: 'reachable:high', tools: ['opengrep'] });
     expect(custom.content).toContain('--fail-on reachable:high --tools opengrep');
   });

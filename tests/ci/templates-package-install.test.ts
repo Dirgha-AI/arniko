@@ -32,7 +32,7 @@ describe('the package-install CI adapter template', () => {
     expect(rendered.name).toBe('package-install');
     expect(rendered.file).toBe('arniko-ci-package-install.sh');
     expect(rendered.content).toContain('dirgha-arniko-0.4.1.tgz');
-    expect(rendered.content).toContain('a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f');
+    expect(rendered.content).toContain('606a67d632db84b2d1cf2448b4ddc9df4d04c5da51447419dd70d9dab79bc3c9');
     expect(rendered.content).toContain('sha256sum -c -');
     expect(rendered.content).toContain('npm install -g');
     expect(rendered.content).toContain('arniko ci');
