@@ -4,7 +4,7 @@
 published on npm, and 0.4.0 is prepared and its tag is not created yet.
 
 A release tag names the version in `package.json` at the commit it points at.
-`v0.4.0` is the current release line. The tag is not created yet, and the npm
+`v0.4.0` is the next release line. The tag is not created yet, and the npm
 publish waits for the maintainer's sign-off. Pushing a `v*` tag runs
 `.github/workflows/publish.yml`: it checks the tag against `package.json`, runs
 the gate, builds the tarball and publishes with npm provenance.

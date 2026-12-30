@@ -42,7 +42,7 @@ The published figures are indexed in [`docs/benchmarks.md`](docs/benchmarks.md).
 
 `@dirgha/arniko@0.4.0` is prepared for publication. The tag is not created yet, and the npm publish waits for the maintainer's sign-off.
 The prepared package is `dirgha-arniko-0.4.0.tgz` (21,132,635 bytes, 1,594 files), sha256 `a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f`.
-That digest is from the prepared pack; the published tarball digest is recorded from the tag build.
+That digest was measured at `b4feddb`, before the final operator-image pin commit; the published tarball digest is recorded from the tag build.
 
 ## Known limitations
 
