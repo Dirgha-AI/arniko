@@ -1,0 +1,162 @@
+{
+  "schema": "arniko.paper-aggregate-evidence/1",
+  "target": "papers/arniko-decision-1.5b.md#48-binary-sast-triage-run-b-and-the-frozen-repository-alert-holdout",
+  "updated_utc": "2026-12-30",
+  "scope": {
+    "task": "D1.1",
+    "status": "completed-frozen-base-baselines-gate-2-not-met",
+    "tool_call_adapter_evaluated": false,
+    "sast_adapter_transfer_claim": false,
+    "sealed_inputs_or_row_predictions_included": false,
+    "new_signed_receipt_claimed": false,
+    "note": "Binary SAST findings and tri-class tool-call decisions are separate evaluation programmes."
+  },
+  "protocol": {
+    "source": "https://github.com/RivalSecurity/sastbench",
+    "revision": "b8d95b7720491b21d039b7504999577ba7ebb12b",
+    "entrypoint": "evaluation_cli.py",
+    "analyzer": "agents/oneshot_analyzer (DSPy ChainOfThought)",
+    "temperature": 0.0,
+    "max_tokens": 2048,
+    "max_context_tokens": 30000
+  },
+  "run_b": {
+    "identity": "SANC-151 / A1.2; full Run B frozen-base SastBench evaluation",
+    "analyzer_model": "openai/qwen2.5-coder-1.5b",
+    "dataset": {
+      "file_identity": "sastbench-v0.1-original.json",
+      "sha256": "57c765633bdefc2130d3725dd9648bc49b85456e4dd733c55f49d44d883c9487",
+      "rows": 2737,
+      "true_positive": 299,
+      "false_positive": 2438,
+      "repositories": 151,
+      "commits": 275,
+      "cwes": 139
+    },
+    "completed": 2737,
+    "errors": 0,
+    "overall": {
+      "n": 2737,
+      "tp": 127,
+      "tn": 1822,
+      "fp": 616,
+      "fn": 172,
+      "accuracy": 0.7120935330654,
+      "precision": 0.17092866756393002,
+      "recall": 0.42474916387959866,
+      "fpr": 0.2526661197703035,
+      "f1": 0.2437619961612284,
+      "mcc": 0.12070730146976168,
+      "balanced_accuracy": 0.5860415220546475
+    },
+    "confidence_intervals": {
+      "recall_wilson95": [0.37002370956692443, 0.4813836896206367],
+      "fpr_wilson95": [0.23581547548200316, 0.2702949660278045]
+    },
+    "context": {
+      "cap_hit": 475,
+      "locations_omitted_total": 9171,
+      "findings_with_omitted": 411
+    },
+    "evaluator_wall_time_seconds": 9548.748038,
+    "source_artifacts": {
+      "arniko-eval:/data/results/runb_summary.json": {
+        "sha256": "70474f2bab343c8b1d75ae9c0ab506c43d83fbf7311a6d2786ba8059e0eda8c2",
+        "role": "aggregate score source"
+      },
+      "arniko-eval:/data/results/oneshot_qwen15b_faithful.json": {
+        "sha256": "7c074b4dd40d5898ca1e343f73a67841febb704e650a3bb3143a58cfc2b4bb60",
+        "role": "existing row-result identity; not copied here"
+      },
+      "arniko-eval:/data/score_runb.py": {
+        "sha256": "4d71062e3182be27ab0ffe08714d9e63f975db6155a3db14c32ed565b00ca86e",
+        "role": "scorer source hash"
+      }
+    }
+  },
+  "repository_holdout_v2": {
+    "identity": "SANC-170 / A1.11; arniko.holdout-baseline-score/1",
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (frozen base, zero-shot, vLLM 0.35.0 bf16, served as qwen2.5-coder-1.5b)",
+    "dataset": {
+      "file_identity": "holdout-v2-1271.json",
+      "sha256": "00b06822826cef889fbfaa24fa10d9a74b22f1e0d843ee103981765958724f77",
+      "rows": 1271,
+      "binary_rows": 1263,
+      "abstain_rows_excluded_from_binary_metrics": 8,
+      "true_positive_binary": 357,
+      "false_positive_binary": 906,
+      "sites": 270,
+      "repositories": 12
+    },
+    "completed": 1271,
+    "errors": 0,
+    "abstain_handling": "Eight abstain-labelled rows are excluded from the binary matrix and headline accuracy; all eight were predicted false_positive.",
+    "overall_binary": {
+      "n": 1263,
+      "tp": 52,
+      "tn": 870,
+      "fp": 36,
+      "fn": 305,
+      "accuracy": 0.7300079176563737,
+      "precision": 0.5909090909090909,
+      "recall": 0.14565826330532214,
+      "fpr": 0.039735099337748346,
+      "f1": 0.23370786516853934,
+      "mcc": 0.18733929534809063,
+      "balanced_accuracy": 0.5529615819837869
+    },
+    "accuracy_if_abstains_counted_as_errors_over_1271_rows": 0.7254130605822188,
+    "ece_10_equal_width_bins": 0.23483768804433885,
+    "bootstrap_95": {
+      "resamples": 10000,
+      "seed": 20261224,
+      "mcc": [0.12525317844265643, 0.24759779725726883],
+      "balanced_accuracy": [0.5341931842450498, 0.572479905635446]
+    },
+    "gate_2_coverage": {
+      "passed": false,
+      "coverage_at_point_error_at_most_0_02": null,
+      "coverage_at_wilson95_upper_error_at_most_0_02": null,
+      "at_20_percent_coverage": {
+        "accepted": 253,
+        "errors": 73,
+        "error_rate": 0.2885375494071146,
+        "error_wilson95": [0.23619952756809146, 0.34720106324268285]
+      },
+      "at_25_percent_coverage": {
+        "accepted": 316,
+        "errors": 97,
+        "error_rate": 0.3069620253164557,
+        "error_wilson95": [0.2586796483811136, 0.3598813710382162]
+      }
+    },
+    "site_level": {
+      "sites_before_abstain_exclusion": 270,
+      "binary_sites": 266,
+      "tp": 4,
+      "tn": 180,
+      "fp": 9,
+      "fn": 73,
+      "accuracy": 0.6917293233082706,
+      "recall": 0.05194805194805195,
+      "fpr": 0.047619047619047616,
+      "mcc": 0.009106098590375152,
+      "label_conflicts": 0
+    },
+    "context_cap_hit": 0,
+    "source_artifacts": {
+      "arniko-eval:/data/results/holdout_v2_score_summary.json": {
+        "sha256": "ff586c37a762a13b64c9bf192ec658c1a53827ada7b9a9eeaf69f738320130c5",
+        "role": "aggregate score source"
+      },
+      "arniko-eval:/data/results/oneshot_qwen15b_holdout_v2.redacted.json": {
+        "sha256": "372dcc8384fae596df73f65e4cb9df15cc2ac38f2ac140225a83df0285a8f37f",
+        "role": "existing redacted row-result identity; not copied here"
+      },
+      "arniko-eval:/data/score_holdout.py": {
+        "sha256": "c152af74c7667bbbfdf70c925173d5012fba86c20221fa6da0e60afe58de59ce",
+        "role": "scorer source hash"
+      }
+    }
+  }
+}
