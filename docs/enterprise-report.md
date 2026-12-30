@@ -26,6 +26,16 @@ Section 1 carries `identity_id`, `posture_attestation_digest` and
 are a typed placeholder until the dirgha-identity crate lands. Seven acceptance
 gates run on every envelope and throw on a violation.
 
+Sections 3, 5, 6 and 10 also carry the outline's remaining fields. Section 3
+adds component type, component boundary, trust interfaces, intended operational
+environment, associated risks, manufacturer contact and importer or distributor.
+
+Section 5 adds asset path, asset inode and exclusion mtimes. Section 6 adds
+build, signature and typosquat policies, hash pinning, external dependency pins
+and MCP rule ids. Section 10 adds operational readiness and coordinated
+disclosure details. The builder defaults each field to null or empty until a
+caller supplies it.
+
 ## Framework projections
 
 `src/report/projections.ts` turns one envelope into deterministic views for

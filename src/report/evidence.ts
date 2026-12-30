@@ -67,8 +67,10 @@ export interface EntityRoleBoundaries {
   organization: string; legal_entity: string | null; address: string | null; role: string; responsibility: string; system_boundary: string;
   inventory_scope: string[]; exclusions: string[]; third_party_backend: string[]; mcp_boundary: string; policy_decision_point: string;
   enforcement_point: string; customer_operational_responsibilities: string[]; cots_and_third_party_components: string[];
-  workstation_identity_id: string | null;
+  component_type: ComponentType | null; component_boundary: string | null; trust_interfaces: string[]; intended_operational_environment: string;
+  associated_risks: string[]; manufacturer_contact: string | null; importer_distributor: string | null; workstation_identity_id: string | null;
 }
+export type ComponentType = 'software_application' | 'host_device' | 'network_device' | 'embedded_device';
 export interface ObservationPeriodClocks {
   started_at_utc: string; completed_at_utc: string; evidence_cutoff: string; timezone: string; wall_duration_ms: number;
   test_run_at: string; commit_timestamp: string | null; report_generation_duration: number;
@@ -77,19 +79,25 @@ export interface TargetExecutionScope {
   asset_id: string; repository: string | null; url: string | null; ref: string | null; sha: string | null; artifact_id: string | null;
   artifact_digest: string | null; image: string | null; image_digest: string | null; service_url: string | null; route: string | null;
   decision_id: string | null; language: string[]; runtime: string[]; versions: Record<string, string>; compiler_dependencies: string[];
-  build_dependencies: string[]; architecture: string | null; included_files: string[]; excluded_files: string[]; excluded_patterns: string[];
+  build_dependencies: string[]; architecture: string | null; asset_path: string | null; asset_inode: string | null;
+  included_files: string[]; excluded_files: string[]; excluded_patterns: string[]; exclusion_mtimes: ExclusionMtime[];
   network_environment: string; airgap_status: 'airgapped' | 'connected' | 'unknown'; customer_environment: string;
 }
+export interface ExclusionMtime { kind: string; mtime: string }
 export interface EvidenceGap { kind: 'sbom' | 'production_evidence' | 'scanner' | 'policy_input' | 'other'; declared: boolean; reason: string }
 export interface InterchangeFormat { format: 'sarif' | 'cyclonedx' | 'spdx' | 'gitlab_sast'; version: string; verified: boolean }
+export interface ExternalDependencyPin { name: string; pin: string }
 export interface Coverage { requested: number; completed: number; skipped: number; failed: number; complete: boolean }
 export interface FrameworkAssessmentConfiguration {
   framework_id: string[]; framework_version: string; control_ids: string[]; regulatory_scope: string[]; intended_product_class: string | null;
   security_level_target: string | null; assessment_method: string; assessor: string; control_status: Record<ControlStatus, number>; coverage: Coverage;
   unsupported_reason: string | null; scanner_id: string[]; scanner_version: Record<string, string>; ruleset_id: string | null; ruleset_version: string | null;
-  ruleset_digest: string | null; policy_bundle: string | null; policy_revision: string | null; policy_signature: string | null; threshold_mode: string;
+  ruleset_digest: string | null; policy_bundle: string | null; policy_revision: string | null; policy_signature: string | null;
+  build_policy: string | null; signature_policy: string | null; threshold_mode: string;
   template_hash: string | null; backend_version: string | null; vulnerability_database: string | null; vulnerability_database_version: string | null;
-  vulnerability_database_snapshot: string | null; policy_disclosure: string; control_set_hash: string | null; evidence_gaps: EvidenceGap[];
+  vulnerability_database_snapshot: string | null; typosquat_policy: string | null; hash_pinning: string | null;
+  external_dependency_pins: ExternalDependencyPin[]; mcp_rule_ids: string[];
+  policy_disclosure: string; control_set_hash: string | null; evidence_gaps: EvidenceGap[];
   interchange_formats: InterchangeFormat[]; production_evidence_present: boolean;
 }
 export interface SecurityPropertiesRequirements {
@@ -148,6 +156,7 @@ export interface SbomNotification {
 export interface ToolStatusRecord { tool_id: string; version: string | null; status: 'completed' | 'skipped' | 'failed' | 'not_run'; reason: string | null }
 export interface VulnerabilityRemediationDisclosure {
   vulnerabilities: VulnerabilityRecord[]; incidents: CraIncidentRecord[]; sbom_notification: SbomNotification | null; tool_status: ToolStatusRecord[];
+  operational_readiness: string | null; coordinated_disclosure_details: string[];
 }
 export interface ExceptionRecord {
   exception_id: string; control_id: string; requested_by: string; approver: string | null; justification: string; compensating_controls: string[];
@@ -368,7 +377,8 @@ export function buildEvidenceEnvelope(input: EvidenceEnvelopeInput): EvidenceEnv
   const entity: EntityRoleBoundaries = {
     organization: '', legal_entity: null, address: null, role: '', responsibility: '', system_boundary: '', inventory_scope: [], exclusions: [],
     third_party_backend: [], mcp_boundary: '', policy_decision_point: '', enforcement_point: '', customer_operational_responsibilities: [],
-    cots_and_third_party_components: [], workstation_identity_id: integrity.identity_id, ...input.entity,
+    cots_and_third_party_components: [], component_type: null, component_boundary: null, trust_interfaces: [], intended_operational_environment: '',
+    associated_risks: [], manufacturer_contact: null, importer_distributor: null, workstation_identity_id: integrity.identity_id, ...input.entity,
   };
   if (entity.workstation_identity_id === null && integrity.identity_id) entity.workstation_identity_id = integrity.identity_id;
   const period: ObservationPeriodClocks = {
@@ -378,16 +388,17 @@ export function buildEvidenceEnvelope(input: EvidenceEnvelopeInput): EvidenceEnv
   const target: TargetExecutionScope = {
     asset_id: '', repository: null, url: null, ref: null, sha: null, artifact_id: null, artifact_digest: null, image: null, image_digest: null,
     service_url: null, route: null, decision_id: null, language: [], runtime: [], versions: {}, compiler_dependencies: [], build_dependencies: [],
-    architecture: null, included_files: [], excluded_files: [], excluded_patterns: [], network_environment: 'unspecified', airgap_status: 'unknown',
-    customer_environment: 'unspecified', ...input.target,
+    architecture: null, asset_path: null, asset_inode: null, included_files: [], excluded_files: [], excluded_patterns: [], exclusion_mtimes: [],
+    network_environment: 'unspecified', airgap_status: 'unknown', customer_environment: 'unspecified', ...input.target,
   };
   const observations = input.findings?.control_observations ?? [];
   const assessment: FrameworkAssessmentConfiguration = {
     framework_id: [], framework_version: '1.0', control_ids: [], regulatory_scope: [], intended_product_class: null, security_level_target: null,
     assessment_method: 'automated_evidence', assessor: 'arniko', coverage: { requested: 0, completed: 0, skipped: 0, failed: 0, complete: false },
     unsupported_reason: null, scanner_id: [], scanner_version: {}, ruleset_id: null, ruleset_version: null, ruleset_digest: null, policy_bundle: null,
-    policy_revision: null, policy_signature: null, threshold_mode: 'report_only', template_hash: null, backend_version: null,
-    vulnerability_database: null, vulnerability_database_version: null, vulnerability_database_snapshot: null, policy_disclosure: 'unspecified',
+    policy_revision: null, policy_signature: null, build_policy: null, signature_policy: null, threshold_mode: 'report_only', template_hash: null, backend_version: null,
+    vulnerability_database: null, vulnerability_database_version: null, vulnerability_database_snapshot: null, typosquat_policy: null, hash_pinning: null,
+    external_dependency_pins: [], mcp_rule_ids: [], policy_disclosure: 'unspecified',
     control_set_hash: null, evidence_gaps: [], production_evidence_present: false, ...input.assessment,
     control_status: summariseControlStatuses(observations), interchange_formats: [...VERIFIED_INTERCHANGE_FORMATS],
   };
@@ -398,7 +409,9 @@ export function buildEvidenceEnvelope(input: EvidenceEnvelopeInput): EvidenceEnv
   };
   const findingsSection: FindingsControlObservations = { findings: input.findings?.findings ?? [], control_observations: observations };
   const evidenceSection: EvidenceReproducibility = { evidence: input.evidence?.evidence ?? [] };
-  const disclosure: VulnerabilityRemediationDisclosure = { vulnerabilities: [], incidents: [], sbom_notification: null, tool_status: [], ...input.vulnerability };
+  const disclosure: VulnerabilityRemediationDisclosure = {
+    vulnerabilities: [], incidents: [], sbom_notification: null, tool_status: [], operational_readiness: null, coordinated_disclosure_details: [], ...input.vulnerability,
+  };
   const exceptionsSection: ExceptionsIncidentsCorrectiveAction = { exceptions: [], incidents: [], ...input.exceptions };
   const assurance: IndependentAssurance = {
     blocks: input.assurance?.blocks ?? [], separate_audits: { operational: '', legal: '', independent: '', ...input.assurance?.separate_audits },
