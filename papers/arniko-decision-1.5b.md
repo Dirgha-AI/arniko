@@ -253,7 +253,9 @@ All 2,737 predictions completed, with no parse or scoring errors:
 
 The Wilson 95% interval for recall is 0.3700–0.4814; for FPR it is 0.2358–0.2703. Class imbalance makes the 0.7121 accuracy insufficient on its own: the all-FP reference accuracy is 2,438/2,737 = 0.8908, with MCC 0 and recall 0. The recorded MCC and balanced accuracy therefore lead the interpretation.
 
-The 30,000-token cap was reached for **475/2,737 findings (17.4%)**; 9,171 evidence locations were omitted across 411 findings. This is a full-corpus completed run under a **context-capped protocol**, not an uncapped-context claim. The run completed on 24 December 2026 in 9,548.748 seconds of evaluator wall time; that time is not a per-device production latency benchmark.
+The 30,000-token cap was reached for **475/2,737 findings (17.4%)**; 9,171 evidence locations were omitted across 411 findings. The two omission aggregates come from the hashed Run B scorer text output; the scoring code confirms their definition. This is a full-corpus completed run under a **context-capped protocol**, not an uncapped-context claim. The run completed on 24 December 2026 in 9,548.748 seconds of evaluator wall time; that time is not a per-device production latency benchmark.
+
+Run B site-level recall is **not reportable from the retained aggregate evidence**: neither the JSON summary nor the scorer text output retains a site-level confusion matrix. It must not be inferred from the row metrics or from the separately defined repository-holdout site metric below.
 
 #### Repository-alert holdout v2 — frozen base, zero-shot
 
@@ -271,7 +273,9 @@ The scoring artifact is `arniko.holdout-baseline-score/1` (SANC-170 / A1.11), ov
 
 The 10,000-resample bootstrap (seed 20261224) gives 95% intervals of 0.1253–0.2476 for MCC and 0.5342–0.5725 for balanced accuracy. At site level, four abstain-labelled sites are excluded from 270 sites; over the remaining 266 sites, MCC is only 0.0091 and recall 0.0519. Row-level performance therefore must not be presented as equivalent site-level performance.
 
-**Gate 2 is not met.** No observed confidence threshold achieves non-zero coverage at ≤2% error under either the reported point-estimate rule or the Wilson-95%-upper-bound rule. At exactly 20% coverage, 73 of 253 accepted rows are errors (0.2885; Wilson interval 0.2362–0.3472). At 25% coverage, 97 of 316 are errors (0.3070; Wilson interval 0.2587–0.3599). These values describe binary classification error, not FPR or over-refusal. The holdout did not hit the context cap, and all 1,271 predictions completed. The reported FPR improvement over Run B cannot compensate for low recall, miscalibration, or the failed coverage criterion, and must not be combined with the 709-row tool-call holdout.
+**Gate 2 is not met.** No observed confidence threshold achieves non-zero coverage at ≤2% error under either the reported point-estimate rule or the Wilson-95%-upper-bound rule. At the **nominal 20% coverage target**, 73 of 253 accepted rows are errors (0.2885; Wilson interval 0.2362–0.3472). At the **nominal 25% target**, 97 of 316 are errors (0.3070; Wilson interval 0.2587–0.3599). The actual coverage is 20.0317% and 25.0198%, respectively.
+
+These operating points sort by descending normalized confidence and break ties lexicographically by `finding_id`, selecting the first `round(target × 1,263)` rows. At 20% the boundary confidence is 1.0, shared by 269 rows; at 25% it is 0.8, shared by 148 rows. Across possible selections within those boundary ties, the respective error-rate ranges are 0.2451–0.3083 and 0.2690–0.3734. These values describe binary classification error, not FPR or over-refusal; tie sensitivity does not change the failed Gate 2 conclusion. The holdout did not hit the context cap, and all 1,271 predictions completed. The reported FPR improvement over Run B cannot compensate for low recall, miscalibration, or the failed coverage criterion, and must not be combined with the 709-row tool-call holdout.
 
 The SAST summaries provide scorer, dataset, and artifact hashes. They **do not extend or replace the v5 training receipt**, and no new signed adapter receipt is claimed by this documentation update.
 

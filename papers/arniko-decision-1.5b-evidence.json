@@ -58,11 +58,20 @@
       "locations_omitted_total": 9171,
       "findings_with_omitted": 411
     },
+    "site_recall": {
+      "value": null,
+      "status": "not-reportable-from-retained-aggregate-evidence",
+      "note": "The retained Run B JSON and score text have no site-level confusion matrix. Do not infer site recall from row metrics or the separately defined repository holdout."
+    },
     "evaluator_wall_time_seconds": 9548.748038,
     "source_artifacts": {
       "arniko-eval:/data/results/runb_summary.json": {
         "sha256": "70474f2bab343c8b1d75ae9c0ab506c43d83fbf7311a6d2786ba8059e0eda8c2",
         "role": "aggregate score source"
+      },
+      "arniko-eval:/data/results/runb_score.txt": {
+        "sha256": "c4dd82637cb165531c06c79046b8a210b203b532de8e477171fd5c45925a4fbf",
+        "role": "aggregate scorer output; source of context-cap omission totals"
       },
       "arniko-eval:/data/results/oneshot_qwen15b_faithful.json": {
         "sha256": "7c074b4dd40d5898ca1e343f73a67841febb704e650a3bb3143a58cfc2b4bb60",
@@ -117,17 +126,30 @@
       "passed": false,
       "coverage_at_point_error_at_most_0_02": null,
       "coverage_at_wilson95_upper_error_at_most_0_02": null,
+      "selection_protocol": "Sort binary rows by descending normalized confidence (confidence divided by 100), then lexicographically by finding_id; take the first round(coverage_target * 1263) rows.",
       "at_20_percent_coverage": {
+        "coverage_target": 0.2,
         "accepted": 253,
+        "realized_coverage": 0.2003167062549485,
         "errors": 73,
         "error_rate": 0.2885375494071146,
-        "error_wilson95": [0.23619952756809146, 0.34720106324268285]
+        "error_wilson95": [0.23619952756809146, 0.34720106324268285],
+        "boundary_score": 1.0,
+        "rows_tied_at_boundary_score": 269,
+        "tie_break_error_counts": [62, 78],
+        "tie_break_error_range": [0.2450592885375494, 0.308300395256917]
       },
       "at_25_percent_coverage": {
+        "coverage_target": 0.25,
         "accepted": 316,
+        "realized_coverage": 0.25019794140934284,
         "errors": 97,
         "error_rate": 0.3069620253164557,
-        "error_wilson95": [0.2586796483811136, 0.3598813710382162]
+        "error_wilson95": [0.2586796483811136, 0.3598813710382162],
+        "boundary_score": 0.8,
+        "rows_tied_at_boundary_score": 148,
+        "tie_break_error_counts": [85, 118],
+        "tie_break_error_range": [0.2689873417721519, 0.37341772151898733]
       }
     },
     "site_level": {
