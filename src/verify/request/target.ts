@@ -157,9 +157,19 @@ export async function requestTarget(options: {
     };
   }
 
-  const source = readFileSync(options.absolutePath, 'utf8');
-  const rel = isAbsolute(options.absolutePath) ? relative(options.projectRoot, options.absolutePath) : options.absolutePath;
-  if (rel.startsWith('..') || rel.length === 0) return { ok: false, reason: `${options.absolutePath} is outside the project root` };
+  const root = resolve(options.projectRoot);
+  const abs = resolve(root, options.absolutePath);
+  const rel = relative(root, abs);
+  const segments = rel.split(/[\\/]/);
+  if (rel.length === 0 || isAbsolute(rel) || segments[0] === '..') {
+    return { ok: false, reason: `${options.absolutePath} is outside the project root` };
+  }
+  let source: string;
+  try {
+    source = readFileSync(abs, 'utf8');
+  } catch (error) {
+    return { ok: false, reason: `cannot read ${options.absolutePath}: ${error instanceof Error ? error.message : String(error)}` };
+  }
 
   const parsed = await parsePyFile(rel, source);
   const functions = parsed.functions.map((fn) => ({ id: fn.id, startLine: fn.startLine, endLine: fn.endLine }));

@@ -36,7 +36,7 @@
  */
 
 import { readFileSync, statSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { basename, isAbsolute, relative, resolve } from 'node:path';
 
 /** The exclusion ref a weak-crypto finding in a non-security role carries. */
 export const CRYPTO_ROLE_EXCLUSION = 'crypto-role';
@@ -437,18 +437,41 @@ export function classifyCryptoRole(context: CryptoSourceContext): CryptoRoleVerd
  * a single file (every finding reads that file), or an image (no local tree,
  * so nothing is read and every finding stays reported).
  */
+const MAX_SOURCE_BYTES = 4 * 1024 * 1024;
+
 export function targetSourceReader(target: string, targetKind: 'path' | 'image'): (file: string) => string | null {
   if (targetKind !== 'path') return () => null;
+  const root = resolve(target);
   let singleFile = false;
   try {
-    singleFile = statSync(target).isFile();
+    singleFile = statSync(root).isFile();
   } catch {
     return () => null;
   }
+  const rootDir = singleFile ? resolve(root, '..') : root;
+  const singleName = basename(root);
   return (file: string) => {
     try {
-      const path = isAbsolute(file) ? file : singleFile ? target : join(target, file);
-      return readFileSync(path, 'utf8');
+      if (singleFile) {
+        // A finding in single-file mode refers to the target itself: either its
+        // absolute path, its name or the path relative to its directory. Any
+        // other path is a different file and is not read.
+        const refersToTarget = isAbsolute(file)
+          ? resolve(file) === root
+          : basename(file) === singleName && resolve(rootDir, file) === root;
+        if (!refersToTarget) return null;
+        const stat = statSync(root);
+        if (!stat.isFile() || stat.size > MAX_SOURCE_BYTES) return null;
+        return readFileSync(root, 'utf8');
+      }
+
+      // Directory mode: the finding path must stay under the target root.
+      const candidate = isAbsolute(file) ? resolve(file) : resolve(root, file);
+      const rel = relative(root, candidate);
+      if (rel.length === 0 || isAbsolute(rel) || rel.split(/[\\/]/)[0] === '..') return null;
+      const stat = statSync(candidate);
+      if (!stat.isFile() || stat.size > MAX_SOURCE_BYTES) return null;
+      return readFileSync(candidate, 'utf8');
     } catch {
       return null;
     }

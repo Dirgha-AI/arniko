@@ -5,6 +5,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 ## [Unreleased]
 
 ### Fixed
+- **Finding paths cannot read outside the scan target.** `src/triage/cryptoRole.ts` resolves each finding path against the target root and rejects `..` or absolute paths outside it, reads only the target file in single-file mode, and caps reads at 4 MiB; `src/verify/request/target.ts` validates containment and resolves the path before reading, rejecting a file whose name begins with `..` only when it actually escapes the root. Tests in `tests/triage/crypto-role.test.ts` and `tests/verify/request-target.test.ts` cover both containments.
 - **Git clone, TOML rules and generated JavaScript escape untrusted input.** `git clone` receives `--` before the remote URL and rejects URLs that start with a dash; the TOML subset parser uses null-prototype tables and refuses `__proto__`, `constructor` and `prototype` keys; and `escapeJs` escapes CR, U+2028 and U+2029 so a payload cannot break out of a generated string literal.
 - **Scanner target arguments and secret redaction are hardened.** Snyk monitoring, container and IaC scans pass arguments through `execFile` with no shell; TruffleHog recognizes Docker only from an explicit `docker://` prefix, passes `--image=`, inserts `--` before positional targets and masks detected secrets without exposing their first and last characters; and Vigil and PurpleLlama bound every `fetch` with a configurable timeout.
 

@@ -185,3 +185,42 @@ def init(app):
     expect(encodeCookieValue(value)).toContain('%20');
   });
 });
+
+describe('request target containment', () => {
+  it('refuses a path outside the project root before reading it', async () => {
+    const root = project({ 'case.py': CASE });
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: join(root, '..', 'outside.py'),
+      line: 1,
+      language: 'python',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toMatch(/outside the project root/);
+  });
+
+  it('refuses a dot-dot traversal relative to the root', async () => {
+    const root = project({ 'case.py': CASE });
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: '../outside.py',
+      line: 1,
+      language: 'python',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toMatch(/outside the project root/);
+  });
+
+  it('keeps a file whose name begins with two dots inside the root', async () => {
+    const root = project({ '..case.py': CASE });
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: join(root, '..case.py'),
+      line: 11,
+      language: 'python',
+    });
+    expect(result.ok).toBe(true);
+  });
+});
