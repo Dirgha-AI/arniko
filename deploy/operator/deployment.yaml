@@ -36,10 +36,10 @@ spec:
         - name: operator
           # Pinned by digest. The digest is the manifest digest of the image
           # built from this tree by `scripts/verify-install.sh container`; the
-          # release runbook pushes the image to ghcr.io and records the pushed
-          # digest in dist-pkg/image-digest.txt. Update this reference from
-          # that file when the push lands.
-          image: ghcr.io/dirgha-ai/arniko:0.3.1@sha256:98b291fd841d8ad830723bfbedd8c724331f16838588272ee6021c38d55ba2db
+          # release runbook pushes the image and records the pushed digest in
+          # dist-pkg/image-digest.txt. Update this reference from that file
+          # when the push lands.
+          image: dirgha/arniko:0.3.1@sha256:98b291fd841d8ad830723bfbedd8c724331f16838588272ee6021c38d55ba2db
           imagePullPolicy: Always
           command: ["node", "/app/dist/cli.js"]
           args:
