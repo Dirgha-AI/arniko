@@ -4,7 +4,6 @@
 Recovered working draft, 24 December 2026; D1.1 evidence update, 30 December 2026. Authors and affiliations to be confirmed; arXiv target cs.CR (primary), cross-list cs.LG.
 
 > **Revision scope.** This revision imports the byte-verified recovered draft and adds the completed SAST Run B and frozen repository-alert holdout baseline (§4.8). These are **binary alert-triage evaluations of the frozen Qwen base**, not evaluations of the v5 tri-class adapter. They join the two tool-call holdouts reported below; they must not be pooled, treated as an adapter transfer result, or used to claim that any Gate 2 passed. The SAST result is an honest negative on the coverage criterion. The aggregate evidence ledger is [`arniko-decision-1.5b-evidence.json`](arniko-decision-1.5b-evidence.json); sealed row-level inputs and predictions are not reproduced in this repository.
-
 > **Draft status.** Every number in this paper comes from a run bundle or handoff file and is labelled with the run it comes from. The headline adapter is **run v5, epoch 3** (Kaggle kernel `salikshah25/dirgha-train-arniko-decision-1-5b-qlora` version 5, receipt head `0c2fb616880a10ab7a105be9ef7cdf1a3207a44e6048da9a709e87f0ad692da6`). The gate outcome is reported honestly: **v5 epoch-3 passes 8 of 9 gate checks and fails the ninth** (holdout over-refusal on DDM-11, 50/51). The run directory on disk now carries v6 (7/9) and v7 was in preparation at the time of writing; v5 remains the best adapter on record. Items marked **not measured** or **not run** were not measured or not run. This draft is not ready for submission: see §6 and Appendix C.
 
 ---
@@ -358,13 +357,13 @@ Its intended use is as a component in an auditable decision record for tool-call
 9. Hui, B. et al. _Qwen2.5-Coder Technical Report._ arXiv:2409.12186, 2024.
 10. Dettmers, T. et al. _QLoRA: Efficient Finetuning of Quantized LLMs._ arXiv:2305.14314, 2023.
 11. Hu, E. J. et al. _LoRA: Low-Rank Adaptation of Large Language Models._ arXiv:2106.09685, 2021.
-12. Unsloth AI. _Unsloth._ https://github.com/unslothai/unsloth (Apache-2.0), 2026.
-13. Hugging Face. _TRL: Transformer Reinforcement Learning._ https://github.com/huggingface/trl, 2026.
+12. Unsloth AI. _Unsloth._ <https://github.com/unslothai/unsloth> (Apache-2.0), 2026.
+13. Hugging Face. _TRL: Transformer Reinforcement Learning._ <https://github.com/huggingface/trl>, 2026.
 14. Guo, C. et al. _On Calibration of Modern Neural Networks._ arXiv:1706.04599, 2017.
 15. Mitchell, M. et al. _Model Cards for Model Reporting._ arXiv:1810.03993, 2019.
 16. Gebru, T. et al. _Datasheets for Datasets._ arXiv:1803.09010, 2018.
 17. _Pruned safety classifiers._ arXiv:2412.13435, 2024.
-18. RivalSecurity. _SastBench._ Evaluation dataset and CLI as used for §4.8. https://github.com/RivalSecurity/sastbench; revision `b8d95b7720491b21d039b7504999577ba7ebb12b`.
+18. RivalSecurity. _SastBench._ Evaluation dataset and CLI as used for §4.8. <https://github.com/RivalSecurity/sastbench>; revision `b8d95b7720491b21d039b7504999577ba7ebb12b`.
 
 ---
 
