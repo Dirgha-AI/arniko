@@ -20,7 +20,7 @@ The pod runs hardened. It drops every capability, cannot escalate privilege, and
 
 The operator still reads the API through a projected service account token with an hourly expiry. `deploy/operator/networkpolicy.yaml` selects the operator pods, accepts no ingress, and allows egress only to DNS and HTTPS. HTTPS covers the Kubernetes API and a container registry when a resource scans an image.
 
-The image reference is `dirgha/arniko:0.4.0@sha256:<digest>`. The digest is the manifest digest of the image built from this tree, recorded in `dist-pkg/image-digest.txt` by `scripts/verify-install.sh container`. The release runbook updates it when the release image is pushed.
+The image reference is `dirgha/arniko:0.4.1@sha256:0a22b9ac44e9a28b88bd6b715a2da1a614af11457c49391023adbe8c769268f7`. The digest is the manifest digest of the image built from this tree, recorded in `dist-pkg/image-digest.txt` by `scripts/verify-install.sh container`. The release runbook updates it when the release image is pushed.
 
 ## A resource
 

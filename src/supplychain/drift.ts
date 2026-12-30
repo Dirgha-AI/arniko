@@ -75,14 +75,15 @@ export async function readPackageVersion(files: RepoFiles): Promise<string | nul
  *
  * `## [0.2.1] — 2026-11-28` above `## [0.3.0] — 2026-11-24` is a real history:
  * the public patch line was cut after the pilot. The date decides, not the order
- * and not the highest number.
+ * and not the highest number; two releases dated the same day keep the first
+ * (newest-first) heading.
  */
 export function latestChangelogVersion(text: string): string | null {
   let best: { version: string; date: string } | null = null;
   for (const match of text.matchAll(/^## \[(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\][^\n]*?(\d{4}-\d{2}-\d{2})/gm)) {
     const [, version, date] = match;
     if (!version || !date) continue;
-    if (!best || date >= best.date) best = { version, date };
+    if (!best || date > best.date) best = { version, date };
   }
   return best?.version ?? null;
 }

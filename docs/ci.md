@@ -90,7 +90,7 @@ directory is read where it is, which lets a release tarball be compared with the
 source it was built from, or one vendor drop with the next.
 
 ```sh
-arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.0      # two trees, no git needed
+arniko ci --base ./dist/v0.3.0 --head ./dist/v0.4.1      # two trees, no git needed
 arniko ci --base origin/main --head ./build              # a commit against a tree
 ```
 
@@ -434,7 +434,7 @@ credentials and configures no app policy. The provider's runner executes it.
 The install step takes the tarball from `ARNIKO_TARBALL_URL` and checks the sha256
 the release published for it before npm sees the file. That variable is a
 repository variable on GitHub and a CI/CD variable on GitLab. Point it at the GitHub
-release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.4.0`), or at
+release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.4.1`), or at
 the mirror an air-gapped estate serves it from. The
 step refuses to run without it, because an unpinned `npm i -g` installs whatever
 `latest` happens to be and a guessed URL installs nothing at all.
@@ -448,10 +448,10 @@ permissions:
 steps:
   - uses: actions/checkout@v4
     with: { fetch-depth: 0 }
-  - name: Install Arniko 0.4.0
+  - name: Install Arniko 0.4.1
     env:
       ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}
-      ARNIKO_TARBALL: dirgha-arniko-0.4.0.tgz
+      ARNIKO_TARBALL: dirgha-arniko-0.4.1.tgz
       ARNIKO_SHA256: a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f
     run: |
       set -euo pipefail
