@@ -4,7 +4,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -110,25 +110,8 @@ describe('arniko operator, as a user runs it', () => {
 
 // A throwaway self-signed certificate for 127.0.0.1, generated for this test
 // only. It names no service and secures nothing.
-const TEST_CERT = `-----BEGIN CERTIFICATE-----
-MIIBjjCCATSgAwIBAgIUNccuRHxEq5JH+eXfJ8fTxo3vETEwCgYIKoZIzj0EAwIw
-FDESMBAGA1UEAwwJMTI3LjAuMC4xMB4XDTI2MTIzMDAxMDM1OFoXDTM2MTIyNzAx
-MDM1OFowFDESMBAGA1UEAwwJMTI3LjAuMC4xMFkwEwYHKoZIzj0CAQYIKoZIzj0D
-AQcDQgAE+2OzXmxCjyLMRX9XayMdqzhLpZtvA5S1kjQm688pwIZ+vWCAgzR/PAWA
-o7Pqlo+wDFvcEEFXxNHL8uHV2eCv3KNkMGIwHQYDVR0OBBYEFD2mdy+cwFl/rJjD
-iX0I0WsrLo4kMB8GA1UdIwQYMBaAFD2mdy+cwFl/rJjDiX0I0WsrLo4kMA8GA1Ud
-EwEB/wQFMAMBAf8wDwYDVR0RBAgwBocEfwAAATAKBggqhkjOPQQDAgNIADBFAiBT
-WksSvjibNiJvd5lH30R7ywnVqR46KzaTtoBaX4pcnAIhAP68c1+6LH7UwlVVXd93
-LITIrC45DEhapasE+e1Hij5q
------END CERTIFICATE-----
-`;
-
-const TEST_KEY = `-----BEGIN PRIVATE KEY-----
-MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgQNzW2mFW/8QD/M5k
-pBwuBDetQzGjqMKL/vLXtBl4D1OhRANCAAT7Y7NebEKPIsxFf1drIx2rOEulm28D
-lLWSNCbrzynAhn69YICDNH88BYCjs+qWj7AMW9wQQVfE0cvy4dXZ4K/c
------END PRIVATE KEY-----
-`;
+const TEST_CERT = readFileSync(new URL('../fixtures/operator/self-signed-cert.pem', import.meta.url), 'utf8');
+const TEST_KEY = readFileSync(new URL('../fixtures/operator/self-signed-key.pem', import.meta.url), 'utf8');
 
 describe('arniko operator --check, against a fake API server', () => {
   const cli = join(fileURLToPath(new URL('../..', import.meta.url)), 'dist', 'cli.js');
