@@ -50,7 +50,7 @@ describe('the scheduled CI runs template', () => {
     };
     expect(parsed.on.schedule[0]!.cron).toBe('0 3 * * *');
     expect(parsed.jobs.scan.steps.length).toBeGreaterThan(3);
-    expect(rendered.content).toContain('ARNIKO_SHA256: 3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a');
+    expect(rendered.content).toContain('ARNIKO_SHA256: cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39');
     expect(rendered.content).toContain('--fail-on exploitable:critical,reachable:critical');
   });
 

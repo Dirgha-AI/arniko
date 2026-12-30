@@ -31,8 +31,8 @@ describe('the package-install CI adapter template', () => {
   it('names the file and installs the pinned tarball', () => {
     expect(rendered.name).toBe('package-install');
     expect(rendered.file).toBe('arniko-ci-package-install.sh');
-    expect(rendered.content).toContain('dirgha-arniko-0.3.1.tgz');
-    expect(rendered.content).toContain('3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a');
+    expect(rendered.content).toContain('dirgha-arniko-0.4.0.tgz');
+    expect(rendered.content).toContain('cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39');
     expect(rendered.content).toContain('sha256sum -c -');
     expect(rendered.content).toContain('npm install -g');
     expect(rendered.content).toContain('arniko ci');

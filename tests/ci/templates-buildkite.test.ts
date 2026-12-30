@@ -42,7 +42,7 @@ describe('the Buildkite template', () => {
     const parsed = parseYaml(rendered.content) as { steps: Array<{ command: string[]; artifact_paths: string[] }> };
     expect(parsed.steps.length).toBe(1);
     expect(parsed.steps[0]!.artifact_paths).toContain('arniko.sarif');
-    expect(rendered.content).toContain('3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a');
+    expect(rendered.content).toContain('cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39');
     expect(rendered.content).toContain('--fail-on exploitable:critical,reachable:critical');
   });
 

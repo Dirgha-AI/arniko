@@ -31,7 +31,7 @@ describe('the direct Docker CI adapter template', () => {
   it('names the file and runs the published image through node', () => {
     expect(rendered.name).toBe('docker');
     expect(rendered.file).toBe('arniko-ci-docker.sh');
-    expect(rendered.content).toContain('ghcr.io/dirgha-ai/arniko:0.3.1');
+    expect(rendered.content).toContain('ghcr.io/dirgha-ai/arniko:0.4.0');
     expect(rendered.content).toContain('--entrypoint node');
     expect(rendered.content).toContain('/app/dist/cli.js ci');
     expect(rendered.content).toContain('--fail-on');

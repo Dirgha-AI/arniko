@@ -433,7 +433,7 @@ credentials and configures no app policy. The provider's runner executes it.
 The install step takes the tarball from `ARNIKO_TARBALL_URL` and checks the sha256
 the release published for it before npm sees the file. That variable is a
 repository variable on GitHub and a CI/CD variable on GitLab. Point it at the GitHub
-release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.3.1`), or at
+release (`https://github.com/Dirgha-AI/arniko/releases/download/v0.4.0`), or at
 the mirror an air-gapped estate serves it from. The
 step refuses to run without it, because an unpinned `npm i -g` installs whatever
 `latest` happens to be and a guessed URL installs nothing at all.
@@ -447,11 +447,11 @@ permissions:
 steps:
   - uses: actions/checkout@v4
     with: { fetch-depth: 0 }
-  - name: Install Arniko 0.3.1
+  - name: Install Arniko 0.4.0
     env:
       ARNIKO_TARBALL_URL: ${{ vars.ARNIKO_TARBALL_URL }}
-      ARNIKO_TARBALL: dirgha-arniko-0.3.1.tgz
-      ARNIKO_SHA256: 3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a
+      ARNIKO_TARBALL: dirgha-arniko-0.4.0.tgz
+      ARNIKO_SHA256: cf8bcff2c1f5308d0572d23b65915510855ed24301850939a1b0f21858f06f39
     run: |
       set -euo pipefail
       : "${ARNIKO_TARBALL_URL:?set the repository variable ARNIKO_TARBALL_URL to the URL that serves $ARNIKO_TARBALL}"

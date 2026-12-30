@@ -90,6 +90,6 @@ approximate.
 
 ## Version
 
-The package is `@dirgha/arniko` at 0.3.1. Install the published release with
-`npm install -g @dirgha/arniko`, or install 0.3.1 from the repository as the
+The package is `@dirgha/arniko` at 0.4.0. Install the published release with
+`npm install -g @dirgha/arniko`, or install 0.4.0 from the repository as the
 quickstart does. The contract version it emits is `arniko.findings/2`.
