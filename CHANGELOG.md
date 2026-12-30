@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **CycloneDX VEX analysis states from the SAL-241 audit (SANC-605).** `readVexDocument` maps CycloneDX `analysis.state` values (`in_triage`, `exploitable`, `false_positive`, `resolved`, plus `not_affected` and `resolved_with_pedigree`) to the VEX status vocabulary instead of dropping every valid CycloneDX assertion; unrecognised states are still refused. `tests/vex/cyclonedx-states.test.ts` pins each mapping.
+
 ## [0.4.1] — 2026-12-30
 
 Patch release: security hardening from the SAL-241 audit plus scanner logic
