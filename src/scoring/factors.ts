@@ -153,7 +153,8 @@ export function resolveFactor(input: FactorInput | undefined, bands: Record<stri
   if (input === undefined || input === null) return assumedFactor();
 
   if (typeof input === 'string') {
-    const band = bands[input.trim().toLowerCase()];
+    const key = input.trim().toLowerCase();
+    const band = Object.hasOwn(bands, key) ? bands[key] : undefined;
     return band ? { ...band } : assumedFactor();
   }
 
