@@ -5,6 +5,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 ## [Unreleased]
 
 ### Fixed
+- **CycloneDX VEX analysis states from the SAL-241 audit (SANC-605).** `readVexDocument` maps CycloneDX `analysis.state` values (`in_triage`, `exploitable`, `false_positive`, `resolved`, plus `not_affected` and `resolved_with_pedigree`) to the VEX status vocabulary instead of dropping every valid CycloneDX assertion; unrecognised states are still refused. `tests/vex/cyclonedx-states.test.ts` pins each mapping.
 - **Secrets baseline previews and entry validation from the SAL-241 audit (SANC-605).** `writeSecretBaseline` no longer copies `finding.evidence` verbatim into `secretPreview`: already-masked evidence is kept and any other string is masked (or dropped when too short), and `parseSecretBaseline` refuses unknown entry fields (`secretValue`, `rawSecret`, `value`, …) and any `secretPreview` that is not a masked preview. `tests/secrets/baseline.test.ts` pins both.
 
 ## [0.4.1] — 2026-12-30

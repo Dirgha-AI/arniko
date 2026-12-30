@@ -86,6 +86,28 @@ function statusOf(value: unknown): VexStatus | null {
   return typeof value === 'string' && STATUSES.includes(value) ? (value as VexStatus) : null;
 }
 
+/**
+ * CycloneDX names the same four verdicts differently in `analysis.state`.
+ *
+ * The OpenVEX names are accepted too, because a BOM may carry a status it copied
+ * from an OpenVEX document; everything else is unrecognised rather than guessed.
+ */
+const CYCLONEDX_STATES: Record<string, VexStatus> = {
+  in_triage: 'under_investigation',
+  exploitable: 'affected',
+  false_positive: 'not_affected',
+  not_affected: 'not_affected',
+  resolved: 'fixed',
+  resolved_with_pedigree: 'fixed',
+};
+
+function cyclonedxStatusOf(value: unknown): VexStatus | null {
+  if (typeof value !== 'string') return null;
+  const key = value.trim().toLowerCase();
+  if (Object.hasOwn(CYCLONEDX_STATES, key)) return CYCLONEDX_STATES[key] ?? null;
+  return statusOf(key);
+}
+
 function productIds(value: unknown): string[] {
   const ids: string[] = [];
   for (const entry of asArray(value)) {
@@ -173,7 +195,7 @@ function readCyclonedx(source: Record<string, unknown>, path: string): VexReadin
     const vulnerability = asRecord(value);
     const id = asString(vulnerability?.id);
     const analysis = asRecord(vulnerability?.analysis);
-    const status = statusOf(analysis?.state);
+    const status = cyclonedxStatusOf(analysis?.state);
     if (!id) {
       issues.push(`vulnerability ${index} has no id, so it can match nothing here`);
       continue;
