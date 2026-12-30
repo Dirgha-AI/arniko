@@ -1,4 +1,4 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { completedResult, failedResult, normaliseSeverity } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
@@ -14,7 +14,7 @@ interface SnykIssue { id: string; title: string; severity: string; type?: string
 interface SnykMonitorResponse { id?: string; publicId?: string; [key: string]: unknown; }
 interface SnykTestResult { ok: boolean; vulnerabilities?: Vulnerability[]; dependencyCount?: number; summary?: string; [key: string]: unknown; }
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /**
  * Adapter for Snyk vulnerability scanner supporting dependencies, containers, and IaC.
@@ -221,14 +221,13 @@ export class SnykScanner {
     
     if (cliCheck.installed) {
       try {
-        const { stdout } = await execAsync(
-          `snyk monitor --json --file="${path}"${this.orgId ? ` --org=${this.orgId}` : ''}`,
-          {
-            cwd: process.cwd(),
-            maxBuffer: 1024 * 1024 * 10,
-            timeout: 120000,
-          }
-        );
+        const args = ['monitor', '--json', `--file=${path}`];
+        if (this.orgId) args.push(`--org=${this.orgId}`);
+        const { stdout } = await execFileAsync('snyk', args, {
+          cwd: process.cwd(),
+          maxBuffer: 1024 * 1024 * 10,
+          timeout: 120000,
+        });
 
         return JSON.parse(stdout) as SnykMonitorResponse;
       } catch (error: any) {
@@ -412,14 +411,14 @@ export class SnykScanner {
     }
 
     try {
-      const { stdout } = await execAsync(
-        `snyk container test ${imagePath} --json${this.orgId ? ` --org=${this.orgId}` : ''}`,
-        {
-          maxBuffer: 1024 * 1024 * 50,
-          timeout: 300000,
-        }
-      );
-      
+      const args = ['container', 'test', '--json'];
+      if (this.orgId) args.push(`--org=${this.orgId}`);
+      args.push('--', imagePath);
+      const { stdout } = await execFileAsync('snyk', args, {
+        maxBuffer: 1024 * 1024 * 50,
+        timeout: 300000,
+      });
+
       return this.transformContainerResult(JSON.parse(stdout));
     } catch (error: any) {
       if (error.stdout) {
@@ -440,9 +439,7 @@ export class SnykScanner {
     }
 
     try {
-      const { stdout } = await execAsync(
-        `snyk iac test "${path}" --json` 
-      );
+      const { stdout } = await execFileAsync('snyk', ['iac', 'test', '--json', '--', path]);
       return JSON.parse(stdout);
     } catch { throw new Error(`IaC scan failed for ${path}`); }
   }
