@@ -9,9 +9,9 @@
  * stay reported. A context that does not decide stays reported.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CRYPTO_ROLE_EXCLUSION,
@@ -542,8 +542,10 @@ describe('targetSourceReader', () => {
       writeFileSync(join(outside, 'outside.ts'), 'export const b = 2;\n');
       const read = targetSourceReader(root, 'path');
       expect(read('inside.ts')).toBe('export const a = 1;\n');
-      expect(read('../outside/outside.ts')).toBeNull();
+      expect(read(relative(root, join(outside, 'outside.ts')))).toBeNull();
       expect(read(join(outside, 'outside.ts'))).toBeNull();
+      symlinkSync(join(outside, 'outside.ts'), join(root, 'link.ts'));
+      expect(read('link.ts')).toBeNull();
     } finally {
       rmSync(root, { recursive: true, force: true });
       rmSync(outside, { recursive: true, force: true });

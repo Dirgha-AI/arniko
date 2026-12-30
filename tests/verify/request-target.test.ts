@@ -9,7 +9,7 @@
  * finding.
  */
 
-import { mkdtempSync, writeFileSync } from 'fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
@@ -206,6 +206,21 @@ describe('request target containment', () => {
       projectRoot: root,
       absolutePath: '../outside.py',
       line: 1,
+      language: 'python',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toMatch(/outside the project root/);
+  });
+
+  it('refuses a symlink inside the root that points outside it', async () => {
+    const root = project({ 'case.py': CASE });
+    const outsideRoot = project({ 'outside.py': CASE });
+    symlinkSync(join(outsideRoot, 'outside.py'), join(root, 'linked.py'));
+    const result = await requestTarget({
+      projectRoot: root,
+      absolutePath: join(root, 'linked.py'),
+      line: 11,
       language: 'python',
     });
     expect(result.ok).toBe(false);

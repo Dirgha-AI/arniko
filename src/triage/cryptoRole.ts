@@ -35,7 +35,7 @@
  * undecided alert into a silent dismissal.
  */
 
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve } from 'node:path';
 
 /** The exclusion ref a weak-crypto finding in a non-security role carries. */
@@ -439,6 +439,42 @@ export function classifyCryptoRole(context: CryptoSourceContext): CryptoRoleVerd
  */
 const MAX_SOURCE_BYTES = 4 * 1024 * 1024;
 
+/** Opens the file once, checks it is a capped regular file, and reads that handle. */
+function readCappedFile(path: string): string | null {
+  let fd: number | undefined;
+  try {
+    fd = openSync(path, 'r');
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > MAX_SOURCE_BYTES) return null;
+    return readFileSync(fd, 'utf8');
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+/** True when `candidate`'s real path stays inside `root`'s real path. */
+function isContained(root: string, candidate: string): string | null {
+  let realRoot: string;
+  let realCandidate: string;
+  try {
+    realRoot = realpathSync(root);
+    realCandidate = realpathSync(candidate);
+  } catch {
+    return null;
+  }
+  const rel = relative(realRoot, realCandidate);
+  if (rel.length === 0 || isAbsolute(rel) || rel.split(/[\\/]/)[0] === '..') return null;
+  return realCandidate;
+}
+
+/**
+ * A source reader for a scan target: a directory (finding paths resolved under
+ * it and containment checked on real paths), a single file (only that file is
+ * read), or an image (no local tree, so nothing is read). Files are capped at
+ * 4 MiB and read through one handle.
+ */
 export function targetSourceReader(target: string, targetKind: 'path' | 'image'): (file: string) => string | null {
   if (targetKind !== 'path') return () => null;
   const root = resolve(target);
@@ -460,24 +496,20 @@ export function targetSourceReader(target: string, targetKind: 'path' | 'image')
           ? resolve(file) === root
           : basename(file) === singleName && resolve(rootDir, file) === root;
         if (!refersToTarget) return null;
-        const stat = statSync(root);
-        if (!stat.isFile() || stat.size > MAX_SOURCE_BYTES) return null;
-        return readFileSync(root, 'utf8');
+        const real = realpathSync(root);
+        return readCappedFile(real);
       }
 
-      // Directory mode: the finding path must stay under the target root.
+      // Directory mode: the finding path must stay under the target root after
+      // resolving symlinks, so a link inside the tree cannot read outside it.
       const candidate = isAbsolute(file) ? resolve(file) : resolve(root, file);
-      const rel = relative(root, candidate);
-      if (rel.length === 0 || isAbsolute(rel) || rel.split(/[\\/]/)[0] === '..') return null;
-      const stat = statSync(candidate);
-      if (!stat.isFile() || stat.size > MAX_SOURCE_BYTES) return null;
-      return readFileSync(candidate, 'utf8');
+      const real = isContained(root, candidate);
+      return real === null ? null : readCappedFile(real);
     } catch {
       return null;
     }
   };
 }
-
 /** True when the finding is a weak-cryptography finding this filter governs. */
 export function isWeakCryptoFinding(finding: CryptoRoleCandidate): boolean {
   const rule = `${finding.rule ?? ''} ${finding.ruleId ?? ''}`.toLowerCase();
