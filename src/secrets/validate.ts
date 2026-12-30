@@ -52,15 +52,72 @@ const DEFAULT_TIMEOUT_MS = 5_000;
 /** Enough of an error body to explain a refusal, never enough to include a payload. */
 const MAX_REASON_LENGTH = 200;
 
-/** Removes the credential from any text a provider sends back. */
-export function scrub(text: string, secret: string): string {
-  const cleaned = secret.length > 0 ? text.split(secret).join('[REDACTED]') : text;
+/**
+ * The forms a credential can come back in.
+ *
+ * A provider that echoes a credential in an error body may echo it raw, as a
+ * URL-encoded value or wrapped in the base64 Basic header it was sent in.
+ * Scrubbing only the raw string leaves those variants in the report.
+ */
+function variantsOf(secret: string): string[] {
+  if (secret.length === 0) return [];
+  const variants = new Set<string>([secret, encodeURIComponent(secret)]);
+  variants.add(Buffer.from(secret).toString('base64'));
+  variants.add(Buffer.from(secret).toString('base64url'));
+  variants.add(Buffer.from(`api:${secret}`).toString('base64'));
+  return [...variants].filter((variant) => variant.length > 0);
+}
+
+/** Removes every credential (and its encoded forms) from any text a provider sends back. */
+export function scrub(text: string, secret: string, ...extraSecrets: Array<string | undefined>): string {
+  const variants = new Set<string>();
+  for (const candidate of [secret, ...extraSecrets]) {
+    if (typeof candidate !== 'string') continue;
+    for (const variant of variantsOf(candidate)) variants.add(variant);
+  }
+  // Longest first so a shorter variant cannot split a longer one before it is matched.
+  let cleaned = text;
+  for (const variant of [...variants].sort((a, b) => b.length - a.length)) {
+    cleaned = cleaned.split(variant).join('[REDACTED]');
+  }
   return cleaned.replace(/\s+/g, ' ').trim().slice(0, MAX_REASON_LENGTH);
+}
+
+/** Every credential a composite match carried, for scrubbing provider responses. */
+function componentSecrets(input: ProbeInput): string[] {
+  return Object.values(input.components ?? {}).filter((value): value is string => typeof value === 'string' && value.length > 0);
 }
 
 interface ResponseShape {
   status: number;
   body: string;
+}
+
+/** Most of a provider response Arniko reads; enough for a verdict, never unbounded. */
+const MAX_BODY_BYTES = 64 * 1024;
+
+/** Reads at most `limit` bytes of a response body, cancelling the rest of the stream. */
+async function readBoundedText(response: Response, limit = MAX_BODY_BYTES): Promise<string> {
+  if (!response.body) {
+    const text = await response.text().catch(() => '');
+    return text.slice(0, limit);
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total < limit) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const remaining = limit - total;
+      const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+      chunks.push(chunk);
+      total += chunk.byteLength;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString('utf8');
 }
 
 /**
@@ -82,7 +139,7 @@ async function request(
     redirect: 'manual',
     signal: AbortSignal.timeout(context.timeoutMs ?? DEFAULT_TIMEOUT_MS),
   });
-  const body = await response.text().catch(() => '');
+  const body = await readBoundedText(response);
   return { status: response.status, body };
 }
 
@@ -102,12 +159,12 @@ function redirectOutcome(secret: string): ValidationOutcome {
  * never treated as "valid" — the body has to say so, because several providers
  * answer 200 with `{"ok": false}`.
  */
-function transportOutcome(status: number, secret: string, body: string): ValidationOutcome | null {
+function transportOutcome(status: number, secret: string, body: string, ...extraSecrets: string[]): ValidationOutcome | null {
   if (status === 429) {
-    return { status: 'unknown', reason: scrub('the provider rate-limited the probe', secret) };
+    return { status: 'unknown', reason: scrub('the provider rate-limited the probe', secret, ...extraSecrets) };
   }
   if (status >= 500) {
-    return { status: 'unknown', reason: scrub(`the provider answered ${status}`, secret) };
+    return { status: 'unknown', reason: scrub(`the provider answered ${status}`, secret, ...extraSecrets) };
   }
   if (status === 0 || body === '') {
     return { status: 'unknown', reason: 'the provider answered with no body' };
@@ -212,6 +269,12 @@ function awsProbe(): Probe {
     }
     if (response.status >= 300 && response.status < 400) return redirectOutcome(input.secret);
 
+    const awsSecrets = componentSecrets(input);
+    // A 429 or 5xx is not a verdict about the credential, even when its body
+    // happens to contain the string a real expiry does.
+    const transport = transportOutcome(response.status, input.secret, response.body, ...awsSecrets);
+    if (transport) return transport;
+
     const arn = /<Arn>([^<]+)<\/Arn>/.exec(response.body)?.[1];
     const account = /<Account>([^<]+)<\/Account>/.exec(response.body)?.[1];
     if (response.status === 200 && arn !== undefined) {
@@ -222,11 +285,18 @@ function awsProbe(): Probe {
       // The code the provider actually returned. Reporting a fixed
       // `InvalidClientTokenId` would name a reason the response may not hold.
       const code = /<Code>([^<]+)<\/Code>/.exec(response.body)?.[1] ?? `HTTP ${response.status}`;
-      return refused(input.secret, code);
+      return {
+        status: 'invalid',
+        reason: scrub(`the provider refused the credential: ${code}`, input.secret, ...awsSecrets),
+      };
     }
-    return transportOutcome(response.status, input.secret, response.body) ?? {
+    return {
       status: 'unknown',
-      reason: scrub(`the provider answered ${response.status} without an identity`, input.secret),
+      reason: scrub(
+        `the provider answered ${response.status} without an identity`,
+        input.secret,
+        ...awsSecrets
+      ),
     };
   };
 }
@@ -627,7 +697,7 @@ export async function validateSecret(key: string, input: ProbeInput, context: Pr
     return await probe(input, context);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { status: 'error', reason: scrub(`the probe failed: ${message}`, input.secret) };
+    return { status: 'error', reason: scrub(`the probe failed: ${message}`, input.secret, ...componentSecrets(input)) };
   }
 }
 

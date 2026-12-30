@@ -150,12 +150,16 @@ describe('rebuff (shape-only: in-process heuristics plus documented API response
     } as never);
 
     expect(result.status).toBe('completed');
-    expect(result.findings.length).toBe(1);
-    expect(result.findings[0]?.title).toBe('Prompt injection detected by Rebuff');
+    // The aggregate scored finding plus the heuristic and canary findings that
+    // produced it; the per-check findings are no longer discarded.
+    const aggregate = result.findings.find((finding) => finding.title === 'Prompt injection detected by Rebuff');
     // 0.3 for one-to-two matched patterns, 0.7 for three; a leaked canary forces
     // the weighted total to at least 0.9, which is `critical`.
-    expect(result.findings[0]?.severity).toBe('critical');
-    expect(result.findings[0]?.metadata).toMatchObject({ heuristicScore: 0.7, canaryLeakDetected: true });
+    expect(aggregate?.severity).toBe('critical');
+    expect(aggregate?.metadata).toMatchObject({ heuristicScore: 0.7, canaryLeakDetected: true });
+    expect(result.findings.map((finding) => finding.ruleId)).toEqual(
+      expect.arrayContaining(['REBUFF-HEURISTIC-001', 'REBUFF-CANARY-001'])
+    );
   });
 
   it('shape-only: a benign prompt with no API key produces no findings', async () => {
