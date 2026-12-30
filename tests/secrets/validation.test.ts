@@ -134,6 +134,13 @@ describe('the credential never travels in a URL', () => {
     expect(failures).toEqual([]);
   });
 
+  it('names exactly one fixed endpoint for every provider probe', () => {
+    expect(Object.keys(PROBE_ENDPOINTS).sort()).toEqual(probeProviders());
+    for (const key of probeProviders()) {
+      expect(PROBE_ENDPOINTS[key], key).toMatch(/^https:\/\//);
+    }
+  });
+
   it('asks only the endpoint the pack table names', async () => {
     const failures: string[] = [];
     for (const key of probeProviders()) {
