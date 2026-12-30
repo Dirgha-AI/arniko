@@ -16,8 +16,8 @@ the graph cannot tell.
 
 ## What it reads
 
-Parsing is tree-sitter, one pass per file. `arniko graph languages` prints the 25
-declared languages, from TypeScript, JavaScript, Python 3 and Java to Bash, Lua,
+Parsing is tree-sitter, one pass per file. `arniko graph languages` prints the 33
+bound languages, from TypeScript, JavaScript, Python 3 and Java to Bash, Lua,
 Solidity, Move, Hack, Dart and YAML. Everything else is skipped and its findings
 stay `present`.
 

@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scanners } from '../../src/scanners/index.js';
-import { LANGUAGE_MATURITY } from '../../src/graph/language-maturity.js';
+import { LANGUAGE_IDENTITIES } from '../../src/graph/language-identity.js';
+import { LANG_EXTENSIONS } from '../../src/graph/languages.js';
 import { CYCLONEDX_SPEC_VERSION } from '../../src/compliance/sbom/emit-cyclonedx.js';
 
 const ROOT = resolve(__dirname, '../..');
@@ -44,16 +45,18 @@ function languageLabel(id: string): string {
     php: 'PHP',
     jsx: 'JSX',
     yaml: 'YAML',
+    json: 'JSON',
+    xml: 'XML',
+    html: 'HTML',
+    ocaml: 'OCaml',
     c: 'C',
     r: 'R',
   };
   return labels[id] ?? `${id[0]?.toUpperCase()}${id.slice(1)}`;
 }
 
-const declaredLanguages = Object.values(LANGUAGE_MATURITY)
-  .filter((record) => record.state === 'declared' && record.lifecycle === 'extractor')
-  .map((record) => record.id)
-  .sort();
+const boundLanguageCount = Object.keys(LANG_EXTENSIONS).length;
+const boundLanguageNames = LANGUAGE_IDENTITIES.filter((identity) => identity.lang !== null).map((identity) => identity.id);
 
 describe('adapter counts in the docs', () => {
   const registrations = Object.values(scanners);
@@ -92,21 +95,20 @@ describe('adapter counts in the docs', () => {
 });
 
 describe('language lists in the docs', () => {
-  it('the README lists every declared extractor language and its count', () => {
+  it('the README states the language count the graph bindings implement', () => {
     const readme = read('README.md');
-    expect(readme).toContain(`Reachability covers ${declaredLanguages.length} languages`);
-    const sentence = readme.slice(readme.indexOf(`Reachability covers ${declaredLanguages.length} languages`));
-    for (const language of declaredLanguages) {
-      expect(sentence, language).toContain(languageLabel(language));
+    expect(readme).toContain(`Reachability covers ${boundLanguageCount} languages`);
+    for (const language of boundLanguageNames) {
+      expect(readme, language).toContain(languageLabel(language));
     }
   });
 
-  it('the website pages list every declared extractor language and its count', () => {
+  it('the website pages list the same count and every bound language', () => {
     for (const path of ['website/docs/index.md', 'website/docs/project/limits.md']) {
       const page = read(path);
-      expect(page, path).toContain(`Reachability covers ${words(declaredLanguages.length)} languages`);
-      const sentence = page.slice(page.indexOf(`Reachability covers ${words(declaredLanguages.length)} languages`));
-      for (const language of declaredLanguages) {
+      expect(page, path).toContain(`Reachability covers ${words(boundLanguageCount)} languages`);
+      const sentence = page.slice(page.indexOf(`Reachability covers ${words(boundLanguageCount)} languages`));
+      for (const language of boundLanguageNames) {
         expect(sentence, `${path} ${language}`).toContain(languageLabel(language));
       }
     }

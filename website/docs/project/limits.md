@@ -29,9 +29,11 @@ That gate exists for a deployment that does not exist yet.
 
 ## Analysis
 
-**Reachability covers twenty-five languages.** TypeScript, JavaScript, Python 3,
-Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift, Rust, Bash, Lua, R, Lisp,
-Clojure, Solidity, Move, Hack, Dart and YAML, with JSX partial.
+**Reachability covers thirty-three languages.** The core languages are TypeScript,
+JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and
+Rust. The rest are Bash, Lua, JSON, XML, YAML, HTML, R, Lisp, Clojure, Scheme,
+Julia, OCaml, Cairo, Circom, Jsonnet, Solidity, Move, Hack and Dart, with JSX
+partial.
 `src/graph/languages.ts` lists them and nothing else selects a parser. Rust call
 graphs read `crate::` paths, `impl` methods, and the handler declarations of
 Actix, Axum, Rocket, Warp and Tonic.

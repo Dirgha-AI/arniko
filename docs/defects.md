@@ -11,13 +11,13 @@ than a label.
 |---|---|---|---|---|---|
 | D-001 | A failed analysis read as a clean one (the false-clean class) | `src/scanners/` | Defect — product claim | Closed | 1 |
 | D-002 | `unreachable` read as "no route exists" rather than "the graph found none" | `src/graph/`, `src/judge/` | Risk — absence claim | Accepted risk | 2 |
-| D-003 | A stale comment describes the graph as unlanded | `src/judge/protocol.ts:27` | Question — documentation | Open | 2 |
+| D-003 | A stale comment describes the graph as unlanded | `src/judge/protocol.ts:27` | Question — documentation | Closed | 2 |
 | D-004 | Two files import modules that do not exist and nothing loads them | `src/db/persistence.ts:2`, `src/api/dashboard-real.ts:3` | Defect — dead code with a broken import | Open | 5 |
 | D-005 | Six directories contain unwired scaffolding | `src/security/`, `src/monitors/`, `src/services/`, `src/ci/`, `src/performance/`, `src/integrations/` | Risk — claims we cannot back | Open | per module |
 | D-006 | The default coverage measures six units and floors five; nothing measures the rest, and the graph has no floor | `vitest.config.ts:28-52`, `vitest.audit.config.ts` | Risk — silent regression | Open | 2 |
 | D-007 | The README asserted test counts and a badge no command produces | `README.md` | Question — unsupported claim | Closed | 7 |
 | D-008 | `src/performance/batch-scanner.ts` is a scanner-shaped stub returning no findings | `src/performance/batch-scanner.ts:16` | Defect if adopted — false clean | Open | 7 |
-| D-009 | The README source tree lists a directory that does not exist and describes four modules as something they are not | `README.md:168-216` | Question — unsupported claim | Open | 7 |
+| D-009 | The README source tree lists a directory that does not exist and describes four modules as something they are not | `README.md:168-216` | Question — unsupported claim | Closed | 7 |
 | D-011 | A suppressed finding left no record: the scan dropped every rule application | `src/orchestrator.ts`, `src/contract/normalise.ts` | Defect — silent narrowing | Closed | 1 |
 | D-012 | The fixture-capture merge that preserves other tools' versions has no test | `scripts/capture-scanner-fixtures.mjs:271-281` | Risk — a capture can drop a version silently | Open | 1 |
 | D-014 | A call site the graph could not bind read as `unreachable` | `src/graph/build.ts`, `src/graph/trace.ts` | Defect — an absence claim with no analysis behind it | Closed | 2 |
@@ -29,7 +29,7 @@ than a label.
 | D-020 | A file was counted as a scan candidate, judged by nothing and named nowhere: a `.tfstate` was invisible to the walk and an IAM policy document reached no result list | `src/iac/scan.ts` (`isCandidate`), `src/iac/parse.ts` (`frameworkOf`), `src/iac/iamPolicy.ts` | Defect — a tool that succeeds and judges nothing | Closed | 2 |
 | D-021 | A lookup answered from a partial view: a qualified name lost the segment that identified it, and a method two classes claimed was settled by arrival order | `src/graph/build.ts` (`cppMethodOn`, `cFamilyCall`), `src/graph/parse/c.ts` (`functionName`) | Defect — a proven sink read `reachable: false` and an uncalled one read `exploitable` | Closed | 2 |
 | D-022 | A submodule was recorded as a fixed word, so two commits pinning different submodule object ids indexed identically and a pair the check refuses to judge exited green | `src/ci/git.ts` (`treeEntries`) | Defect — a weakened check | Closed | 7 |
-| D-023 | The startup budget is a fixed 350 ms, so the test fails for the machine it runs on | `tests/performance/scan-budget.test.ts` (`BUDGET.startup`) | Risk — a regression test that reports the hardware | Open | — |
+| D-023 | The startup budget is a fixed 350 ms, so the test fails for the machine it runs on | `tests/performance/scan-budget.test.ts` (`BUDGET.startup`) | Risk — a regression test that reports the hardware | Closed | — |
 | D-024 | A sink inside a JVM constructor answers `not_analysed` in Java, Kotlin and Scala, because `new X(...)` is never bound to X's constructor | `src/graph/build.ts` (`resolveCall`), `src/graph/trace.ts` | Defect — a reachable sink read as undecided | Open | 2 |
 | D-025 | An entry point or a binding decided from a name instead of from evidence: `main` by its name, a Play controller by a suffix, a package function by a simple name, a companion by its receiver text | `src/graph/parse/jvm.ts`, `src/graph/parse/kotlin.ts`, `src/graph/parse/scala.ts`, `src/graph/build.ts` (`packageFunction`, `companionOwner`) | Defect — an invented attack path | Closed | 2 |
 | D-026 | A second path to an answer was never tested against the cases the first refuses: a registration lent across namespaces, and a delegate receiver read down one dot-segment | `src/graph/build.ts` (`csServiceEntries`, `csServiceClass`), `src/graph/parse/csharp.ts` (`delegateInvocation`) | Defect — a call placed on a real but wrong class, and a sink denied as `unreachable` | Closed | 5 |
@@ -134,6 +134,10 @@ the scan.
 A reader who trusts the comment would design around a refusal that no longer
 exists. One-line fix; listed because documentation that contradicts code is how
 a decision gets re-opened.
+
+**Closed.** The comment now says the default provider refuses because no
+reachability provider was supplied. `src/orchestrator.ts` wires `openScanGraph`
+into the scan, and `tests/scoring/reachabilityWire.test.ts` holds the wiring.
 
 ## D-004 — dead files with broken imports
 
@@ -269,6 +273,10 @@ one GitHub workflow generator, unwired. It also omits `graph/`, `verify/`,
 This row exists so the block is not mistaken for a description of the tree until
 then. It also records that the fix is made once, against the merged layout,
 rather than twice.
+
+**Closed.** The README no longer carries a tree of `src/`. Its links, language
+count and Node floor are checked against the tree by
+`tests/docs/truth-claims.test.ts`.
 
 ## D-011 — a policy that narrowed without a record (closed)
 
@@ -668,6 +676,10 @@ measurement against `main` on an idle machine did.
 The fix is to make the budget relative. Measure a trivial `--version` run on the
 same machine, in the same minute, and express each stage as a multiple of it. A
 ratio survives the hardware, and a real regression moves the ratio.
+
+**Closed.** `tests/performance/scan-budget.test.ts` expresses every stage as a
+multiple of that unit and keeps millisecond floors only for a fast box. The fixed
+350 ms cap is gone.
 
 ## D-024 — a constructor sink is never reachable
 

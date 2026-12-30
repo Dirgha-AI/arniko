@@ -28,8 +28,8 @@ non-zero when it cannot tell you anything about your code.
 - **Decides each finding's state from evidence.** Six states, and each one
   carries a citation: `exploitable`, `reachable`, `present`, `unreachable`,
   `not_applicable`, `unknown`.
-- **Builds a code graph to answer reachability.** It parses 25 declared
-  languages, then traces a finding back to a route, command or request handler.
+- **Builds a code graph to answer reachability.** It binds 33 languages, then
+  traces a finding back to a route, command or request handler.
 - **Runs an executable check before calling anything exploitable.** Four CWE
   templates, a sandboxed run, and a proof record. `arniko scan --prove` runs
   those checks on the findings the graph proved a path to.
@@ -57,9 +57,11 @@ election, no shared queue and no replica coordination.
 licence gate that would govern a hosted deployment is in the code, and the
 deployment it describes does not exist yet.
 
-**Reachability covers twenty-five languages.** TypeScript, JavaScript, Python 3,
-Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift, Rust, Bash, Lua, R, Lisp,
-Clojure, Solidity, Move, Hack, Dart and YAML, with JSX partial.
+**Reachability covers thirty-three languages.** The core languages are TypeScript,
+JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and
+Rust. The rest are Bash, Lua, JSON, XML, YAML, HTML, R, Lisp, Clojure, Scheme,
+Julia, OCaml, Cairo, Circom, Jsonnet, Solidity, Move, Hack and Dart, with JSX
+partial.
 
 **No comparison against another engine.** Arniko wraps detectors that already
 exist. `arniko benchmark` scores a corpus of 52 cases against labels this project

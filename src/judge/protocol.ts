@@ -24,11 +24,11 @@ import {
   type ReachabilityResult,
 } from './types.js';
 
-/** Why the default provider refuses: the graph spike has not landed. */
+/** Why the default provider refuses: no reachability provider was supplied. */
 export const GRAPH_NOT_AVAILABLE = 'graph_analysis_unavailable';
 
 export interface ProtocolOptions {
-  /** The code graph, through the seam the graph spike fills. Defaults to a refusal. */
+  /** The code graph, through the seam the scan fills. Defaults to a refusal. */
   reachability?: ReachabilityProvider;
   /**
    * Model judges. Empty by default: nothing in this repository talks to a
