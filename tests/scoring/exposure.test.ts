@@ -190,3 +190,26 @@ describe('what is not there', () => {
     expect(deployedServices(inventory)).toEqual([]);
   });
 });
+
+describe('documents that fail to convert', () => {
+  it('skips a Kubernetes document whose toJS throws and still reads the next document', () => {
+    const inventory = readDeploymentInventory(
+      tree({
+        'k8s/app.yaml': '!!merge a: 1\n---\nkind: Service\nmetadata:\n  name: api\nspec:\n  type: LoadBalancer\n',
+      }),
+    );
+
+    expect(exposureFor(inventory, 'api')?.band).toBe('internet');
+  });
+
+  it('does not crash on a compose file whose first document toJS throws', () => {
+    const inventory = readDeploymentInventory(
+      tree({
+        'docker-compose.yml': '!!merge a: 1\nservices:\n  api:\n    ports: ["80:80"]\n',
+      }),
+    );
+
+    expect(inventory.files).toEqual([]);
+    expect(deployedServices(inventory)).toEqual([]);
+  });
+});
