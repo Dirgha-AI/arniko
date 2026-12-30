@@ -48,8 +48,7 @@ export class ToolAttestationScanner extends BaseScanner {
     let passed = true;
     let expectedHash: string | undefined;
 
-    const hashPayload = { description: toolDef.description, parameters: toolDef.parameters };
-    const hash = crypto.createHash('sha256').update(JSON.stringify(hashPayload)).digest('hex');
+    const hash = this.computeToolHash(toolDef);
 
     if (this.config.knownGoodHashes && this.config.knownGoodHashes[toolDef.name]) {
       expectedHash = this.config.knownGoodHashes[toolDef.name];

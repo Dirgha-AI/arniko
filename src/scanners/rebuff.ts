@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { BaseScanner } from './baseScanner.js';
 import { failedResult } from './contract.js';
-import { ScanTarget, ScanResult } from '../types/index.js';
+import { ScanTarget, ScanResult, ScanFinding, ScanSeverity } from '../types/index.js';
 
 export interface RebuffConfig {
   apiKey?: string;
@@ -146,7 +146,18 @@ export class RebuffScanner extends BaseScanner {
     const inputText = (target.metadata?.text as string | undefined) || target.identifier || '';
     const responseText = (target.metadata?.response as string | undefined) || '';
     
-    const findings = [];
+    interface DetailedFinding {
+      id: string;
+      title: string;
+      description: string;
+      severity: ScanSeverity;
+      category: string;
+      confidence: number;
+      owasp?: string;
+      cwe?: string;
+      metadata: Record<string, unknown>;
+    }
+    const findings: DetailedFinding[] = [];
     let heuristicScore = 0;
     let vectorScore: number | null = null;
     let vectorNotRun: string | null = null;
@@ -272,7 +283,7 @@ export class RebuffScanner extends BaseScanner {
     const durationMs = completedAt.getTime() - startTime;
     const finalScore = Math.min(totalScore, 1.0);
 
-    const scanFindings = finalScore > 0.1 ? [{
+    const aggregateFinding: ScanFinding = {
       id: randomUUID(),
       tool: 'custom' as const,
       severity,
@@ -289,7 +300,29 @@ export class RebuffScanner extends BaseScanner {
         canaryLeakDetected,
         score: finalScore,
       },
-    }] : [];
+    };
+
+    // The per-check findings used to be built and then dropped: the run returned
+    // only the aggregate score, so the pattern names, the canary leak and the
+    // vector match never reached the report. They carry their own rule id and
+    // metadata, so they travel beside the aggregate rather than instead of it.
+    const detailedFindings: ScanFinding[] = findings.map((finding) => ({
+      id: randomUUID(),
+      tool: 'custom' as const,
+      severity: finding.severity,
+      title: finding.title,
+      description: finding.description,
+      owasp: finding.owasp,
+      cwe: finding.cwe,
+      category: finding.category,
+      ruleId: finding.id,
+      metadata: { ...finding.metadata, confidence: finding.confidence },
+    }));
+
+    const scanFindings: ScanFinding[] = [
+      ...(finalScore > 0.1 ? [aggregateFinding] : []),
+      ...detailedFindings,
+    ];
 
     if (vectorFailure !== null) {
       const failed = failedResult('rebuff', target, startTime, vectorFailure, scanFindings, 'service_unavailable');

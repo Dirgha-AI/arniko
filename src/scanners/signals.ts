@@ -88,7 +88,15 @@ export const SIGNALS = {
   codeql: {
     ran: [0],
     report: 'file',
-    empty: (report) => reportArray(report, 'runs').length === 0,
+    empty: (report) => {
+      const runs = reportArray(report, 'runs');
+      return runs.every((run) => {
+        const results = (run as Record<string, unknown> | null)?.['results'];
+        if (results === undefined || results === null) return true;
+        if (!Array.isArray(results)) throw new Error('codeql SARIF run has no `results` array');
+        return results.length === 0;
+      });
+    },
   },
 
   // Gitleaks family, invoked with `--exit-code 0` so the exit says nothing about
