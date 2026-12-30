@@ -12,6 +12,10 @@ fingerprint. `validate.ts` asks a provider whether a value is live, and
 
 ## Invariants
 
+- **Untrusted keys and URLs do not reach the prototype or git options.** The
+  TOML subset parser uses null-prototype tables and refuses `__proto__`,
+  `constructor` and `prototype` keys. A remote clone passes `--` before the
+  URL and refuses a URL that starts with a dash.
 - **The pack is data, and a pack that cannot be read fails the run.** No rule
   degrades to "no rules": a scan with no rules reports a clean tree it never
   checked, which is the false-clean class this repository keeps paying for.
