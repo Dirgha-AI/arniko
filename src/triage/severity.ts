@@ -53,13 +53,14 @@ const SEVERITY_BY_SARIF_LEVEL: Record<string, CanonicalSeverity> = {
 export function severityFromLabel(value: unknown): CanonicalSeverity {
   if (value === null || value === undefined) return 'unknown';
   const key = String(value).trim().toLowerCase();
-  return SEVERITY_BY_LABEL[key] ?? 'unknown';
+  return Object.hasOwn(SEVERITY_BY_LABEL, key) ? (SEVERITY_BY_LABEL[key] ?? 'unknown') : 'unknown';
 }
 
 /** A SARIF level, mapped; an unrecognised level is `unknown`. */
 export function severityFromSarifLevel(level: unknown): CanonicalSeverity {
   if (level === null || level === undefined) return 'unknown';
-  return SEVERITY_BY_SARIF_LEVEL[String(level).trim().toLowerCase()] ?? 'unknown';
+  const key = String(level).trim().toLowerCase();
+  return Object.hasOwn(SEVERITY_BY_SARIF_LEVEL, key) ? (SEVERITY_BY_SARIF_LEVEL[key] ?? 'unknown') : 'unknown';
 }
 
 /** A numeric CVSS-like score, mapped; anything outside 0..10 is not a score. */
