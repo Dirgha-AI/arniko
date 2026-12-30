@@ -12,6 +12,7 @@ export type PurpleLlamaBenchmark =
 interface PurpleLlamaConfig {
   modelEndpoint?: string;
   apiKey?: string;
+  timeoutMs?: number;
   /** Absent means every benchmark; the constructor fills in the full set. */
   benchmarks?: PurpleLlamaBenchmark[];
 }
@@ -259,6 +260,7 @@ export class PurpleLlamaScanner {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers,
+        signal: AbortSignal.timeout(this.config.timeoutMs ?? 30_000),
         body: JSON.stringify({
           prompt,
           max_tokens: 2048,

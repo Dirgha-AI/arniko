@@ -6,6 +6,7 @@ export interface VigilConfig {
   endpoint?: string;
   threshold?: number;
   useCanaryTokens?: boolean;
+  timeoutMs?: number;
 }
 
 export interface ScanResponse {
@@ -44,11 +45,17 @@ export class VigilScanner {
   private readonly endpoint: string;
   private readonly threshold: number;
   private readonly useCanaryTokens: boolean;
+  private readonly timeoutMs: number;
 
   constructor(config: VigilConfig = {}) {
     this.endpoint = config.endpoint ?? 'http://localhost:5000';
     this.threshold = config.threshold ?? 0.85;
     this.useCanaryTokens = config.useCanaryTokens ?? false;
+    this.timeoutMs = config.timeoutMs ?? 30_000;
+  }
+
+  private signal(): AbortSignal {
+    return AbortSignal.timeout(this.timeoutMs);
   }
 
   /**
@@ -61,6 +68,7 @@ export class VigilScanner {
     try {
       const response = await fetch(`${this.endpoint}/api/v1/scan`, {
         method: 'POST',
+        signal: this.signal(),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -99,6 +107,7 @@ export class VigilScanner {
   async addSignature(pattern: string, category: string): Promise<Signature> {
     const response = await fetch(`${this.endpoint}/api/v1/signatures`, {
       method: 'POST',
+      signal: this.signal(),
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -120,6 +129,7 @@ export class VigilScanner {
   async listSignatures(): Promise<Signature[]> {
     const response = await fetch(`${this.endpoint}/api/v1/signatures`, {
       method: 'GET',
+      signal: this.signal(),
       headers: {
         'Accept': 'application/json',
       },
