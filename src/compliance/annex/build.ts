@@ -671,10 +671,11 @@ export function buildConformanceAnnex(
 
       if (clause.kind === 'artefact') {
         // An artefact clause names the scanner capabilities whose evidence it
-        // needs alongside the artefact. A capability with no scanners (sbom) is
-        // the artefact itself, so only the scanner-backed ones are checked.
+        // needs alongside the artefact. The capability that names the artefact
+        // itself (sbom) is the artefact, and the artefact status above already
+        // accounts for it, so only the scanner-backed ones are checked.
         const scannerCapabilities = capabilities.filter(
-          (entry) => (capabilityDefinition(entry.id)?.scanners.length ?? 0) > 0,
+          (entry) => entry.id !== clause.artefact && (capabilityDefinition(entry.id)?.scanners.length ?? 0) > 0,
         );
         const unverifiedCapabilities = scannerCapabilities.filter((entry) => !capabilityVerified(entry));
         const capabilityEvidence = (entries: AnnexCapabilityEvidence[]) =>

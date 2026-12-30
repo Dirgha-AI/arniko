@@ -1,6 +1,6 @@
 {
   "name": "@dirgha/arniko-docs",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Documentation site for Arniko. Built from the repository, never ahead of it.",
   "scripts": {

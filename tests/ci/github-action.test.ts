@@ -212,12 +212,12 @@ exit 0
     const workflow = generateGitHubAction();
 
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
-    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.3\.1\.tgz/);
-    // The hash is the prepared 0.3.1 release tarball; the published digest is
+    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.4\.0\.tgz/);
+    // The hash is the prepared 0.4.0 release tarball; the published digest is
     // recorded from the tag build (SHA256SUMS) and pinned here afterwards.
     // Written out here so an edit to the template that leaves the pin behind
     // fails.
-    expect(workflow).toContain('ARNIKO_SHA256: 3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a');
+    expect(workflow).toContain('ARNIKO_SHA256: a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f');
     expect(workflow).toMatch(/sha256sum -c -/);
     expect(workflow).not.toMatch(/\|\s*sh\b/);
   });

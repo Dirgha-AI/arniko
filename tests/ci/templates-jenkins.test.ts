@@ -32,15 +32,15 @@ describe('the Jenkins template', () => {
     expect(rendered.name).toBe('jenkins');
     expect(rendered.file).toBe('Jenkinsfile');
     expect(rendered.content).toContain('pipeline {');
-    expect(rendered.content).toContain("stage('Install Arniko 0.3.1')");
+    expect(rendered.content).toContain("stage('Install Arniko 0.4.0')");
     expect(rendered.content).toContain("stage('Gate the change')");
     expect(rendered.content).toContain('arniko ci');
     expect(rendered.content).toContain('archiveArtifacts');
   });
 
   it('pins the tarball and its sha256 and passes the policy through', () => {
-    expect(rendered.content).toContain("ARNIKO_TARBALL = 'dirgha-arniko-0.3.1.tgz'");
-    expect(rendered.content).toContain("ARNIKO_SHA256 = '3c56d1e9b06733efcedd32ec8772032c4240e01f20c74c542c68a14dcbfcdd9a'");
+    expect(rendered.content).toContain("ARNIKO_TARBALL = 'dirgha-arniko-0.4.0.tgz'");
+    expect(rendered.content).toContain("ARNIKO_SHA256 = 'a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f'");
     const custom = renderTemplate('jenkins', { failOn: 'reachable:high', tools: ['opengrep'] });
     expect(custom.content).toContain('--fail-on reachable:high --tools opengrep');
   });
