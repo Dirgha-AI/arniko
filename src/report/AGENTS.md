@@ -36,8 +36,9 @@ projections enumerate live in `src/report/matrices.ts`.
 - **Every clause in the matrix is named.** The IEC 62443-4-2 view lists all 58
   base CRs plus 62443-4-1 SVV-1; the NIS2 view lists Article 21(2)(a) to (j),
   Article 21(3), the Article 23 reporting obligations and the CAF overlay.
-  Article 23 rows are process obligations and stay `not_evidenced`; the CRA
-  clocks are never reused as NIS2 clocks (`src/report/matrices.ts`).
+  Article 23 rows are process obligations, stay `not_evidenced` and carry no
+  findings or evidence references; the CRA clocks are never reused as NIS2
+  clocks (`src/report/matrices.ts`).
 - **The Executive 360 dossier is two pages and byte-identical.**
   `renderExecutive360` takes no clock, no random id, no caller-supplied
   projection and no input beyond the envelope; two renders of one envelope are

@@ -150,13 +150,15 @@ export function projectFramework(envelope: EvidenceEnvelope, framework: Projecti
   const observations = envelope.findings_control_observations.control_observations;
   const controls: ProjectionControl[] = [];
   const push = (controlId: string, title: string, source: string, mapped: FindingRecord[], kind: 'finding' | 'artefact' | 'process', artefact?: 'sbom' | 'scan_coverage', requiresSbom = false) => {
-    const own = observations.filter((o) => o.control_id === controlId && OBSERVATION_FRAMEWORKS[framework].includes(o.framework));
-    const { status, reason } = statusFor(mapped, own, envelope, kind, artefact, requiresSbom);
+    const processRow = kind === 'process';
+    const own = processRow ? [] : observations.filter((o) => o.control_id === controlId && OBSERVATION_FRAMEWORKS[framework].includes(o.framework));
+    const mappedFindings = processRow ? [] : mapped;
+    const { status, reason } = statusFor(mappedFindings, own, envelope, kind, artefact, requiresSbom);
     const scope = own.length > 0 ? distinct(own.map((o) => o.scope)).join('; ') : scopeOf(envelope);
     const tested = own.length > 0 ? distinct(own.map((o) => o.tested_item)).join('; ') : testedItemOf(envelope);
     const observationFramework = own.length > 0 ? distinct(own.map((o) => o.framework)).join(', ') : framework;
-    const evidenceRefs = distinct([...own.flatMap((o) => o.evidence_refs), ...mapped.flatMap((f) => f.evidence)]);
-    controls.push({ control_id: controlId, title, source, framework: observationFramework, status, scope, tested_item: tested, evidence_refs: evidenceRefs, findings: mapped.map((f) => f.finding_id), reason });
+    const evidenceRefs = distinct([...own.flatMap((o) => o.evidence_refs), ...mappedFindings.flatMap((f) => f.evidence)]);
+    controls.push({ control_id: controlId, title, source, framework: observationFramework, status, scope, tested_item: tested, evidence_refs: evidenceRefs, findings: mappedFindings.map((f) => f.finding_id), reason });
   };
   if (framework === 'eu_cra') {
     for (const clause of clausesFor('cra')) push(clause.id, clause.title, clause.source, craFindings(envelope, clause), clause.kind, clause.artefact);
