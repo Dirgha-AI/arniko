@@ -24,14 +24,16 @@ function sourceFiles(directory: string): string[] {
   for (const entry of readdirSync(directory)) {
     const path = join(directory, entry);
     if (statSync(path).isDirectory()) files.push(...sourceFiles(path));
-    else if (path.endsWith('.ts')) files.push(path);
+    else if (/\.(ts|mts|cts|tsx)$/.test(path)) files.push(path);
   }
   return files.sort();
 }
 
-const STATIC_IMPORT = /^\s*(?:import|export)\b[^\n]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/gm;
+// A clause may span lines (`import {\n  a,\n} from './x.js'`), so the clause
+// matches anything except a semicolon rather than one line.
+const STATIC_IMPORT = /^\s*(?:import|export)\b[^;]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/gm;
 const SIDE_EFFECT_IMPORT = /^\s*import\s+['"](\.\.?\/[^'"]+)['"]/gm;
-const DYNAMIC_IMPORT = /(?:^|[^\w])import\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)/gm;
+const DYNAMIC_IMPORT = /(?:^|[^\w])import\(\s*['"](\.\.?\/[^'"]+)['"]/gm;
 
 /** Relative specifiers in one file, in source order. */
 function relativeImports(text: string): string[] {
@@ -49,6 +51,11 @@ describe('every relative import under src/ resolves to a source file', () => {
 
   it('finds the source tree', () => {
     expect(files.length).toBeGreaterThan(100);
+  });
+
+  it('reads a multi-line import clause and a dynamic import with options', () => {
+    const sample = `import {\n  alpha,\n  beta,\n} from './missing-module.js';\nconst later = import('./other.js', { with: { type: 'json' } });\n`;
+    expect(relativeImports(sample)).toEqual(['./missing-module.js', './other.js']);
   });
 
   it('resolves every static, side-effect and dynamic relative import', () => {

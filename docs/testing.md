@@ -280,9 +280,10 @@ there is known.
 **The unwired scaffolding remains open under D-005.** It includes
 `src/monitors/*`, `src/ci/github-action.ts`,
 `src/integrations/{alerts,bucky-mesh,githubActions}.ts` and
-`src/security/{sif,dast-authorization,tool-attestation}.ts`. The two dead files
-that could not be imported (D-004) and the placeholder batch scanner (D-008) are
-deleted. `src/db/persistence.ts` is the orchestrator's lazy import.
+`src/security/{sif,dast-authorization,tool-attestation}.ts`. The dead file that
+could not be imported (`src/api/dashboard-real.ts`, D-004) and the placeholder
+batch scanner (`src/performance/batch-scanner.ts`, D-008) are deleted.
+`src/db/persistence.ts` is the orchestrator's lazy import.
 
 **Two tests prove a module works without showing the product uses it.**
 `tests/security/sif.test.ts` and the unwired integrations are honest unit tests of
