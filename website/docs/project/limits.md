@@ -20,7 +20,7 @@ election, no shared work queue and no replica coordination. `src/app.ts` builds
 one Hono app, and the queue lives in the orchestrator's memory.
 
 **No hosted public tier.** Nothing is served at a public address. `package.json`
-names `@dirgha/arniko` 0.4.0, which is prepared and not yet tagged; 0.3.1 is the latest npm release. The site you are reading
+names `@dirgha/arniko` 0.4.0, which is published on npm and tagged `v0.4.0`. The site you are reading
 is built from the repository and is not published either.
 
 **No managed service.** The licence gate in `src/scanners/licensing.ts` reads
