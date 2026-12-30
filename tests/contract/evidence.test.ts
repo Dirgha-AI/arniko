@@ -156,6 +156,63 @@ describe('dirgha.evidence/v1 envelope', () => {
       'A `complete` advisory review means contract-faithful evidence leads, not all possible controls automatically passing; an operational, legal or independent audit remains separately named.',
     ]);
   });
+  it('carries the remaining outline fields with null or empty defaults', () => {
+    const draft = good();
+    expect(validate(draft), JSON.stringify(validate.errors)).toBe(true);
+    expect(draft.entity_role_boundaries.component_type).toBeNull();
+    expect(draft.entity_role_boundaries.component_boundary).toBeNull();
+    expect(draft.entity_role_boundaries.trust_interfaces).toEqual([]);
+    expect(draft.entity_role_boundaries.intended_operational_environment).toBe('');
+    expect(draft.entity_role_boundaries.associated_risks).toEqual([]);
+    expect(draft.entity_role_boundaries.manufacturer_contact).toBeNull();
+    expect(draft.entity_role_boundaries.importer_distributor).toBeNull();
+    expect(draft.target_execution_scope.asset_path).toBeNull();
+    expect(draft.target_execution_scope.asset_inode).toBeNull();
+    expect(draft.target_execution_scope.exclusion_mtimes).toEqual([]);
+    expect(draft.framework_assessment_configuration.build_policy).toBeNull();
+    expect(draft.framework_assessment_configuration.signature_policy).toBeNull();
+    expect(draft.framework_assessment_configuration.typosquat_policy).toBeNull();
+    expect(draft.framework_assessment_configuration.hash_pinning).toBeNull();
+    expect(draft.framework_assessment_configuration.external_dependency_pins).toEqual([]);
+    expect(draft.framework_assessment_configuration.mcp_rule_ids).toEqual([]);
+    expect(draft.vulnerability_remediation_disclosure.operational_readiness).toBeNull();
+    expect(draft.vulnerability_remediation_disclosure.coordinated_disclosure_details).toEqual([]);
+  });
+  it('accepts the outline fields when supplied and keeps them in the canonical digest', () => {
+    const base = validInput();
+    const input: EvidenceEnvelopeInput = {
+      ...base,
+      entity: {
+        ...base.entity, component_type: 'host_device', component_boundary: 'PLC firmware', trust_interfaces: ['eth0'],
+        intended_operational_environment: 'OT cell', associated_risks: ['network exposure'], manufacturer_contact: 'security@example.test',
+        importer_distributor: 'EU importer',
+      },
+      target: { ...base.target, asset_path: '/srv/app', asset_inode: '12345', exclusion_mtimes: [{ kind: 'patterns', mtime: ISSUED }] },
+      assessment: {
+        ...base.assessment, build_policy: 'reproducible', signature_policy: 'required', typosquat_policy: 'deny', hash_pinning: 'required',
+        external_dependency_pins: [{ name: 'openssl', pin: '3.0.15' }], mcp_rule_ids: ['MCP-RULE-1'],
+      },
+      vulnerability: { ...base.vulnerability, operational_readiness: 'intake ready', coordinated_disclosure_details: ['policy v2'] },
+    };
+    const supplied = buildEvidenceEnvelope(input);
+    expect(validate(supplied), JSON.stringify(validate.errors)).toBe(true);
+    expect(supplied.entity_role_boundaries.component_type).toBe('host_device');
+    expect(supplied.entity_role_boundaries.trust_interfaces).toEqual(['eth0']);
+    expect(supplied.entity_role_boundaries.importer_distributor).toBe('EU importer');
+    expect(supplied.target_execution_scope.asset_inode).toBe('12345');
+    expect(supplied.target_execution_scope.exclusion_mtimes).toEqual([{ kind: 'patterns', mtime: ISSUED }]);
+    expect(supplied.framework_assessment_configuration.build_policy).toBe('reproducible');
+    expect(supplied.framework_assessment_configuration.external_dependency_pins).toEqual([{ name: 'openssl', pin: '3.0.15' }]);
+    expect(supplied.framework_assessment_configuration.mcp_rule_ids).toEqual(['MCP-RULE-1']);
+    expect(supplied.vulnerability_remediation_disclosure.operational_readiness).toBe('intake ready');
+    expect(supplied.vulnerability_remediation_disclosure.coordinated_disclosure_details).toEqual(['policy v2']);
+    expect(buildEvidenceEnvelope(input).document_integrity.canonical_payload_digest).toBe(supplied.document_integrity.canonical_payload_digest);
+    expect(supplied.document_integrity.canonical_payload_digest).not.toBe(good().document_integrity.canonical_payload_digest);
+    expect(validate({ ...supplied, entity_role_boundaries: { ...supplied.entity_role_boundaries, component_type: 'plc' } })).toBe(false);
+    expect(validate({ ...supplied, target_execution_scope: { ...supplied.target_execution_scope, exclusion_mtimes: [{ kind: '', mtime: ISSUED }] } })).toBe(false);
+    expect(validate({ ...supplied, target_execution_scope: { ...supplied.target_execution_scope, exclusion_mtimes: [{ kind: 'patterns', mtime: 'not-a-time' }] } })).toBe(false);
+    expect(validate({ ...supplied, framework_assessment_configuration: { ...supplied.framework_assessment_configuration, external_dependency_pins: [{ name: 'openssl', pin: '' }] } })).toBe(false);
+  });
   it('is deterministic, recomputes the digest and resolves every reproduce URI', () => {
     const first = good();
     expect(JSON.stringify(first)).toBe(JSON.stringify(good()));

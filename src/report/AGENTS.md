@@ -18,6 +18,12 @@ projections over it and add no facts of their own.
   lands (SANC-467) the fields are null, empty and `placeholder`.
 - **The disclaimer is the approved wording.** Section 2 carries
   `EVIDENCE_DISCLAIMER` verbatim; the schema pins it as a constant.
+- **The schema carries the full approved outline.** Sections 3, 5, 6 and 10
+  include the component boundary fields, asset path and inode, exclusion
+  mtimes, build, signature and typosquat policies, hash pinning, external
+  dependency pins, MCP rule ids, operational readiness and coordinated
+  disclosure details. The builder defaults them to null or empty
+  (`tests/contract/evidence.test.ts`).
 - **The schema is internal until the first paid pilot.** No public URL and no
   open-standard claim before an enterprise buyer validates the field names.
 - **Framework views are deterministic projections.** `projectFramework` and
