@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Security
+- **Seven vulnerable transitive npm pins moved to patched releases (SANC-678).** `pnpm-workspace.yaml` now carries pnpm 12 `overrides` that redirect every resolution of `cross-spawn@7.0.6` to 7.1.1 (execa, foreground-child), `esbuild@0.18.20` to 0.25.12 (drizzle-kit's esm-loader), `glob@10.5.0` and `glob@13.0.7` to 14.0.6 (test-exclude, jest), `minimatch@9.0.9` and `minimatch@10.2.6` to 11.0.31, and `npm-check-updates@17.1.18` to 23.1.1 (tree-sitter-kotlin's declared pin). `pnpm-lock.yaml` is regenerated; `pnpm audit` reports 0 vulnerabilities across 571 dependencies.
+
 ### Fixed
 - **Secret-validation probe endpoints come from one table (ARNIKO-MED-WAVE2).** Each probe in `src/secrets/validate.ts` now reads its URL from the `PROBE_ENDPOINTS` table (an `as const` map exported read-only) instead of repeating the literal, so the documented fixed-endpoint table is the single source of truth the probes and `tests/secrets/validation.test.ts` both check.
 - **YAML descriptor conversion and deliberation permission checks from the SAL-241 audit (ARNIKO-MED-WAVE2).** `src/scoring/exposure.ts` converts each Kubernetes document through a guarded helper, so one document whose `toJS()` throws (for example a bad merge key) is skipped instead of aborting the whole deployment-inventory read, and compose parsing shares the same helper. `src/triage/deliberationPolicy.ts` rejects a malformed permission (non-array `roles`, `actions` or `tenants`) as `unauthorized` instead of throwing on `.includes` or substring-matching a string `tenants` (where `'tenant-b'.includes('')` or `'tenant-b'.includes('tenant')` would allow a cross-tenant deliberation), and rejects empty-string `tenantId`, `verdict`, `model` or `originPath` on the external finding as `malformed_external`. `tests/scoring/exposure.test.ts` and `tests/triage/deliberation.test.ts` pin each case.

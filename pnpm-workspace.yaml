@@ -69,3 +69,15 @@ allowBuilds:
   # `tree-sitter-commonlisp` ships the same prebuilds for every supported
   # platform; its install script has nothing to compile.
   tree-sitter-commonlisp: false
+
+# Security floors for transitive dev-tool pins (SANC-678 triage; pnpm 12 reads
+# overrides from this file, not package.json). Each entry pins the exact
+# vulnerable resolution to its patched release.
+overrides:
+  cross-spawn@7.0.6: 7.1.1
+  esbuild@0.18.20: 0.25.12
+  glob@10.5.0: 14.0.6
+  glob@13.0.7: 14.0.6
+  minimatch@9.0.9: 11.0.31
+  minimatch@10.2.6: 11.0.31
+  npm-check-updates@17.1.18: 23.1.1
