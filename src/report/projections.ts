@@ -7,11 +7,12 @@
  * view carries the reporting clocks. No row says compliant, passed or clean.
  */
 import { clausesFor, type AnnexClauseDefinition } from '../compliance/annex/clauses.js';
-import { clauseFor, clauseIdentifiers, mapFinding, normalizeMatchKey } from '../compliance/control-mappings.js';
+import { mapFinding, normalizeMatchKey } from '../compliance/control-mappings.js';
 import { CONTROLS } from '../knowledge/controls.js';
 import {
   EVIDENCE_DISCLAIMER, addDays, isOpenState, isRealTimestamp, summariseControlStatuses, type ControlObservation, type Coverage, type EvidenceEnvelope, type FindingRecord,
 } from './evidence.js';
+import { IEC_62443_4_2_MATRIX, NIS2_MATRIX } from './matrices.js';
 export type ProjectionFramework = 'eu_cra' | 'iec_62443_4_2' | 'nis2';
 export const PROJECTION_FRAMEWORKS: readonly ProjectionFramework[] = ['eu_cra', 'iec_62443_4_2', 'nis2'];
 const OBSERVATION_FRAMEWORKS: Record<ProjectionFramework, readonly string[]> = {
@@ -57,7 +58,8 @@ function findingKeys(finding: FindingRecord): string[] {
     .map(normalizeMatchKey);
 }
 function mappedBy(finding: FindingRecord, framework: ProjectionFramework, controlId: string): boolean {
-  return finding.framework_mappings.some((entry) => entry.framework === framework && entry.control_id === controlId);
+  return finding.framework_mappings.some((entry) => typeof entry.framework === 'string'
+    && OBSERVATION_FRAMEWORKS[framework].includes(entry.framework) && entry.control_id === controlId);
 }
 function craFindings(envelope: EvidenceEnvelope, clause: AnnexClauseDefinition): FindingRecord[] {
   const keys = new Set(clause.mappingKeys.map(normalizeMatchKey));
@@ -159,13 +161,22 @@ export function projectFramework(envelope: EvidenceEnvelope, framework: Projecti
   if (framework === 'eu_cra') {
     for (const clause of clausesFor('cra')) push(clause.id, clause.title, clause.source, craFindings(envelope, clause), clause.kind, clause.artefact);
   } else if (framework === 'iec_62443_4_2') {
-    for (const clause of clausesFor('iec62443')) {
-      push(clause.id, clause.title, clause.source, iecFindings(envelope, clause.id), clause.kind, clause.artefact, clause.requiresArtefact === 'sbom');
+    const annex = new Map(clausesFor('iec62443').map((clause) => [clause.id, clause]));
+    for (const entry of IEC_62443_4_2_MATRIX) {
+      const clause = annex.get(entry.id);
+      push(
+        entry.id,
+        clause?.title ?? entry.title,
+        clause?.source ?? entry.source,
+        iecFindings(envelope, entry.id),
+        clause?.kind ?? 'finding',
+        clause?.artefact,
+        clause?.requiresArtefact === 'sbom',
+      );
     }
   } else {
-    for (const id of clauseIdentifiers('nis2')) {
-      const clause = clauseFor('nis2', id);
-      push(id, clause?.ref ?? id, clause?.source ?? 'https://eur-lex.europa.eu/eli/dir/2022/2555/oj', nis2Findings(envelope, id), 'finding');
+    for (const entry of NIS2_MATRIX) {
+      push(entry.id, entry.title, entry.source, entry.kind === 'process' ? [] : nis2Findings(envelope, entry.id), entry.kind ?? 'finding');
     }
     const caf: Array<[string, keyof typeof CONTROLS, string[]]> = [
       ['CAF A2', 'caf-a2', ['Art.21(2)(a)', 'Art.21(2)(f)']],

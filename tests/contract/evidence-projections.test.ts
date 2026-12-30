@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { EVIDENCE_DISCLAIMER, EvidenceAcceptanceError, addDays, addMonths, buildEvidenceEnvelope } from '../../src/report/evidence.js';
 import { renderExecutive360 } from '../../src/report/executive360.js';
 import { PROJECTION_FRAMEWORKS, PROJECTION_STATUSES, projectFramework, projectFrameworks } from '../../src/report/projections.js';
+import { IEC_62443_4_2_MATRIX, NIS2_MATRIX } from '../../src/report/matrices.js';
 import { REPORT, TARGET, validEnvelope, validInput } from './evidence-fixture.js';
 describe('framework projections', () => {
   it('ships EU CRA, IEC 62443-4-2 and NIS2 in order, each sourced from the envelope', () => {
@@ -140,6 +141,42 @@ describe('framework projections', () => {
     noSbom.appendices.sbom_reference.present = false;
     expect(projectFramework(noSbom, 'iec_62443_4_2').controls.find((c) => c.control_id === '62443-4-2 CR 7.8')?.status).toBe('not_evidenced');
   });
+  it('IEC 62443-4-2: lists every one of the 58 base CRs plus 62443-4-1 SVV-1, once each', () => {
+    const crIds = IEC_62443_4_2_MATRIX.filter((entry) => entry.id.startsWith('62443-4-2 CR ')).map((entry) => entry.id);
+    expect(crIds).toHaveLength(58);
+    expect(new Set(IEC_62443_4_2_MATRIX.map((entry) => entry.id)).size).toBe(IEC_62443_4_2_MATRIX.length);
+    const projection = projectFramework(validEnvelope(), 'iec_62443_4_2');
+    const ids = projection.controls.map((control) => control.control_id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(IEC_62443_4_2_MATRIX.map((entry) => entry.id));
+    const byId = new Map(projection.controls.map((control) => [control.control_id, control]));
+    expect(byId.get('62443-4-2 CR 2.13')?.title).toBe('Use of physical diagnostic and test interfaces');
+    expect(byId.get('62443-4-2 CR 3.10')?.title).toBe('Support for updates');
+    expect(byId.get('62443-4-2 CR 3.14')?.title).toBe('Integrity of the boot process');
+    expect(byId.get('62443-4-2 CR 5.3')?.title).toBe('General-purpose person-to-person communication restrictions');
+    expect(byId.get('62443-4-2 CR 6.2')?.status).toBe('not_evidenced');
+    expect(byId.get('62443-4-2 CR 3.10')?.status).toBe('not_evidenced');
+    expect(byId.get('62443-4-1 SVV-1')?.source).toBe('https://webstore.iec.ch/en/publication/33615');
+  });
+  it('IEC 62443-4-2: a new CR is evidenced only by a framework-scoped observation or explicit mapping', () => {
+    const observed = validEnvelope();
+    observed.findings_control_observations.control_observations.push({
+      control_id: '62443-4-2 CR 3.10', framework: 'iec_62443_4_2', status: 'passed', scope: 'update client', tested_item: 'signature check',
+      evidence_refs: ['ev_001'], reason: 'update signature verified',
+    });
+    const evidenced = projectFramework(observed, 'iec_62443_4_2').controls.find((control) => control.control_id === '62443-4-2 CR 3.10');
+    expect(evidenced?.status).toBe('evidenced');
+    expect(evidenced?.scope).toBe('update client');
+    expect(evidenced?.tested_item).toBe('signature check');
+    const mapped = validEnvelope();
+    mapped.findings_control_observations.findings.push({
+      ...mapped.findings_control_observations.findings[0]!, finding_id: 'fnd_002',
+      framework_mappings: [{ framework: 'iec62443', control_id: '62443-4-2 CR 3.14' }],
+    });
+    const open = projectFramework(mapped, 'iec_62443_4_2').controls.find((control) => control.control_id === '62443-4-2 CR 3.14');
+    expect(open?.status).toBe('finding_open');
+    expect(open?.findings).toEqual(['fnd_002']);
+  });
   it('NIS2 leads with the CAF overlay and maps the injection finding to Art.21(2)(e)', () => {
     const envelope = validEnvelope();
     const projection = projectFramework(envelope, 'nis2');
@@ -149,6 +186,30 @@ describe('framework projections', () => {
     expect(byId.get('CAF A2')).toBeDefined();
     expect(byId.get('CAF A4')).toBeDefined();
     expect(byId.get('CAF B4')?.status).toBe('finding_open');
+  });
+  it('NIS2: carries every Article 21(2) measure, Article 21(3), Article 23 reporting and the CAF overlay once each', () => {
+    expect(new Set(NIS2_MATRIX.map((entry) => entry.id)).size).toBe(NIS2_MATRIX.length);
+    const projection = projectFramework(validEnvelope(), 'nis2');
+    const ids = projection.controls.map((control) => control.control_id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of [
+      'Art.21(2)(a)', 'Art.21(2)(b)', 'Art.21(2)(c)', 'Art.21(2)(d)', 'Art.21(2)(e)', 'Art.21(2)(f)', 'Art.21(2)(g)', 'Art.21(2)(h)',
+      'Art.21(2)(i)', 'Art.21(2)(j)', 'Art.21(3)', 'Art.23(1)', 'Art.23(4)(a)', 'Art.23(4)(b)', 'Art.23(4)(c)', 'Art.23(4)(d)',
+      'Art.23(4)(e)', 'CAF A2', 'CAF A4', 'CAF B4',
+    ]) expect(ids).toContain(id);
+    const byId = new Map(projection.controls.map((control) => [control.control_id, control]));
+    expect(byId.get('Art.21(2)(c)')?.status).toBe('not_evidenced');
+    expect(byId.get('Art.21(2)(g)')?.status).toBe('not_evidenced');
+    expect(byId.get('Art.23(4)(a)')?.status).toBe('not_evidenced');
+    expect(byId.get('Art.23(4)(a)')?.reason).toContain('process obligation');
+    expect(byId.get('Art.23(4)(a)')?.title).toContain('early warning within 24 hours');
+    expect(projection.clocks).toEqual([]);
+    const observed = validEnvelope();
+    observed.findings_control_observations.control_observations.push({
+      control_id: 'Art.21(2)(c)', framework: 'nis2', status: 'passed', scope: 'backup job', tested_item: 'restore drill',
+      evidence_refs: ['ev_001'], reason: 'restore verified',
+    });
+    expect(projectFramework(observed, 'nis2').controls.find((control) => control.control_id === 'Art.21(2)(c)')?.status).toBe('evidenced');
   });
   it('keeps warning and skipped apart from failures and never promotes none to evidenced', () => {
     const envelope = validEnvelope();
