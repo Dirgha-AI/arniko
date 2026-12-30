@@ -16,10 +16,11 @@ the graph cannot tell.
 
 ## What it reads
 
-Parsing is tree-sitter, one pass per file. `arniko graph languages` prints the 33
-bound languages, from TypeScript, JavaScript, Python 3 and Java to Bash, Lua,
-Solidity, Move, Hack, Dart and YAML. Everything else is skipped and its findings
-stay `present`.
+Parsing is tree-sitter, one pass per file. The graph binds 33 languages, from
+TypeScript, JavaScript, Python 3 and Java to Bash, Lua, Solidity, Move, Hack,
+Dart and YAML. `arniko graph languages` prints those identities, JSX as its own
+row, plus the Terraform and Dockerfile readers. Everything else is skipped and
+its findings stay `present`.
 
 A `.tsx` file is parsed with the TypeScript grammar, not the TSX one. JSX regions
 produce parse errors, and a call inside JSX is not followed. The rest of the file
