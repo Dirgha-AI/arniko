@@ -33,8 +33,7 @@ without a licence nobody holds.
 
 ## Decision
 
-The shipped default stays the three first-party packs, under Apache-2.0 OR
-MPL-2.0, and needs no network. No upstream rule set is vendored into the
+The shipped default stays the three first-party packs, under Apache-2.0, and needs no network. No upstream rule set is vendored into the
 package. The Python recall gap is closed by writing rules we own for the classes
 the OWASP corpus measures and our pack misses, each with a judged fixture.
 

@@ -22,7 +22,7 @@
   "bin": {
     "arniko": "dist/cli.js"
   },
-  "license": "Apache-2.0 OR MPL-2.0",
+  "license": "Apache-2.0",
   "author": "Salik Shah <salik@dirgha.ai>",
   "homepage": "https://github.com/Dirgha-AI/arniko",
   "repository": {
@@ -103,7 +103,6 @@
     "docs",
     "README.md",
     "LICENSE",
-    "LICENSE-MPL-2.0",
     "NOTICE",
     "CLA.md",
     "CONTRIBUTING.md",

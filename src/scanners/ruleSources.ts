@@ -276,7 +276,7 @@ const COMMONS_CLAUSE: RuleSourceLicence = {
 };
 
 const FIRST_PARTY: RuleSourceLicence = {
-  spdx: 'Apache-2.0 OR MPL-2.0',
+  spdx: 'Apache-2.0',
   redistributable: true,
   commercialUse: true,
   hostable: true,

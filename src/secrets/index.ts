@@ -146,7 +146,7 @@ export function toFinding(entry: PairedMatch, validation?: ValidationOutcome, pa
     ruleSource: {
       id: pack?.id ?? SECRET_PACK_ID,
       origin: pack?.licence === 'LicenseRef-Operator-Supplied' ? 'operator' : 'first-party',
-      licence: pack?.licence ?? 'Apache-2.0 OR MPL-2.0',
+      licence: pack?.licence ?? 'Apache-2.0',
       redistributable: pack?.redistributable ?? true,
       commercialUse: true,
       ref: pack?.locator ?? SECRET_PACK_LOCATOR,
@@ -671,7 +671,7 @@ function packCitation(pack: CompiledPack) {
     // A loaded TOML pack carries its own citation fields; the shipped pack is
     // Arniko's own, licensed by the package.
     source: pack.id,
-    licence: pack.licence ?? 'Apache-2.0 OR MPL-2.0',
+    licence: pack.licence ?? 'Apache-2.0',
     redistributable: pack.redistributable ?? true,
     locator: pack.locator ?? SECRET_PACK_LOCATOR,
     rules: pack.rules.length,

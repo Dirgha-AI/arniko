@@ -9,7 +9,7 @@ Name:           arniko
 Version:        @VERSION@
 Release:        1%{?dist}
 Summary:        Security scanner for AI-era stacks
-License:        Apache-2.0 OR MPL-2.0
+License:        Apache-2.0
 URL:            https://dirgha.ai/arniko
 Source0:        arniko-%{version}.tar.gz
 BuildArch:      x86_64
@@ -48,7 +48,6 @@ install -D -m 0644 completions/arniko.bash %{buildroot}%{_datadir}/bash-completi
 install -D -m 0644 completions/_arniko %{buildroot}%{_datadir}/zsh/site-functions/_arniko
 install -D -m 0644 completions/arniko.fish %{buildroot}%{_datadir}/fish/vendor_completions.d/arniko.fish
 install -D -m 0644 LICENSE %{buildroot}%{_docdir}/arniko/LICENSE
-install -D -m 0644 LICENSE-MPL-2.0 %{buildroot}%{_docdir}/arniko/LICENSE-MPL-2.0
 
 %files
 /usr/lib/arniko
@@ -57,4 +56,3 @@ install -D -m 0644 LICENSE-MPL-2.0 %{buildroot}%{_docdir}/arniko/LICENSE-MPL-2.0
 %{_datadir}/zsh/site-functions/_arniko
 %{_datadir}/fish/vendor_completions.d/arniko.fish
 %{_docdir}/arniko/LICENSE
-%{_docdir}/arniko/LICENSE-MPL-2.0

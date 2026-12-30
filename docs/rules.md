@@ -53,9 +53,9 @@ that entry rather than a list of names. Each carries:
 
 | id | source | licence | redistributable | hosted | offline |
 | --- | --- | --- | --- | --- | --- |
-| `arniko-core` | our own pack, `rules/first-party/` | Apache-2.0 OR MPL-2.0 | yes | yes | available |
-| `arniko-python-web` | our own pack, `rules/python-web/` | Apache-2.0 OR MPL-2.0 | yes | yes | available |
-| `arniko-java-web` | our own pack, `rules/java-web/` | Apache-2.0 OR MPL-2.0 | yes | yes | available |
+| `arniko-core` | our own pack, `rules/first-party/` | Apache-2.0 | yes | yes | available |
+| `arniko-python-web` | our own pack, `rules/python-web/` | Apache-2.0 | yes | yes | available |
+| `arniko-java-web` | our own pack, `rules/java-web/` | Apache-2.0 | yes | yes | available |
 | `semgrep-security-audit` | `p/security-audit` | LGPL-2.1 AND Commons Clause 1.0 | no | no | unavailable |
 | `semgrep-secrets` | `p/secrets` | LGPL-2.1 AND Commons Clause 1.0 | no | no | unavailable |
 | `semgrep-owasp-top-ten` | `p/owasp-top-ten` | LGPL-2.1 AND Commons Clause 1.0 | no | no | unavailable |
@@ -322,7 +322,7 @@ carries:
 "ruleSource": {
   "id": "arniko-core",
   "origin": "first-party",
-  "licence": "Apache-2.0 OR MPL-2.0",
+  "licence": "Apache-2.0",
   "redistributable": true,
   "commercialUse": true,
   "ref": "rules/first-party"

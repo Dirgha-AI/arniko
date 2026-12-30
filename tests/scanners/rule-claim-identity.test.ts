@@ -169,7 +169,7 @@ describe('two packs claiming one rule id report one finding', () => {
     // A legal review reads one licence per pack, not a merged one.
     for (const source of finding?.ruleSources ?? []) {
       expect(source.origin).toBe('first-party');
-      expect(source.licence).toBe('Apache-2.0 OR MPL-2.0');
+      expect(source.licence).toBe('Apache-2.0');
     }
   });
 
@@ -424,7 +424,7 @@ describe('the merged finding survives into the contract document', () => {
           ruleSource: {
             id: 'arniko-core',
             origin: 'first-party',
-            licence: 'Apache-2.0 OR MPL-2.0',
+            licence: 'Apache-2.0',
             redistributable: true,
             commercialUse: true,
             ref: 'rules/first-party',
@@ -433,7 +433,7 @@ describe('the merged finding survives into the contract document', () => {
             {
               id: 'arniko-core',
               origin: 'first-party',
-              licence: 'Apache-2.0 OR MPL-2.0',
+              licence: 'Apache-2.0',
               redistributable: true,
               commercialUse: true,
               ref: 'rules/first-party',
@@ -441,7 +441,7 @@ describe('the merged finding survives into the contract document', () => {
             {
               id: 'arniko-python-web',
               origin: 'first-party',
-              licence: 'Apache-2.0 OR MPL-2.0',
+              licence: 'Apache-2.0',
               redistributable: true,
               commercialUse: true,
               ref: 'rules/python-web',
@@ -466,7 +466,7 @@ describe('the merged finding survives into the contract document', () => {
     const provenance = (id: string, ref: string) => ({
       id,
       origin: 'first-party' as const,
-      licence: 'Apache-2.0 OR MPL-2.0',
+      licence: 'Apache-2.0',
       redistributable: true,
       commercialUse: true,
       ref,
@@ -522,7 +522,7 @@ describe('the merged finding survives into the contract document', () => {
           ruleSource: {
             id: 'arniko-core',
             origin: 'first-party',
-            licence: 'Apache-2.0 OR MPL-2.0',
+            licence: 'Apache-2.0',
             redistributable: true,
             commercialUse: true,
             ref: 'rules/first-party',

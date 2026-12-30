@@ -102,7 +102,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright Salik Shah | Dirgha AI. Licensed Apache-2.0 OR MPL-2.0.`,
+      copyright: `Copyright Salik Shah | Dirgha AI. Licensed Apache-2.0.`,
     },
     prism: {
       theme: prismThemes.github,

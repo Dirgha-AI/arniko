@@ -114,7 +114,7 @@ External scanner CLIs invoked by Arniko
 Arniko shells out to these binaries in their own process. It links no
 part of them and ships none of their code; each stays under its own
 licence. The licences below were read from each project on 24 November
-2026. Arniko's own code is Apache-2.0 OR MPL-2.0.
+2026. Arniko's own code is Apache-2.0.
 
 Every entry states a position on hosted use, because a customer's legal
 review asks about all of them and not only about the awkward ones. "Runs"
@@ -151,11 +151,11 @@ customer's scan; "Not hosted" means it may not, and
   CodeQL           GitHub CodeQL Terms                  NOT HOSTED
   Snyk CLI         Apache-2.0 (CLI) + Snyk service     runs
   PurpleLlama      Llama Community Licence              runs
-  Agentic Security Apache-2.0 OR MPL-2.0 (first party)  runs
-  Indirect Inject  Apache-2.0 OR MPL-2.0 (first party)  runs
-  Tool Attestation Apache-2.0 OR MPL-2.0 (first party)  runs
-  OWASP LLM Top10  Apache-2.0 OR MPL-2.0 (first party)  runs
-  SLSA Model       Apache-2.0 OR MPL-2.0 (first party)  runs
+  Agentic Security Apache-2.0 (first party)  runs
+  Indirect Inject  Apache-2.0 (first party)  runs
+  Tool Attestation Apache-2.0 (first party)  runs
+  OWASP LLM Top10  Apache-2.0 (first party)  runs
+  SLSA Model       Apache-2.0 (first party)  runs
 
   The two that are not hosted
 
@@ -242,7 +242,7 @@ shipping a rule set ships its expression. Arniko therefore ships one rule set
 
   Rule source                Licence                              Redistribute / hosted
   ─────────────────────────────────────────────────────────────────────────────
-  Arniko first-party rules   Apache-2.0 OR MPL-2.0                yes / yes
+  Arniko first-party rules   Apache-2.0                yes / yes
   semgrep/opengrep registry  LGPL-2.1 AND Commons Clause 1.0      NO / NOT HOSTED
 
   `rules/first-party/` — Arniko's own rules for command injection (CWE-78), SQL

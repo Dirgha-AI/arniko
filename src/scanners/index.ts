@@ -50,7 +50,7 @@ export type ScannerRegistration =
 const MIT: ScannerLicence = { spdx: 'MIT', hostable: true };
 const APACHE: ScannerLicence = { spdx: 'Apache-2.0', hostable: true };
 const FIRST_PARTY: ScannerLicence = {
-  spdx: 'Apache-2.0 OR MPL-2.0',
+  spdx: 'Apache-2.0',
   hostable: true,
   hostedNote: "Arniko's own code, licensed by its own authors and run in-process; no third party's terms apply.",
 };

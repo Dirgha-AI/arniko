@@ -31,40 +31,40 @@ is deliberate — an adapter cannot quietly bring its own idea of what clean mea
 
 | Adapter | Transport | Requires | Licence | Hosted |
 |---|---|---|---|---|
-| `agentic-security` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
-| `arniko-iac` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
-| `arniko-secrets` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `agentic-security` | in-process | — | Apache-2.0 | Yes |
+| `arniko-iac` | in-process | — | Apache-2.0 | Yes |
+| `arniko-secrets` | in-process | — | Apache-2.0 | Yes |
 | `bandit` | cli | `bandit` | Apache-2.0 | Yes |
 | `bearer` | cli | `bearer` | Elastic-2.0 | **No** |
 | `betterleaks` | cli | `betterleaks` | MIT | Yes |
 | `checkov` | cli | `checkov` | Apache-2.0 | Yes |
 | `codeql` | cli | `codeql` | LicenseRef-GitHub-CodeQL-Terms | **No**, opt-in |
-| `custom` | in-process | a checks bundle | Apache-2.0 OR MPL-2.0 | Yes |
-| `dependencies` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `custom` | in-process | a checks bundle | Apache-2.0 | Yes |
+| `dependencies` | in-process | — | Apache-2.0 | Yes |
 | `deepteam` | cli | `deepteam` | Apache-2.0 | Yes |
 | `detekt` | cli | `detekt` | Apache-2.0 | Yes |
 | `falco` | http | Falco events API, `http://localhost:8765` | Apache-2.0 | Yes |
 | `garak` | cli | `garak` | Apache-2.0 | Yes |
 | `gosec` | cli | `gosec` | Apache-2.0 | Yes |
 | `grype` | cli | `grype` | Apache-2.0 | Yes |
-| `indirect-injection` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `indirect-injection` | in-process | — | Apache-2.0 | Yes |
 | `kics` | cli | `kics` | Apache-2.0 | Yes |
 | `llm-guard` | http | `http://localhost:8000` | MIT | Yes |
 | `nemoGuardrails` | http | `http://localhost:8080` | Apache-2.0 | Yes |
 | `opengrep` | cli | `opengrep` | LGPL-2.1-only | Yes |
 | `osv-scanner` | cli | `osv-scanner` | Apache-2.0 | Yes |
 | `owasp-dependency-check` | cli | `dependency-check` | Apache-2.0 | Yes |
-| `owasp-llm-top10` | http | An OpenAI-compatible endpoint | Apache-2.0 OR MPL-2.0 | Yes |
+| `owasp-llm-top10` | http | An OpenAI-compatible endpoint | Apache-2.0 | Yes |
 | `promptfoo` | cli | `npx` | MIT | Yes |
 | `purpleLlama` | http | A model endpoint | LicenseRef-Llama-Community-License | Yes |
 | `rebuff` | http | `www.rebuff.ai/api/detect` | Apache-2.0 | Yes |
 | `scorecard` | cli | `scorecard` | Apache-2.0 | Yes |
-| `slsa-model` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `slsa-model` | in-process | — | Apache-2.0 | Yes |
 | `snyk` | cli | `snyk` | Apache-2.0, plus a Snyk plan | Yes, with a plan |
 | `socket` | http | `api.socket.dev/v0` | MIT | Yes |
 | `spotbugs` | cli | `spotbugs` | LGPL-2.1-only | Yes |
 | `syft` | cli | `syft` | Apache-2.0 | Yes |
-| `tool-attestation` | in-process | — | Apache-2.0 OR MPL-2.0 | Yes |
+| `tool-attestation` | in-process | — | Apache-2.0 | Yes |
 | `trivy` | cli | `trivy` | Apache-2.0 | Yes |
 | `trufflehog` | cli | `trufflehog` | AGPL-3.0 | Yes |
 | `vigil` | http | `http://localhost:5000` | Apache-2.0 | Yes |

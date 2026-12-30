@@ -5,7 +5,7 @@ class Arniko < Formula
   # Built from the 0.4.0 release commit. Regenerate it from the tagged asset
   # with `./scripts/package.sh pins <asset>`.
   sha256 "a65b85608d4801126bbaf762533a594e9cb1076a265c3bec73e15dba0a8e174f"
-  license any_of: ["Apache-2.0", "MPL-2.0"]
+  license "Apache-2.0"
 
   depends_on "node"
 

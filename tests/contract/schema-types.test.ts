@@ -70,7 +70,7 @@ const JUDGED: ReachableFinding = {
   ruleSource: {
     id: 'arniko-core',
     origin: 'first-party',
-    licence: 'Apache-2.0 OR MPL-2.0',
+    licence: 'Apache-2.0',
     redistributable: true,
     commercialUse: true,
     ref: 'rules/first-party',
@@ -170,7 +170,7 @@ const LITERAL: ContractDocument = {
         id: 'arniko-core-python',
         version: '1.2.0',
         source: 'arniko-core',
-        licence: 'Apache-2.0 OR MPL-2.0',
+        licence: 'Apache-2.0',
         redistributable: true,
         rules: 6,
         digest: `sha256:${'a'.repeat(64)}`,
