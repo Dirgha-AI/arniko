@@ -423,13 +423,19 @@ describe('a finding state read from what the scan recorded', () => {
     expect(stateFromStoredReachability(fromGraphAnswer(notModelled), located)).toBe('present');
   });
 
-  it('separates a scan that analysed nothing from a place it did not answer', () => {
-    // No analysis ran at all: the finding stands on the scanner's word.
-    expect(stateFromStoredReachability(undefined, { located: true, analysed: false })).toBe('present');
+  it('returns unknown for a located finding with no recorded answer, whether or not the graph ran', () => {
+    // The graph never ran, and this place has no answer: the analysis did not
+    // happen, so `present` (the analysis was not applicable) would be wrong.
+    expect(stateFromStoredReachability(undefined, { located: true, analysed: false })).toBe('unknown');
     // An analysis ran and never answered this place: that is not a verdict.
     expect(stateFromStoredReachability(undefined, located)).toBe('unknown');
     // Nothing to ask about, so no code-path claim either way.
     expect(stateFromStoredReachability(undefined, unlocated)).toBe('present');
+  });
+
+  it('maps a legacy exploitable record to reachable, because a scan record holds no proof', () => {
+    const legacy = { state: 'exploitable' as const, evidence: 'graph: a value path was proven' };
+    expect(stateFromStoredReachability(legacy, located)).toBe('reachable');
   });
 
   it('keeps the answer kind through the store, so a read-back scan still separates them', () => {
