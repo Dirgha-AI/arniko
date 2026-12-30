@@ -315,26 +315,30 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): Hono<ApiEnv> {
     const daysParam = c.req.query('days') || '7';
     const days = Math.min(Math.max(parseInt(daysParam, 10), 1), 30);
 
-    // Query daily aggregates from shield events
+    // Query daily aggregates from shield events. Both the grouping and the
+    // series keys are UTC, whatever time zone the database session uses.
     const timelineResult = await db.query(
-      `SELECT 
-         DATE(created_at) as date,
+      `SELECT
+         to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') as date,
          COUNT(CASE WHEN event_type = 'blocked_request' THEN 1 END)::int as blocked,
          COUNT(CASE WHEN event_type = 'allowed_request' THEN 1 END)::int as allowed,
          COUNT(CASE WHEN event_type = 'pii_redacted' THEN 1 END)::int as redacted
        FROM arniko_shield_events
-       WHERE user_id = $1 
-         AND created_at >= DATE_TRUNC('day', NOW() - INTERVAL '${days} days')
-       GROUP BY DATE(created_at)
+       WHERE user_id = $1
+         AND created_at >= (DATE_TRUNC('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '${days - 1} days') AT TIME ZONE 'UTC'
+       GROUP BY 1
        ORDER BY date DESC
        LIMIT $2`,
       [userId, days]
     );
 
     // Fill in missing dates with zeros
-    const dateMap = new Map();
+    const dateMap = new Map<string, TimelineEntry>();
     for (const row of timelineResult.rows || []) {
-      const dateStr = new Date(row.date).toISOString().split('T')[0];
+      const dateStr =
+        typeof row.date === 'string'
+          ? row.date.slice(0, 10)
+          : new Date(row.date).toISOString().slice(0, 10);
       dateMap.set(dateStr, {
         date: dateStr,
         blocked: row.blocked || 0,
@@ -343,12 +347,12 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): Hono<ApiEnv> {
       });
     }
 
-    // Ensure all requested days are present
+    // Ensure all requested days are present, ending on today's UTC date
     const data: TimelineEntry[] = [];
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
     for (let i = days - 1; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      const dateStr = date.toISOString().split('T')[0] ?? '';
+      const dateStr = new Date(todayUtc - i * 86_400_000).toISOString().slice(0, 10);
 
       if (dateMap.has(dateStr)) {
         data.push(dateMap.get(dateStr)!);
