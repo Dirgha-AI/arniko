@@ -5,6 +5,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 ## [Unreleased]
 
 ### Fixed
+- **Secret validation response handling is bounded and scrubbed of every credential form.** `src/secrets/validate.ts` reads at most 64 KiB of a provider response instead of buffering an unbounded body, scrubs composite-match components and their URL/base64/Basic encoded forms from every reason text, and classifies an AWS 5xx or 429 response as a transport failure before it inspects the body for `ExpiredToken`. `tests/secrets/validation.test.ts` covers the composite/encoded scrub, the bounded stream read and the 5xx ordering.
 - **Scanner target arguments and secret redaction are hardened.** Snyk monitoring, container and IaC scans pass arguments through `execFile` with no shell; TruffleHog recognizes Docker only from an explicit `docker://` prefix, passes `--image=`, inserts `--` before positional targets and masks detected secrets without exposing their first and last characters; and Vigil and PurpleLlama bound every `fetch` with a configurable timeout.
 
 ### Changed

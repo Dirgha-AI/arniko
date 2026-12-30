@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSecretPack } from '../../src/secrets/pack.js';
-import { PROBE_ENDPOINTS, hasProbe, probeProviders, validateSecret } from '../../src/secrets/validate.js';
+import { PROBE_ENDPOINTS, hasProbe, probeProviders, scrub, validateSecret } from '../../src/secrets/validate.js';
 import { SecretsScanner } from '../../src/secrets/index.js';
 
 const pack = loadSecretPack();
@@ -247,5 +247,65 @@ rules:
     const outcome = await validateSecret('toString', { secret: SECRET }, { budget: { remaining: 1 } });
     expect(outcome.status).toBe('error');
     expect(outcome.reason).toMatch(/no probe is registered/);
+  });
+});
+
+describe('provider response safety', () => {
+  it('scrubs composite credentials and their encoded forms', () => {
+    const second = 'aws-secret-access-key-value-123456';
+    const text = `raw ${second} url ${encodeURIComponent(second)} basic ${Buffer.from(`api:${second}`).toString('base64')}`;
+    const cleaned = scrub(text, 'access-key-id', second);
+    expect(cleaned).not.toContain(second);
+    expect(cleaned).not.toContain(encodeURIComponent(second));
+    expect(cleaned).not.toContain(Buffer.from(`api:${second}`).toString('base64'));
+  });
+
+  it('hands the components to the scrubber when a probe throws', async () => {
+    const secretKey = 'aws-secret-access-key-value-123456';
+    const outcome = await validateSecret(
+      'aws',
+      { secret: 'access-key-id', components: { 'arniko.secret.aws-secret-access-key': secretKey } },
+      {
+        budget: { remaining: 1 },
+        fetch: (async () => {
+          throw new Error(`proxy error with ${secretKey}`);
+        }) as unknown as typeof globalThis.fetch,
+      }
+    );
+    expect(outcome.status).toBe('error');
+    expect(outcome.reason).not.toContain(secretKey);
+    expect(outcome.reason).toContain('[REDACTED]');
+  });
+
+  it('bounds the response body it reads', async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(4 * 1024).fill(65);
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+    });
+    const outcome = await validateSecret(
+      'github',
+      { secret: SECRET },
+      {
+        budget: { remaining: 1 },
+        fetch: (async () => new Response(body, { status: 500 })) as unknown as typeof globalThis.fetch,
+      }
+    );
+    expect(outcome.status).toBe('unknown');
+    // The cap is 64 KiB; prefetch can overshoot by a few chunks but never runs
+    // unbounded.
+    expect(pulled).toBeLessThanOrEqual(32 * chunk.byteLength);
+  });
+
+  it('reads a 5xx AWS body as a transport failure, not a revoked key', async () => {
+    const outcome = await probe(
+      'aws',
+      503,
+      '<ErrorResponse><Error><Code>ExpiredToken</Code></Error></ErrorResponse>'
+    );
+    expect(outcome.status).toBe('unknown');
   });
 });
