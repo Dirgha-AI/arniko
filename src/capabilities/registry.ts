@@ -41,7 +41,7 @@ export const CAPABILITY_DEFINITIONS: readonly CapabilityDefinition[] = [
   {
     id: 'sast',
     title: 'Static application security testing',
-    scanners: ['opengrep', 'codeql', 'bandit', 'bearer'],
+    scanners: ['opengrep', 'codeql', 'bandit', 'bearer', 'gosec', 'detekt', 'spotbugs'],
     requiredByDefault: true,
   },
   {
@@ -53,13 +53,13 @@ export const CAPABILITY_DEFINITIONS: readonly CapabilityDefinition[] = [
   {
     id: 'sca',
     title: 'Software composition analysis',
-    scanners: ['trivy', 'grype', 'snyk', 'owasp-dependency-check', 'dependencies'],
+    scanners: ['trivy', 'grype', 'snyk', 'osv-scanner', 'owasp-dependency-check', 'dependencies'],
     requiredByDefault: true,
   },
   {
     id: 'iac',
     title: 'Infrastructure as code and custom checks',
-    scanners: ['checkov', 'arniko-iac', 'custom'],
+    scanners: ['checkov', 'kics', 'arniko-iac', 'custom'],
     requiredByDefault: true,
   },
   {
@@ -90,13 +90,13 @@ export const CAPABILITY_DEFINITIONS: readonly CapabilityDefinition[] = [
   {
     id: 'supply_chain',
     title: 'Supply-chain integrity',
-    scanners: ['socket', 'snyk', 'slsa-model', 'dependencies', 'owasp-dependency-check'],
+    scanners: ['socket', 'snyk', 'scorecard', 'slsa-model', 'dependencies', 'owasp-dependency-check'],
     requiredByDefault: false,
   },
   {
     id: 'sbom',
     title: 'Software bill of materials',
-    scanners: [],
+    scanners: ['syft'],
     requiredByDefault: false,
   },
   {
