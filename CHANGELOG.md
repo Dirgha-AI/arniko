@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **Scoring and triage logic cluster from the SAL-241 audit (SANC-605).** Band tables are looked up as own properties only: `resolveFactor`, `resolveBase`, the provider reachability band, `severityFromLabel` and `severityFromSarifLevel` no longer resolve `constructor`/`toString`/`__proto__` to inherited values and turn a score into NaN; `stateFromStoredReachability` returns `unknown` for a located finding with no recorded answer (whether or not the graph ran) and maps a legacy `exploitable` record to `reachable`, since a scan record holds no executable proof. `tests/scoring/prototype-lookup.test.ts` and `tests/scoring/reachabilityWire.test.ts` pin both.
+
 ### Changed
 - **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is now licensed under Apache-2.0 only. The removed `LICENSE-MPL-2.0` option, the dual `license` fields in `package.json`, `Cargo.toml`, the VS Code extension and the Docusaurus footer, the packaging metadata (deb, rpm, Homebrew), the rule-pack and scanner licence declarations in `src/scanners`, `src/secrets` and `rules/secrets`, the docs tables, and the first-party licence assertions in tests are aligned to Apache-2.0. Releases already distributed keep the licence they shipped under.
 

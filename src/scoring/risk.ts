@@ -257,7 +257,7 @@ function resolveBase(finding: RiskInput, context: RiskContext): Factor {
   if (context.base !== undefined) {
     if (typeof context.base === 'string') {
       const band = context.base.trim().toLowerCase();
-      if (band in BASE_BANDS) {
+      if (Object.hasOwn(BASE_BANDS, band)) {
         return withEvidence(
           { value: BASE_BANDS[band as ScanSeverity], provenance: 'configured', source: 'operator' },
           context.evidence?.base
@@ -347,7 +347,10 @@ function resolveReachability(
     cwe: finding.cwe,
   });
 
-  const band = REACHABILITY_BANDS[verdict.state] ?? REACHABILITY_BANDS['unknown']!;
+  const band =
+    typeof verdict.state === 'string' && Object.hasOwn(REACHABILITY_BANDS, verdict.state)
+      ? (REACHABILITY_BANDS[verdict.state] ?? REACHABILITY_BANDS['unknown']!)
+      : REACHABILITY_BANDS['unknown']!;
   return {
     factor: {
       ...band,

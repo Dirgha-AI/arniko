@@ -144,10 +144,11 @@ export function stateFromStoredReachability(
   options: { located: boolean; analysed: boolean }
 ): FindingState {
   // A finding with no place in the code was never a question, so nothing is
-  // claimed about a code path. When the scan recorded no answer at all, no
-  // analysis ran: the finding stands on the scanner's word, which is `present`.
+  // claimed about a code path. A located finding with no recorded answer is
+  // `unknown` whether or not the graph ran: the answer this place needed was
+  // never given, and `present` would say the analysis did not apply to it.
   if (!options.located) return 'present';
-  if (!answer) return options.analysed ? 'unknown' : 'present';
+  if (!answer) return 'unknown';
   switch (answer.status) {
     case 'analysed':
       return answer.state === 'unreachable' ? 'unreachable' : 'reachable';
@@ -162,7 +163,9 @@ export function stateFromStoredReachability(
       // analysis's answer, so it is read the same way, without the two cases the
       // status was added to separate.
       if (answer.state === 'unreachable') return 'unreachable';
-      if (answer.state === 'exploitable' || answer.state === 'reachable') return answer.state;
+      // `exploitable` needs executable proof, which a scan record does not
+      // hold: a proven path reads as `reachable` in this field.
+      if (answer.state === 'exploitable' || answer.state === 'reachable') return 'reachable';
       return 'unknown';
   }
 }
