@@ -4,8 +4,37 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-30
+
+Patch release: security hardening from the SAL-241 audit plus scanner logic
+fixes.
+
 ### Fixed
 - **Orchestrator persistence memo and SBOM validator crashes from the SAL-241 audit (SANC-605).** `hasDatabase` no longer treats the `openingPersistence` promise as a database after it resolved `null`; the first null open is remembered as absent, so a process without a database URL stops claiming one. `validateSbomStructure` reports malformed `components`/`dependencies` (non-arrays, null entries, non-array `hashes`/`dependsOn`) as errors instead of throwing a `TypeError`, and `timestampFromEnv` rejects a `SOURCE_DATE_EPOCH` that is not a safe integer or does not name a valid date. `tests/supplychain/sbom.test.ts` and `tests/orchestrator-persistence-memo.test.ts` pin both.
+- **Scanner logic cluster (SANC-605).** `RebuffScanner` keeps per-check
+  heuristic, canary and vector findings; `ToolAttestationScanner` hashes the
+  same `{name, description, parameters}` payload as `computeToolHash`;
+  `SIGNALS.codeql.empty` reads `results` inside each SARIF run; and
+  `PurpleLlamaScanner` treats an empty model answer as an error instead of the
+  1.0 default.
+- **Secret validation responses are bounded and scrubbed** of every credential
+  form (composite and encoded variants), and an AWS 5xx/429 is classified as a
+  transport failure before body inspection.
+- **DAST ownership verification no longer becomes an SSRF probe** (rejects
+  localhost and private addresses, forbids redirects and non-443 ports, bounds
+  timeout and body).
+- **Git clone, TOML rules and generated JavaScript escape untrusted input.**
+- **Scanner target arguments and secret redaction are hardened** (no shell in
+  Snyk/container/IaC scans, explicit `docker://` for TruffleHog, bounded fetch
+  timeouts in Vigil and PurpleLlama).
+
+### Changed
+- **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is licensed under
+  Apache-2.0 only. Releases already distributed keep the licence they shipped
+  under.
+
+### Fixed
+- **Supabase issuer matching no longer accepts spoofed issuers.** `src/triage/publicClientKeys.ts` classifies a JWT as Supabase only when the issuer is `supabase` or a `supabase.co` host, instead of any string containing the word, so a server key carrying a spoofed issuer is not excluded as a public client key; the finding predicate also recognises the `google-api-key` and `google-oauth-client-secret` rule names. `tests/triage/public-client-keys.test.ts` covers the spoofed and hosted issuers.
 - **Malformed secret rule packs fail with a pack error.** `src/secrets/pack.ts` validates that the document is a mapping, every rule and denylist entry is a table, `keywords`, `cwe` and `components` have the expected array shapes, decode `encodings` is an array, and confidence lookups use own properties (`Object.hasOwn`), so malformed YAML no longer crashes with a raw `TypeError` or accepts inherited names. `tests/secrets/pack.test.ts` covers each rejection.
 - **Finding paths cannot read outside the scan target.** `src/triage/cryptoRole.ts` resolves each finding path and the target root through `realpath`, rejects `..`, absolute paths and symlinks that escape the root, reads only the target file in single-file mode, and opens one handle capped at 4 MiB; `src/verify/request/target.ts` checks lexical and real-path containment before reading and rejects a file whose name begins with `..` only when it actually escapes the root. Tests in `tests/triage/crypto-role.test.ts` and `tests/verify/request-target.test.ts` cover lexical, relative and symlink escapes.
 - **Scoring and triage logic cluster from the SAL-241 audit (SANC-605).** Band tables are looked up as own properties only: `resolveFactor`, `resolveBase`, the provider reachability band, `severityFromLabel` and `severityFromSarifLevel` no longer resolve `constructor`/`toString`/`__proto__` to inherited values and turn a score into NaN; `stateFromStoredReachability` returns `unknown` for a located finding with no recorded answer (whether or not the graph ran) and maps a legacy `exploitable` record to `reachable`, since a scan record holds no executable proof. `tests/scoring/prototype-lookup.test.ts` and `tests/scoring/reachabilityWire.test.ts` pin both.

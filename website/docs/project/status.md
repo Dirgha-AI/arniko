@@ -6,14 +6,15 @@ sidebar_position: 3
 # Release status
 
 **Status: Preview.** The source is available today. `@dirgha/arniko` 0.4.0 is
-published on npm and tagged `v0.4.0`.
+published on npm and tagged `v0.4.0`; 0.4.1 is prepared for the next patch
+release.
 
 What is verified, and what is waiting.
 
 ## Version
 
 `@dirgha/arniko` 0.3.1 is the latest release published on npm; install it with
-`npm install -g @dirgha/arniko`, or install 0.4.0 from the repository as the
+`npm install -g @dirgha/arniko`, or install 0.4.1 from the repository as the
 quickstart does.
 
 The contract version is `arniko.findings/2`. A major bump is breaking. Inside

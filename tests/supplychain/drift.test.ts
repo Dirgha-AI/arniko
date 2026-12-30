@@ -65,6 +65,11 @@ describe('version drift', () => {
     expect(latestChangelogVersion('no released headings')).toBeNull();
   });
 
+  it('keeps the first heading when two releases share a date', () => {
+    const text = '## [0.4.1] — 2026-12-30\n\n## [0.4.0] — 2026-12-30\n';
+    expect(latestChangelogVersion(text)).toBe('0.4.1');
+  });
+
   it('compares a named SBOM root against the canonical version', async () => {
     const files = memoryFiles({
       'package.json': JSON.stringify({ version: '1.2.3' }),

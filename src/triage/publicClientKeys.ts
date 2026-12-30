@@ -129,12 +129,25 @@ function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
   }
 }
 
+/** True only for the Supabase issuer itself or a Supabase-hosted project. */
+function isSupabaseIssuer(issuer: string): boolean {
+  const normalized = issuer.trim().toLowerCase();
+  if (normalized === 'supabase') return true;
+  if (normalized === 'supabase.co' || normalized.endsWith('.supabase.co')) return true;
+  try {
+    const host = new URL(normalized).hostname.toLowerCase();
+    return host === 'supabase.co' || host.endsWith('.supabase.co');
+  } catch {
+    return false;
+  }
+}
+
 function classifyJwt(jwt: string): PublicClientKeyVerdict {
   const payload = decodeJwtPayload(jwt);
   if (payload === null) return unknown('The JWT payload could not be decoded.');
   const role = String(payload['role'] ?? '').toLowerCase();
   const issuer = String(payload['iss'] ?? '').toLowerCase();
-  const supabase = issuer === 'supabase' || issuer.includes('supabase');
+  const supabase = isSupabaseIssuer(issuer);
   if (role === 'anon' && supabase) {
     return {
       role: 'public_client',
@@ -324,7 +337,9 @@ export function isPublicClientKeyFinding(finding: PublicClientKeyCandidate): boo
   const rule = `${finding.rule ?? ''} ${finding.ruleId ?? ''}`.toLowerCase();
   return (
     rule.includes('gcp-api-key') ||
+    rule.includes('google-api-key') ||
     rule.includes('gcp-oauth-client-secret') ||
+    rule.includes('google-oauth-client-secret') ||
     rule.includes('secret.jwt') ||
     rule.includes('generic-api-key')
   );

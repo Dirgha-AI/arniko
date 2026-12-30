@@ -34,11 +34,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: operator
-          # Pinned by digest, from the image built from the 0.4.0 tree by
+          # Pinned by digest, from the image built from the 0.4.1 tree by
           # `scripts/verify-install.sh container`. The release runbook pushes
           # the image and records the pushed digest in dist-pkg/image-digest.txt;
           # update this reference from that file when the push lands.
-          image: dirgha/arniko:0.4.0@sha256:0fc88f318544c1fa88a158bf35cce31122a6a080b61b070a67f5c4adf05507d2
+          image: dirgha/arniko:0.4.1@sha256:0a22b9ac44e9a28b88bd6b715a2da1a614af11457c49391023adbe8c769268f7
           imagePullPolicy: Always
           command: ["node", "/app/dist/cli.js"]
           args:
