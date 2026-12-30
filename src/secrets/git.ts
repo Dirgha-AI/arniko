@@ -194,12 +194,15 @@ export interface MaterialisedSource {
  */
 export function materialiseSource(source: GitSource, options: { timeoutMs?: number } = {}): MaterialisedSource {
   if (source.kind === 'path') return { path: source.path, remote: null, cleanup: () => {} };
+  if (source.url.startsWith('-')) {
+    throw new GitError(['clone'], null, '', 'the remote repository URL cannot start with a dash');
+  }
 
   const root = mkdtempSync(join(tmpdir(), 'arniko-history-'));
   const target = join(root, 'repo.git');
   const cleanup = (): void => rmSync(root, { recursive: true, force: true });
   try {
-    git(['-c', 'credential.helper=', 'clone', '--bare', '--quiet', source.url, target], {
+    git(['-c', 'credential.helper=', 'clone', '--bare', '--quiet', '--', source.url, target], {
       ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     });
   } catch (error) {
