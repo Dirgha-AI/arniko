@@ -340,3 +340,20 @@ describe('excludePublicClientKeyFindings', () => {
     expect(isPublicClientKeyFinding({ ruleId: 'arniko.secret.private-key-block' })).toBe(false);
   });
 });
+
+describe('classifyPublicClientKey — Supabase issuer matching', () => {
+  it('accepts a project issuer hosted under supabase.co', () => {
+    const lines = [`const key = '${jwt({ iss: 'https://abc.supabase.co/auth/v1', role: 'anon' })}';`];
+    const verdict = classifyPublicClientKey({ lines, alertIndex: 0, file: 'src/client.ts', rule: 'arniko.secret.jwt' });
+    expect(verdict.role).toBe('public_client');
+    expect(verdict.kind).toBe('supabase-anon-key');
+  });
+
+  it('does not accept a spoofed issuer containing the word supabase', () => {
+    for (const iss of ['https://evil.com/supabase', 'attacker.supabase.co.evil.com', 'supabase.evil']) {
+      const lines = [`const key = '${jwt({ iss, role: 'anon' })}';`];
+      const verdict = classifyPublicClientKey({ lines, alertIndex: 0, file: 'src/client.ts', rule: 'arniko.secret.jwt' });
+      expect(verdict.role, iss).toBe('unknown');
+    }
+  });
+});
