@@ -212,7 +212,7 @@ exit 0
     const workflow = generateGitHubAction();
 
     expect(workflow).not.toMatch(/npm i -g @dirgha\/arniko\s*$/m);
-    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.4\.0\.tgz/);
+    expect(workflow).toMatch(/ARNIKO_TARBALL: dirgha-arniko-0\.4\.1\.tgz/);
     // The hash is the prepared 0.4.0 release tarball; the published digest is
     // recorded from the tag build (SHA256SUMS) and pinned here afterwards.
     // Written out here so an edit to the template that leaves the pin behind
