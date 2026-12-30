@@ -320,6 +320,18 @@ export const COMMANDS: CompletionCommand[] = [
     flags: [],
   },
   {
+    name: 'robotics',
+    summary: 'Supply-chain gate for robotics packages',
+    // `robotics gate` parses its own flags; the top-level parser answers an
+    // option with "unknown subcommand", so nothing belongs here.
+    flags: [],
+  },
+  {
+    name: 'operator',
+    summary: 'Watch ArnikoScan resources and post scan results on a Kubernetes cluster',
+    flags: ['--namespace', '--once', '--interval', '--api-url', '--token', '--ca-file', '--insecure'],
+  },
+  {
     name: 'rules',
     summary: 'Run every rule in a pack against its fixtures',
     flags: ['--format', '--engine', '--timeout', '--json'],

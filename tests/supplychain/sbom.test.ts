@@ -19,7 +19,7 @@ import {
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const pinnedTimestamp = new Date('2026-01-02T03:04:05.000Z');
 const packageVersion = (JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
-const validator = new Validation.JsonValidator(Spec.Version.v1dot5);
+const validator = new Validation.JsonValidator(Spec.Version.v1dot6);
 
 // One inventory read shared by the tests that only inspect the document. The
 // determinism test builds its own pair, because that is the property it proves.
@@ -37,7 +37,7 @@ describe('self-SBOM', () => {
     expect(second).toBe(first);
   });
 
-  it('validates structurally and against the official CycloneDX 1.5 schema', async () => {
+  it('validates structurally and against the official CycloneDX 1.6 schema', async () => {
     const doc = await document();
     expect(validateSbomStructure(doc).errors).toEqual([]);
     expect(await validator.validate(JSON.stringify(doc))).toBeNull();

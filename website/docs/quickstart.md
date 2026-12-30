@@ -23,9 +23,9 @@ node dist/cli.js --version
 native VEX addon, and skips that step when no Rust toolchain is present. To skip
 it deliberately, set `ARNIKO_SKIP_NATIVE_BUILD=1`.
 
-The package is `@dirgha/arniko` and it is not on npm yet, so there is no
-`npm install -g` step. Run `node dist/cli.js` from the checkout, or link it with
-`pnpm link --global`.
+The package is `@dirgha/arniko` 0.3.1 and it is published on npm, so
+`npm install -g @dirgha/arniko` works. Run `node dist/cli.js` from the checkout,
+or link it with `pnpm link --global`.
 
 ## 2. Install one scanner
 

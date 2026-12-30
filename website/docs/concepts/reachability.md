@@ -16,8 +16,9 @@ the graph cannot tell.
 
 ## What it reads
 
-Parsing is tree-sitter, one pass per file. Selected by extension: TypeScript,
-TSX, JavaScript, Python 3 and Java. Everything else is skipped and its findings
+Parsing is tree-sitter, one pass per file. `arniko graph languages` prints the 25
+declared languages, from TypeScript, JavaScript, Python 3 and Java to Bash, Lua,
+Solidity, Move, Hack, Dart and YAML. Everything else is skipped and its findings
 stay `present`.
 
 A `.tsx` file is parsed with the TypeScript grammar, not the TSX one. JSX regions
