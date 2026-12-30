@@ -159,12 +159,12 @@ function redirectOutcome(secret: string): ValidationOutcome {
  * never treated as "valid" — the body has to say so, because several providers
  * answer 200 with `{"ok": false}`.
  */
-function transportOutcome(status: number, secret: string, body: string): ValidationOutcome | null {
+function transportOutcome(status: number, secret: string, body: string, ...extraSecrets: string[]): ValidationOutcome | null {
   if (status === 429) {
-    return { status: 'unknown', reason: scrub('the provider rate-limited the probe', secret) };
+    return { status: 'unknown', reason: scrub('the provider rate-limited the probe', secret, ...extraSecrets) };
   }
   if (status >= 500) {
-    return { status: 'unknown', reason: scrub(`the provider answered ${status}`, secret) };
+    return { status: 'unknown', reason: scrub(`the provider answered ${status}`, secret, ...extraSecrets) };
   }
   if (status === 0 || body === '') {
     return { status: 'unknown', reason: 'the provider answered with no body' };
@@ -269,9 +269,10 @@ function awsProbe(): Probe {
     }
     if (response.status >= 300 && response.status < 400) return redirectOutcome(input.secret);
 
+    const awsSecrets = componentSecrets(input);
     // A 429 or 5xx is not a verdict about the credential, even when its body
     // happens to contain the string a real expiry does.
-    const transport = transportOutcome(response.status, input.secret, response.body);
+    const transport = transportOutcome(response.status, input.secret, response.body, ...awsSecrets);
     if (transport) return transport;
 
     const arn = /<Arn>([^<]+)<\/Arn>/.exec(response.body)?.[1];
@@ -279,7 +280,6 @@ function awsProbe(): Probe {
     if (response.status === 200 && arn !== undefined) {
       return accepted({ arn, ...(account ? { account } : {}) });
     }
-    const awsSecrets = componentSecrets(input);
     if (/ExpiredToken/.test(response.body)) return expired();
     if (response.status === 403 || response.status === 401) {
       // The code the provider actually returned. Reporting a fixed

@@ -252,12 +252,14 @@ rules:
 
 describe('provider response safety', () => {
   it('scrubs composite credentials and their encoded forms', () => {
-    const second = 'aws-secret-access-key-value-123456';
-    const text = `raw ${second} url ${encodeURIComponent(second)} basic ${Buffer.from(`api:${second}`).toString('base64')}`;
+    const second = 'aws/secret+access=key%value-123456';
+    const text = `raw ${second} url ${encodeURIComponent(second)} basic ${Buffer.from(`api:${second}`).toString('base64')} url64 ${Buffer.from(second).toString('base64url')}`;
     const cleaned = scrub(text, 'access-key-id', second);
     expect(cleaned).not.toContain(second);
     expect(cleaned).not.toContain(encodeURIComponent(second));
     expect(cleaned).not.toContain(Buffer.from(`api:${second}`).toString('base64'));
+    expect(cleaned).not.toContain(Buffer.from(second).toString('base64url'));
+    expect(encodeURIComponent(second)).not.toBe(second);
   });
 
   it('hands the components to the scrubber when a probe throws', async () => {
@@ -298,6 +300,20 @@ describe('provider response safety', () => {
     // The cap is 64 KiB; prefetch can overshoot by a few chunks but never runs
     // unbounded.
     expect(pulled).toBeLessThanOrEqual(32 * chunk.byteLength);
+  });
+
+  it('scrubs components from the AWS transport-failure path', async () => {
+    const secretKey = 'aws-secret-access-key-value-123456';
+    const outcome = await validateSecret(
+      'aws',
+      { secret: 'access-key-id', components: { 'arniko.secret.aws-secret-access-key': secretKey } },
+      {
+        budget: { remaining: 1 },
+        fetch: (async () => new Response(`error echoing ${secretKey}`, { status: 503 })) as unknown as typeof globalThis.fetch,
+      }
+    );
+    expect(outcome.status).toBe('unknown');
+    expect(outcome.reason).not.toContain(secretKey);
   });
 
   it('reads a 5xx AWS body as a transport failure, not a revoked key', async () => {
