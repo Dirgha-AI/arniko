@@ -37,7 +37,7 @@ class Parser {
   constructor(private readonly text: string) {}
 
   parse(): TomlTable {
-    const root: TomlTable = {};
+    const root: TomlTable = Object.create(null) as TomlTable;
     let current: TomlTable = root;
 
     for (;;) {
@@ -168,7 +168,7 @@ class Parser {
       } else if (existing !== undefined && typeof existing === 'object' && !Array.isArray(existing)) {
         node = existing as TomlTable;
       } else if (existing === undefined) {
-        const created: TomlTable = {};
+        const created: TomlTable = Object.create(null) as TomlTable;
         node[segment] = created;
         node = created;
       } else {
@@ -183,14 +183,14 @@ class Parser {
       if (existing !== undefined && !Array.isArray(existing)) {
         throw this.error(`'${last}' is already a table, not an array of tables`);
       }
-      const created: TomlTable = {};
+      const created: TomlTable = Object.create(null) as TomlTable;
       list.push(created);
       node[last] = list;
       return created;
     }
     const existing = node[last];
     if (existing === undefined) {
-      const created: TomlTable = {};
+      const created: TomlTable = Object.create(null) as TomlTable;
       node[last] = created;
       return created;
     }
@@ -215,11 +215,19 @@ class Parser {
 
   private parseSingleKey(): string {
     const char = this.peek();
-    if (char === '"' || char === "'") return this.parseString();
-    const start = this.index;
-    while (/[A-Za-z0-9_-]/.test(this.peek())) this.advance();
-    if (this.index === start) throw this.error(`expected a key, found '${this.peek() || 'end of file'}'`);
-    return this.text.slice(start, this.index);
+    let key: string;
+    if (char === '"' || char === "'") {
+      key = this.parseString();
+    } else {
+      const start = this.index;
+      while (/[A-Za-z0-9_-]/.test(this.peek())) this.advance();
+      if (this.index === start) throw this.error(`expected a key, found '${this.peek() || 'end of file'}'`);
+      key = this.text.slice(start, this.index);
+    }
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      throw this.error(`unsafe key '${key}'`);
+    }
+    return key;
   }
 
   private assign(table: TomlTable, keys: string[], value: TomlValue): void {
@@ -228,7 +236,7 @@ class Parser {
       const segment = keys[at] as string;
       const existing = node[segment];
       if (existing === undefined) {
-        const created: TomlTable = {};
+        const created: TomlTable = Object.create(null) as TomlTable;
         node[segment] = created;
         node = created;
       } else if (typeof existing === 'object' && !Array.isArray(existing)) {
@@ -407,7 +415,7 @@ class Parser {
 
   private parseInlineTable(): TomlTable {
     this.expect('{');
-    const table: TomlTable = {};
+    const table: TomlTable = Object.create(null) as TomlTable;
     for (;;) {
       this.skipHorizontal();
       if (this.peek() === '}') {

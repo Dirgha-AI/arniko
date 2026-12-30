@@ -6,6 +6,7 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ### Fixed
 - **Secret validation response handling is bounded and scrubbed of every credential form.** `src/secrets/validate.ts` reads at most 64 KiB of a provider response instead of buffering an unbounded body, scrubs composite-match components and their URL/base64/Basic encoded forms from every reason text, and classifies an AWS 5xx or 429 response as a transport failure before it inspects the body for `ExpiredToken`. `tests/secrets/validation.test.ts` covers the composite/encoded scrub, the bounded stream read and the 5xx ordering.
+- **Git clone, TOML rules and generated JavaScript escape untrusted input.** `git clone` receives `--` before the remote URL and rejects URLs that start with a dash; the TOML subset parser uses null-prototype tables and refuses `__proto__`, `constructor` and `prototype` keys; and `escapeJs` escapes CR, U+2028 and U+2029 so a payload cannot break out of a generated string literal.
 - **Scanner target arguments and secret redaction are hardened.** Snyk monitoring, container and IaC scans pass arguments through `execFile` with no shell; TruffleHog recognizes Docker only from an explicit `docker://` prefix, passes `--image=`, inserts `--` before positional targets and masks detected secrets without exposing their first and last characters; and Vigil and PurpleLlama bound every `fetch` with a configurable timeout.
 
 ### Changed
