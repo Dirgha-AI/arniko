@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **Secrets baseline and VEX reader logic cluster from the SAL-241 audit (SANC-605).** `writeSecretBaseline` no longer copies `finding.evidence` verbatim into `secretPreview`: already-masked evidence is kept and any other string is masked (or dropped when too short), and `parseSecretBaseline` refuses unknown entry fields (`secretValue`, `rawSecret`, `value`, …) and any `secretPreview` that is not a masked preview. `readVexDocument` now maps CycloneDX `analysis.state` values (`in_triage`, `exploitable`, `false_positive`, `resolved`, plus `not_affected` and `resolved_with_pedigree`) to the VEX status vocabulary instead of dropping every valid CycloneDX assertion. `tests/secrets/baseline.test.ts` and `tests/vex/cyclonedx-states.test.ts` pin both.
+
 ### Changed
 - **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is now licensed under Apache-2.0 only. The removed `LICENSE-MPL-2.0` option, the dual `license` fields in `package.json`, `Cargo.toml`, the VS Code extension and the Docusaurus footer, the packaging metadata (deb, rpm, Homebrew), the rule-pack and scanner licence declarations in `src/scanners`, `src/secrets` and `rules/secrets`, the docs tables, and the first-party licence assertions in tests are aligned to Apache-2.0. Releases already distributed keep the licence they shipped under.
 
