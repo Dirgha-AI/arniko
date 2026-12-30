@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **DAST ownership verification no longer becomes an SSRF probe.** `DASTAuthorization.verifyOwnership` rejects localhost and private addresses (including resolved DNS), forbids redirects and non-443 ports, applies a 10-second timeout, caps the homepage body at 1 MiB, requires an exact non-empty TXT marker after joining chunks, and validates the authorized-targets JSON shape.
+
 ### Changed
 - **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is now licensed under Apache-2.0 only. The removed `LICENSE-MPL-2.0` option, the dual `license` fields in `package.json`, `Cargo.toml`, the VS Code extension and the Docusaurus footer, the packaging metadata (deb, rpm, Homebrew), the rule-pack and scanner licence declarations in `src/scanners`, `src/secrets` and `rules/secrets`, the docs tables, and the first-party licence assertions in tests are aligned to Apache-2.0. Releases already distributed keep the licence they shipped under.
 
