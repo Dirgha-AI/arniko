@@ -31,7 +31,43 @@ describe('DAST ownership verification', () => {
     expect(await auth.verifyOwnership('127.0.0.1', 'token')).toBe(false);
     expect(await auth.verifyOwnership('localhost', 'token')).toBe(false);
     expect(await auth.verifyOwnership('169.254.169.254', 'token')).toBe(false);
+    expect(await auth.verifyOwnership('fe90::1', 'token')).toBe(false);
+    expect(await auth.verifyOwnership('febf::1', 'token')).toBe(false);
+    expect(await auth.verifyOwnership('fc00::1', 'token')).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a public hostname that resolves to a private address', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    mockedLookup.mockResolvedValue([{ address: '10.0.0.5', family: 4 }] as never);
+    const auth = new DASTAuthorization();
+    expect(await auth.verifyOwnership('example.com', 'token')).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects non-443 ports and path-shaped domains', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const auth = new DASTAuthorization();
+    expect(await auth.verifyOwnership('example.com:8443', 'token')).toBe(false);
+    expect(await auth.verifyOwnership('example.com/path', 'token')).toBe(false);
+    expect(await auth.verifyOwnership('http://example.com', 'token')).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fetches the homepage with a timeout and without redirects and caps the body', async () => {
+    let seenInit: RequestInit | undefined;
+    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      seenInit = init;
+      return new Response('x'.repeat(1024 * 1024 + 10), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mockedResolveTxt.mockResolvedValue([]);
+    const auth = new DASTAuthorization();
+    expect(await auth.verifyOwnership('example.com', 'token')).toBe(false);
+    expect(seenInit?.redirect).toBe('error');
+    expect(seenInit?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('matches the TXT record exactly after joining chunks', async () => {

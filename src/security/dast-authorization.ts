@@ -19,21 +19,27 @@ function isPrivateAddress(address: string): boolean {
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 0) ||
+      (a === 192 && b === 2) ||
       (a === 192 && b === 168) ||
       (a === 198 && (b === 18 || b === 19)) ||
+      (a === 198 && b === 51) ||
+      (a === 203 && b === 0) ||
       a >= 224
     );
   }
   if (version === 6) {
     const lower = address.toLowerCase();
+    if (lower === '::' || lower === '::1') return true;
+    if (lower.startsWith('::ffff:')) {
+      const mapped = lower.slice('::ffff:'.length);
+      return isIP(mapped) === 4 ? isPrivateAddress(mapped) : true;
+    }
+    const first = Number.parseInt(lower.split(':')[0] ?? '', 16);
+    if (!Number.isFinite(first)) return true;
     return (
-      lower === '::' ||
-      lower === '::1' ||
-      lower.startsWith('fc') ||
-      lower.startsWith('fd') ||
-      lower.startsWith('fe80') ||
-      lower.startsWith('ff') ||
-      lower.startsWith('::ffff:')
+      (first & 0xfe00) === 0xfc00 ||
+      (first & 0xffc0) === 0xfe80 ||
+      (first & 0xff00) === 0xff00
     );
   }
   return true;
