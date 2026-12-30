@@ -270,8 +270,8 @@ function readKubernetes(text: string, file: string, inventory: DeploymentInvento
   }
 
   for (const parsed of documents) {
-    const document = parsed.toJS?.() as Record<string, unknown> | undefined;
-    if (!document || typeof document !== 'object') continue;
+    const document = toMapping(parsed);
+    if (!document) continue;
     const kind = String(document['kind'] ?? '');
 
     if (kind === 'Service') {
@@ -339,11 +339,27 @@ function serviceNameFromBackend(backend: unknown): string | undefined {
   return typeof legacy === 'string' ? legacy : undefined;
 }
 
+/**
+ * A parsed YAML document as a mapping, or undefined when it is not one.
+ *
+ * `parseAllDocuments` collects a document's errors instead of throwing, and a
+ * document that did not parse cleanly can still throw from `toJS()`. A single
+ * unreadable document must not take the whole descriptor read down with it, so
+ * each document is converted behind its own guard.
+ */
+function toMapping(document: { toJS?: () => unknown } | undefined): Record<string, unknown> | undefined {
+  if (!document || typeof document.toJS !== 'function') return undefined;
+  try {
+    const value = document.toJS();
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function firstDocument(text: string): Record<string, unknown> | undefined {
   try {
-    const documents = parseAllDocuments(text);
-    const first = documents[0]?.toJS?.() as Record<string, unknown> | undefined;
-    return first && typeof first === 'object' ? first : undefined;
+    return toMapping(parseAllDocuments(text)[0]);
   } catch {
     return undefined;
   }

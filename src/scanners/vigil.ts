@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { skippedResult } from './contract.js';
+import { failedResult, skippedResult } from './contract.js';
 import { ScanTarget, ScanResult, ScanStatus, ScanSeverity, ScanFinding, ScanTool } from '../types/index.js';
 
 export interface VigilConfig {
@@ -31,6 +31,31 @@ interface VigilApiScanResponse {
   matchedPattern?: string;
   scan_time?: number;
   scanTime?: number;
+}
+
+/** The server answered, but not with a scan result. A parse failure, not an outage. */
+class VigilResponseError extends Error {}
+
+function parseScanResponse(raw: unknown): VigilApiScanResponse {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new VigilResponseError('Vigil returned a response that is not an object');
+  }
+  const data = raw as Record<string, unknown>;
+  if (typeof data['match'] !== 'boolean') {
+    throw new VigilResponseError('Vigil returned a response without a boolean `match`');
+  }
+  if (typeof data['confidence'] !== 'number' || !Number.isFinite(data['confidence'])) {
+    throw new VigilResponseError('Vigil returned a response without a numeric `confidence`');
+  }
+  const pattern = data['matched_pattern'] ?? data['matchedPattern'];
+  if (pattern !== undefined && pattern !== null && typeof pattern !== 'string') {
+    throw new VigilResponseError('Vigil returned a response with a non-string matched pattern');
+  }
+  const scanTime = data['scan_time'] ?? data['scanTime'];
+  if (scanTime !== undefined && (typeof scanTime !== 'number' || !Number.isFinite(scanTime))) {
+    throw new VigilResponseError('Vigil returned a response with a non-numeric scan time');
+  }
+  return data as unknown as VigilApiScanResponse;
 }
 
 export interface Signature {
@@ -86,7 +111,7 @@ export class VigilScanner {
         throw new Error(`Vigil scan failed: ${response.status} ${response.statusText}`);
       }
 
-      const data = (await response.json()) as VigilApiScanResponse;
+      const data = parseScanResponse(await response.json());
       const endTime = this.getTimestamp();
       
       return {
@@ -96,6 +121,7 @@ export class VigilScanner {
         scanTime: data.scan_time ?? data.scanTime ?? (endTime - startTime),
       };
     } catch (error) {
+      if (error instanceof VigilResponseError) throw error;
       throw new Error(`Failed to scan prompt: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
@@ -149,9 +175,9 @@ export class VigilScanner {
   async run(target: ScanTarget): Promise<ScanResult> {
     const scanId = randomUUID();
     const startedAt = new Date();
-    const text = this.extractTextFromTarget(target);
 
     try {
+      const text = this.extractTextFromTarget(target);
       const result = await this.scanPrompt(text);
       const completedAt = new Date();
       const findings: ScanFinding[] = [];
@@ -180,6 +206,12 @@ export class VigilScanner {
         durationMs: completedAt.getTime() - startedAt.getTime(),
       };
     } catch (error) {
+      if (error instanceof VigilResponseError) {
+        // The server was reachable and answered with a body that is not a scan
+        // result. That is a parse failure, not an outage, so the caller can see
+        // the target was never actually checked.
+        return failedResult('vigil', target, startedAt, error.message, [], 'parse_error');
+      }
       // The scan never happened, so the target has not been checked. Reporting
       // `completed` with zero findings here would tell a caller the prompt is
       // clean when Vigil was never asked.

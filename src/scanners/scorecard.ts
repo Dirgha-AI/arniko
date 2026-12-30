@@ -112,15 +112,39 @@ export class ScorecardScanner {
 
   private readDocument(text: string): ScorecardReport {
     const parsed = JSON.parse(text) as ScorecardReport;
-    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.checks)) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.checks)) {
       throw new Error('scorecard report has no `checks` array');
     }
+    if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) {
+      throw new Error('scorecard report has a non-numeric score');
+    }
+    if (parsed.scorecard !== undefined && (!parsed.scorecard || typeof parsed.scorecard !== 'object' || Array.isArray(parsed.scorecard))) {
+      throw new Error('scorecard report has a malformed `scorecard` block');
+    }
     for (const check of parsed.checks) {
-      if (!check || typeof check.name !== 'string' || check.name === '') {
+      if (!check || typeof check !== 'object' || Array.isArray(check) || typeof check.name !== 'string' || check.name === '') {
         throw new Error('scorecard check has no `name`');
       }
-      if (check.score !== undefined && typeof check.score !== 'number') {
+      if (check.score !== undefined && (typeof check.score !== 'number' || !Number.isFinite(check.score))) {
         throw new Error(`scorecard check ${check.name} has a non-numeric score`);
+      }
+      if (check.risk !== undefined && typeof check.risk !== 'string') {
+        throw new Error(`scorecard check ${check.name} has a non-string risk`);
+      }
+      if (check.reason !== undefined && typeof check.reason !== 'string') {
+        throw new Error(`scorecard check ${check.name} has a non-string reason`);
+      }
+      if (check.documentation !== undefined) {
+        const documentation = check.documentation;
+        if (!documentation || typeof documentation !== 'object' || Array.isArray(documentation)) {
+          throw new Error(`scorecard check ${check.name} has a malformed documentation block`);
+        }
+        if (documentation.short !== undefined && typeof documentation.short !== 'string') {
+          throw new Error(`scorecard check ${check.name} has a non-string documentation short text`);
+        }
+        if (documentation.url !== undefined && typeof documentation.url !== 'string') {
+          throw new Error(`scorecard check ${check.name} has a non-string documentation url`);
+        }
       }
     }
     return parsed;
