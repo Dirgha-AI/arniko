@@ -20,6 +20,9 @@ The Lokahi WASM gate, which this directory's name suggests, lives in
   claim it works.
 - **A detector that classifies intent records its confidence and its reason**,
   and a low-confidence classification never blocks silently.
+- **Ownership verification does not become an SSRF probe.** DAST ownership
+  checks reject localhost and private addresses, cap the homepage fetch, follow
+  no redirect, check the status and require an exact non-empty TXT marker.
 - **Nothing here may claim a security guarantee.** These are heuristics against
   prompt-shaped input, and they are described as such.
 
