@@ -72,3 +72,90 @@ describe('optional external verification adapter', () => {
     expect(args).toContain('--no-update');
   });
 });
+
+describe('trufflehog target classification and argument safety', () => {
+  it('only treats docker:// as a Docker image and supplies the --image flag', async () => {
+    const scanner = new TruffleHogScanner({});
+    const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments(
+      'docker://alpine:3.19'
+    );
+    expect(args.slice(0, 2)).toEqual(['docker', '--image=alpine:3.19']);
+  });
+
+  it('does not classify a path containing the word docker as a Docker target', async () => {
+    const scanner = new TruffleHogScanner({});
+    const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('./docker/app');
+    expect(args[0]).toBe('filesystem');
+    expect(args.slice(0, 3)).toEqual(['filesystem', '--', './docker/app']);
+  });
+
+  it('ends flag parsing before a target that starts with a dash', async () => {
+    const scanner = new TruffleHogScanner({});
+    const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('--only-verified');
+    expect(args.slice(0, 3)).toEqual(['filesystem', '--', '--only-verified']);
+  });
+
+  it('does not turn a path such as repo.gitlab into a file:// git URL', async () => {
+    const scanner = new TruffleHogScanner({});
+    const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('repo.gitlab/app');
+    expect(args[0]).toBe('filesystem');
+  });
+
+  it('builds a proper file URL for a .git directory', async () => {
+    const scanner = new TruffleHogScanner({});
+    const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('/tmp/repo.git');
+    expect(args.slice(0, 2)).toEqual(['git', '--']);
+    expect(args[2]).toMatch(/^file:\/\/.*\/tmp\/repo\.git$/);
+  });
+});
+
+describe('trufflehog redaction does not leak secret characters', () => {
+  it('masks the whole secret instead of revealing its first and last four characters', () => {
+    const secret = 'abcd1234wxyz';
+    const scanner = new TruffleHogScanner({});
+    const findings = scanner.parseOutput(
+      JSON.stringify({
+        DetectorName: 'Fixture',
+        Verified: false,
+        Raw: secret,
+        ExtraData: { echoed: secret },
+        SourceMetadata: { Data: { Filesystem: { file: 'app.env', line: 1 } } },
+      })
+    );
+    const serialized = JSON.stringify(findings);
+    expect(serialized).not.toContain(secret);
+    expect(serialized).not.toContain('abcd');
+    expect(serialized).not.toContain('wxyz');
+    expect(findings[0]?.evidence).toBe('[REDACTED]');
+  });
+
+  it('prefers the detector redaction when trufflehog supplies one', () => {
+    const scanner = new TruffleHogScanner({});
+    const findings = scanner.parseOutput(
+      JSON.stringify({
+        DetectorName: 'Fixture',
+        Verified: false,
+        Raw: 'abcd1234wxyz',
+        Redacted: 'trufflehog-redacted',
+        SourceMetadata: { Data: { Filesystem: { file: 'app.env', line: 1 } } },
+      })
+    );
+    expect(findings[0]?.evidence).toBe('trufflehog-redacted');
+  });
+
+  it('scrubs RawV2 and structured data when Raw is empty', () => {
+    const secret = 'v2secret9876543210';
+    const scanner = new TruffleHogScanner({});
+    const findings = scanner.parseOutput(
+      JSON.stringify({
+        DetectorName: 'Fixture',
+        Verified: false,
+        RawV2: secret,
+        ExtraData: { echoed: secret },
+        StructuredData: { nested: { value: secret } },
+        SourceMetadata: { Data: { Filesystem: { file: 'app.env', line: 1 } } },
+      })
+    );
+    expect(JSON.stringify(findings)).not.toContain(secret);
+  });
+});

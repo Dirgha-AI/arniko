@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **Injection and redaction hardening across scanners, secrets and ownership checks.** Snyk monitoring, container and IaC scans now pass their arguments through `execFile` with no shell, TruffleHog recognizes Docker only from an explicit `docker://` prefix, passes `--image=`, inserts `--` before positional targets and masks detected secrets without exposing their first and last characters; `git clone` receives `--` before the remote URL and rejects URLs that start with a dash. DAST ownership checks reject localhost and private addresses, limit the homepage fetch with a timeout, redirect ban and size cap, and require an exact non-empty TXT marker. The TOML subset parser refuses `__proto__`, `constructor` and `prototype` keys and uses null-prototype tables. `escapeJs` escapes CR and Unicode line separators, and Vigil and PurpleLlama bound every `fetch` with a configurable timeout.
+
 ### Changed
 - **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is now licensed under Apache-2.0 only. The removed `LICENSE-MPL-2.0` option, the dual `license` fields in `package.json`, `Cargo.toml`, the VS Code extension and the Docusaurus footer, the packaging metadata (deb, rpm, Homebrew), the rule-pack and scanner licence declarations in `src/scanners`, `src/secrets` and `rules/secrets`, the docs tables, and the first-party licence assertions in tests are aligned to Apache-2.0. Releases already distributed keep the licence they shipped under.
 

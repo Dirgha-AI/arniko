@@ -19,6 +19,8 @@ import { failedResult } from './contract.js';
 import { runTool } from './execution.js';
 import { SIGNALS } from './signals.js';
 import { randomUUID } from 'crypto';
+import { resolve } from 'path';
+import { pathToFileURL } from 'url';
 import type { ScanResult, ScanFinding, ScanSeverity, ScanTarget, TruffleHogConfig } from '../types/index.js';
 import { probeTool, probeUnavailable } from './availability.js';
 
@@ -252,25 +254,29 @@ export class TruffleHogScanner {
       args.push('--results', this.config.results);
     }
 
-    // Determine the scan type based on target format
+    // Determine the scan type based on target format. Only an explicit
+    // `docker://` scheme names a Docker image, and only a `.git` suffix names
+    // a git repository; a path that merely contains either word is a filesystem
+    // target. `--` ends flag parsing so a target beginning with `-` is read as
+    // a positional argument, never as a flag.
     let command: string;
-    let targetArg: string;
+    let leadingArgs: string[];
 
     if (target.startsWith('http://') || target.startsWith('https://') || target.startsWith('git@')) {
       command = 'git';
-      targetArg = target;
-    } else if (target.includes('.git')) {
+      leadingArgs = ['--', target];
+    } else if (target.replace(/[\\/]+$/, '').endsWith('.git')) {
       command = 'git';
-      targetArg = `file://${target}`;
-    } else if (target.startsWith('docker://') || target.includes('docker')) {
+      leadingArgs = ['--', pathToFileURL(resolve(target)).href];
+    } else if (target.startsWith('docker://')) {
       command = 'docker';
-      targetArg = target.replace('docker://', '');
+      leadingArgs = [`--image=${target.slice('docker://'.length)}`];
     } else {
       command = 'filesystem';
-      targetArg = target;
+      leadingArgs = ['--', target];
     }
 
-    args.unshift(command, targetArg);
+    args.unshift(command, ...leadingArgs);
 
     for (const pattern of this.config.excludePaths ?? []) {
       args.push('--exclude-paths', pattern);
@@ -351,13 +357,20 @@ export class TruffleHogScanner {
         file = docker.file;
       }
 
-      // Create redacted version of the secret
-      const rawSecret = raw.Raw || '';
-      const redacted = rawSecret.length > 8
-        ? `${rawSecret.slice(0, 4)}${'*'.repeat(rawSecret.length - 8)}${rawSecret.slice(-4)}`
-        : '****';
-      const extraData = scrubDeep(raw.ExtraData, rawSecret) as Record<string, unknown> | undefined;
-      const structuredData = scrubDeep(raw.StructuredData, rawSecret) as Record<string, unknown> | undefined;
+      // Create redacted version of the secret. Prefer the detector's own
+      // redaction; otherwise mask the whole value, because revealing the first
+      // and last characters leaks most of a short credential.
+      const secretCandidates = [raw.Raw, raw.RawV2].filter(
+        (value): value is string => typeof value === 'string' && value.length > 0
+      );
+      const redacted =
+        typeof raw.Redacted === 'string' && raw.Redacted.length > 0
+          ? raw.Redacted
+          : secretCandidates.length > 0
+            ? '[REDACTED]'
+            : '';
+      const extraData = scrubDeep(raw.ExtraData, secretCandidates) as Record<string, unknown> | undefined;
+      const structuredData = scrubDeep(raw.StructuredData, secretCandidates) as Record<string, unknown> | undefined;
 
       return {
         id: randomUUID(),
@@ -483,15 +496,17 @@ export class TruffleHogScanner {
   }
 }
 
-/** Replaces any occurrence of the raw secret in a metadata value. */
-function scrubDeep(value: unknown, secret: string): unknown {
-  if (secret.length === 0) return value;
-  if (typeof value === 'string') return value.split(secret).join('[REDACTED]');
-  if (Array.isArray(value)) return value.map((entry) => scrubDeep(entry, secret));
+/** Replaces any occurrence of a detected secret in a metadata key or value. */
+function scrubDeep(value: unknown, secrets: string[]): unknown {
+  const scrubString = (text: string): string =>
+    secrets.reduce((current, secret) => current.split(secret).join('[REDACTED]'), text);
+  if (secrets.length === 0) return value;
+  if (typeof value === 'string') return scrubString(value);
+  if (Array.isArray(value)) return value.map((entry) => scrubDeep(entry, secrets));
   if (typeof value === 'object' && value !== null) {
     const out: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      out[key] = scrubDeep(entry, secret);
+      out[scrubString(key)] = scrubDeep(entry, secrets);
     }
     return out;
   }
