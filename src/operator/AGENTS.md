@@ -41,6 +41,12 @@ absent rather than zero.
 - **The RBAC and the probe agree.** The startup check lists the resource it is
   granted read on. A cluster-scoped probe would be refused by the namespaced Role
   these manifests grant, so a correct install would refuse to start.
+- **A probe checks the API and runs no scan.** `--check` makes the startup
+  identity call and exits, so a probe never starts a reconcile pass
+  (`src/operator/cli.ts`, `tests/operator/cli.test.ts`). The Deployment's probes
+  name the namespace the operator watches, and the pod keeps its token while the
+  default mount is off (`deploy/operator/deployment.yaml`,
+  `tests/operator/manifests.test.ts`).
 
 ## Tests
 

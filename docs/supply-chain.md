@@ -56,7 +56,7 @@ signature does not cover it.
 
 ## The project SBOM
 
-`pnpm supplychain:sbom` writes CycloneDX 1.5 for this repository. It reuses
+`pnpm supplychain:sbom` writes CycloneDX 1.6 for this repository. It reuses
 the inventory and emitter that `arniko sbom` ships, so the document about
 Arniko is made by Arniko.
 
@@ -70,7 +70,7 @@ tree write identical bytes.
 The generator validates the structure before writing: format, spec version,
 serial, root component, unique refs, resolvable dependency edges and
 well-formed hashes. The test suite also validates the document against the
-official CycloneDX 1.5 schema.
+official CycloneDX 1.6 schema.
 
 The SBOM is not signed on its own. It is listed in `SHA256SUMS`, so the
 signature over the checksums covers it.

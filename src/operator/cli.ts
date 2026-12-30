@@ -7,7 +7,8 @@
  * nothing to do.
  *
  * `--once` runs a single pass and exits 1 when the pass could not be completed,
- * which is what a CronJob or a CI step needs.
+ * which is what a CronJob or a CI step needs. `--check` makes only that identity
+ * call and exits, which is what the Deployment's probes run.
  */
 
 import { configFromEnvironment, createClient, type KubernetesConfig } from './client.js';
@@ -21,6 +22,7 @@ interface Flags {
   namespace: string | null;
   help: boolean;
   once: boolean;
+  check: boolean;
   intervalSeconds: number;
   apiUrl: string | null;
   token: string | null;
@@ -34,6 +36,7 @@ export function parseOperatorFlags(argv: string[]): Flags {
     namespace: null,
     help: false,
     once: false,
+    check: false,
     intervalSeconds: 30,
     apiUrl: null,
     token: null,
@@ -63,6 +66,9 @@ export function parseOperatorFlags(argv: string[]): Flags {
       }
       case '--once':
         flags.once = true;
+        break;
+      case '--check':
+        flags.check = true;
         break;
       case '--help':
       case '-h':
@@ -110,6 +116,11 @@ export function parseOperatorFlags(argv: string[]): Flags {
     // problem rather than a missing flag.
     flags.errors.push('--namespace is required');
   }
+  // One runs a reconcile pass and the other only asks the API who the operator
+  // is. Accepting both would make which one wins an accident of ordering.
+  if (flags.check && flags.once) {
+    flags.errors.push('--check and --once cannot be combined');
+  }
   return flags;
 }
 
@@ -124,10 +135,11 @@ function configFor(flags: Flags): KubernetesConfig {
   return base;
 }
 
-const USAGE = `usage: arniko operator --namespace <ns> [--once] [--interval <seconds>]
+const USAGE = `usage: arniko operator --namespace <ns> [--once | --check] [--interval <seconds>]
 
   --namespace, -n <ns>   The namespace to watch. Required.
   --once                 Run one reconcile pass and exit. Exit 1 if it could not finish.
+  --check                Check the API identity and permission, then exit. No scan runs.
   --interval <seconds>   Seconds between passes. Default 30.
   --api-url <url>        Overrides the in-cluster API address.
   --token <token>        Overrides the mounted service account token.
@@ -148,6 +160,23 @@ export async function handleOperatorCommand(argv: string[]): Promise<number> {
     for (const error of flags.errors) console.error(`arniko operator: ${error}`);
     console.error(USAGE);
     return 2;
+  }
+
+  if (flags.check) {
+    // The probe path: the same identity call the operator makes at startup,
+    // without loading the scanners or running a reconcile pass.
+    try {
+      const config = configFor(flags);
+      const client = createClient(config);
+      const identity = await client.whoAmI(flags.namespace!);
+      console.log(`arniko operator: ${identity}`);
+      return 0;
+    } catch (error) {
+      console.error(
+        `arniko operator: the check failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return 1;
+    }
   }
 
   const orchestrator = new ArnikoOrchestrator({

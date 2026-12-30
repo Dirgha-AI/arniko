@@ -8,7 +8,98 @@ import { describe, expect, it } from 'vitest';
 import { EVIDENCE_DISCLAIMER, EvidenceAcceptanceError, addDays, addMonths, buildEvidenceEnvelope } from '../../src/report/evidence.js';
 import { renderExecutive360 } from '../../src/report/executive360.js';
 import { PROJECTION_FRAMEWORKS, PROJECTION_STATUSES, projectFramework, projectFrameworks } from '../../src/report/projections.js';
+import { IEC_62443_4_2_MATRIX, NIS2_MATRIX } from '../../src/report/matrices.js';
 import { REPORT, TARGET, validEnvelope, validInput } from './evidence-fixture.js';
+const EXPECTED_IEC_IDS = [
+  '62443-4-1 SVV-1',
+  ...Array.from({ length: 14 }, (_, i) => `62443-4-2 CR 1.${i + 1}`),
+  ...Array.from({ length: 13 }, (_, i) => `62443-4-2 CR 2.${i + 1}`),
+  ...Array.from({ length: 14 }, (_, i) => `62443-4-2 CR 3.${i + 1}`),
+  ...Array.from({ length: 3 }, (_, i) => `62443-4-2 CR 4.${i + 1}`),
+  ...Array.from({ length: 4 }, (_, i) => `62443-4-2 CR 5.${i + 1}`),
+  ...Array.from({ length: 2 }, (_, i) => `62443-4-2 CR 6.${i + 1}`),
+  ...Array.from({ length: 8 }, (_, i) => `62443-4-2 CR 7.${i + 1}`),
+];
+const EXPECTED_IEC_TITLES: Record<string, string> = {
+  '62443-4-1 SVV-1': 'Security requirements testing (62443-4-1 clause 9)',
+  '62443-4-2 CR 1.1': 'Human user identification and authentication',
+  '62443-4-2 CR 1.2': 'Software process and device identification and authentication',
+  '62443-4-2 CR 1.3': 'Account management',
+  '62443-4-2 CR 1.4': 'Identifier management',
+  '62443-4-2 CR 1.5': 'Authenticator management',
+  '62443-4-2 CR 1.6': 'Wireless access management',
+  '62443-4-2 CR 1.7': 'Strength of password-based authentication',
+  '62443-4-2 CR 1.8': 'Public key infrastructure certificates',
+  '62443-4-2 CR 1.9': 'Strength of public key-based authentication',
+  '62443-4-2 CR 1.10': 'Authenticator feedback',
+  '62443-4-2 CR 1.11': 'Unsuccessful login attempts',
+  '62443-4-2 CR 1.12': 'System use notification',
+  '62443-4-2 CR 1.13': 'Access via untrusted networks',
+  '62443-4-2 CR 1.14': 'Strength of symmetric key-based authentication',
+  '62443-4-2 CR 2.1': 'Authorization enforcement',
+  '62443-4-2 CR 2.2': 'Wireless use control',
+  '62443-4-2 CR 2.3': 'Use control for portable and mobile devices',
+  '62443-4-2 CR 2.4': 'Mobile code',
+  '62443-4-2 CR 2.5': 'Session lock',
+  '62443-4-2 CR 2.6': 'Remote session termination',
+  '62443-4-2 CR 2.7': 'Concurrent session control',
+  '62443-4-2 CR 2.8': 'Auditable events',
+  '62443-4-2 CR 2.9': 'Audit storage capacity',
+  '62443-4-2 CR 2.10': 'Response to audit processing failures',
+  '62443-4-2 CR 2.11': 'Timestamps',
+  '62443-4-2 CR 2.12': 'Non-repudiation',
+  '62443-4-2 CR 2.13': 'Use of physical diagnostic and test interfaces',
+  '62443-4-2 CR 3.1': 'Communication integrity',
+  '62443-4-2 CR 3.2': 'Protection from malicious code',
+  '62443-4-2 CR 3.3': 'Security functionality verification',
+  '62443-4-2 CR 3.4': 'Software and information integrity',
+  '62443-4-2 CR 3.5': 'Input validation',
+  '62443-4-2 CR 3.6': 'Deterministic output',
+  '62443-4-2 CR 3.7': 'Error handling',
+  '62443-4-2 CR 3.8': 'Session integrity',
+  '62443-4-2 CR 3.9': 'Protection of audit information',
+  '62443-4-2 CR 3.10': 'Support for updates',
+  '62443-4-2 CR 3.11': 'Physical tamper resistance and detection',
+  '62443-4-2 CR 3.12': 'Provisioning product supplier roots of trust',
+  '62443-4-2 CR 3.13': 'Provisioning asset owner roots of trust',
+  '62443-4-2 CR 3.14': 'Integrity of the boot process',
+  '62443-4-2 CR 4.1': 'Information confidentiality',
+  '62443-4-2 CR 4.2': 'Information persistence',
+  '62443-4-2 CR 4.3': 'Use of cryptography',
+  '62443-4-2 CR 5.1': 'Network segmentation',
+  '62443-4-2 CR 5.2': 'Zone boundary protection',
+  '62443-4-2 CR 5.3': 'General-purpose person-to-person communication restrictions',
+  '62443-4-2 CR 5.4': 'Application partitioning',
+  '62443-4-2 CR 6.1': 'Audit log accessibility',
+  '62443-4-2 CR 6.2': 'Continuous monitoring',
+  '62443-4-2 CR 7.1': 'Denial of service protection',
+  '62443-4-2 CR 7.2': 'Resource management',
+  '62443-4-2 CR 7.3': 'Control system backup',
+  '62443-4-2 CR 7.4': 'Control system recovery and reconstitution',
+  '62443-4-2 CR 7.5': 'Emergency power',
+  '62443-4-2 CR 7.6': 'Network and security configuration settings',
+  '62443-4-2 CR 7.7': 'Least functionality',
+  '62443-4-2 CR 7.8': 'Control system component inventory',
+};
+const EXPECTED_NIS2_TITLES: Record<string, string> = {
+  'Art.21(2)(a)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(a) (policies on risk analysis and information system security)',
+  'Art.21(2)(b)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(b) (incident handling)',
+  'Art.21(2)(c)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(c) (business continuity, such as backup management and disaster recovery, and crisis management)',
+  'Art.21(2)(d)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(d) (supply chain security, including security-related aspects concerning the relationships between each entity and its direct suppliers or service providers)',
+  'Art.21(2)(e)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(e) (security in network and information systems acquisition, development and maintenance, including vulnerability handling and disclosure)',
+  'Art.21(2)(f)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(f) (policies and procedures to assess the effectiveness of cybersecurity risk-management measures)',
+  'Art.21(2)(g)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(g) (basic cyber hygiene practices and cybersecurity training)',
+  'Art.21(2)(h)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(h) (policies and procedures regarding the use of cryptography and, where appropriate, encryption)',
+  'Art.21(2)(i)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(i) (human resources security, access control policies and asset management)',
+  'Art.21(2)(j)': 'NIS2 Directive (EU) 2022/2555 Art 21(2)(j) (the use of multi-factor authentication or continuous authentication solutions, secured voice, video and text communications and secured emergency communication systems within the entity, where appropriate)',
+  'Art.21(3)': 'NIS2 Directive (EU) 2022/2555 Art 21(3) (entities take into account the vulnerabilities specific to each direct supplier and service provider and the overall quality of products and cybersecurity practices of their suppliers and service providers, including their secure development procedures, and the results of the coordinated security risk assessments of critical supply chains under Article 22(1))',
+  'Art.23(1)': 'NIS2 Directive (EU) 2022/2555 Art 23(1) (notify, without undue delay, the CSIRT or competent authority of any incident that has a significant impact on the provision of their services)',
+  'Art.23(4)(a)': 'NIS2 Directive (EU) 2022/2555 Art 23(4)(a) (without undue delay and in any event within 24 hours of becoming aware of the significant incident, an early warning)',
+  'Art.23(4)(b)': 'NIS2 Directive (EU) 2022/2555 Art 23(4)(b) (without undue delay and in any event within 72 hours of becoming aware of the significant incident, an incident notification)',
+  'Art.23(4)(c)': 'NIS2 Directive (EU) 2022/2555 Art 23(4)(c) (upon the request of the CSIRT or competent authority, an intermediate report on relevant status updates)',
+  'Art.23(4)(d)': 'NIS2 Directive (EU) 2022/2555 Art 23(4)(d) (a final report not later than one month after the submission of the incident notification under point (b))',
+  'Art.23(4)(e)': 'NIS2 Directive (EU) 2022/2555 Art 23(4)(e) (in the event of an ongoing incident at the time of the submission of the final report referred to in point (d), a progress report at that time and a final report within one month of their handling of the incident)',
+};
 describe('framework projections', () => {
   it('ships EU CRA, IEC 62443-4-2 and NIS2 in order, each sourced from the envelope', () => {
     const envelope = validEnvelope();
@@ -140,6 +231,49 @@ describe('framework projections', () => {
     noSbom.appendices.sbom_reference.present = false;
     expect(projectFramework(noSbom, 'iec_62443_4_2').controls.find((c) => c.control_id === '62443-4-2 CR 7.8')?.status).toBe('not_evidenced');
   });
+  it('IEC 62443-4-2: lists every one of the 58 base CRs plus 62443-4-1 SVV-1 with the literal titles, once each', () => {
+    expect(EXPECTED_IEC_IDS).toHaveLength(59);
+    expect(IEC_62443_4_2_MATRIX.map((entry) => entry.id)).toEqual(EXPECTED_IEC_IDS);
+    for (const entry of IEC_62443_4_2_MATRIX) expect(entry.title).toBe(EXPECTED_IEC_TITLES[entry.id]);
+    const projection = projectFramework(validEnvelope(), 'iec_62443_4_2');
+    const ids = projection.controls.map((control) => control.control_id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(EXPECTED_IEC_IDS);
+    for (const control of projection.controls) expect(control.title).toBe(EXPECTED_IEC_TITLES[control.control_id]);
+    const byId = new Map(projection.controls.map((control) => [control.control_id, control]));
+    expect(byId.get('62443-4-2 CR 2.13')?.title).toBe('Use of physical diagnostic and test interfaces');
+    expect(byId.get('62443-4-2 CR 3.10')?.title).toBe('Support for updates');
+    expect(byId.get('62443-4-2 CR 3.14')?.title).toBe('Integrity of the boot process');
+    expect(byId.get('62443-4-2 CR 5.3')?.title).toBe('General-purpose person-to-person communication restrictions');
+    expect(byId.get('62443-4-2 CR 6.2')?.status).toBe('not_evidenced');
+    expect(byId.get('62443-4-2 CR 3.10')?.status).toBe('not_evidenced');
+    expect(byId.get('62443-4-1 SVV-1')?.source).toBe('https://webstore.iec.ch/en/publication/33615');
+  });
+  it('IEC 62443-4-2: a new CR is evidenced only by a framework-scoped observation or explicit mapping', () => {
+    const observed = validEnvelope();
+    observed.findings_control_observations.control_observations.push({
+      control_id: '62443-4-2 CR 3.10', framework: 'iec_62443_4_2', status: 'passed', scope: 'update client', tested_item: 'signature check',
+      evidence_refs: ['ev_001'], reason: 'update signature verified',
+    });
+    const evidenced = projectFramework(observed, 'iec_62443_4_2').controls.find((control) => control.control_id === '62443-4-2 CR 3.10');
+    expect(evidenced?.status).toBe('evidenced');
+    expect(evidenced?.scope).toBe('update client');
+    expect(evidenced?.tested_item).toBe('signature check');
+    const aliasObserved = validEnvelope();
+    aliasObserved.findings_control_observations.control_observations.push({
+      control_id: '62443-4-2 CR 3.10', framework: 'iec62443', status: 'passed', scope: 'update client', tested_item: 'alias check',
+      evidence_refs: ['ev_001'], reason: 'alias observation accepted',
+    });
+    expect(projectFramework(aliasObserved, 'iec_62443_4_2').controls.find((control) => control.control_id === '62443-4-2 CR 3.10')?.status).toBe('evidenced');
+    const mapped = validEnvelope();
+    mapped.findings_control_observations.findings.push({
+      ...mapped.findings_control_observations.findings[0]!, finding_id: 'fnd_002',
+      framework_mappings: [{ framework: 'iec62443', control_id: '62443-4-2 CR 3.14' }],
+    });
+    const open = projectFramework(mapped, 'iec_62443_4_2').controls.find((control) => control.control_id === '62443-4-2 CR 3.14');
+    expect(open?.status).toBe('finding_open');
+    expect(open?.findings).toEqual(['fnd_002']);
+  });
   it('NIS2 leads with the CAF overlay and maps the injection finding to Art.21(2)(e)', () => {
     const envelope = validEnvelope();
     const projection = projectFramework(envelope, 'nis2');
@@ -149,6 +283,41 @@ describe('framework projections', () => {
     expect(byId.get('CAF A2')).toBeDefined();
     expect(byId.get('CAF A4')).toBeDefined();
     expect(byId.get('CAF B4')?.status).toBe('finding_open');
+  });
+  it('NIS2: carries every Article 21(2) measure, Article 21(3), Article 23 reporting and the CAF overlay once each with exact titles', () => {
+    expect(NIS2_MATRIX.map((entry) => entry.id)).toEqual(Object.keys(EXPECTED_NIS2_TITLES));
+    for (const entry of NIS2_MATRIX) expect(entry.title).toBe(EXPECTED_NIS2_TITLES[entry.id]);
+    const projection = projectFramework(validEnvelope(), 'nis2');
+    const ids = projection.controls.map((control) => control.control_id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([...Object.keys(EXPECTED_NIS2_TITLES), 'CAF A2', 'CAF A4', 'CAF B4']);
+    const byId = new Map(projection.controls.map((control) => [control.control_id, control]));
+    for (const [id, title] of Object.entries(EXPECTED_NIS2_TITLES)) expect(byId.get(id)?.title).toBe(title);
+    expect(byId.get('Art.21(2)(c)')?.status).toBe('not_evidenced');
+    expect(byId.get('Art.21(2)(g)')?.status).toBe('not_evidenced');
+    expect(byId.get('Art.23(4)(a)')?.status).toBe('not_evidenced');
+    expect(byId.get('Art.23(4)(a)')?.reason).toContain('process obligation');
+    expect(byId.get('Art.23(4)(e)')?.title).toContain('a progress report at that time and a final report within one month of their handling of the incident');
+    expect(projection.clocks).toEqual([]);
+    const observed = validEnvelope();
+    observed.findings_control_observations.control_observations.push({
+      control_id: 'Art.21(2)(c)', framework: 'nis2', status: 'passed', scope: 'backup job', tested_item: 'restore drill',
+      evidence_refs: ['ev_001'], reason: 'restore verified',
+    });
+    expect(projectFramework(observed, 'nis2').controls.find((control) => control.control_id === 'Art.21(2)(c)')?.status).toBe('evidenced');
+    const reportingObserved = validEnvelope();
+    reportingObserved.findings_control_observations.control_observations.push({
+      control_id: 'Art.23(4)(a)', framework: 'nis2', status: 'passed', scope: TARGET, tested_item: 'early warning sent',
+      evidence_refs: ['ev_001'], reason: 'observation cannot promote a process obligation',
+    });
+    reportingObserved.findings_control_observations.findings.push({
+      ...reportingObserved.findings_control_observations.findings[0]!, finding_id: 'fnd_003',
+      framework_mappings: [{ framework: 'nis2', control_id: 'Art.23(4)(a)' }],
+    });
+    const reporting = projectFramework(reportingObserved, 'nis2').controls.find((control) => control.control_id === 'Art.23(4)(a)');
+    expect(reporting?.status).toBe('not_evidenced');
+    expect(reporting?.findings).toEqual([]);
+    expect(reporting?.evidence_refs).toEqual([]);
   });
   it('keeps warning and skipped apart from failures and never promotes none to evidenced', () => {
     const envelope = validEnvelope();

@@ -418,6 +418,7 @@ arniko ci --template github --output .github/workflows/arniko.yml
 | `azure` | `azure-pipelines.yml` | Azure Pipelines pull request and main steps |
 | `docker` | `arniko-ci-docker.sh` | direct Docker adapter using the published image |
 | `package-install` | `arniko-ci-package-install.sh` | package-install adapter for a custom CI job |
+| `generic` | `arniko-ci-generic.sh` | plain shell script for any provider or self-hosted runner |
 | `schedule` | `.github/workflows/arniko-schedule.yml` | scheduled full scan (GitHub Actions) |
 
 The template pins the release tarball and checks its sha256 before npm sees it.

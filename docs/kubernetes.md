@@ -8,12 +8,19 @@
 kubectl apply -f deploy/operator/crd.yaml
 kubectl apply -f deploy/operator/rbac.yaml
 kubectl apply -f deploy/operator/deployment.yaml
+kubectl apply -f deploy/operator/networkpolicy.yaml
 kubectl apply -f deploy/operator/example-scan.yaml
 ```
 
 The Role grants read on `arnikoscans` and patch on `arnikoscans/status` in one namespace. It is not a ClusterRole. An operator that can read every namespace needs a reason, and this one has none.
 
 The Deployment runs one replica on purpose. Two operators would both see the same resource as due and scan it twice. Leader election is not written, so the manifest does not ask for it.
+
+The pod runs hardened. It drops every capability, cannot escalate privilege, and mounts its root filesystem read-only. Seccomp is `RuntimeDefault`, CPU is capped at two cores, and memory is capped at 2Gi. The image is pinned by digest, and the manifest sets `automountServiceAccountToken: false`.
+
+The operator still reads the API through a projected service account token with an hourly expiry. `deploy/operator/networkpolicy.yaml` selects the operator pods, accepts no ingress, and allows egress only to DNS and HTTPS. HTTPS covers the Kubernetes API and a container registry when a resource scans an image.
+
+The image reference is `dirgha/arniko:0.3.1@sha256:<digest>`. The digest is the manifest digest of the image built from this tree, recorded in `dist-pkg/image-digest.txt` by `scripts/verify-install.sh container`. The release runbook updates it when the release image is pushed.
 
 ## A resource
 
@@ -98,9 +105,7 @@ One reconcile pass, then exit. The exit code is 1 when the pass could not be com
 
 The operator asks the API who it is before its first pass. A deployment with a bad token, an untrusted CA or a missing permission exits 1 with the address that refused it, rather than looping over a namespace it cannot read.
 
-The pod has no readiness probe. It starts serving nothing but scans, so the only thing a probe could check is the
-API call this command already makes at startup. A pass that fails later is logged
-and retried, and no status is written while the API is unreachable.
+The liveness and readiness probes run `arniko operator --namespace security --check`. The command makes the startup identity call and exits without running a scan. A pod is ready only when its credential, CA and permission answer. An unreachable API marks the pod not ready, and no status is written while it stays unreachable.
 
 ## Configuration
 

@@ -51,6 +51,13 @@ export const TOOL_VERSIONS: Record<string, ToolVersionRange> = {
   snyk: { min: '1.0.0', tested: ['1.1293.0'], verified: false },
   'owasp-dependency-check': { min: '9.0.0', tested: ['12.0.0'], verified: false },
   deepteam: { min: '1.0.0', tested: ['1.0.0'], verified: false },
+  kics: { min: '1.7.0', tested: [], verified: false },
+  'osv-scanner': { min: '1.0.0', tested: [], verified: false },
+  syft: { min: '0.100.0', tested: [], verified: false },
+  scorecard: { min: '4.0.0', tested: ['5.1.0'], verified: false },
+  gosec: { min: '2.0.0', tested: ['2.29.0'], verified: false },
+  detekt: { min: '1.0.0', tested: ['1.23.8'], verified: false },
+  spotbugs: { min: '4.0.0', tested: ['4.8.6'], verified: false },
 };
 
 export type BinaryProbe =

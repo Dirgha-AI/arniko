@@ -1279,6 +1279,8 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   aggregate Imported runs: SARIF import, history, diff, trend, VEX, dashboard, API
   energy    Annotate a scan with energy domain knowledge from the knowledge graph
   banking   Annotate a scan with banking domain knowledge from the knowledge graph
+  robotics  Supply-chain gate for robotics packages
+  operator  Watch ArnikoScan resources and post scan results on a Kubernetes cluster
   check     Write, lint, test and run your own checks (arniko check --help)
   rules     Rule packs: run every rule against its fixtures
   policy    Declarative gate over a findings document: check, baseline

@@ -35,6 +35,7 @@ import { runTool } from '../../src/scanners/execution.js';
 import { blockedReason } from '../../src/scanners/licensing.js';
 import { scanners } from '../../src/scanners/index.js';
 import { OsvScanner } from '../../src/scanners/osv.js';
+import { TOOL_VERSIONS } from '../../src/scanners/versions.js';
 import { SyftScanner } from '../../src/scanners/syft.js';
 import { GosecScanner } from '../../src/scanners/gosec.js';
 import { DetektScanner } from '../../src/scanners/detekt.js';
@@ -67,6 +68,8 @@ interface StubOptions {
   versionArgs?: string[];
   payload?: string;
   exitCode?: number;
+  /** The version line the stub answers the probe with. */
+  version?: string;
   /** The flag whose next argv entry is the file the tool writes its report to. */
   reportFlag?: string;
 }
@@ -100,7 +103,7 @@ fi
     bin,
     `#!/bin/sh
 for a in "$@"; do
-  if ${versionChecks || 'false'}; then echo "stub 1.0.0"; exit 0; fi
+  if ${versionChecks || 'false'}; then echo "${options.version ?? 'stub 1.0.0'}"; exit 0; fi
 done
 ${emit}exit ${options.exitCode ?? 0}
 `
@@ -167,6 +170,7 @@ describe.each(subjects)('$tool adapter contract', (subject) => {
   it('present: parses its native report into normalised findings', async () => {
     const binary = writeStub(subject.tool, {
       payload: documented(subject.fixture),
+      version: TOOL_VERSIONS[subject.tool]?.min,
       ...(subject.versionArgs ? { versionArgs: subject.versionArgs } : {}),
       ...(subject.reportFlag ? { reportFlag: subject.reportFlag } : {}),
     });
@@ -195,6 +199,7 @@ describe.each(subjects)('$tool adapter contract', (subject) => {
   it('malformed: a document that is not the tool\'s report is a failed run', async () => {
     const binary = writeStub(`${subject.tool}-malformed`, {
       payload: 'this is not any scanner report',
+      version: TOOL_VERSIONS[subject.tool]?.min,
       ...(subject.versionArgs ? { versionArgs: subject.versionArgs } : {}),
       ...(subject.reportFlag ? { reportFlag: subject.reportFlag } : {}),
     });

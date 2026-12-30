@@ -25,6 +25,8 @@ complete -c arniko -n '__fish_use_subcommand' -a 'loop' -d 'Compare two scan doc
 complete -c arniko -n '__fish_use_subcommand' -a 'aggregate' -d 'Imported runs: history, diff, trend, VEX, dashboard, API'
 complete -c arniko -n '__fish_use_subcommand' -a 'energy' -d 'Annotate a scan with energy domain knowledge'
 complete -c arniko -n '__fish_use_subcommand' -a 'banking' -d 'Annotate a scan with banking domain knowledge'
+complete -c arniko -n '__fish_use_subcommand' -a 'robotics' -d 'Supply-chain gate for robotics packages'
+complete -c arniko -n '__fish_use_subcommand' -a 'operator' -d 'Watch ArnikoScan resources and post scan results on a Kubernetes cluster'
 complete -c arniko -n '__fish_use_subcommand' -a 'rules' -d 'Run every rule in a pack against its fixtures'
 complete -c arniko -n '__fish_use_subcommand' -a 'policy' -d 'Declarative gate over a findings document'
 complete -c arniko -n '__fish_use_subcommand' -a 'completion' -d 'Print the completion script for a shell'
@@ -185,6 +187,13 @@ complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l out -r -F
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l title
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l port -x
 complete -c arniko -n '__fish_seen_subcommand_from aggregate' -l host
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l namespace
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l once
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l interval
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l api-url
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l token
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l ca-file
+complete -c arniko -n '__fish_seen_subcommand_from operator' -l insecure
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l format -x -a 'table text json sarif junit gitlab github checkstyle csv emacs vim gitlab-sast findings-json'
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l engine
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l timeout

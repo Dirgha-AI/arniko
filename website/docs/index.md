@@ -17,7 +17,7 @@ non-zero when it cannot tell you anything about your code.
 
 ## What it does today
 
-- **Runs 36 registered adapters.** They cover source code, secrets, container
+- **Runs 37 registered adapters.** They cover source code, secrets, container
   images, infrastructure, model and prompt surfaces, and supply chain. Three
   transports: a scanner CLI on `PATH`, an HTTP service you point it at, and eight
   adapters that run in process.
@@ -28,16 +28,15 @@ non-zero when it cannot tell you anything about your code.
 - **Decides each finding's state from evidence.** Six states, and each one
   carries a citation: `exploitable`, `reachable`, `present`, `unreachable`,
   `not_applicable`, `unknown`.
-- **Builds a code graph to answer reachability.** It parses TypeScript,
-  JavaScript, Python and Java with tree-sitter, then traces a finding back to a
-  route, command or request handler.
+- **Builds a code graph to answer reachability.** It binds 33 languages, then
+  traces a finding back to a route, command or request handler.
 - **Runs an executable check before calling anything exploitable.** Four CWE
   templates, a sandboxed run, and a proof record. `arniko scan --prove` runs
   those checks on the findings the graph proved a path to.
 - **Reports coverage.** Every requested scanner appears in the output, including
   the ones that did not run, with a finite reason.
-- **Writes a CycloneDX 1.5 SBOM** from the lockfile, with real integrity hashes
-  and the licences it could read.
+- **Writes a CycloneDX 1.6 SBOM** from every ecosystem manifest the tree has,
+  with real integrity hashes and the licences it could read.
 - **Scores and orders findings.** Severity, reachability, exposure,
   exploitability and asset value multiply into a triage order, with an SLA class
   per finding.
@@ -58,8 +57,11 @@ election, no shared queue and no replica coordination.
 licence gate that would govern a hosted deployment is in the code, and the
 deployment it describes does not exist yet.
 
-**Reachability covers fourteen languages.** TypeScript, JavaScript, Python 3,
-Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust, with JSX partial.
+**Reachability covers thirty-three languages.** The core languages are TypeScript,
+JavaScript, Python 3, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and
+Rust. The rest are Bash, Lua, JSON, XML, YAML, HTML, R, Lisp, Clojure, Scheme,
+Julia, OCaml, Cairo, Circom, Jsonnet, Solidity, Move, Hack and Dart, with JSX
+partial.
 
 **No comparison against another engine.** Arniko wraps detectors that already
 exist. `arniko benchmark` scores a corpus of 52 cases against labels this project

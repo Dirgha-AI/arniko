@@ -86,8 +86,8 @@ From a checkout, build first and point the command at the build.
 }
 ```
 
-The package is not published to npm, so `npx -y @dirgha/arniko mcp` does not
-resolve today. That will be the shorter form once it is published.
+The package is published to npm, so `npx -y @dirgha/arniko mcp` is the shorter
+form.
 
 ## Index location
 
