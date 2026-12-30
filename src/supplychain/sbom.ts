@@ -35,7 +35,15 @@ export function timestampFromEnv(env: NodeJS.ProcessEnv = process.env): Date | n
   const raw = env.SOURCE_DATE_EPOCH?.trim();
   if (!raw) return null;
   if (!/^\d+$/.test(raw)) throw new Error(`SOURCE_DATE_EPOCH must be whole seconds, got ${JSON.stringify(raw)}`);
-  return new Date(Number(raw) * 1000);
+  const seconds = Number(raw);
+  if (!Number.isSafeInteger(seconds)) {
+    throw new Error(`SOURCE_DATE_EPOCH is outside the safe integer range, got ${JSON.stringify(raw)}`);
+  }
+  const date = new Date(seconds * 1000);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`SOURCE_DATE_EPOCH does not name a valid date, got ${JSON.stringify(raw)}`);
+  }
+  return date;
 }
 
 export async function generateSelfSbom(options: SelfSbomOptions): Promise<CycloneDxDocument> {
@@ -89,20 +97,37 @@ export function validateSbomStructure(value: unknown): SbomValidation {
   }
   const refs = new Set<string>();
   if (root?.['bom-ref']) refs.add(root['bom-ref']);
-  for (const [index, component] of (document.components ?? []).entries()) {
+  const components = Array.isArray(document.components) ? document.components : [];
+  for (const [index, value] of components.entries()) {
     const where = `components[${index}]`;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      errors.push(`${where} must be an object`);
+      continue;
+    }
+    const component = value as Partial<SbomComponent> & Record<string, unknown>;
     if (component.type !== 'library') errors.push(`${where}.type must be "library"`);
     if (!component.name) errors.push(`${where}.name is required`);
     if (!component.version) errors.push(`${where}.version is required`);
-    if (!component.purl || !component.purl.startsWith('pkg:')) errors.push(`${where}.purl must start with pkg:`);
+    if (!component.purl || typeof component.purl !== 'string' || !component.purl.startsWith('pkg:')) errors.push(`${where}.purl must start with pkg:`);
     if (!component['bom-ref']) errors.push(`${where}.bom-ref is required`);
-    if (component['bom-ref']) {
+    if (typeof component['bom-ref'] === 'string' && component['bom-ref']) {
       if (refs.has(component['bom-ref'])) errors.push(`${where}.bom-ref repeats ${component['bom-ref']}`);
       refs.add(component['bom-ref']);
     }
-    for (const hash of component.hashes ?? []) {
-      if (!['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'].includes(hash.alg)) errors.push(`${where} has an unsupported hash ${hash.alg}`);
-      if (!/^[0-9a-f]+$/i.test(hash.content)) errors.push(`${where} has a non-hex ${hash.alg} digest`);
+    const hashes = component.hashes;
+    if (hashes !== undefined && hashes !== null) {
+      if (!Array.isArray(hashes)) {
+        errors.push(`${where}.hashes must be an array`);
+      } else {
+        for (const hash of hashes) {
+          if (!hash || typeof hash !== 'object' || Array.isArray(hash)) {
+            errors.push(`${where} has a hash that is not an object`);
+            continue;
+          }
+          if (!['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'].includes(hash.alg)) errors.push(`${where} has an unsupported hash ${hash.alg}`);
+          if (typeof hash.content !== 'string' || !/^[0-9a-f]+$/i.test(hash.content)) errors.push(`${where} has a non-hex ${hash.alg} digest`);
+        }
+      }
     }
   }
 
@@ -110,12 +135,28 @@ export function validateSbomStructure(value: unknown): SbomValidation {
     errors.push('dependencies must be a non-empty array');
   }
   const seenDependencies = new Set<string>();
-  for (const [index, dependency] of (document.dependencies ?? []).entries()) {
-    if (!refs.has(dependency.ref)) errors.push(`dependencies[${index}].ref ${dependency.ref} is not a component`);
-    if (seenDependencies.has(dependency.ref)) errors.push(`dependencies[${index}].ref ${dependency.ref} repeats`);
-    seenDependencies.add(dependency.ref);
-    for (const target of dependency.dependsOn) {
-      if (!refs.has(target)) errors.push(`dependencies[${index}] depends on ${target}, which is not a component`);
+  const dependencies = Array.isArray(document.dependencies) ? document.dependencies : [];
+  for (const [index, value] of dependencies.entries()) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      errors.push(`dependencies[${index}] must be an object`);
+      continue;
+    }
+    const dependency = value as { ref?: unknown; dependsOn?: unknown } & Record<string, unknown>;
+    const ref = dependency.ref;
+    if (typeof ref !== 'string' || ref.length === 0) {
+      errors.push(`dependencies[${index}].ref is required`);
+      continue;
+    }
+    if (!refs.has(ref)) errors.push(`dependencies[${index}].ref ${ref} is not a component`);
+    if (seenDependencies.has(ref)) errors.push(`dependencies[${index}].ref ${ref} repeats`);
+    seenDependencies.add(ref);
+    const dependsOn = dependency.dependsOn;
+    if (dependsOn !== undefined && dependsOn !== null && !Array.isArray(dependsOn)) {
+      errors.push(`dependencies[${index}].dependsOn must be an array`);
+      continue;
+    }
+    for (const target of dependsOn ?? []) {
+      if (typeof target !== 'string' || !refs.has(target)) errors.push(`dependencies[${index}] depends on ${target}, which is not a component`);
     }
   }
 

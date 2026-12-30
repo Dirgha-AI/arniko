@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Fixed
+- **Orchestrator persistence memo and SBOM validator crashes from the SAL-241 audit (SANC-605).** `hasDatabase` no longer treats the `openingPersistence` promise as a database after it resolved `null`; the first null open is remembered as absent, so a process without a database URL stops claiming one. `validateSbomStructure` reports malformed `components`/`dependencies` (non-arrays, null entries, non-array `hashes`/`dependsOn`) as errors instead of throwing a `TypeError`, and `timestampFromEnv` rejects a `SOURCE_DATE_EPOCH` that is not a safe integer or does not name a valid date. `tests/supplychain/sbom.test.ts` and `tests/orchestrator-persistence-memo.test.ts` pin both.
+
 ### Changed
 - **Single Apache-2.0 licence.** Dirgha Scan (Arniko) is now licensed under Apache-2.0 only. The removed `LICENSE-MPL-2.0` option, the dual `license` fields in `package.json`, `Cargo.toml`, the VS Code extension and the Docusaurus footer, the packaging metadata (deb, rpm, Homebrew), the rule-pack and scanner licence declarations in `src/scanners`, `src/secrets` and `rules/secrets`, the docs tables, and the first-party licence assertions in tests are aligned to Apache-2.0. Releases already distributed keep the licence they shipped under.
 

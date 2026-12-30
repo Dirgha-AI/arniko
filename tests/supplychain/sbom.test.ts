@@ -84,6 +84,34 @@ describe('self-SBOM', () => {
     expect(timestampFromEnv({ SOURCE_DATE_EPOCH: '86400' })).toEqual(new Date('1970-01-02T00:00:00.000Z'));
     expect(timestampFromEnv({})).toBeNull();
     expect(() => timestampFromEnv({ SOURCE_DATE_EPOCH: 'yesterday' })).toThrow(/SOURCE_DATE_EPOCH/);
+    expect(() => timestampFromEnv({ SOURCE_DATE_EPOCH: '999999999999999999999' })).toThrow(/SOURCE_DATE_EPOCH/);
+    expect(() => timestampFromEnv({ SOURCE_DATE_EPOCH: '8640000000001' })).toThrow(/SOURCE_DATE_EPOCH/);
     expect(DEFAULT_SBOM_TIMESTAMP.getTime()).toBe(0);
+  });
+
+  it('reports malformed components and dependencies as errors instead of throwing', async () => {
+    const doc = structuredClone(await document()) as unknown as Record<string, unknown>;
+    const withBadComponents = { ...doc, components: {} };
+    expect(() => validateSbomStructure(withBadComponents)).not.toThrow();
+    expect(validateSbomStructure(withBadComponents).ok).toBe(false);
+
+    const withNullComponent = { ...doc, components: [null, { type: 'library' }] };
+    expect(() => validateSbomStructure(withNullComponent)).not.toThrow();
+    expect(validateSbomStructure(withNullComponent).ok).toBe(false);
+
+    const withBadHashes = {
+      ...doc,
+      components: [{ type: 'library', name: 'x', version: '1.0.0', purl: 'pkg:npm/x@1.0.0', 'bom-ref': 'x', hashes: 42 }],
+    };
+    expect(() => validateSbomStructure(withBadHashes)).not.toThrow();
+    expect(validateSbomStructure(withBadHashes).ok).toBe(false);
+
+    const withNullDependency = { ...doc, dependencies: [null] };
+    expect(() => validateSbomStructure(withNullDependency)).not.toThrow();
+    expect(validateSbomStructure(withNullDependency).ok).toBe(false);
+
+    const withBadDependsOn = { ...doc, dependencies: [{ ref: doc.metadata && (doc.metadata as { component: { 'bom-ref': string } }).component['bom-ref'], dependsOn: 'x' }] };
+    expect(() => validateSbomStructure(withBadDependsOn)).not.toThrow();
+    expect(validateSbomStructure(withBadDependsOn).ok).toBe(false);
   });
 });
