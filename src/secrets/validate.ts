@@ -330,7 +330,7 @@ function jsonProbe(
  * choosing, and no entry carries a placeholder for the value: the credential
  * travels in a header.
  */
-export const PROBE_ENDPOINTS: Readonly<Record<string, string>> = {
+const ENDPOINTS = {
   aws: 'https://sts.amazonaws.com/',
   github: 'https://api.github.com/user',
   gitlab: 'https://gitlab.com/api/v4/user',
@@ -360,27 +360,30 @@ export const PROBE_ENDPOINTS: Readonly<Record<string, string>> = {
   snyk: 'https://api.snyk.io/v1/user/me',
   square: 'https://connect.squareup.com/v2/locations',
   terraform: 'https://app.terraform.io/api/v2/account/details',
-};
+} as const;
+
+/** Every validation probe's fixed endpoint, by provider key. */
+export const PROBE_ENDPOINTS: Readonly<Record<string, string>> = ENDPOINTS;
 
 const PROBES: Record<string, Probe> = {
   aws: awsProbe(),
 
   github: jsonProbe(
-    'https://api.github.com/user',
+    ENDPOINTS.github,
     (secret) => ({ Authorization: `Bearer ${secret}`, Accept: 'application/vnd.github+json', 'User-Agent': 'arniko' }),
     (parsed) =>
       typeof parsed['login'] === 'string' ? accepted({ login: parsed['login'] }) : null
   ),
 
   gitlab: jsonProbe(
-    'https://gitlab.com/api/v4/user',
+    ENDPOINTS.gitlab,
     (secret) => ({ 'PRIVATE-TOKEN': secret, Accept: 'application/json', 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['username'] === 'string' ? accepted({ username: parsed['username'] }) : null)
   ),
 
   slack: async (input, context) => {
     const response = await request(
-      'https://slack.com/api/auth.test',
+      ENDPOINTS.slack,
       { method: 'POST', headers: { Authorization: `Bearer ${input.secret}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: '' },
       context
     );
@@ -407,32 +410,32 @@ const PROBES: Record<string, Probe> = {
   },
 
   stripe: jsonProbe(
-    'https://api.stripe.com/v1/balance',
+    ENDPOINTS.stripe,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (parsed['object'] === 'balance' ? accepted({ object: 'balance' }) : null)
   ),
 
   sendgrid: jsonProbe(
-    'https://api.sendgrid.com/v3/scopes',
+    ENDPOINTS.sendgrid,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (Array.isArray(parsed['scopes']) ? accepted({ scopes: String(parsed['scopes'].length) }) : null)
   ),
 
   openai: jsonProbe(
-    'https://api.openai.com/v1/models',
+    ENDPOINTS.openai,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (Array.isArray(parsed['data']) ? accepted({ models: String(parsed['data'].length) }) : null)
   ),
 
   anthropic: jsonProbe(
-    'https://api.anthropic.com/v1/models',
+    ENDPOINTS.anthropic,
     (secret) => ({ 'x-api-key': secret, 'anthropic-version': '2023-06-01', 'User-Agent': 'arniko' }),
     (parsed) => (Array.isArray(parsed['data']) ? accepted({ models: String(parsed['data'].length) }) : null)
   ),
 
   npm: async (input, context) => {
     const response = await request(
-      'https://registry.npmjs.org/-/whoami',
+      ENDPOINTS.npm,
       { method: 'GET', headers: { Authorization: `Bearer ${input.secret}`, 'User-Agent': 'arniko' } },
       context
     );
@@ -451,13 +454,13 @@ const PROBES: Record<string, Probe> = {
   },
 
   dockerhub: jsonProbe(
-    'https://hub.docker.com/v2/user',
+    ENDPOINTS.dockerhub,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['username'] === 'string' ? accepted({ username: parsed['username'] }) : null)
   ),
 
   digitalocean: jsonProbe(
-    'https://api.digitalocean.com/v2/account',
+    ENDPOINTS.digitalocean,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => {
       const account = parsed['account'] as { email?: string } | undefined;
@@ -467,7 +470,7 @@ const PROBES: Record<string, Probe> = {
 
   mailgun: async (input, context) => {
     const response = await request(
-      'https://api.mailgun.net/v4/domains?limit=1',
+      ENDPOINTS.mailgun,
       {
         method: 'GET',
         headers: { Authorization: `Basic ${Buffer.from(`api:${input.secret}`).toString('base64')}`, 'User-Agent': 'arniko' },
@@ -494,20 +497,20 @@ const PROBES: Record<string, Probe> = {
   // which is what these APIs publish for exactly this purpose.
 
   buildkite: jsonProbe(
-    'https://api.buildkite.com/v2/user',
+    ENDPOINTS.buildkite,
     (secret) => ({ Authorization: `Bearer ${secret}`, Accept: 'application/json', 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['id'] === 'string' ? accepted({ user: String(parsed['name'] ?? parsed['id']) }) : null)
   ),
 
   circleci: jsonProbe(
-    'https://circleci.com/api/v2/me',
+    ENDPOINTS.circleci,
     (secret) => ({ 'Circle-Token': secret, Accept: 'application/json', 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['login'] === 'string' ? accepted({ login: parsed['login'] }) : null)
   ),
 
   cloudflare: async (input, context) => {
     const response = await request(
-      'https://api.cloudflare.com/client/v4/user/tokens/verify',
+      ENDPOINTS.cloudflare,
       { method: 'GET', headers: { Authorization: `Bearer ${input.secret}`, 'User-Agent': 'arniko' } },
       context
     );
@@ -537,14 +540,14 @@ const PROBES: Record<string, Probe> = {
   },
 
   cohere: jsonProbe(
-    'https://api.cohere.com/v1/models',
+    ENDPOINTS.cohere,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (Array.isArray(parsed['models']) ? accepted({ models: String(parsed['models'].length) }) : null)
   ),
 
   datadog: async (input, context) => {
     const response = await request(
-      'https://api.datadoghq.com/api/v1/validate',
+      ENDPOINTS.datadog,
       { method: 'GET', headers: { 'DD-API-KEY': input.secret, 'User-Agent': 'arniko' } },
       context
     );
@@ -565,19 +568,19 @@ const PROBES: Record<string, Probe> = {
   },
 
   figma: jsonProbe(
-    'https://api.figma.com/v1/me',
+    ENDPOINTS.figma,
     (secret) => ({ 'X-Figma-Token': secret, 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['id'] === 'string' ? accepted({ user: String(parsed['handle'] ?? parsed['id']) }) : null)
   ),
 
   groq: jsonProbe(
-    'https://api.groq.com/openai/v1/models',
+    ENDPOINTS.groq,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (Array.isArray(parsed['data']) ? accepted({ models: String(parsed['data'].length) }) : null)
   ),
 
   heroku: jsonProbe(
-    'https://api.heroku.com/account',
+    ENDPOINTS.heroku,
     (secret) => ({
       Authorization: `Bearer ${secret}`,
       Accept: 'application/vnd.heroku+json; version=3',
@@ -587,7 +590,7 @@ const PROBES: Record<string, Probe> = {
   ),
 
   huggingface: jsonProbe(
-    'https://huggingface.co/api/whoami-v2',
+    ENDPOINTS.huggingface,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['name'] === 'string' ? accepted({ user: parsed['name'] }) : null)
   ),
@@ -596,7 +599,7 @@ const PROBES: Record<string, Probe> = {
     // Linear takes its key as the whole Authorization header, with no scheme.
     // The query is a fixed literal: the credential is never part of a message.
     const response = await request(
-      'https://api.linear.app/graphql',
+      ENDPOINTS.linear,
       {
         method: 'POST',
         headers: { Authorization: input.secret, 'Content-Type': 'application/json', 'User-Agent': 'arniko' },
@@ -624,43 +627,43 @@ const PROBES: Record<string, Probe> = {
   },
 
   notion: jsonProbe(
-    'https://api.notion.com/v1/users/me',
+    ENDPOINTS.notion,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'Notion-Version': '2022-06-28', 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['id'] === 'string' ? accepted({ bot: parsed['id'] }) : null)
   ),
 
   openrouter: jsonProbe(
-    'https://openrouter.ai/api/v1/key',
+    ENDPOINTS.openrouter,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (parsed['data'] !== undefined ? accepted({ key: 'recognised' }) : null)
   ),
 
   postmark: jsonProbe(
-    'https://api.postmarkapp.com/server',
+    ENDPOINTS.postmark,
     (secret) => ({ 'X-Postmark-Server-Token': secret, Accept: 'application/json', 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['ID'] === 'number' || typeof parsed['Name'] === 'string' ? accepted({ server: String(parsed['Name'] ?? parsed['ID']) }) : null)
   ),
 
   replicate: jsonProbe(
-    'https://api.replicate.com/v1/account',
+    ENDPOINTS.replicate,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['username'] === 'string' ? accepted({ username: parsed['username'] }) : null)
   ),
 
   snyk: jsonProbe(
-    'https://api.snyk.io/v1/user/me',
+    ENDPOINTS.snyk,
     (secret) => ({ Authorization: `token ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => (typeof parsed['username'] === 'string' || typeof parsed['id'] === 'string' ? accepted({ user: String(parsed['username'] ?? parsed['id']) }) : null)
   ),
 
   square: jsonProbe(
-    'https://connect.squareup.com/v2/locations',
+    ENDPOINTS.square,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'Square-Version': '2024-01-18', 'User-Agent': 'arniko' }),
     (parsed) => (Array.isArray(parsed['locations']) ? accepted({ locations: String(parsed['locations'].length) }) : null)
   ),
 
   terraform: jsonProbe(
-    'https://app.terraform.io/api/v2/account/details',
+    ENDPOINTS.terraform,
     (secret) => ({ Authorization: `Bearer ${secret}`, 'User-Agent': 'arniko' }),
     (parsed) => {
       const data = parsed['data'] as { attributes?: { username?: string } } | undefined;
