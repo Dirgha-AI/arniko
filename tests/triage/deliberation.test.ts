@@ -193,6 +193,30 @@ describe('cross-tenant and raw-source redaction', () => {
     expect([record.rawSource, record.external.verdict, record.external.externalId]).toEqual([null, null, null]);
     expect(record.redactions).toEqual(expect.arrayContaining(['rawSource', 'external.verdict', 'external.externalId']));
   });
+  it('rejects a malformed permission instead of crashing or substring-matching tenants', () => {
+    const stringTenants = deliberate(
+      withExternal({ tenantId: 'tenant' }),
+      { permission: { ...PERMISSION.permission!, tenants: 'tenant-b' as unknown as string[] } }, { now: NOW },
+    );
+    expect([stringTenants.status, stringTenants.failureCode]).toEqual(['rejected', 'unauthorized']);
+    const missingRoles = deliberate(
+      request(),
+      { permission: { ...PERMISSION.permission!, roles: undefined } as unknown as NonNullable<DeliberationPolicy['permission']> },
+      { now: NOW },
+    );
+    expect([missingRoles.status, missingRoles.failureCode]).toEqual(['rejected', 'unauthorized']);
+    const missingTenants = deliberate(
+      withExternal({ tenantId: 'tenant-b' }),
+      { permission: { ...PERMISSION.permission!, tenants: undefined as unknown as null } }, { now: NOW },
+    );
+    expect([missingTenants.status, missingTenants.failureCode]).toEqual(['rejected', 'unauthorized']);
+  });
+  it('rejects an empty-string tenant, verdict, model or origin path as malformed', () => {
+    for (const fields of [{ tenantId: '' }, { verdict: '' }, { model: '' }, { originPath: '' }]) {
+      const record = deliberate(withExternal(fields), PERMISSION, { now: NOW });
+      expect([record.status, record.failureCode]).toEqual(['rejected', 'malformed_external']);
+    }
+  });
   it('allows a cross-tenant deliberation only when the permission names the tenant', () => {
     const record = deliberate(
       withExternal({ tenantId: 'tenant-b' }),

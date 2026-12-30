@@ -49,8 +49,9 @@ export function checkDeliberationPermission(
   }
   for (const field of EXTERNAL_NULLABLE) {
     const value = external[field];
-    if (value !== null && typeof value !== 'string') {
-      return fail('malformed_external', `external.${field}`, `the external ${field} is not a string`);
+    if (value === null) continue;
+    if (typeof value !== 'string' || value.trim().length === 0) {
+      return fail('malformed_external', `external.${field}`, `the external ${field} is neither null nor a non-empty string`);
     }
   }
 
@@ -89,6 +90,14 @@ export function checkDeliberationPermission(
 
   const permission = policy?.permission ?? null;
   if (!permission) return fail('unauthorized', 'permission', 'no local deliberation permission is configured, so the deliberation is denied');
+  if (
+    typeof permission !== 'object' ||
+    !Array.isArray(permission.roles) ||
+    !Array.isArray(permission.actions) ||
+    (permission.tenants !== null && !Array.isArray(permission.tenants))
+  ) {
+    return fail('unauthorized', 'permission', 'the local deliberation permission is malformed: roles, actions and tenants must be arrays (tenants may be null)');
+  }
   if (actor.trust === 'external-model') {
     return fail('unauthorized', 'actor.trust', 'an external model verdict is an observation, not a deliberation actor');
   }
