@@ -110,11 +110,28 @@ export class SyftScanner {
 
   private readDocument(text: string): CycloneDxDocument {
     const parsed = JSON.parse(text) as CycloneDxDocument;
-    if (!parsed || typeof parsed !== 'object' || parsed.bomFormat !== 'CycloneDX') {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.bomFormat !== 'CycloneDX') {
       throw new Error('syft report is not a CycloneDX document');
     }
     if (!Array.isArray(parsed.components)) {
       throw new Error('syft report has no `components` array');
+    }
+    for (const [index, component] of parsed.components.entries()) {
+      if (!component || typeof component !== 'object' || Array.isArray(component)) {
+        throw new Error(`syft report component ${index} is not an object`);
+      }
+      if (component.licenses === undefined) continue;
+      if (!Array.isArray(component.licenses)) {
+        throw new Error(`syft report component ${index} has a non-array \`licenses\``);
+      }
+      for (const entry of component.licenses) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+          throw new Error(`syft report component ${index} has a non-object licence entry`);
+        }
+        if (entry.license !== undefined && (!entry.license || typeof entry.license !== 'object' || Array.isArray(entry.license))) {
+          throw new Error(`syft report component ${index} has a malformed licence object`);
+        }
+      }
     }
     return parsed;
   }
