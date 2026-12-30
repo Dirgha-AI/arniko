@@ -153,7 +153,7 @@ describe('the operator Deployment', () => {
   });
 
   it('pins the image by digest and always pulls it', () => {
-    expect(operatorContainer.image).toMatch(/^dirgha\/arniko:0\.3\.1@sha256:[0-9a-f]{64}$/);
+    expect(operatorContainer.image).toMatch(/^dirgha\/arniko:0\.4\.0@sha256:[0-9a-f]{64}$/);
     expect(operatorContainer.imagePullPolicy).toBe('Always');
   });
 

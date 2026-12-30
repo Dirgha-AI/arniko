@@ -39,7 +39,7 @@ spec:
           # release runbook pushes the image and records the pushed digest in
           # dist-pkg/image-digest.txt. Update this reference from that file
           # when the push lands.
-          image: dirgha/arniko:0.3.1@sha256:98b291fd841d8ad830723bfbedd8c724331f16838588272ee6021c38d55ba2db
+          image: dirgha/arniko:0.4.0@sha256:0fc88f318544c1fa88a158bf35cce31122a6a080b61b070a67f5c4adf05507d2
           imagePullPolicy: Always
           command: ["node", "/app/dist/cli.js"]
           args:
