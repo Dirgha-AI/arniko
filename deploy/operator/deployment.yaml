@@ -22,13 +22,26 @@ spec:
         app.kubernetes.io/name: arniko-operator
     spec:
       serviceAccountName: arniko-operator
+      # The kubelet's default token mount is off. The operator still needs a
+      # token to read arnikoscans, so the projected volume below mounts one
+      # explicitly, with an expiry the kubelet renews.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
         fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: operator
-          image: dirgha/arniko:0.3.1
+          # Pinned by digest. The digest is the manifest digest of the image
+          # built from this tree by `scripts/verify-install.sh container`; the
+          # release runbook pushes the image to ghcr.io and records the pushed
+          # digest in dist-pkg/image-digest.txt. Update this reference from
+          # that file when the push lands.
+          image: ghcr.io/dirgha-ai/arniko:0.3.1@sha256:98b291fd841d8ad830723bfbedd8c724331f16838588272ee6021c38d55ba2db
+          imagePullPolicy: Always
+          command: ["node", "/app/dist/cli.js"]
           args:
             - operator
             - --namespace
@@ -43,12 +56,30 @@ spec:
               cpu: 250m
               memory: 512Mi
             limits:
+              cpu: "2"
               memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          # The probes run the startup identity call and exit without scanning.
+          livenessProbe:
+            exec:
+              command: ["node", "/app/dist/cli.js", "operator", "--namespace", "security", "--check"]
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["node", "/app/dist/cli.js", "operator", "--namespace", "security", "--check"]
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
           volumeMounts:
             # The tree to scan. `spec.target` in a resource must be a path that
             # exists inside this mount, or the scan fails with the path it could
@@ -58,12 +89,28 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
+            # The token and CA the operator authenticates with, mounted where
+            # configFromEnvironment reads them by default.
+            - name: service-account
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
       volumes:
         - name: sources
           persistentVolumeClaim:
             claimName: arniko-sources
         - name: tmp
           emptyDir: {}
+        - name: service-account
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
 ---
 # A placeholder claim so this manifest applies as it stands. Point it at the
 # storage class and source that hold the tree you want scanned.
