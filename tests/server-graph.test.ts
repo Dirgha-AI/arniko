@@ -208,10 +208,10 @@ describe('the server opens the graph a scan needs', () => {
       const factor = details.findings[0]?.risk?.reachability;
       expect(factor?.provenance, 'a container scan claimed a measured reachability').toBe('assumed');
       expect(factor?.source).toBe('unknown');
-      // No analysis ran for this target, so the finding stands on the scanner's
-      // word rather than reading as a place nothing could reach.
+      // No analysis ran for this located finding, so no answer was given for
+      // its place: it reads `unknown` rather than `present`.
       const read = await orchestrator.getFindings(scanId);
-      expect(read?.findings[0]?.state).toBe('present');
+      expect(read?.findings[0]?.state).toBe('unknown');
     } finally {
       await orchestrator.close();
     }

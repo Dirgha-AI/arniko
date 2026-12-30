@@ -144,11 +144,10 @@ describe('the census a scan writes', () => {
 
     const read = await orchestrator.getFindings(scanId);
     const finding = read?.findings[0];
-    // This deployment runs no code graph, so nothing was asked about this place
-    // and the finding stands on the scanner's word: `present`, with no analysis
-    // answer to show because there is none. `unreachable` would be the claim that
-    // an analysis excluded it, which nobody made.
-    expect(finding?.state).toBe('present');
+    // This deployment runs no code graph, so nothing was asked about this
+    // located finding: it reads `unknown`, because no analysis answer was given
+    // for its place, and `present` would claim the analysis did not apply.
+    expect(finding?.state).toBe('unknown');
     expect(finding?.stateEvidence).toBeUndefined();
   });
 
@@ -159,7 +158,7 @@ describe('the census a scan writes', () => {
     const page = await orchestrator.scanHistory(ORGANISATION);
     // `scanHistory` applies the same state derivation as `getFindings`, so a
     // finding whose state the record carries is never counted as unstated.
-    expect(page.rows[0]!.census.findings.byState.present).toBe(1);
+    expect(page.rows[0]!.census.findings.byState.unknown).toBe(1);
     expect(page.rows[0]!.census.findings.byState.unstated).toBe(0);
     expect(page.rows[0]!.census.findings.total).toBe(1);
   });
