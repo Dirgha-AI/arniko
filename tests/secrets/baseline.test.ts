@@ -215,3 +215,58 @@ describe('baseline matching edge cases', () => {
     expect(outcome.refused[0]?.reason).toMatch(/expired/);
   });
 });
+
+describe('a baseline preview never carries the raw credential', () => {
+  it('masks an evidence string written verbatim by a caller', () => {
+    const finding = {
+      id: 'f-1',
+      tool: 'custom',
+      severity: 'high',
+      title: 'GitHub token',
+      description: 'token',
+      ruleId: 'arniko.secret.github-token',
+      location: { file: 'app.env', line: 1 },
+      evidence: `GITHUB_TOKEN=${SECRET_A}`,
+      metadata: { secretHash: secretHash(SECRET_A) },
+    } as never;
+    const baseline = writeSecretBaseline([finding]);
+    const text = serializeSecretBaseline(baseline);
+    expect(text).not.toContain(SECRET_A);
+    expect(text).not.toContain('ghp_K3f9');
+    expect(baseline.entries[0]?.secretPreview).toBe('GI************eU');
+    expect(() => parseSecretBaseline(text)).not.toThrow();
+  });
+
+  it('refuses an entry that carries an unknown secret-like key', () => {
+    const baseline = {
+      schema: SECRETS_BASELINE_SCHEMA,
+      entries: [
+        {
+          fingerprint: secretFingerprint('rule', 'file', SECRET_A),
+          ruleId: 'rule',
+          file: 'file',
+          title: 'title',
+          secretPreview: 'gh***2eU',
+          secretValue: SECRET_A,
+        },
+      ],
+    };
+    expect(() => parseSecretBaseline(JSON.stringify(baseline), 'baseline.json')).toThrow(/unknown field "secretValue"/);
+  });
+
+  it('refuses an unmasked secretPreview', () => {
+    const baseline = {
+      schema: SECRETS_BASELINE_SCHEMA,
+      entries: [
+        {
+          fingerprint: secretFingerprint('rule', 'file', SECRET_A),
+          ruleId: 'rule',
+          file: 'file',
+          title: 'title',
+          secretPreview: SECRET_A,
+        },
+      ],
+    };
+    expect(() => parseSecretBaseline(JSON.stringify(baseline), 'baseline.json')).toThrow(/masked preview/);
+  });
+});

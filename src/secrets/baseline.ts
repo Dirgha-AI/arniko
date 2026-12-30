@@ -75,6 +75,41 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
+/** The fields a baseline entry may carry; anything else is refused. */
+const ENTRY_KEYS = new Set([
+  'fingerprint',
+  'ruleId',
+  'file',
+  'line',
+  'title',
+  'secretPreview',
+  'reason',
+  'acceptedAt',
+  'expires',
+]);
+
+/** A preview from `redact`: two visible characters, a run of stars, two more. */
+const MASKED_PREVIEW = /^[^\s*]{0,4}\*{2,}[^\s*]{0,4}$/;
+
+function isMaskedPreview(value: string): boolean {
+  return value === '[REDACTED]' || MASKED_PREVIEW.test(value);
+}
+
+/**
+ * A masked preview of whatever a finding put in `evidence`.
+ *
+ * The scanner already redacts its evidence, but a baseline can be written from
+ * any finding, and copying the evidence verbatim would commit a raw credential
+ * to a file that is meant to be shared. Already-masked evidence is kept; any
+ * other string is masked here, or dropped when too short to keep a boundary.
+ */
+export function maskedSecretPreview(evidence: unknown): string {
+  if (typeof evidence !== 'string' || evidence.length === 0) return '[REDACTED]';
+  if (isMaskedPreview(evidence)) return evidence;
+  if (evidence.length < 12) return '[REDACTED]';
+  return `${evidence.slice(0, 2)}${'*'.repeat(Math.min(evidence.length - 4, 12))}${evidence.slice(-2)}`;
+}
+
 /** Reads and validates a secrets baseline file. */
 export function parseSecretBaseline(text: string, path = 'secrets-baseline.json'): SecretBaseline {
   const issues: string[] = [];
@@ -101,6 +136,13 @@ export function parseSecretBaseline(text: string, path = 'secrets-baseline.json'
       continue;
     }
     const entry = value as Record<string, unknown>;
+    for (const key of Object.keys(entry)) {
+      if (!ENTRY_KEYS.has(key)) {
+        issues.push(
+          `entries/${index}: unknown field ${JSON.stringify(key)}; only a fingerprint and masked preview are allowed`
+        );
+      }
+    }
     if ('secret' in entry || 'Secret' in entry) {
       issues.push(`entries/${index}: stores a raw secret; only a fingerprint and masked preview are allowed`);
     }
@@ -122,6 +164,8 @@ export function parseSecretBaseline(text: string, path = 'secrets-baseline.json'
     }
     if (typeof entry['secretPreview'] !== 'string') {
       issues.push(`entries/${index}/secretPreview: required`);
+    } else if (!isMaskedPreview(entry['secretPreview'])) {
+      issues.push(`entries/${index}/secretPreview: must be a masked preview, not the credential`);
     }
     entries.push({
       fingerprint: typeof fingerprint === 'string' ? fingerprint : '',
@@ -183,7 +227,7 @@ export function writeSecretBaseline(
       file: normaliseSecretPath(file),
       line: finding.location?.line ?? null,
       title: finding.title,
-      secretPreview: typeof finding.evidence === 'string' ? finding.evidence : '[REDACTED]',
+      secretPreview: maskedSecretPreview(finding.evidence),
       ...(options.reason !== undefined ? { reason: options.reason } : {}),
       acceptedAt,
       expires: options.expires ? options.expires.toISOString() : null,
