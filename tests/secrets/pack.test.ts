@@ -475,3 +475,54 @@ describe('the defects an adversarial review found', () => {
     expect(rule?.match.secret).toBe(pem);
   });
 });
+
+describe('malformed packs fail with a pack error instead of a TypeError', () => {
+  const header = comments('arniko-secrets', '1.0.0');
+  const rule = (extra: string): string =>
+    header +
+    `
+rules:
+  - id: arniko.secret.one
+    provider: one
+    description: d
+    severity: high
+    confidence: high
+    regex: '(one[0-9]+)'
+    needsValidation: 'a pack written for one assertion'
+${extra}`;
+
+  it('refuses a null rule entry', () => {
+    const text = header + `
+rules:
+  - null
+  - id: arniko.secret.one
+    regex: '(one[0-9]+)'
+    needsValidation: 'x'
+`;
+    expect(() => compilePack(text)).toThrow(/rule entry must be a table/);
+  });
+
+  it('refuses non-array rule keywords and cwe', () => {
+    expect(() => compilePack(rule("    keywords: 'not-a-list'\n"))).toThrow(/keywords.*array of strings/);
+    expect(() => compilePack(rule("    cwe: 42\n"))).toThrow(/cwe.*array of strings/);
+  });
+
+  it('refuses a null denylist entry', () => {
+    const text = rule('') + `denylist:\n  - null\n`;
+    expect(() => compilePack(text)).toThrow(/denylist entry must be a table/);
+  });
+
+  it('refuses a decode policy whose encodings is not an array', () => {
+    const text = rule('') + `decode:\n  encodings: base64\n`;
+    expect(() => compilePack(text)).toThrow(/encodings must be an array/);
+  });
+
+  it('refuses a prototype member named as confidence', () => {
+    const text = rule('') + `decode:\n  encodings: [base64]\n  confidence: toString\n`;
+    expect(() => compilePack(text)).toThrow(/confidence must be high, medium or low/);
+  });
+
+  it('refuses a pack that is not a mapping', () => {
+    expect(() => compilePack(header + '- one\n')).toThrow(/must hold a mapping/);
+  });
+});
