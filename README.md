@@ -23,7 +23,7 @@ A standard scanner returns a flat list of alerts. It does not say whether a requ
 - **Runs the scanners you asked for, and counts them.** Source, secrets, container images, infrastructure, model and prompt surfaces, and supply chain. Three transports: a scanner CLI on `PATH`, an HTTP service, and adapters that run in process. The registry is `scanners` in [`src/scanners/index.ts`](src/scanners/index.ts), so the list is the code.
 - **Reports coverage including the gaps.** Every requested scanner appears in the coverage summary, with the ones that did not run named. When no scanner completes, the run says why and exits non-zero.
 - **Gives every finding a state.** `exploitable`, `reachable`, `present`, `unreachable`, `not_applicable` or `unknown`, and each state requires the evidence it claims.
-- **Traces reachability from code to a route or handler.** A call graph over 14 languages with no model call in the path, so the same tree gives the same answer twice.
+- **Traces reachability from code to a route or handler.** A call graph over 33 languages with no model call in the path, so the same tree gives the same answer twice.
 - **Emits one document.** `arniko.findings/2` is the source of truth, and the CLI table, JSON, SARIF and MCP views are projections of it, so the views cannot disagree.
 
 Two findings from one rule show the difference:
@@ -142,7 +142,7 @@ The mapping is evidence for your own review, not a certification.
 - **Single sign-on is planned.** Access today is bearer API keys resolved to a user, an organisation and a role; SAML, OIDC and SCIM are scheduled post-pilot.
 - **Single-process today.** One API process serves scans; leader election, a shared queue and replicas are planned for high availability.
 - **Self-hosted today.** Nothing runs at a public address; a hosted tier is planned.
-- **Reachability covers 14 languages** with JSX partial: TypeScript, JavaScript, Python, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust.
+- **Reachability covers 33 languages** with JSX partial. The bound languages are TypeScript, JavaScript, Python, Java, Kotlin, Scala, Go, Ruby, PHP, C, C++, C#, Swift and Rust. The rest are Bash, Lua, JSON, XML, YAML, HTML, R, Lisp, Clojure, Scheme, Julia, OCaml, Cairo, Circom, Jsonnet, Solidity, Move, Hack and Dart.
 - **Compliance mapping is evidence, not certification.** `arniko compliance` maps findings to framework controls as material for your own review; the cited EU CRA and IEC 62443 table is [`docs/regulatory-mapping.md`](docs/regulatory-mapping.md). SOC 2, ISO 27001 and an independent penetration test are scheduled post-pilot milestones.
 - **Rule packs decide the result.** The shipped pack is a choice, and a different pack gives different numbers on the same tree. Scan reports which pack ran.
 

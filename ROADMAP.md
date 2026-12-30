@@ -1,46 +1,48 @@
 # Roadmap
 
-Scope: this repository only. This is a private working copy of Arniko. No external project work is included.
+Scope: this repository, the source of Dirgha Scan (Arniko). The current release
+line is `@dirgha/arniko` 0.3.1, Preview.
 
-## Status
+## Today
 
-- v0.3.1 is the current release line.
-- Verified on 23 Nov 2026: 57 tests pass, TypeScript typecheck clean.
-- Rust workspace and WASM shield are present; validate them with `cargo test --workspace`.
+- `arniko scan` runs the registered scanner adapters, records every requested
+  scanner with its status and reason, and emits one `arniko.findings/2` document.
+  The CLI table, JSON, SARIF and MCP views project from that document.
+- Reachability is a deterministic code graph over the languages in
+  `src/graph/languages.ts`. A finding carries one of six states and the evidence
+  that state requires. A scan where no scanner completed exits non-zero with a
+  named reason.
+- The default install ships first-party SCA, secrets, IaC checks and rule packs.
+  It runs offline, with no model in the deterministic path.
 
-## Near-term
+## Next
 
-1. **CI**
-   - Add or verify a GitHub Actions workflow that runs install, typecheck, tests, build, and Rust tests.
-   - Keep it read-only; no publish or deploy jobs without explicit approval.
+- Close the 1.0.0 release bar, B1–B10, one small pull request at a time.
 
-2. **Documentation consistency**
-   - Keep README badges linked to real test results.
-   - Keep package version, changelog and release-readiness notes aligned.
-   - Decide with the owner whether package metadata should point to the public official repo or this private working copy.
+  | Item | Scope |
+  |---|---|
+  | B1 | Stable CLI, API and configuration surface |
+  | B2 | Findings-schema stability |
+  | B3 | Honest, supported scanner coverage |
+  | B4 | Per-family detection quality |
+  | B5 | Optional triage cascade |
+  | B6 | Independent evidence |
+  | B7 | Engineering and security defects |
+  | B8 | Packaging, provenance and licences |
+  | B9 | Performance and operations |
+  | B10 | Documentation and support |
+- Each change lands from `main` with a test that fails before the fix, an
+  independent review at the exact head, and a green fast gate.
+- Keep `docs/defects.md` current. Every open defect is fixed, wired, deleted or
+  recorded as an accepted risk.
 
-3. **Scanner coverage**
-   - Audit the claimed 36-tool coverage against actual adapters.
-   - For missing external CLIs, ensure graceful skip behavior and clear reporting.
-   - Add regression tests where a scanner is claimed but not actually runnable.
+## Target
 
-4. **Rust and WASM validation**
-   - Run `cargo test --workspace` in CI and locally.
-   - Verify `wasm/lokahi_gate.wasm` is loadable and versioned.
-   - Document the Rust crates and their role in the public README.
+- A 1.0.0 release only when every B1–B10 gate is met on one frozen release
+  candidate. The version and any publication remain the maintainer's decision.
 
-5. **Release packaging**
-   - Verify `pnpm build` output in `dist/`.
-   - Confirm package `files` list includes everything needed for npm publishing.
-   - Do not publish or create releases without explicit permission.
+## Out of scope
 
-6. **Security hardening**
-   - Periodic secret scan of tracked files.
-   - Dependency audit.
-   - Validate API-key middleware and fail-closed behavior.
-
-## Explicitly out of scope here
-
-- Robotics, teleoperation, model serving, tunnels, or Dirgha platform work.
-- Managed operator services.
-- Any remote repository operation without explicit authorization.
+- Publishing or creating releases without the maintainer's explicit approval.
+- Robotics, teleoperation, model serving, tunnels and managed operator services.
+- Work outside this repository.
