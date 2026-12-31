@@ -4,6 +4,9 @@ All notable changes to Arniko are documented here. Entries are derived from git 
 
 ## [Unreleased]
 
+### Added
+- **CLI diagnostic verbosity (SEM-OPS-029).** `arniko scan` accepts `--verbose` (matched rule ids, files that failed to parse and any rule source the engine could not apply), `--debug` (those lines plus per-scanner status and timing and the coverage accounting) and `--quiet` (only the findings; run diagnostics and log lines below `error` are not printed and the exit code still carries the gate decision). The three are mutually exclusive — two of them is a usage error before any scan runs — and apply to `arniko scan` only. `src/cli/verbosity.ts` holds the level resolution and the line builders; `tests/cli-verbosity.test.ts` pins the selection, the line shapes and the CLI behaviour. `docs/observability.md` documents the flags.
+
 ### Security
 - **Seven vulnerable transitive npm pins moved to patched releases (SANC-678).** `pnpm-workspace.yaml` now carries pnpm 12 `overrides` that redirect every resolution of `cross-spawn@7.0.6` to 7.1.1 (execa, foreground-child), `esbuild@0.18.20` to 0.25.12 (drizzle-kit's esm-loader), `glob@10.5.0` and `glob@13.0.7` to 14.0.6 (test-exclude, jest), `minimatch@9.0.9` and `minimatch@10.2.6` to 11.0.31, and `npm-check-updates@17.1.18` to 23.1.1 (tree-sitter-kotlin's declared pin). `pnpm-lock.yaml` is regenerated; `pnpm audit` reports 0 vulnerabilities across 571 dependencies.
 

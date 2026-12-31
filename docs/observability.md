@@ -28,6 +28,21 @@ Fields every line may carry:
 `ARNIKO_LOG_LEVEL` (`debug`, `info`, `warn`, `error`) sets the threshold;
 the default is `info`.
 
+### Diagnostic verbosity on `arniko scan`
+
+Three flags set how much the run prints beside its findings. They change
+diagnostics only: what is scanned, how a finding is judged and the exit code are
+the same at every level.
+
+| Flag | What it adds |
+| --- | --- |
+| `--quiet` | Nothing but the findings. Run diagnostics, the version notice and log lines below `error` are not printed, and the exit code still carries the gate decision. A command's own result (the findings, or `--validate`'s verdict) is still printed. |
+| `--verbose` | The rule ids that matched and the files that failed to parse, plus any rule source the engine could not apply. |
+| `--debug` | The `--verbose` lines, per-scanner status and timing, and the coverage accounting (`seen`, `indexed`, `notAnalysed`, graph status). |
+
+The flags are mutually exclusive; two of them on one command is a usage error
+(exit 3) and nothing runs. They apply to `arniko scan` only.
+
 ### Request ids
 
 Every request gets an id. An inbound `X-Request-Id` is kept when it is 8–128

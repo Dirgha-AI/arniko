@@ -219,8 +219,17 @@ export function createLogger(options: LoggerOptions = {}): Logger {
   return make({});
 }
 
+/** A CLI flag's level. Null lets `ARNIKO_LOG_LEVEL` decide. */
+let levelOverride: LogLevel | null = null;
+
+/** Sets the level a CLI verbosity flag asked for; `null` clears it. */
+export function setLogLevelOverride(level: LogLevel | null): void {
+  levelOverride = level;
+}
+
 /** The level `ARNIKO_LOG_LEVEL` names, or `info` when unset or unrecognised. */
 export function logLevelFromEnv(env: NodeJS.ProcessEnv = process.env): LogLevel {
+  if (levelOverride !== null) return levelOverride;
   const raw = env.ARNIKO_LOG_LEVEL?.trim().toLowerCase();
   return isLogLevel(raw) ? raw : 'info';
 }
