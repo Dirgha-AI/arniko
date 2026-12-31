@@ -130,9 +130,6 @@ export const COMMANDS: CompletionCommand[] = [
       '--no-inline',
       '--jobs',
       '-j',
-      '--verbose',
-      '--debug',
-      '--quiet',
     ],
   },
   {
