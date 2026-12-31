@@ -4153,9 +4153,9 @@ async function handleDepsCommand(argv: string[]): Promise<number> {
  *
  * `arniko graph build --db x` and `arniko feeds refresh --root y` never reach
  * this parser's cases for those flags, so refusing them here would break working
- * commands. graph, loop, benchmark and deps refuse what they do not know in
- * their own parser; pool and feeds do not yet, and are listed so that a flag
- * they accept today is not turned into an error here.
+ * commands. graph, loop, benchmark, deps and feeds refuse what they do not know
+ * in their own parser; pool does not yet, and is listed so that a flag it
+ * accepts today is not turned into an error here.
  */
 const SELF_PARSING = new Set([
   'graph',

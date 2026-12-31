@@ -82,4 +82,37 @@ describe('arniko feeds', () => {
     expect(help.status).toBe(0);
     expect(help.stdout).toMatch(/the CISA KEV, FIRST EPSS and NVD snapshot/);
   });
+
+  it('rejects an unknown action instead of running status', () => {
+    const failed = run(['feeds', 'refres', '--cache', join(scratch(), 'feeds')]);
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toMatch(/unknown action refres/);
+    expect(failed.stderr).toMatch(/arniko feeds --help/);
+    expect(failed.stdout).toBe('');
+  });
+
+  it('rejects an unknown option instead of silently dropping it', () => {
+    const failed = run(['feeds', 'status', '--formt', 'json', '--cache', join(scratch(), 'feeds')]);
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toMatch(/unknown option --formt/);
+    expect(failed.stdout).toBe('');
+  });
+
+  it('rejects a value option with no value', () => {
+    const failed = run(['feeds', 'status', '--cache']);
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toMatch(/--cache needs a value/);
+  });
+
+  it('rejects an invalid numeric option instead of using the default', () => {
+    const failed = run(['feeds', 'status', '--nvd-spacing', 'soon', '--cache', join(scratch(), 'feeds')]);
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toMatch(/--nvd-spacing expects a number of seconds/);
+  });
+
+  it('rejects two actions on one command line', () => {
+    const failed = run(['feeds', 'status', 'refresh']);
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toMatch(/feeds takes one action/);
+  });
 });
