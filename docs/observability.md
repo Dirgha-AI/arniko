@@ -36,7 +36,7 @@ the same at every level.
 
 | Flag | What it adds |
 | --- | --- |
-| `--quiet` | Nothing but the findings. Run diagnostics are not printed, log lines are limited to errors, and the exit code still carries the gate decision. |
+| `--quiet` | Nothing but the findings. Run diagnostics, the version notice and log lines below `error` are not printed, and the exit code still carries the gate decision. A command's own result (the findings, or `--validate`'s verdict) is still printed. |
 | `--verbose` | The rule ids that matched and the files that failed to parse, plus any rule source the engine could not apply. |
 | `--debug` | The `--verbose` lines, per-scanner status and timing, and the coverage accounting (`seen`, `indexed`, `notAnalysed`, graph status). |
 

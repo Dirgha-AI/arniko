@@ -152,12 +152,31 @@ describe('verbosity on the CLI', () => {
     const root = fixture({ 'a.ts': CREDENTIAL });
     const normal = scan(root);
     const quiet = scan(root, ['--quiet'], { ARNIKO_LOG_LEVEL: 'info' });
+    expect(normal.status).toBe(0);
     expect(quiet.status).toBe(normal.status);
     expect(quiet.output).not.toContain('Starting scan of');
     expect(quiet.output).not.toContain('Graph: off');
     expect(quiet.output).not.toContain('scanner |');
     expect(quiet.output).not.toContain('| STATUS');
     expect(quiet.output).not.toContain('scan.finished');
+    expect(quiet.output).toContain('a.ts:2');
+  });
+
+  it('--quiet carries a tripped gate in the exit code with no gate sentence printed', () => {
+    const root = fixture({ 'a.ts': CREDENTIAL });
+    const gate = ['--fail-on', 'low'];
+    const normal = run(
+      ['scan', '--target', root, '--tools', 'arniko-secrets', '--no-graph', ...gate],
+      root,
+    );
+    const quiet = run(
+      ['scan', '--target', root, '--tools', 'arniko-secrets', '--no-graph', ...gate, '--quiet'],
+      root,
+    );
+    expect(normal.status).toBe(1);
+    expect(normal.output).toContain('Gate:');
+    expect(quiet.status).toBe(1);
+    expect(quiet.output).not.toContain('Gate:');
     expect(quiet.output).toContain('a.ts:2');
   });
 
@@ -179,6 +198,14 @@ describe('verbosity on the CLI', () => {
     expect(result.output).not.toContain('Debug scanner');
   });
 
+  it('--verbose names a file the graph could not parse', () => {
+    const root = fixture({ 'a.ts': CREDENTIAL, 'broken.py': 'def broken(:\n  pass\n' });
+    const result = run(['scan', '--target', root, '--tools', 'arniko-secrets', '--fail-on', 'none', '--verbose'], root);
+    // The graph saw a file it could not parse, so the run is inconclusive (2).
+    expect(result.status).toBe(2);
+    expect(result.output).toContain('Verbose parse failures: broken.py.');
+  });
+
   it('--debug includes the verbose lines plus scanner and coverage accounting', () => {
     const root = fixture({ 'a.ts': CREDENTIAL });
     const result = scan(root, ['--debug']);
@@ -196,10 +223,13 @@ describe('verbosity on the CLI', () => {
     expect(result.output).not.toContain('Starting scan of');
   });
 
-  it('refuses the flags on commands other than scan', () => {
+  it('refuses the flags on commands other than scan, before or after the command', () => {
     const root = fixture({ 'a.ts': CREDENTIAL });
-    const result = run(['cost', '--quiet'], root);
-    expect(result.status).toBe(3);
-    expect(result.output).toContain('only applies to `arniko scan`');
+    const after = run(['cost', '--quiet'], root);
+    expect(after.status).toBe(3);
+    expect(after.output).toContain('only applies to `arniko scan`');
+    const before = run(['--verbose', 'cost'], root);
+    expect(before.status).toBe(3);
+    expect(before.output).toContain('only applies to `arniko scan`');
   });
 });

@@ -2038,6 +2038,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   const verbosityChoice = resolveVerbosity({ quiet: args.quiet, verbose: args.verbose, debug: args.debug });
   const verbosity: Verbosity = 'verbosity' in verbosityChoice ? verbosityChoice.verbosity : 'normal';
   const diagnostic = diagnosticsEnabled(verbosity);
+  quietRun = verbosity === 'quiet';
   if (verbosity === 'quiet') setLogLevelOverride('error');
   else if (verbosity === 'debug') setLogLevelOverride('debug');
   else if (verbosity === 'normal' || verbosity === 'verbose') setLogLevelOverride(null);
@@ -4210,6 +4211,19 @@ async function main(): Promise<void> {
     process.exit(SCAN_EXIT.usage);
   }
 
+  // A verbosity flag written before the command name lands while the command
+  // is still unknown; once it is known, the same rule as after the command
+  // applies: `arniko scan` only, unless the subcommand parses its own flags.
+  if (
+    args.command !== 'scan' &&
+    !SELF_PARSING.has(args.command ?? '') &&
+    (args.quiet || args.verbose || args.debug) &&
+    !args.errors.some((problem) => problem.includes('only applies to `arniko scan`'))
+  ) {
+    const flag = args.quiet ? '--quiet' : args.verbose ? '--verbose' : '--debug';
+    args.errors.push(`${flag} only applies to \`arniko scan\``);
+  }
+
   // A flag Arniko cannot honour is a usage error and nothing runs: a scan that
   // ignored `--format junit` because of a typo would hand a pipeline a document
   // it cannot parse while reporting success.
@@ -4368,8 +4382,12 @@ async function main(): Promise<void> {
  * test runner is driving the CLI) and exits with the command's own code. The
  * check prints at most one line to stderr and never changes the exit code.
  */
+/** Set when `--quiet` asked for findings only; the version notice is a diagnostic too. */
+let quietRun = false;
+
 async function finish(exitCode: number): Promise<never> {
-  if (versionCheckEnabled() && !underTestRunner()) {
+  setLogLevelOverride(null);
+  if (!quietRun && versionCheckEnabled() && !underTestRunner()) {
     try {
       const { notice } = await checkForNewerVersion({ current: packageVersion() });
       if (notice) console.error(`${COLORS.dim}${notice}${COLORS.reset}`);
