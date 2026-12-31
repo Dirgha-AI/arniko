@@ -21,77 +21,47 @@ import { SuiteError, runSuite, type SuiteResult } from './suiteRun.js';
 import { idsIn, loadSuite, suiteDirectory, type RuleConfiguration, type SuiteDescriptor } from './suite.js';
 import { canonicalJsonPretty } from '../contract/canonical.js';
 import type { BenchmarkResult, Detection } from './types.js';
-
-interface Flags {
-  [key: string]: string | boolean;
-}
+import { parseArgs, type FlagSpec, type Flags } from '../cli/args.js';
 
 /**
- * Every flag `arniko benchmark` accepts.
+ * Every option `arniko benchmark` accepts, and what each one is.
  *
- * The parser takes any `--key`, which means `--corpuss corpus/` scores the
- * default corpus and reports success. An unrecognised flag is refused before a
- * run starts.
+ * The schema is the one place the option list lives: it drives parsing (a
+ * boolean never consumes the next token and a value option must have one), the
+ * unknown-option refusal, and the completion/documentation checks below.
  */
+export const BENCHMARK_OPTIONS: FlagSpec[] = [
+  { name: 'all-configurations', kind: 'boolean' },
+  { name: 'allow-partial', kind: 'boolean' },
+  { name: 'baseline', kind: 'value' },
+  { name: 'cache', kind: 'value' },
+  { name: 'configuration', kind: 'value' },
+  { name: 'corpus', kind: 'value' },
+  { name: 'format', kind: 'value' },
+  { name: 'from', kind: 'value' },
+  { name: 'from-dir', kind: 'value' },
+  { name: 'help', kind: 'boolean' },
+  { name: 'jobs', kind: 'value' },
+  { name: 'keep', kind: 'boolean' },
+  { name: 'list-suites', kind: 'boolean' },
+  { name: 'no-graph', kind: 'boolean' },
+  { name: 'only', kind: 'value' },
+  { name: 'output', kind: 'value' },
+  { name: 'output-dir', kind: 'value' },
+  { name: 'report', kind: 'value' },
+  { name: 'rules', kind: 'value' },
+  { name: 'sample', kind: 'value' },
+  { name: 'seed', kind: 'value' },
+  { name: 'suite', kind: 'value' },
+  { name: 'target', kind: 'value' },
+  { name: 'verify', kind: 'boolean' },
+  { name: 'verify-limit', kind: 'value' },
+];
+
 /** Every option `arniko benchmark` accepts, so a page can be checked against it. */
-export const BENCHMARK_FLAGS = new Set([
-  'all-configurations',
-  'allow-partial',
-  'baseline',
-  'cache',
-  'configuration',
-  'corpus',
-  'format',
-  'from',
-  'from-dir',
-  'help',
-  'jobs',
-  'keep',
-  'list-suites',
-  'no-graph',
-  'only',
-  'output',
-  'output-dir',
-  'report',
-  'rules',
-  'sample',
-  'seed',
-  'suite',
-  'target',
-  'verify',
-  'verify-limit',
-]);
+export const BENCHMARK_FLAGS = new Set(BENCHMARK_OPTIONS.map((option) => option.name));
 
-function unknown(flags: Flags): string[] {
-  return Object.keys(flags)
-    .filter((key) => !BENCHMARK_FLAGS.has(key))
-    .map((key) => `--${key}`);
-}
-
-function parse(argv: string[]): { flags: Flags } {
-  const flags: Flags = {};
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (!arg.startsWith('--')) continue;
-    const eq = arg.indexOf('=');
-    if (eq > 0) {
-      flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-      continue;
-    }
-    const key = arg.slice(2);
-    const next = argv[i + 1];
-    if (next && !next.startsWith('--')) {
-      flags[key] = next;
-      i += 1;
-    } else {
-      flags[key] = true;
-    }
-  }
-  return { flags };
-}
-
-function str(value: string | boolean | undefined): string | undefined {
+function str(value: string | boolean | string[] | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
@@ -146,10 +116,10 @@ export function parseRuleRoots(argument: string): string[] {
 }
 
 export async function handleBenchmarkCommand(argv: string[]): Promise<number> {
-  const { flags } = parse(argv);
-  const rejected = unknown(flags);
-  if (rejected.length > 0) {
-    for (const flag of rejected) console.error(`arniko benchmark: unknown option '${flag}'`);
+  const { flags, unknown, errors } = parseArgs(argv, BENCHMARK_OPTIONS);
+  if (errors.length > 0 || unknown.length > 0) {
+    for (const error of errors) console.error(`arniko benchmark: ${error}`);
+    for (const option of unknown) console.error(`arniko benchmark: unknown option '${option}'`);
     console.error(`Known options: ${[...BENCHMARK_FLAGS].map((key) => `--${key}`).join(', ')}`);
     return 2;
   }

@@ -20,58 +20,22 @@ import type { ContractDocument } from '../contract/types.js';
 import { censusOf } from './census.js';
 import { appendJournal, journalPath, readJournal, verifyJournal } from './journal.js';
 import { buildLoopReport, renderLoopReport, type LoopReport } from './report.js';
-
-interface Flags {
-  [key: string]: string | boolean | string[];
-}
+import { parseArgs, type FlagSpec } from '../cli/args.js';
 
 /** Every flag `arniko loop` accepts; anything else is refused before a report. */
-const LOOP_FLAGS = new Set([
-  'base',
-  'base-commit',
-  'format',
-  'head',
-  'head-commit',
-  'help',
-  'journal',
-  'json',
-  'out',
-  'prefix',
-  'repo',
-]);
-
-function unknown(flags: Flags): string[] {
-  return Object.keys(flags)
-    .filter((key) => !LOOP_FLAGS.has(key))
-    .map((key) => `--${key}`);
-}
-
-function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
-  const flags: Flags = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (arg.startsWith('--')) {
-      const eq = arg.indexOf('=');
-      if (eq > 0) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-        continue;
-      }
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next && !next.startsWith('-')) {
-        flags[key] = next;
-        i += 1;
-      } else {
-        flags[key] = true;
-      }
-      continue;
-    }
-    positional.push(arg);
-  }
-  return { positional, flags };
-}
+const LOOP_OPTIONS: FlagSpec[] = [
+  { name: 'base', kind: 'value' },
+  { name: 'base-commit', kind: 'value' },
+  { name: 'format', kind: 'value' },
+  { name: 'head', kind: 'value' },
+  { name: 'head-commit', kind: 'value' },
+  { name: 'help', kind: 'boolean' },
+  { name: 'journal', kind: 'value' },
+  { name: 'json', kind: 'boolean' },
+  { name: 'out', kind: 'value' },
+  { name: 'prefix', kind: 'value' },
+  { name: 'repo', kind: 'value' },
+];
 
 function str(value: string | boolean | string[] | undefined): string | undefined {
   if (typeof value === 'string') return value;
@@ -154,11 +118,11 @@ state needs, and nothing here applies one.`;
 }
 
 export async function handleLoopCommand(argv: string[]): Promise<number> {
-  const { positional, flags } = parseFlags(argv);
-  const rejected = unknown(flags);
-  if (rejected.length > 0) {
-    for (const flag of rejected) console.error(`arniko loop: unknown option '${flag}'`);
-    console.error(`Known options: ${[...LOOP_FLAGS].map((key) => `--${key}`).join(', ')}`);
+  const { positional, flags, unknown, errors } = parseArgs(argv, LOOP_OPTIONS);
+  if (errors.length > 0 || unknown.length > 0) {
+    for (const error of errors) console.error(`arniko loop: ${error}`);
+    for (const option of unknown) console.error(`arniko loop: unknown option '${option}'`);
+    console.error(`Known options: ${LOOP_OPTIONS.map((option) => `--${option.name}`).join(', ')}`);
     return 2;
   }
   const sub = positional[0];

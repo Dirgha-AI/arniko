@@ -25,42 +25,24 @@ import type { EnergyAnnotationDocument } from './types.js';
 /** Where a caller points Arniko at the graph when nothing else says. */
 export const ENERGY_GRAPH_ENV = 'ARNIKO_ENERGY_GRAPH';
 
-interface Flags {
-  [key: string]: string | boolean;
-}
+import { parseArgs, type FlagSpec } from '../cli/args.js';
 
-function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
-  const flags: Flags = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (arg.startsWith('--')) {
-      const eq = arg.indexOf('=');
-      if (eq > 0) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-        continue;
-      }
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next && (next === '-' || !next.startsWith('-'))) {
-        flags[key] = next;
-        i += 1;
-      } else {
-        flags[key] = true;
-      }
-      continue;
-    }
-    positional.push(arg);
-  }
-  return { positional, flags };
-}
+/** Every option `arniko energy` accepts; anything else is refused before work starts. */
+const ENERGY_OPTIONS: FlagSpec[] = [
+  { name: 'scan', kind: 'value' },
+  { name: 'graph', kind: 'value' },
+  { name: 'target', kind: 'value' },
+  { name: 'repository', kind: 'value' },
+  { name: 'out', kind: 'value' },
+  { name: 'format', kind: 'value' },
+  { name: 'help', kind: 'boolean' },
+];
 
-function str(value: string | boolean | undefined): string | undefined {
+function str(value: string | boolean | string[] | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-function bool(value: string | boolean | undefined): boolean {
+function bool(value: string | boolean | string[] | undefined): boolean {
   return value === true || value === 'true';
 }
 
@@ -104,7 +86,13 @@ function writeJson(value: unknown): void {
 }
 
 export async function handleEnergyCommand(argv: string[]): Promise<number> {
-  const { positional, flags } = parseFlags(argv);
+  const { positional, flags, unknown, errors } = parseArgs(argv, ENERGY_OPTIONS);
+  if (errors.length > 0 || unknown.length > 0) {
+    for (const error of errors) process.stderr.write(`arniko energy: ${error}\n`);
+    for (const option of unknown) process.stderr.write(`arniko energy: unknown option '${option}'\n`);
+    process.stderr.write(`Known options: ${ENERGY_OPTIONS.map((option) => `--${option.name}`).join(', ')}\n`);
+    return 2;
+  }
   const sub = positional[0];
 
   if (!sub || sub === 'help' || sub === '--help' || bool(flags.help)) {

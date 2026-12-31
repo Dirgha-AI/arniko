@@ -14,86 +14,37 @@ import { Tracer, normalizePath, stateLabel } from './trace.js';
 import { annotateFindings, summarize, type FindingLike, type GraphAnnotation } from './classify.js';
 import { languageReport, languageReportEntry, type LanguageReportEntry } from './language-maturity.js';
 import type { PathHop, ReachState, TraceResult } from './types.js';
-
-interface Flags {
-  [key: string]: string | boolean | string[];
-}
+import { parseArgs, type FlagSpec, type Flags } from '../cli/args.js';
 
 /**
  * Every flag `arniko graph` accepts.
  *
  * A parser that takes any `--key` is a parser where `--targt` scans the working
- * directory and reports success. The check below is the whole of the fix: an
- * argument this command does not know is an error, not something to drop.
+ * directory and reports success. An argument this command does not know is an
+ * error, not something to drop; the schema below is also what says whether an
+ * option takes a value.
  */
-const GRAPH_FLAGS = new Set([
-  'target',
-  't',
-  'db',
+const GRAPH_OPTIONS: FlagSpec[] = [
+  { name: 'target', kind: 'value' },
+  { name: 't', kind: 'value', short: 't' },
+  { name: 'db', kind: 'value' },
   // Read at `indexLocation` and named in this command's own usage text: a flag
   // the command implements is not an unknown one.
-  'graph-index',
-  'full',
-  'bind',
-  'bindings',
-  'json',
-  'limit',
-  'out',
-  'findings',
-  'cwe',
-  'finding',
-  'help',
-]);
+  { name: 'graph-index', kind: 'value' },
+  { name: 'full', kind: 'boolean' },
+  { name: 'bind', kind: 'value' },
+  { name: 'bindings', kind: 'value' },
+  { name: 'json', kind: 'boolean' },
+  { name: 'limit', kind: 'value' },
+  { name: 'out', kind: 'value' },
+  { name: 'findings', kind: 'value' },
+  { name: 'cwe', kind: 'value' },
+  { name: 'finding', kind: 'repeatable' },
+  { name: 'help', kind: 'boolean' },
+];
 
-/** The unknown flags in an argument list, as written. */
-function unknownFlags(flags: Flags): string[] {
-  return Object.keys(flags)
-    .filter((key) => !GRAPH_FLAGS.has(key))
-    .map((key) => (key.length === 1 ? `-${key}` : `--${key}`));
-}
-
-function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
-  const flags: Flags = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (arg.startsWith('--')) {
-      const eq = arg.indexOf('=');
-      if (eq > 0) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-        continue;
-      }
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      // A lone `-` means stdin, which `--findings -` advertises.
-      if (next && (next === '-' || !next.startsWith('-'))) {
-        if (key === 'finding' || key === 'repo') {
-          const existing = flags[key];
-          if (Array.isArray(existing)) existing.push(next);
-          else flags[key] = [next];
-        } else {
-          flags[key] = next;
-        }
-        i += 1;
-      } else {
-        flags[key] = true;
-      }
-      continue;
-    }
-    if (arg.startsWith('-') && arg.length > 1) {
-      const next = argv[i + 1];
-      if (next && !next.startsWith('-')) {
-        flags[arg.slice(1)] = next;
-        i += 1;
-      } else {
-        flags[arg.slice(1)] = true;
-      }
-      continue;
-    }
-    positional.push(arg);
-  }
-  return { positional, flags };
+function knownOptions(): string {
+  return GRAPH_OPTIONS.map((option) => `${option.name.length === 1 ? '-' : '--'}${option.name}`).join(', ');
 }
 
 function str(value: string | boolean | string[] | undefined): string | undefined {
@@ -236,11 +187,11 @@ function printLanguage(language: LanguageReportEntry): void {
 }
 
 export async function handleGraphCommand(argv: string[]): Promise<number> {
-  const { positional, flags } = parseFlags(argv);
-  const unknown = unknownFlags(flags);
-  if (unknown.length > 0) {
-    for (const flag of unknown) console.error(`arniko graph: unknown option '${flag}'`);
-    console.error(`Known options: ${[...GRAPH_FLAGS].map((name) => `${name.length === 1 ? '-' : '--'}${name}`).join(', ')}`);
+  const { positional, flags, unknown, errors } = parseArgs(argv, GRAPH_OPTIONS);
+  if (errors.length > 0 || unknown.length > 0) {
+    for (const error of errors) console.error(`arniko graph: ${error}`);
+    for (const option of unknown) console.error(`arniko graph: unknown option '${option}'`);
+    console.error(`Known options: ${knownOptions()}`);
     return 2;
   }
   const sub = positional[0];
