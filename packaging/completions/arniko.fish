@@ -61,6 +61,9 @@ complete -c arniko -n '__fish_seen_subcommand_from scan' -l fail-on-new
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l no-inline
 complete -c arniko -n '__fish_seen_subcommand_from scan' -l jobs -x
 complete -c arniko -n '__fish_seen_subcommand_from scan' -s j
+complete -c arniko -n '__fish_seen_subcommand_from scan' -l verbose
+complete -c arniko -n '__fish_seen_subcommand_from scan' -l debug
+complete -c arniko -n '__fish_seen_subcommand_from scan' -l quiet
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l target -r -F
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l diff
 complete -c arniko -n '__fish_seen_subcommand_from cost' -l tools -x -a 'garak opengrep bearer trufflehog trivy bandit codeql betterleaks arniko-secrets checkov kics falco grype osv-scanner syft scorecard gosec detekt spotbugs nemoGuardrails purpleLlama promptfoo snyk socket vigil owasp-dependency-check llm-guard rebuff deepteam agentic-security indirect-injection tool-attestation owasp-llm-top10 dependencies slsa-model arniko-iac custom'

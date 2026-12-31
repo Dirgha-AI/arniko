@@ -11,6 +11,15 @@ import { planRuleSources, rulePackCitations } from './scanners/ruleSources.js';
 import { packIdentity } from './secrets/pack.js';
 import { classifySource, scrubUrl } from './secrets/git.js';
 import { deliverScanMetrics, buildScanMetrics, metricsFlagValue, resolveMetricsPreference } from './cli/metrics.js';
+import {
+  debugDiagnosticsEnabled,
+  debugLines,
+  diagnosticsEnabled,
+  resolveVerbosity,
+  verboseDiagnosticsEnabled,
+  verboseLines,
+  type Verbosity,
+} from './cli/verbosity.js';
 import { checkedNothing, isAllUnknown, SCAN_EXIT, scanExitCode } from './cliOutcome.js';
 import { buildInventory, CYCLONEDX_SPEC_VERSION, renderCycloneDx, renderSpdx } from './compliance/sbom/index.js';
 import { IAC_FRAMEWORKS, scanInfrastructure, type IacFramework, type IacScanResult } from './iac/index.js';
@@ -77,6 +86,7 @@ import { renderCiComment, fileCoverage, scannerCoverage } from './ci/comment.js'
 import { renderCiSummary } from './ci/summary.js';
 import { DEFAULT_MAX_LOG_LIST_ENTRIES, formatLogList, parseMaxLogListEntries } from './cli/logList.js';
 import { checkForNewerVersion, underTestRunner, versionCheckEnabled } from './versionCheck.js';
+import { setLogLevelOverride } from './observability/logger.js';
 import { ciSarif } from './ci/sarif.js';
 import { SarifExporter } from './exporters/sarif.js';
 import { JudgementProtocol } from './judge/protocol.js';
@@ -286,6 +296,12 @@ interface ParsedArgs {
   strict: boolean;
   /** `--validate`: check rule configuration YAML and run no search. */
   validate: boolean;
+  /** `--verbose`: show matched rules and parse failures. */
+  verbose: boolean;
+  /** `--debug`: add per-scanner and coverage detail to the diagnostics. */
+  debug: boolean;
+  /** `--quiet`: print only the findings, not the run diagnostics. */
+  quiet: boolean;
   include: string[];
   exclude: string[];
   useGitIgnore: boolean;
@@ -520,6 +536,9 @@ function parseArgs(): ParsedArgs {
     excludeRules: [],
     strict: false,
     validate: false,
+    verbose: false,
+    debug: false,
+    quiet: false,
     include: [],
     exclude: [],
     useGitIgnore: true,
@@ -860,6 +879,19 @@ function parseArgs(): ParsedArgs {
       case '--validate':
         result.validate = true;
         break;
+      case '--verbose':
+      case '--debug':
+      case '--quiet':
+        // A self-parsing subcommand (benchmark, graph, ...) owns its own
+        // vocabulary; a flag it accepts today must not become an error here.
+        if (result.command === null || result.command === 'scan') {
+          if (arg === '--verbose') result.verbose = true;
+          else if (arg === '--debug') result.debug = true;
+          else result.quiet = true;
+        } else if (!SELF_PARSING.has(result.command)) {
+          result.errors.push(`${arg} only applies to \`arniko scan\``);
+        }
+        break;
       case '--include':
       case '--exclude':
       case '--project-root':
@@ -1187,6 +1219,10 @@ function parseArgs(): ParsedArgs {
   for (const [flag, value] of [['--output', result.output], ['--sarif', result.sarif], ['--junit-xml', result.junitXml], ['--gitlab-sast', result.gitlabSast]] as const) {
     if (value && /^[a-z][a-z0-9+.-]*:\/\//i.test(value)) result.errors.push(`${flag} writes a local file; remote URL destinations are not supported (${value})`);
   }
+  const verbosityChoice = resolveVerbosity({ quiet: result.quiet, verbose: result.verbose, debug: result.debug });
+  if ('error' in verbosityChoice) {
+    result.errors.push(verbosityChoice.error);
+  }
   if (result.autofix && result.noAutofix) {
     result.errors.push('--autofix and --no-autofix contradict each other; give one');
   }
@@ -1394,6 +1430,12 @@ ${COLORS.bold}SUPPRESSION AND THE GATE:${COLORS.reset}
   --metrics [mode]       Scan telemetry: auto, on or off. Off by default; on
                          sends only aggregate counts to the HTTP or HTTPS
                          endpoint configured by ARNIKO_METRICS_URL
+  --verbose              Show the matched rules and the files that failed to
+                         parse beside the usual run summary
+  --debug                Add per-scanner timing and coverage accounting on top
+                         of --verbose
+  --quiet                Print only the findings; run diagnostics are not shown
+                         and the exit code still carries the decision
   --strict               Exit nonzero when a scanner reports a warning, such as
                          an invalid-configuration warning. Default: --no-strict
   --validate [path]      Check rule configuration YAML for errors and run the
@@ -1993,6 +2035,12 @@ function projectProduct(target: string, explicit: string | null): { purl?: strin
 
 // Handle scan command
 async function handleScan(args: ParsedArgs): Promise<number> {
+  const verbosityChoice = resolveVerbosity({ quiet: args.quiet, verbose: args.verbose, debug: args.debug });
+  const verbosity: Verbosity = 'verbosity' in verbosityChoice ? verbosityChoice.verbosity : 'normal';
+  const diagnostic = diagnosticsEnabled(verbosity);
+  if (verbosity === 'quiet') setLogLevelOverride('error');
+  else if (verbosity === 'debug') setLogLevelOverride('debug');
+  else if (verbosity === 'normal' || verbosity === 'verbose') setLogLevelOverride(null);
   let metricsPreference;
   if (!args.validate) {
     try {
@@ -2072,11 +2120,13 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       return SCAN_EXIT.usage;
     }
   }
-  const log = machineReadable
+  const rawLog = machineReadable
     ? (...parts: unknown[]) => console.error(...parts)
     : (...parts: unknown[]) => console.log(...parts);
-  const logLine = (text: string) =>
+  const log = diagnostic ? rawLog : () => {};
+  const rawLogLine = (text: string) =>
     machineReadable ? process.stderr.write(text) : process.stdout.write(text);
+  const logLine = diagnostic ? rawLogLine : () => {};
 
   // An image reference is not a path: it is passed through exactly as given,
   // because `resolve()` would turn `alpine:3.19` into `$PWD/alpine:3.19` and
@@ -2376,6 +2426,42 @@ async function handleScan(args: ParsedArgs): Promise<number> {
   );
   if (images.length > 0) log(`${imageLines(images)}\n`);
   log(`${graphSummary(graph, document, graphReason)}\n`);
+  if (verboseDiagnosticsEnabled(verbosity)) {
+    const analysis = document.coverage.analysis;
+    for (const line of verboseLines({
+      rules: document.findings.map((finding) => finding.rule),
+      parseFailures: (analysis?.notAnalysed ?? [])
+        .filter((group) => group.reason === 'parse_failure')
+        .flatMap((group) => group.files),
+      sourceErrors: scannerReports.flatMap((report) =>
+        (report.sourceErrors ?? []).map((error) => ({ id: `${report.tool}/${error.id}`, reason: error.reason })),
+      ),
+    })) {
+      log(`${COLORS.dim}${line}${COLORS.reset}\n`);
+    }
+  }
+  if (debugDiagnosticsEnabled(verbosity)) {
+    const analysis = document.coverage.analysis;
+    for (const line of debugLines({
+      scanners: scannerReports.map((report) => ({
+        id: report.tool,
+        status: report.status,
+        durationMs: report.durationMs ?? null,
+        reason: report.reason ?? null,
+      })),
+      coverage: analysis
+        ? {
+            seen: analysis.seen,
+            indexed: analysis.indexed,
+            notAnalysed: analysis.notAnalysed.reduce((sum, group) => sum + group.count, 0),
+            graphStatus: analysis.graph.status,
+            graphReason: analysis.graph.reason,
+          }
+        : null,
+    })) {
+      log(`${COLORS.dim}${line}${COLORS.reset}\n`);
+    }
+  }
   const testPaths = testPathSummary(document);
   if (testPaths) log(`${testPaths}\n`);
   const devDependencies = devDependencySummary(document);
@@ -2551,7 +2637,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
     log(`${COLORS.dim}GitLab SAST report written to ${args.gitlabSast}${COLORS.reset}`);
   }
   stages.end('output');
-  stages.print();
+  if (diagnostic) stages.print();
 
   // `--strict` promotes a scanner warning (an invalid-configuration warning,
   // for instance) to a nonzero exit. The default leaves warnings as warnings.
@@ -2605,7 +2691,7 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       : gate.sentence;
   const decisionColour =
     gate.tripped || failed ? COLORS.critical : exitCode === SCAN_EXIT.inconclusive ? COLORS.high : COLORS.low;
-  process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
+  if (diagnostic) process.stderr.write(`${decisionColour}${decision}${COLORS.reset}\n`);
 
   // Projection is lazy: off and endpoint-free runs do not touch telemetry data.
   // Even an unexpected projection failure cannot change the already-written result.
@@ -2626,8 +2712,8 @@ async function handleScan(args: ParsedArgs): Promise<number> {
       projectionFault: process.env.VITEST === 'true' && process.env.ARNIKO_TEST_METRICS_PROJECTION_FAILURE === '1',
     }),
   });
-  if (metricsDelivery.sent) process.stderr.write(`${COLORS.dim}Metrics: delivered (HTTP ${metricsDelivery.status}).${COLORS.reset}\n`);
-  else if (metricsDelivery.reason !== 'disabled') process.stderr.write(`${COLORS.high}Metrics: not delivered (${metricsDelivery.reason}); scan results are unchanged.${COLORS.reset}\n`);
+  if (diagnostic && metricsDelivery.sent) process.stderr.write(`${COLORS.dim}Metrics: delivered (HTTP ${metricsDelivery.status}).${COLORS.reset}\n`);
+  else if (diagnostic && metricsDelivery.reason !== 'disabled') process.stderr.write(`${COLORS.high}Metrics: not delivered (${metricsDelivery.reason}); scan results are unchanged.${COLORS.reset}\n`);
 
   return strictFailed ? 1 : exitCode;
 }
