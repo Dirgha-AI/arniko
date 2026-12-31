@@ -42,6 +42,29 @@ interface PoolArgs {
   trustedKeys: string[];
 }
 
+type PoolAction = 'publish' | 'verify' | 'query' | 'cost' | 'sample';
+const POOL_ACTIONS: PoolAction[] = ['publish', 'verify', 'query', 'cost', 'sample'];
+
+class PoolUsageError extends Error {}
+
+function usageError(message: string): never {
+  throw new PoolUsageError(message);
+}
+
+function requireValue(argv: string[], index: number, flag: string): string {
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith('-')) usageError(`Option ${flag} needs a value.`);
+  return value;
+}
+
+function requirePositiveInt(flag: string, raw: string): number {
+  const value = Number(raw);
+  if (!raw.trim() || !Number.isInteger(value) || value < 1) {
+    usageError(`Option ${flag} needs a positive whole number, got ${raw}.`);
+  }
+  return value;
+}
+
 function parsePoolArgs(argv: string[]): PoolArgs {
   const args: PoolArgs = {
     action: 'help',
@@ -63,98 +86,78 @@ function parsePoolArgs(argv: string[]): PoolArgs {
       .filter(Boolean),
   };
 
+  if (argv.length === 0 || (argv.length === 1 && argv[0] === 'help')) return args;
+  if (argv.some((arg) => arg === '--help' || arg === '-h')) return args;
+
+  let action: PoolAction | null = null;
   for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    const next = argv[i + 1];
+    const arg = argv[i] as string;
+    if (!arg.startsWith('-')) {
+      if (!POOL_ACTIONS.includes(arg as PoolAction)) {
+        usageError(`Unknown pool subcommand: ${arg}. Use one of: ${POOL_ACTIONS.join(', ')}.`);
+      }
+      if (action) usageError(`Unexpected argument: ${arg}. Pool takes one subcommand.`);
+      action = arg as PoolAction;
+      continue;
+    }
     switch (arg) {
-      case 'publish':
-      case 'verify':
-      case 'query':
-      case 'cost':
-      case 'sample':
-        args.action = arg;
-        break;
-      case '--help':
-      case '-h':
-        args.action = 'help';
-        break;
       case '--from':
-        if (next) {
-          args.from = resolve(next);
-          i++;
-        }
+        args.from = resolve(requireValue(argv, i, arg));
+        i++;
         break;
       case '--out':
-        if (next) {
-          args.out = resolve(next);
-          i++;
-        }
+        args.out = resolve(requireValue(argv, i, arg));
+        i++;
         break;
       case '--dir':
-        if (next) {
-          args.dir = resolve(next);
-          i++;
-        }
+        args.dir = resolve(requireValue(argv, i, arg));
+        i++;
         break;
       case '--issuer':
-        if (next) {
-          args.issuer = next;
-          i++;
-        }
+        args.issuer = requireValue(argv, i, arg);
+        i++;
         break;
       case '--sequence':
-        if (next) {
-          args.sequence = Number(next) || 1;
-          i++;
-        }
+        args.sequence = requirePositiveInt(arg, requireValue(argv, i, arg));
+        i++;
         break;
       case '--cve':
       case '--vulnerability':
-        if (next) {
-          args.vulnerability = next;
-          i++;
-        }
+        args.vulnerability = requireValue(argv, i, arg);
+        i++;
         break;
       case '--purl':
-        if (next) {
-          args.purl = next;
-          i++;
-        }
+        args.purl = requireValue(argv, i, arg);
+        i++;
         break;
       case '--state':
-        if (next) {
-          args.state = next;
-          i++;
-        }
+        args.state = requireValue(argv, i, arg);
+        i++;
         break;
       case '--limit':
-        if (next) {
-          args.limit = Number(next) || null;
-          i++;
-        }
+        args.limit = requirePositiveInt(arg, requireValue(argv, i, arg));
+        i++;
         break;
       case '--verify':
         args.verified = true;
         break;
       case '--key':
-        if (next) {
-          args.trustedKeys.push(next.trim());
-          i++;
-        }
+        args.trustedKeys.push(requireValue(argv, i, arg).trim());
+        i++;
         break;
       case '--records':
-        if (next) {
-          args.records = Number(next) || 1000;
-          i++;
-        }
+        args.records = requirePositiveInt(arg, requireValue(argv, i, arg));
+        i++;
         break;
       case '--json':
         args.json = true;
         break;
       default:
-        break;
+        usageError(`Unknown option for arniko pool: ${arg}.`);
     }
   }
+  if (!action) usageError(`Missing pool subcommand. Use one of: ${POOL_ACTIONS.join(', ')}.`);
+  args.action = action;
   return args;
 }
 
@@ -300,7 +303,15 @@ function writeSamples(out: string): string[] {
 }
 
 export async function handlePoolCommand(argv: string[]): Promise<number> {
-  const args = parsePoolArgs(argv);
+  let args: PoolArgs;
+  try {
+    args = parsePoolArgs(argv);
+  } catch (error) {
+    if (!(error instanceof PoolUsageError)) throw error;
+    console.error(`${RED}${error.message}${RESET}`);
+    console.error(`${DIM}Run 'arniko pool --help' for usage.${RESET}`);
+    return 2;
+  }
 
   if (args.action === 'help') {
     poolHelp();
