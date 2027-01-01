@@ -14,10 +14,9 @@ import { Tracer, normalizePath, stateLabel } from './trace.js';
 import { annotateFindings, summarize, type FindingLike, type GraphAnnotation } from './classify.js';
 import { languageReport, languageReportEntry, type LanguageReportEntry } from './language-maturity.js';
 import type { PathHop, ReachState, TraceResult } from './types.js';
+import { parseFlags, type FlagSchema, type FlagValue } from '../cli/flags.js';
 
-interface Flags {
-  [key: string]: string | boolean | string[];
-}
+type Flags = Record<string, FlagValue>;
 
 /**
  * Every flag `arniko graph` accepts.
@@ -45,64 +44,32 @@ const GRAPH_FLAGS = new Set([
   'help',
 ]);
 
-/** The unknown flags in an argument list, as written. */
-function unknownFlags(flags: Flags): string[] {
-  return Object.keys(flags)
-    .filter((key) => !GRAPH_FLAGS.has(key))
-    .map((key) => (key.length === 1 ? `-${key}` : `--${key}`));
-}
+/** Arity for each known option: booleans never consume, every other one needs a value. */
+const GRAPH_SCHEMA: FlagSchema = {
+  value: new Set([
+    'target',
+    't',
+    'db',
+    'graph-index',
+    'bind',
+    'bindings',
+    'limit',
+    'out',
+    'findings',
+    'cwe',
+    'finding',
+  ]),
+  boolean: new Set(['full', 'json', 'help']),
+  repeatable: new Set(['finding']),
+};
 
-function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
-  const flags: Flags = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (arg.startsWith('--')) {
-      const eq = arg.indexOf('=');
-      if (eq > 0) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-        continue;
-      }
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      // A lone `-` means stdin, which `--findings -` advertises.
-      if (next && (next === '-' || !next.startsWith('-'))) {
-        if (key === 'finding' || key === 'repo') {
-          const existing = flags[key];
-          if (Array.isArray(existing)) existing.push(next);
-          else flags[key] = [next];
-        } else {
-          flags[key] = next;
-        }
-        i += 1;
-      } else {
-        flags[key] = true;
-      }
-      continue;
-    }
-    if (arg.startsWith('-') && arg.length > 1) {
-      const next = argv[i + 1];
-      if (next && !next.startsWith('-')) {
-        flags[arg.slice(1)] = next;
-        i += 1;
-      } else {
-        flags[arg.slice(1)] = true;
-      }
-      continue;
-    }
-    positional.push(arg);
-  }
-  return { positional, flags };
-}
-
-function str(value: string | boolean | string[] | undefined): string | undefined {
+function str(value: FlagValue | undefined): string | undefined {
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) return value[value.length - 1];
   return undefined;
 }
 
-function bool(value: string | boolean | string[] | undefined): boolean {
+function bool(value: FlagValue | undefined): boolean {
   return value === true || value === 'true' || value === '1';
 }
 
@@ -236,11 +203,21 @@ function printLanguage(language: LanguageReportEntry): void {
 }
 
 export async function handleGraphCommand(argv: string[]): Promise<number> {
-  const { positional, flags } = parseFlags(argv);
-  const unknown = unknownFlags(flags);
-  if (unknown.length > 0) {
+  const { positional, flags, unknown, errors } = parseFlags(argv, GRAPH_SCHEMA);
+  if (unknown.length > 0 || errors.length > 0) {
     for (const flag of unknown) console.error(`arniko graph: unknown option '${flag}'`);
+    for (const error of errors) console.error(`arniko graph: ${error}`);
     console.error(`Known options: ${[...GRAPH_FLAGS].map((name) => `${name.length === 1 ? '-' : '--'}${name}`).join(', ')}`);
+    return 2;
+  }
+  const bind = str(flags.bind);
+  if (bind !== undefined && bind !== 'unique' && bind !== 'none') {
+    console.error(`arniko graph: --bind '${bind}' is not one of unique, none`);
+    return 2;
+  }
+  const rawLimit = str(flags.limit);
+  if (rawLimit !== undefined && !/^\d+$/.test(rawLimit)) {
+    console.error(`arniko graph: --limit '${rawLimit}' is not a non-negative integer`);
     return 2;
   }
   const sub = positional[0];

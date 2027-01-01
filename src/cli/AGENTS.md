@@ -31,6 +31,8 @@ the language name the engine adapter takes.
 zero keeps the engine's disabled value; a bad value is a usage error (exit 3)
 before any engine probe. The per-rule timeout is not the whole-process deadline.
 
+`flags.ts` holds the flag-arity table for delegated parsers: booleans never consume the next token, a missing value is a usage error, unknown flags are refused.
+
 `workflow.ts` holds the reusable scan-work scheduler. `parseJobs` accepts only
 positive safe integer text, and `runBounded` caps active work at the smaller of
 that value and the input count. Results retain input order rather than
