@@ -15,15 +15,12 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { canonicalJsonPretty } from '../contract/canonical.js';
+import { parseFlags, type FlagSchema, type FlagValue } from '../cli/flags.js';
 import { contractIssues } from '../contract/validate.js';
 import type { ContractDocument } from '../contract/types.js';
 import { censusOf } from './census.js';
 import { appendJournal, journalPath, readJournal, verifyJournal } from './journal.js';
 import { buildLoopReport, renderLoopReport, type LoopReport } from './report.js';
-
-interface Flags {
-  [key: string]: string | boolean | string[];
-}
 
 /** Every flag `arniko loop` accepts; anything else is refused before a report. */
 const LOOP_FLAGS = new Set([
@@ -40,46 +37,18 @@ const LOOP_FLAGS = new Set([
   'repo',
 ]);
 
-function unknown(flags: Flags): string[] {
-  return Object.keys(flags)
-    .filter((key) => !LOOP_FLAGS.has(key))
-    .map((key) => `--${key}`);
-}
+const LOOP_SCHEMA: FlagSchema = {
+  value: new Set(['base', 'base-commit', 'format', 'head', 'head-commit', 'journal', 'out', 'prefix', 'repo']),
+  boolean: new Set(['help', 'json']),
+};
 
-function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
-  const flags: Flags = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (arg.startsWith('--')) {
-      const eq = arg.indexOf('=');
-      if (eq > 0) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-        continue;
-      }
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next && !next.startsWith('-')) {
-        flags[key] = next;
-        i += 1;
-      } else {
-        flags[key] = true;
-      }
-      continue;
-    }
-    positional.push(arg);
-  }
-  return { positional, flags };
-}
-
-function str(value: string | boolean | string[] | undefined): string | undefined {
+function str(value: FlagValue | undefined): string | undefined {
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) return value[value.length - 1];
   return undefined;
 }
 
-function bool(value: string | boolean | string[] | undefined): boolean {
+function bool(value: FlagValue | undefined): boolean {
   return value === true || value === 'true' || value === '1';
 }
 
@@ -154,11 +123,16 @@ state needs, and nothing here applies one.`;
 }
 
 export async function handleLoopCommand(argv: string[]): Promise<number> {
-  const { positional, flags } = parseFlags(argv);
-  const rejected = unknown(flags);
-  if (rejected.length > 0) {
+  const { positional, flags, unknown: rejected, errors } = parseFlags(argv, LOOP_SCHEMA);
+  if (rejected.length > 0 || errors.length > 0) {
     for (const flag of rejected) console.error(`arniko loop: unknown option '${flag}'`);
+    for (const error of errors) console.error(`arniko loop: ${error}`);
     console.error(`Known options: ${[...LOOP_FLAGS].map((key) => `--${key}`).join(', ')}`);
+    return 2;
+  }
+  const requestedFormat = str(flags['format']);
+  if (requestedFormat !== undefined && requestedFormat !== 'json' && requestedFormat !== 'table') {
+    console.error(`arniko loop: --format '${requestedFormat}' is not one of json, table`);
     return 2;
   }
   const sub = positional[0];

@@ -16,46 +16,21 @@ import { loadCorpus } from './corpus.js';
 import { resolveGraphDir } from './graph-location.js';
 import { identifyRepository } from './identity.js';
 import { BANKING_PROFILE } from './sector.js';
+import { parseFlags, type FlagSchema, type FlagValue } from '../cli/flags.js';
 
 /** Where a caller points Arniko at the banking graph when nothing else says. */
 export const BANKING_GRAPH_ENV = BANKING_PROFILE.envVar;
 
-interface Flags {
-  [key: string]: string | boolean;
-}
+const BANKING_SCHEMA: FlagSchema = {
+  value: new Set(['scan', 'graph', 'target', 'repository', 'out', 'format']),
+  boolean: new Set(['help']),
+};
 
-function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
-  const flags: Flags = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (arg.startsWith('--')) {
-      const eq = arg.indexOf('=');
-      if (eq > 0) {
-        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-        continue;
-      }
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next && (next === '-' || !next.startsWith('-'))) {
-        flags[key] = next;
-        i += 1;
-      } else {
-        flags[key] = true;
-      }
-      continue;
-    }
-    positional.push(arg);
-  }
-  return { positional, flags };
-}
-
-function str(value: string | boolean | undefined): string | undefined {
+function str(value: FlagValue | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-function bool(value: string | boolean | undefined): boolean {
+function bool(value: FlagValue | undefined): boolean {
   return value === true || value === 'true';
 }
 
@@ -98,12 +73,24 @@ function writeJson(value: unknown): void {
 }
 
 export async function handleBankingCommand(argv: string[]): Promise<number> {
-  const { positional, flags } = parseFlags(argv);
+  const { positional, flags, unknown, errors } = parseFlags(argv, BANKING_SCHEMA);
+  if (unknown.length > 0 || errors.length > 0) {
+    for (const flag of unknown) process.stderr.write(`Unknown banking option: ${flag}\n`);
+    for (const error of errors) process.stderr.write(`${error}\n`);
+    process.stderr.write(`Run: arniko banking --help\n`);
+    return 1;
+  }
   const sub = positional[0];
 
   if (!sub || sub === 'help' || sub === '--help' || bool(flags.help)) {
     process.stdout.write(USAGE);
     return sub ? 0 : 1;
+  }
+
+  const format = str(flags.format);
+  if (format !== undefined && format !== 'table' && format !== 'json') {
+    process.stderr.write(`--format '${format}' is not one of table, json\n`);
+    return 1;
   }
 
   const located = resolveGraphDir('banking', str(flags.graph), BANKING_GRAPH_ENV, process.env[BANKING_GRAPH_ENV]);

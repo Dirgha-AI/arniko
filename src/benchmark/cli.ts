@@ -20,11 +20,10 @@ import { toSarif } from './sarif.js';
 import { SuiteError, runSuite, type SuiteResult } from './suiteRun.js';
 import { idsIn, loadSuite, suiteDirectory, type RuleConfiguration, type SuiteDescriptor } from './suite.js';
 import { canonicalJsonPretty } from '../contract/canonical.js';
+import { parseFlags, type FlagSchema, type FlagValue } from '../cli/flags.js';
 import type { BenchmarkResult, Detection } from './types.js';
 
-interface Flags {
-  [key: string]: string | boolean;
-}
+type Flags = Record<string, FlagValue>;
 
 /**
  * Every flag `arniko benchmark` accepts.
@@ -62,36 +61,39 @@ export const BENCHMARK_FLAGS = new Set([
   'verify-limit',
 ]);
 
-function unknown(flags: Flags): string[] {
-  return Object.keys(flags)
-    .filter((key) => !BENCHMARK_FLAGS.has(key))
-    .map((key) => `--${key}`);
-}
+/** Arity for each option: booleans never consume the next token. */
+const BENCHMARK_SCHEMA: FlagSchema = {
+  value: new Set([
+    'baseline',
+    'cache',
+    'configuration',
+    'corpus',
+    'format',
+    'from',
+    'from-dir',
+    'jobs',
+    'only',
+    'output',
+    'output-dir',
+    'report',
+    'rules',
+    'sample',
+    'seed',
+    'suite',
+    'target',
+    'verify-limit',
+  ]),
+  boolean: new Set(['all-configurations', 'allow-partial', 'help', 'keep', 'list-suites', 'no-graph', 'verify']),
+};
 
-function parse(argv: string[]): { flags: Flags } {
-  const flags: Flags = {};
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg) continue;
-    if (!arg.startsWith('--')) continue;
-    const eq = arg.indexOf('=');
-    if (eq > 0) {
-      flags[arg.slice(2, eq)] = arg.slice(eq + 1);
-      continue;
-    }
-    const key = arg.slice(2);
-    const next = argv[i + 1];
-    if (next && !next.startsWith('--')) {
-      flags[key] = next;
-      i += 1;
-    } else {
-      flags[key] = true;
-    }
-  }
-  return { flags };
-}
+/** Numeric options and the smallest value each accepts. */
+const NUMERIC_FLAGS: ReadonlyArray<readonly [string, number]> = [
+  ['jobs', 1],
+  ['sample', 0],
+  ['verify-limit', 1],
+];
 
-function str(value: string | boolean | undefined): string | undefined {
+function str(value: FlagValue | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
@@ -146,10 +148,24 @@ export function parseRuleRoots(argument: string): string[] {
 }
 
 export async function handleBenchmarkCommand(argv: string[]): Promise<number> {
-  const { flags } = parse(argv);
-  const rejected = unknown(flags);
-  if (rejected.length > 0) {
+  const { flags, unknown: rejected, errors } = parseFlags(argv, BENCHMARK_SCHEMA);
+  for (const [key, minimum] of NUMERIC_FLAGS) {
+    const raw = str(flags[key]);
+    if (raw !== undefined && (!/^\d+$/.test(raw) || Number(raw) < minimum)) {
+      errors.push(`--${key} '${raw}' is not an integer of at least ${minimum}`);
+    }
+  }
+  const seed = str(flags['seed']);
+  if (seed !== undefined && !/^-?\d+$/.test(seed)) {
+    errors.push(`--seed '${seed}' is not an integer`);
+  }
+  const format = str(flags['format']);
+  if (format !== undefined && format !== 'json' && format !== 'table' && format !== 'sarif') {
+    errors.push(`--format '${format}' is not one of json, table, sarif`);
+  }
+  if (rejected.length > 0 || errors.length > 0) {
     for (const flag of rejected) console.error(`arniko benchmark: unknown option '${flag}'`);
+    for (const error of errors) console.error(`arniko benchmark: ${error}`);
     console.error(`Known options: ${[...BENCHMARK_FLAGS].map((key) => `--${key}`).join(', ')}`);
     return 2;
   }
