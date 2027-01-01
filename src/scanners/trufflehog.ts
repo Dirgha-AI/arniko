@@ -276,8 +276,6 @@ export class TruffleHogScanner {
       leadingArgs = ['--', target];
     }
 
-    args.unshift(command, ...leadingArgs);
-
     for (const pattern of this.config.excludePaths ?? []) {
       args.push('--exclude-paths', pattern);
     }
@@ -285,7 +283,10 @@ export class TruffleHogScanner {
       args.push('--include-paths', pattern);
     }
 
-    return args;
+    // Every option has to precede `--`: after it trufflehog reads positional
+    // arguments only, so a flag placed after the target turns off `--json` and
+    // the run prints plain text instead of the JSON lines the parser expects.
+    return [command, ...args, ...leadingArgs];
   }
 
   /**
