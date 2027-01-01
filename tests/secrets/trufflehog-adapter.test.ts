@@ -79,20 +79,21 @@ describe('trufflehog target classification and argument safety', () => {
     const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments(
       'docker://alpine:3.19'
     );
-    expect(args.slice(0, 2)).toEqual(['docker', '--image=alpine:3.19']);
+    expect(args[0]).toBe('docker');
+    expect(args).toContain('--image=alpine:3.19');
   });
 
   it('does not classify a path containing the word docker as a Docker target', async () => {
     const scanner = new TruffleHogScanner({});
     const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('./docker/app');
     expect(args[0]).toBe('filesystem');
-    expect(args.slice(0, 3)).toEqual(['filesystem', '--', './docker/app']);
+    expect(args.slice(-2)).toEqual(['--', './docker/app']);
   });
 
   it('ends flag parsing before a target that starts with a dash', async () => {
     const scanner = new TruffleHogScanner({});
     const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('--only-verified');
-    expect(args.slice(0, 3)).toEqual(['filesystem', '--', '--only-verified']);
+    expect(args.slice(-2)).toEqual(['--', '--only-verified']);
   });
 
   it('does not turn a path such as repo.gitlab into a file:// git URL', async () => {
@@ -104,8 +105,22 @@ describe('trufflehog target classification and argument safety', () => {
   it('builds a proper file URL for a .git directory', async () => {
     const scanner = new TruffleHogScanner({});
     const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments('/tmp/repo.git');
-    expect(args.slice(0, 2)).toEqual(['git', '--']);
-    expect(args[2]).toMatch(/^file:\/\/.*\/tmp\/repo\.git$/);
+    expect(args[0]).toBe('git');
+    expect(args.slice(-2, -1)).toEqual(['--']);
+    expect(args.at(-1)).toMatch(/^file:\/\/.*\/tmp\/repo\.git$/);
+  });
+
+  it('puts every option before -- and the target last, so --json is parsed as a flag', async () => {
+    const scanner = new TruffleHogScanner({});
+    for (const target of ['./some/tree', '--only-verified', '/tmp/repo.git', 'docker://alpine:3.19']) {
+      const args = (scanner as unknown as { scanArguments(target: string): string[] }).scanArguments(target);
+      const separator = args.indexOf('--');
+      if (separator !== -1) {
+        expect(separator, `${target}: "--" must be the second-to-last argument`).toBe(args.length - 2);
+      }
+      expect(args).toContain('--json');
+      expect(args.indexOf('--json')).toBeLessThan(separator === -1 ? args.length : separator);
+    }
   });
 });
 
