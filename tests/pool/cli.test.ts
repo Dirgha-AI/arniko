@@ -144,6 +144,45 @@ describe('arniko pool', () => {
     expect(stderr).toMatch(/no signing seed/);
   });
 
+  it('rejects an unknown pool subcommand instead of printing help', () => {
+    const dir = scratch();
+    const candidates = join(dir, 'candidates');
+    const bundle = join(dir, 'bundle');
+    run(['pool', 'sample', '--out', candidates]);
+    run(['pool', 'publish', '--from', candidates, '--out', bundle]);
+
+    const mistyped = run(['pool', 'qurey', '--dir', bundle]);
+    expect(mistyped.status).toBe(2);
+    expect(mistyped.stdout).not.toMatch(/USAGE:/);
+    expect(mistyped.stderr).toMatch(/Unknown pool subcommand: qurey\. Use one of: publish, verify, query, cost, sample\./);
+    expect(mistyped.stderr).toMatch(/arniko pool --help/);
+  });
+
+  it('rejects an unknown pool option and a missing option value', () => {
+    const dir = scratch();
+    const candidates = join(dir, 'candidates');
+    const bundle = join(dir, 'bundle');
+    run(['pool', 'sample', '--out', candidates]);
+    run(['pool', 'publish', '--from', candidates, '--out', bundle]);
+
+    const unknownFlag = run(['pool', 'query', '--dir', bundle, '--formt', 'json']);
+    expect(unknownFlag.status).toBe(2);
+    expect(unknownFlag.stdout).toBe('');
+    expect(unknownFlag.stderr).toMatch(/Unknown option for arniko pool: --formt/);
+
+    const missingValue = run(['pool', 'query', '--dir']);
+    expect(missingValue.status).toBe(2);
+    expect(missingValue.stderr).toMatch(/Option --dir needs a value/);
+  });
+
+  it('still prints help for a bare invocation or an explicit help flag', () => {
+    const bare = run(['pool']);
+    expect(bare.status).toBe(0);
+    expect(bare.stdout).toMatch(/USAGE:/);
+    expect(run(['pool', 'query', '--help']).status).toBe(0);
+    expect(run(['pool', '--help']).stdout).toMatch(/USAGE:/);
+  });
+
   it('measures admission cost over the sample set', () => {
     const measured = run(['pool', 'cost', '--records', '3', '--json']);
     expect(measured.status).toBe(0);
