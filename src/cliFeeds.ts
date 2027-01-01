@@ -38,6 +38,17 @@ interface FeedsArgs {
   nvdSpacingMs: number | null;
 }
 
+class FeedsUsageError extends Error {}
+
+function parseSeconds(option: string, raw: string, allowZero: boolean): number {
+  const value = Number(raw);
+  if (raw.trim() === '' || !Number.isFinite(value) || value < 0 || (!allowZero && value === 0)) {
+    const expected = allowZero ? 'a number of seconds, zero or more' : 'a positive number of seconds';
+    throw new FeedsUsageError(`${option} expects ${expected}, got ${JSON.stringify(raw)}. Run \`arniko feeds --help\``);
+  }
+  return value;
+}
+
 function parseFeedsArgs(argv: string[]): FeedsArgs {
   const args: FeedsArgs = {
     action: 'status',
@@ -49,63 +60,67 @@ function parseFeedsArgs(argv: string[]): FeedsArgs {
     timeoutMs: 30_000,
     nvdSpacingMs: null,
   };
+  let action: 'status' | 'refresh' | null = null;
 
   for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
+    const arg = argv[i] ?? '';
     const next = argv[i + 1];
+    const takeValue = (): string => {
+      if (next === undefined || next.startsWith('-')) {
+        throw new FeedsUsageError(`${arg} needs a value. Run \`arniko feeds --help\``);
+      }
+      i++;
+      return next;
+    };
+
     switch (arg) {
-      case 'status':
-      case 'refresh':
-        args.action = arg;
-        break;
       case '--help':
       case '-h':
-        args.action = 'help';
+        return { ...args, action: 'help' };
+      case 'status':
+      case 'refresh':
+        if (action !== null && action !== arg) {
+          throw new FeedsUsageError(`feeds takes one action, not ${action} and ${arg}. Run \`arniko feeds --help\``);
+        }
+        action = arg;
         break;
       case '--cache':
-        if (next) {
-          args.cacheDir = next;
-          i++;
-        }
+        args.cacheDir = takeValue();
         break;
       case '--fixtures':
-        if (next) {
-          args.fixturesDir = resolve(next);
-          i++;
-        }
+        args.fixturesDir = resolve(takeValue());
         break;
-      case '--cve':
-        if (next) {
-          args.cves.push(...next.split(',').map((cve) => cve.trim()).filter(Boolean));
-          i++;
+      case '--cve': {
+        const cves = takeValue()
+          .split(',')
+          .map((cve) => cve.trim())
+          .filter(Boolean);
+        if (cves.length === 0) {
+          throw new FeedsUsageError('--cve needs at least one CVE id. Run `arniko feeds --help`');
         }
+        args.cves.push(...cves);
         break;
+      }
       case '--from-scan':
-        if (next) {
-          args.fromScan = resolve(next);
-          i++;
-        }
+        args.fromScan = resolve(takeValue());
         break;
       case '--json':
         args.json = true;
         break;
       case '--timeout':
-        if (next) {
-          args.timeoutMs = Number(next) * 1000 || 30_000;
-          i++;
-        }
+        args.timeoutMs = parseSeconds(arg, takeValue(), false) * 1000;
         break;
       case '--nvd-spacing':
-        if (next) {
-          args.nvdSpacingMs = Number(next) * 1000;
-          i++;
-        }
+        args.nvdSpacingMs = parseSeconds(arg, takeValue(), true) * 1000;
         break;
       default:
-        break;
+        if (arg.startsWith('-')) {
+          throw new FeedsUsageError(`unknown option ${arg}. Run \`arniko feeds --help\``);
+        }
+        throw new FeedsUsageError(`unknown action ${arg}; use one of: status, refresh. Run \`arniko feeds --help\``);
     }
   }
-  return args;
+  return { ...args, action: action ?? 'status' };
 }
 
 /** Every CVE a scan document mentions, so a refresh covers what a scan will ask about. */
@@ -132,8 +147,7 @@ function printStatuses(statuses: ReturnType<typeof feedStatuses>): void {
 }
 
 function feedsHelp(): void {
-  console.log(`
-${BOLD}arniko feeds${RESET} — the CISA KEV, FIRST EPSS and NVD snapshot the risk score reads
+  console.log(`\n${BOLD}arniko feeds${RESET} — the CISA KEV, FIRST EPSS and NVD snapshot the risk score reads
 
 ${BOLD}USAGE:${RESET}
   arniko feeds status [--cache <dir>] [--json]
@@ -174,7 +188,14 @@ ${BOLD}EXIT CODES${RESET}
 }
 
 export async function handleFeedsCommand(argv: string[]): Promise<number> {
-  const args = parseFeedsArgs(argv);
+  let args: FeedsArgs;
+  try {
+    args = parseFeedsArgs(argv);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`${RED}arniko feeds could not run: ${message}${RESET}`);
+    return 2;
+  }
 
   if (args.action === 'help') {
     feedsHelp();
