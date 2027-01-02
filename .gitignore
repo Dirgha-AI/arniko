@@ -66,3 +66,7 @@ tests/fixtures/polyglot/app/
 benchmark/rules/fixtures/arniko-secrets/
 benchmark/rules/fixtures/arniko-core-javascript/hardcoded-credentials.aws-key/
 benchmark/corpus/secrets/
+
+# Python bytecode from the R11 adjudicator.
+__pycache__/
+*.pyc
