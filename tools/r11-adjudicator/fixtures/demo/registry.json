@@ -1,0 +1,38 @@
+{
+ "families": {
+  "secrets": [
+   {
+    "class_id": "secrets.github",
+    "claims": [
+     {
+      "claim_id": "arniko.secret.github-token"
+     }
+    ]
+   }
+  ],
+  "SCA": [],
+  "IaC": [
+   {
+    "class_id": "iac.general_security",
+    "claims": [
+     {
+      "claim_id": "ARNIKO_DOCKER_LAST_USER_NOT_ROOT"
+     },
+     {
+      "claim_id": "ARNIKO_DOCKER_HEALTHCHECK"
+     }
+    ]
+   }
+  ],
+  "C-family SAST": [
+   {
+    "class_id": "sast.command-injection",
+    "claims": [
+     {
+      "claim_id": "arniko.command-injection.python"
+     }
+    ]
+   }
+  ]
+ }
+}
