@@ -246,10 +246,16 @@ database, and IaC checks cover seven frameworks.
 ## The opt-in extra pack: `arniko-extra`
 
 `rules/security-extra/` holds clean-room rules for classes the default packs do
-not cover in JavaScript and Python: `insecure-tls` (CWE-295) in both languages
-and `ssrf-request-url` (CWE-918) in JavaScript. The pack is bundled and offline
-but is not in `DEFAULT_RULE_SOURCES`, so the digests pinned by the published
-suite results do not move. Name it explicitly to run it:
+not cover in JavaScript and Python: `insecure-tls` (CWE-295) in both languages,
+`ssrf-request-url` (CWE-918) in JavaScript, and the swarm-defense rules for
+JavaScript and TypeScript that flag a quota or tenant key read from a
+client-supplied header, a rate limiter keyed on `req.ip`, `trust proxy` set to
+true, request data reaching `eval`/`new Function`/`vm.runInNewContext`, a
+non-constant-time `===` comparison of a request secret, `jwt.verify` with no
+algorithm allow-list or with expiry checking off, and an unbounded
+`Promise.all(items.map(...))` over request-sized input. The pack is bundled and
+offline but is not in `DEFAULT_RULE_SOURCES`, so the digests pinned by the
+published suite results do not move. Name it explicitly to run it:
 
 ```bash
 ARNIKO_RULES_SOURCES=arniko-extra arniko scan --target .

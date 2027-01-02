@@ -74,7 +74,7 @@ describe('the rule and language matrix', () => {
       expect(language.classes.length, language.language).toBeGreaterThan(0);
     }
     const extra = matrix.scanners['first-party-sast'].packs.find((pack) => pack.id === 'arniko-extra');
-    expect(extra?.version).toBe('1.0.0');
+    expect(extra?.version).toBe('1.1.0');
     expect(extra?.classes).toContain('insecure-tls');
     expect(extra?.classes).toContain('ssrf-request-url');
   });

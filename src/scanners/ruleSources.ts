@@ -362,7 +362,17 @@ export const RULE_SOURCES: Record<string, RuleSource> = {
     bundled: true,
     optIn: false,
     offline: 'available',
-    covers: ['insecure-tls', 'ssrf-request-url'],
+    covers: [
+      'insecure-tls',
+      'ssrf-request-url',
+      'swarm-jwt-weak-verify',
+      'swarm-ratelimit-client-ip',
+      'swarm-tenant-header-key',
+      'swarm-timing-unsafe-secret-compare',
+      'swarm-trust-proxy-true',
+      'swarm-unbounded-fanout',
+      'swarm-user-input-eval',
+    ],
   },
   'semgrep-security-audit': registrySource('semgrep-security-audit', 'Semgrep `p/security-audit`', 'p/security-audit', [
     'command-injection',

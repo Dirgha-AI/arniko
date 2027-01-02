@@ -57,7 +57,7 @@ describe('the arniko-extra pack describes itself', () => {
   it('carries the header a suite can cite and namespaced, unique rules', () => {
     const text = readFileSync(PACK, 'utf8');
     expect(/^# pack: (\S+)$/m.exec(text)?.[1]).toBe('arniko-extra');
-    expect(/^# version: (\d+\.\d+\.\d+)$/m.exec(text)?.[1]).toBe('1.0.0');
+    expect(/^# version: (\d+\.\d+\.\d+)$/m.exec(text)?.[1]).toBe('1.1.0');
     const all = rules();
     expect(all.length).toBeGreaterThanOrEqual(3);
     const ids = all.map((rule) => rule.id);
