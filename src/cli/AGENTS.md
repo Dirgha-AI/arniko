@@ -52,13 +52,7 @@ The table is the only place those names are written for completion. One source, 
 - **Every flag in the table is a flag the parser accepts.** A completion that
   suggests a flag the parser refuses sends the user into an exit 2. The test runs
   each one through the real binary.
-- **Central value options and per-command formats fail closed.** A missing or
-  invalid value for `--target`, `--tools`, `--framework`, `--token-price`,
-  `--prove-limit`, `--prove-timeout`, or `--graph-index` exits 3 before any
-  scanner runs; `sbom`, `cost`, and `iac` reject formats they do not write;
-  delegated commands with their own help pages (`energy`, `banking`, `rules`,
-  etc.) receive `--help`/`-h` directly; unknown top-level commands write
-  diagnostics to stderr only without dumping help to stdout.
+- **Central value options and per-command formats fail closed.** Missing or invalid values for `--target`, `--tools`, `--framework`, `--token-price`, `--prove-limit`, `--prove-timeout`, or `--graph-index` exit 3 before scanning; `sbom`, `cost`, and `iac` reject unsupported `--format` values; `energy`, `banking`, and `rules` receive `--help`/`-h`; unknown commands write to stderr only.
 - **A broken ignore rule is a named usage error, not a raw regex error.** A
   pattern that does not compile in `.semgrepignore`, an included file, a
   `.gitignore` file, `--exclude` or `--include` throws `TargetSelectionError`
@@ -70,9 +64,7 @@ The table is the only place those names are written for completion. One source, 
 - **Every command in the table appears in `arniko --help`, and every command in
   `--help` appears in the table.** Both directions, so a renamed command cannot
   leave a stale completion behind.
-- **A command whose parser accepts an unknown flag gets no flags in the table.**
-  `feeds`, `pool` and `energy` run with a mistyped flag today, so a completion
-  could not vouch for any of theirs. They complete by name only.
+- **A command whose parser skips central flag checks completes by name only** until its flags are verified against its own parser.
 - **An unknown shell is an error, not an empty file.** `arniko completion
   cmd.exe` exits 2 and prints why.
 - **The rendered files in `packaging/completions/` match the binary byte for
