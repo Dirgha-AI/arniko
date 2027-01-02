@@ -31,4 +31,10 @@ describe('check-no-mocks guard (WP-00)', () => {
     expect(result.status).toBe(0);
     expect(result.output).toContain('clean');
   });
+
+  it('refuses a protected path that does not exist instead of passing vacuously', () => {
+    const result = runGuard('tests/this-path-does-not-exist');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('refusing to pass');
+  });
 });
