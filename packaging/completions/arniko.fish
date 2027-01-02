@@ -29,6 +29,7 @@ complete -c arniko -n '__fish_use_subcommand' -a 'robotics' -d 'Supply-chain gat
 complete -c arniko -n '__fish_use_subcommand' -a 'operator' -d 'Watch ArnikoScan resources and post scan results on a Kubernetes cluster'
 complete -c arniko -n '__fish_use_subcommand' -a 'rules' -d 'Run every rule in a pack against its fixtures'
 complete -c arniko -n '__fish_use_subcommand' -a 'policy' -d 'Declarative gate over a findings document'
+complete -c arniko -n '__fish_use_subcommand' -a 'trace-scan' -d 'Assess an agent tool-audit JSONL trace and emit a signed TraceAssessment'
 complete -c arniko -n '__fish_use_subcommand' -a 'completion' -d 'Print the completion script for a shell'
 complete -c arniko -l help
 complete -c arniko -s h
@@ -198,5 +199,19 @@ complete -c arniko -n '__fish_seen_subcommand_from rules' -l format -x -a 'table
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l engine
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l timeout
 complete -c arniko -n '__fish_seen_subcommand_from rules' -l json
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l trace
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l db -r -F
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l task-type
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l principal
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l run-id
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l sign-key
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l key-id
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l baseline-bundle
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l baseline-pub
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l baseline-key-id
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l min-signals
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l out -r -F
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l verify
+complete -c arniko -n '__fish_seen_subcommand_from trace-scan' -l verify-pub
 complete -c arniko -n '__fish_seen_subcommand_from completion' -l shell -x -a 'bash zsh fish'
 complete -c arniko -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
