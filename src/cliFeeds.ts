@@ -218,7 +218,7 @@ export async function handleFeedsCommand(argv: string[]): Promise<number> {
           );
         }
       }
-      return statuses.some((status) => status.id !== 'nvd' && !['current', 'stale'].includes(status.state)) ? 1 : 0;
+      return statuses.some((status) => status.id !== 'nvd' && status.state !== 'current') ? 1 : 0;
     }
 
     const cves = [...args.cves, ...(args.fromScan ? cvesFromScanDocument(args.fromScan) : [])];

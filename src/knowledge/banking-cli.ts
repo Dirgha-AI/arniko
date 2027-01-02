@@ -23,7 +23,7 @@ export const BANKING_GRAPH_ENV = BANKING_PROFILE.envVar;
 
 const BANKING_SCHEMA: FlagSchema = {
   value: new Set(['scan', 'graph', 'target', 'repository', 'out', 'format']),
-  boolean: new Set(['help']),
+  boolean: new Set(['help', 'h']),
 };
 
 function str(value: FlagValue | undefined): string | undefined {
@@ -82,9 +82,10 @@ export async function handleBankingCommand(argv: string[]): Promise<number> {
   }
   const sub = positional[0];
 
-  if (!sub || sub === 'help' || sub === '--help' || bool(flags.help)) {
+  const askedHelp = sub === 'help' || sub === '--help' || bool(flags.help) || bool(flags.h);
+  if (!sub || askedHelp) {
     process.stdout.write(USAGE);
-    return sub ? 0 : 1;
+    return askedHelp ? 0 : 1;
   }
 
   const format = str(flags.format);

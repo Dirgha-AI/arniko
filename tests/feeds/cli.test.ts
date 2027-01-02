@@ -7,7 +7,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -114,5 +114,23 @@ describe('arniko feeds', () => {
     const failed = run(['feeds', 'status', 'refresh']);
     expect(failed.status).toBe(2);
     expect(failed.stderr).toMatch(/feeds takes one action/);
+  });
+
+  it('exits 1 when a cached feed snapshot is stale, matching its documented exit contract', () => {
+    const cache = join(scratch(), 'feeds');
+    const refreshed = run(['feeds', 'refresh', '--fixtures', FIXTURES, '--cache', cache]);
+    expect(refreshed.status).toBe(0);
+    const manifestPath = join(cache, 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      feeds: Record<string, { readAt?: string }>;
+    };
+    if (manifest.feeds['kev']) {
+      manifest.feeds['kev'].readAt = '2020-01-01T00:00:00.000Z';
+    }
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    const status = run(['feeds', 'status', '--cache', cache, '--json']);
+    expect(status.status).toBe(1);
+    const body = JSON.parse(status.stdout) as { feeds: Array<{ id: string; state: string }> };
+    expect(body.feeds.find((feed) => feed.id === 'kev')?.state).toBe('stale');
   });
 });
