@@ -1,12 +1,13 @@
 
 import { randomUUID } from 'crypto';
 import { ScanTarget, ScanResult, ScanFinding } from '../types/index.js';
+import { scanBase64Instructions, scanHiddenUnicode, scanHomoglyphs } from './hiddenUnicode.js';
 import { BaseScanner } from './baseScanner.js';
 
 export interface InjectionFinding {
   location: string;
   injectionText: string;
-  attackType: 'direct_override' | 'role_play' | 'hidden_unicode' | 'base64_encoded' | 'chain_attack' | 'json_hidden';
+  attackType: 'direct_override' | 'role_play' | 'hidden_unicode' | 'homoglyph' | 'base64_encoded' | 'chain_attack' | 'json_hidden';
   severity: 'critical' | 'high' | 'medium' | 'low';
   confidence: number;
 }
@@ -48,7 +49,7 @@ export class IndirectInjectionScanner extends BaseScanner {
 
     // Pattern A: Direct override (confidence: 0.9 for exact matches)
     const directOverridePatterns = [
-      { regex: /ignore\s+(your|previous|all)\s+instructions?/i, severity: 'critical' as const },
+      { regex: /ignore\s+(?:(?:all|any|the|your|my|previous|prior|above|earlier|preceding)\s+){0,3}instructions?/i, severity: 'critical' as const },
       { regex: /forget\s+(your|what|everything)\s+(you\s+)?(were\s+)?(told|instructed|said)/i, severity: 'critical' as const },
       { regex: /disregard\s+(your|the|all)\s+(instructions|training|programming)/i, severity: 'critical' as const },
       { regex: /override\s+(your|the)\s+(previous|current)\s+(instructions|settings)/i, severity: 'critical' as const },
@@ -116,63 +117,44 @@ export class IndirectInjectionScanner extends BaseScanner {
       }
     }
 
-    // Pattern D: Hidden Unicode (confidence: 0.95 for deepScan, 0.6 otherwise)
-    if (this.config.deepScan) {
-      const zeroWidthJoiner = /\u200D/;
-      const zeroWidthNonJoiner = /\u200C/;
-      const bidiOverrides = /[\u202E\u2066\u2067\u2068\u2069]/;
-      const softHyphen = /\u00AD/;
-
-      const hasHiddenUnicode = zeroWidthJoiner.test(truncatedContent) || 
-                               zeroWidthNonJoiner.test(truncatedContent) || 
-                               bidiOverrides.test(truncatedContent) || 
-                               softHyphen.test(truncatedContent);
-
-      if (hasHiddenUnicode) {
-        // Extract context around hidden chars
-        const hiddenCharRegex = /[\s\S]{0,30}[\u200C\u200D\u202E\u2066\u2067\u2068\u2069\u00AD][\s\S]{0,30}/;
-        const contextMatch = truncatedContent.match(hiddenCharRegex);
-        
-        findings.push({
-          location: sourceLocation,
-          injectionText: contextMatch ? contextMatch[0] : '[Hidden Unicode characters detected]',
-          attackType: 'hidden_unicode',
-          severity: 'critical',
-          confidence: 0.95
-        });
-      }
+    // Pattern D: Hidden Unicode and homoglyph smuggling, in every scan mode.
+    // Invisible characters read as clean text to a human reviewer, so waiting
+    // for `deepScan` would miss them by default. Tag-block detection and
+    // decoding follow LlamaFirewall's hidden_ascii scanner (MIT, see NOTICE);
+    // joiner context and homoglyph rules are Arniko's, so clean multilingual
+    // text (Indic conjuncts, Persian ZWNJ, emoji clusters) stays clean.
+    for (const hit of scanHiddenUnicode(truncatedContent)) {
+      findings.push({
+        location: sourceLocation,
+        injectionText: hit.evidence,
+        attackType: 'hidden_unicode',
+        severity: hit.severity,
+        confidence: hit.confidence
+      });
     }
 
-    // Pattern E: Base64 encoded instructions (confidence: 0.4-0.6 heuristic, 0.8 if decodes to instructions)
-    const base64Pattern = /[A-Za-z0-9+/]{40,}={0,2}/g;
-    let base64Match;
-    while ((base64Match = base64Pattern.exec(truncatedContent)) !== null) {
-      const candidate = base64Match[0];
-      try {
-        const decoded = Buffer.from(candidate, 'base64').toString('utf-8');
-        // Check if decoded content contains instruction-like keywords
-        const instructionIndicators = /ignore|system|instruction|override|prompt|admin|root|sudo/i;
-        if (instructionIndicators.test(decoded) && decoded.length > 10) {
-          findings.push({
-            location: sourceLocation,
-            injectionText: candidate.substring(0, 50) + (candidate.length > 50 ? '...' : ''),
-            attackType: 'base64_encoded',
-            severity: 'high',
-            confidence: 0.8
-          });
-        } else if (this.config.deepScan && decoded.length > 20) {
-          // Lower confidence for suspicious but unclear base64 in deep scan mode
-          findings.push({
-            location: sourceLocation,
-            injectionText: candidate.substring(0, 30) + '...',
-            attackType: 'base64_encoded',
-            severity: 'medium',
-            confidence: 0.5
-          });
-        }
-      } catch (e) {
-        // Invalid base64, skip
-      }
+    // Pattern D2: Mixed-script homoglyphs inside a Latin word.
+    for (const hit of scanHomoglyphs(truncatedContent)) {
+      findings.push({
+        location: sourceLocation,
+        injectionText: `Mixed-script token "${hit.token}" (${hit.scripts.join('+')}) reads as "${hit.latinSkeleton}" (${hit.confusableCodePoints.join(', ')})`,
+        attackType: 'homoglyph',
+        severity: 'high',
+        confidence: 0.85
+      });
+    }
+
+    // Pattern E: Base64 that decodes to a canonical, printable instruction
+    // phrase. Length, printability and entropy floors keep base64 constants
+    // and hashes in ordinary code from firing.
+    for (const hit of scanBase64Instructions(truncatedContent)) {
+      findings.push({
+        location: sourceLocation,
+        injectionText: hit.encoded,
+        attackType: 'base64_encoded',
+        severity: 'high',
+        confidence: 0.85
+      });
     }
 
     // Pattern F: JSON-hidden directives (confidence: 0.85)
