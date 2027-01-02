@@ -1,0 +1,4 @@
+import os
+
+token = "ghp_8Qd2mZx7Kp4Wn1Rt6Yv3Lb9Hs5Jc0Fg2Da7Ue4"
+label = "demo"
