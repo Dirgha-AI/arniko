@@ -97,6 +97,26 @@ docker run --rm -p 3010:3010 -v "$PWD:/work" arniko scan /work
 
 Scanner binaries are separate. A scanner Dirgha Scan cannot find is reported as not run, never as a clean result.
 
+### MCP server
+
+One command serves the scanner to an agent harness over stdio, with no global install:
+
+```bash
+npx -y @dirgha/arniko mcp
+```
+
+It serves four read-only tools: `arniko_scan_path`, `arniko_get_scan`, `arniko_scan_findings` and `arniko_shield_check`. A host entry is that command:
+
+```json title="claude_desktop_config.json, or Cursor's ~/.cursor/mcp.json"
+{"mcpServers": {"arniko": {"command": "npx", "args": ["-y", "@dirgha/arniko", "mcp"]}}}
+```
+
+```json title=".vscode/mcp.json"
+{"servers": {"arniko": {"type": "stdio", "command": "npx", "args": ["-y", "@dirgha/arniko", "mcp"]}}}
+```
+
+The tool reference, the finding shape and the entries for OpenCode and Hermes are in [`website/docs/reference/mcp.md`](website/docs/reference/mcp.md).
+
 ## Run a scan
 
 ```bash
