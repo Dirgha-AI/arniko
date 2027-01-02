@@ -461,14 +461,14 @@
         },
         {
           "id": "arniko-extra",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "source": "arniko-extra",
           "file": "rules/security-extra/security-extra.yml",
-          "rules": 3,
+          "rules": 10,
           "ruleCounts": {
-            "javascript": 2,
+            "javascript": 9,
             "python": 1,
-            "typescript": 2
+            "typescript": 9
           },
           "languages": [
             "javascript",
@@ -477,7 +477,14 @@
           ],
           "classes": [
             "insecure-tls",
-            "ssrf-request-url"
+            "ssrf-request-url",
+            "swarm-jwt-weak-verify",
+            "swarm-ratelimit-client-ip",
+            "swarm-tenant-header-key",
+            "swarm-timing-unsafe-secret-compare",
+            "swarm-trust-proxy-true",
+            "swarm-unbounded-fanout",
+            "swarm-user-input-eval"
           ]
         },
         {
@@ -639,7 +646,7 @@
             "arniko-core-javascript-gap",
             "arniko-extra"
           ],
-          "rules": 15,
+          "rules": 22,
           "classes": [
             "command-injection",
             "deserialization",
@@ -652,6 +659,13 @@
             "regex-injection",
             "sql-injection",
             "ssrf-request-url",
+            "swarm-jwt-weak-verify",
+            "swarm-ratelimit-client-ip",
+            "swarm-tenant-header-key",
+            "swarm-timing-unsafe-secret-compare",
+            "swarm-trust-proxy-true",
+            "swarm-unbounded-fanout",
+            "swarm-user-input-eval",
             "unsafe-formatstring",
             "weak-crypto"
           ]
@@ -718,6 +732,13 @@
             "sql-injection",
             "sqlalchemy-raw-sql",
             "ssrf-request-url",
+            "swarm-jwt-weak-verify",
+            "swarm-ratelimit-client-ip",
+            "swarm-tenant-header-key",
+            "swarm-timing-unsafe-secret-compare",
+            "swarm-trust-proxy-true",
+            "swarm-unbounded-fanout",
+            "swarm-user-input-eval",
             "trust-boundary",
             "weak-crypto",
             "weak-randomness",
@@ -782,7 +803,7 @@
             "arniko-core-javascript-gap",
             "arniko-extra"
           ],
-          "rules": 15,
+          "rules": 22,
           "classes": [
             "command-injection",
             "deserialization",
@@ -795,6 +816,13 @@
             "regex-injection",
             "sql-injection",
             "ssrf-request-url",
+            "swarm-jwt-weak-verify",
+            "swarm-ratelimit-client-ip",
+            "swarm-tenant-header-key",
+            "swarm-timing-unsafe-secret-compare",
+            "swarm-trust-proxy-true",
+            "swarm-unbounded-fanout",
+            "swarm-user-input-eval",
             "unsafe-formatstring",
             "weak-crypto"
           ]
@@ -849,6 +877,13 @@
         "sql-injection",
         "sqlalchemy-raw-sql",
         "ssrf-request-url",
+        "swarm-jwt-weak-verify",
+        "swarm-ratelimit-client-ip",
+        "swarm-tenant-header-key",
+        "swarm-timing-unsafe-secret-compare",
+        "swarm-trust-proxy-true",
+        "swarm-unbounded-fanout",
+        "swarm-user-input-eval",
         "template-injection",
         "trust-boundary",
         "unsafe-formatstring",

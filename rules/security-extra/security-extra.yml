@@ -1,5 +1,5 @@
 # pack: arniko-extra
-# version: 1.0.0
+# version: 1.1.0
 #
 # Clean-room first-party rules for classes the default packs do not cover in
 # JavaScript and Python. The pack is bundled and offline, and is opt-in: name it
@@ -102,3 +102,198 @@ rules:
           - pattern: https.get($URL, ...)
           - pattern: axios.get($URL, ...)
           - pattern: axios.post($URL, ...)
+
+  - id: arniko.swarm-tenant-header-key.javascript
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A quota or tenant key is read straight from a client-supplied header.
+      Any caller can send another tenant's value or rotate the header and get
+      a fresh allowance. Take the tenant from the authenticated session or
+      token and treat request headers as untrusted hints only.
+    metadata:
+      cwe: 'CWE-807: Reliance on Untrusted Inputs in a Security Decision'
+      owasp: 'A04:2021 - Insecure Design'
+      category: security
+      arniko.class: swarm-tenant-header-key
+      arniko.limitation: >-
+        Matches bracket reads of the x-tenant and x-dirgha-tenant request
+        headers. A header normalised through a helper, read through get() on a
+        header bag, or renamed by copy is not reported.
+      references: ['https://cwe.mitre.org/data/definitions/807.html']
+    patterns:
+      - pattern-either:
+          - pattern: '$REQ.headers["x-tenant"]'
+          - pattern: "$REQ.headers['x-tenant']"
+          - pattern: '$REQ.headers["x-dirgha-tenant"]'
+          - pattern: "$REQ.headers['x-dirgha-tenant']"
+
+  - id: arniko.swarm-ratelimit-client-ip.javascript
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The rate limiter keys on req.ip, which is the socket address or, behind
+      a proxy, whatever X-Forwarded-For claims. On a login or signup route a
+      caller rotates the value per request and multiplies their attempt
+      budget. Key on the account or credential the route verifies.
+    metadata:
+      cwe: 'CWE-770: Allocation of Resources Without Limits or Throttling'
+      owasp: 'A04:2021 - Insecure Design'
+      category: security
+      arniko.class: swarm-ratelimit-client-ip
+      arniko.limitation: >-
+        Matches an arrow function passed as keyGenerator that returns req.ip
+        or the x-forwarded-for header. A named function passed by reference, a
+        key built from req.socket, or a keyGenerator wrapped in another call is
+        not reported.
+      references: ['https://cwe.mitre.org/data/definitions/770.html']
+    patterns:
+      - pattern-either:
+          - pattern: 'keyGenerator: ($REQ) => $REQ.ip'
+          - pattern: 'keyGenerator: ($REQ) => $REQ.headers["x-forwarded-for"]'
+          - pattern: "keyGenerator: ($REQ) => $REQ.headers['x-forwarded-for']"
+
+  - id: arniko.swarm-trust-proxy-true.javascript
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      `trust proxy` set to true makes Express accept X-Forwarded-For from any
+      peer, so a caller picks the address req.ip reports. Rate limits, audit
+      entries and access checks built on req.ip then follow the request
+      header. Name the proxy hops or the proxy addresses explicitly.
+    metadata:
+      cwe: 'CWE-290: Authentication Bypass by Spoofing'
+      owasp: 'A04:2021 - Insecure Design'
+      category: security
+      arniko.class: swarm-trust-proxy-true
+      arniko.limitation: >-
+        Matches app.set("trust proxy", true) on any object named by $APP. A
+        trust proxy value read from configuration at run time, or set through
+        a helper, is not reported.
+      references: ['https://cwe.mitre.org/data/definitions/290.html']
+    patterns:
+      - pattern-either:
+          - pattern: '$APP.set("trust proxy", true)'
+          - pattern: "$APP.set('trust proxy', true)"
+
+  - id: arniko.swarm-user-input-eval.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+    severity: ERROR
+    message: >-
+      Request data reaches eval, new Function or vm.runInNewContext. A caller
+      sends code the process runs with its own privileges. Parse the value as
+      data with a schema and call a fixed function for the operation the route
+      offers.
+    metadata:
+      cwe: 'CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code (Eval Injection)'
+      owasp: 'A03:2021 - Injection'
+      category: security
+      arniko.class: swarm-user-input-eval
+      arniko.limitation: >-
+        Sources are the query, body, params and headers of the request object
+        and sinks are eval, new Function, vm.runInNewContext and
+        vm.runInThisContext. A value passed through another file or reassigned
+        from a helper is not followed.
+      references: ['https://cwe.mitre.org/data/definitions/95.html']
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.params.$FIELD
+          - pattern: $REQ.headers.$FIELD
+    pattern-sinks:
+      - pattern-either:
+          - pattern: 'eval($CODE)'
+          - pattern: 'new Function($CODE)'
+          - pattern: 'new Function($CODE, ...)'
+          - pattern: 'vm.runInNewContext($CODE, ...)'
+          - pattern: 'vm.runInThisContext($CODE, ...)'
+
+  - id: arniko.swarm-timing-unsafe-secret-compare.javascript
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A secret or API key from a request header is compared with ===. The
+      comparison stops at the first differing byte, which lets a caller
+      recover the value byte by byte from timing. Compare fixed-length
+      buffers with crypto.timingSafeEqual.
+    metadata:
+      cwe: 'CWE-208: Observable Timing Discrepancy'
+      owasp: 'A07:2021 - Identification and Authentication Failures'
+      category: security
+      arniko.class: swarm-timing-unsafe-secret-compare
+      arniko.limitation: >-
+        Matches === between a request authorization or x-api-key header and a
+        value. A comparison split across two statements, wrapped in a helper,
+        or written with == is not reported.
+      references: ['https://cwe.mitre.org/data/definitions/208.html']
+    patterns:
+      - pattern-either:
+          - pattern: '$REQ.headers.authorization === $SECRET'
+          - pattern: '$SECRET === $REQ.headers.authorization'
+          - pattern: '$REQ.headers["authorization"] === $SECRET'
+          - pattern: '$SECRET === $REQ.headers["authorization"]'
+          - pattern: '$REQ.headers["x-api-key"] === $SECRET'
+          - pattern: '$SECRET === $REQ.headers["x-api-key"]'
+
+  - id: arniko.swarm-jwt-weak-verify.javascript
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      jwt.verify is called without an algorithm allow-list, or with expiry
+      checking turned off. Without algorithms the library accepts any
+      algorithm the key can be used with, and ignoreExpiration lets a stale
+      token keep working. Pass algorithms and leave expiry verification on.
+    metadata:
+      cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+      owasp: 'A02:2021 - Cryptographic Failures'
+      category: security
+      arniko.class: swarm-jwt-weak-verify
+      arniko.limitation: >-
+        Matches a two-argument jwt.verify call or one whose options object sets
+        ignoreExpiration to true. Options assembled in a variable, or a
+        verification wrapped in a helper library, are not reported.
+      references: ['https://cwe.mitre.org/data/definitions/345.html']
+    patterns:
+      - pattern-either:
+          - pattern: 'jwt.verify($TOKEN, $KEY)'
+          - pattern: 'jwt.verify($TOKEN, $KEY, {..., ignoreExpiration: true, ...})'
+
+  - id: arniko.swarm-unbounded-fanout.javascript
+    languages: [javascript, typescript]
+    mode: taint
+    options:
+      taint_intrafile: true
+    severity: WARNING
+    message: >-
+      A request-sized array is passed to Promise.all(items.map(...)), so one
+      caller starts as many concurrent operations as they send items. Cap the
+      slice length before fanning out and reject request bodies above the
+      limit.
+    metadata:
+      cwe: 'CWE-770: Allocation of Resources Without Limits or Throttling'
+      owasp: 'A04:2021 - Insecure Design'
+      category: security
+      arniko.class: swarm-unbounded-fanout
+      arniko.limitation: >-
+        Sources are the query, body and params of the request object and sinks
+        are Promise.all and Promise.allSettled over .map(). A .slice() call on
+        the array is treated as a bound; a bound applied by a loop or an
+        earlier mutation is not followed.
+      references: ['https://cwe.mitre.org/data/definitions/770.html']
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query.$FIELD
+          - pattern: $REQ.body.$FIELD
+          - pattern: $REQ.params.$FIELD
+    pattern-sinks:
+      - pattern-either:
+          - pattern: 'Promise.all($ITEMS.map($F))'
+          - pattern: 'Promise.allSettled($ITEMS.map($F))'
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: '$ITEMS.slice($START, $END)'
+
