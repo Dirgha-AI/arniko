@@ -63,6 +63,55 @@ one works.
 
 ## Connecting a harness
 
+One command runs the server from npm, with no checkout:
+
+```bash
+npx -y @dirgha/arniko mcp
+```
+
+Every host entry below is that command. Claude Desktop and Cursor read `mcpServers`, VS Code reads `servers`, OpenCode reads `mcp`, and Hermes reads `mcp_servers` in its YAML config.
+
+```json title="claude_desktop_config.json, or ~/.cursor/mcp.json"
+{
+  "mcpServers": {
+    "arniko": {
+      "command": "npx",
+      "args": ["-y", "@dirgha/arniko", "mcp"]
+    }
+  }
+}
+```
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "arniko": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@dirgha/arniko", "mcp"]
+    }
+  }
+}
+```
+
+```json title="opencode.json"
+{
+  "mcp": {
+    "arniko": {
+      "type": "local",
+      "command": ["npx", "-y", "@dirgha/arniko", "mcp"]
+    }
+  }
+}
+```
+
+```yaml title="Hermes ~/.hermes/config.yaml"
+mcp_servers:
+  arniko:
+    command: npx
+    args: ["-y", "@dirgha/arniko", "mcp"]
+```
+
 From a checkout, build first and point the command at the build.
 
 ```json title="~/.dirgha/mcp.json"
@@ -74,20 +123,6 @@ From a checkout, build first and point the command at the build.
   }
 }
 ```
-
-```json title="claude_desktop_config.json"
-{
-  "mcpServers": {
-    "arniko": {
-      "command": "node",
-      "args": ["/path/to/arniko/dist/cli.js", "mcp"]
-    }
-  }
-}
-```
-
-The package is published to npm, so `npx -y @dirgha/arniko mcp` is the shorter
-form.
 
 ## Index location
 
