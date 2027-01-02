@@ -51,9 +51,9 @@ export interface CompletionSources {
 /**
  * Flags whose value list is narrower for one command than for the rest.
  *
- * `sbom` writes CycloneDX and SPDX, not the nine report formats, and it accepts
- * any name without refusing it. Offering it all nine would suggest a value that
- * produces a different file from the one the user asked for.
+ * `sbom` writes CycloneDX and SPDX, not the nine report formats, and refuses
+ * any other `--format` name. Offering only the formats it accepts avoids
+ * suggesting values the command rejects.
  */
 const COMMAND_VALUES: Record<string, Record<string, readonly string[]>> = {
   sbom: { '--format': ['cyclonedx-json', 'spdx-json'] },

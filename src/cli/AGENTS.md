@@ -52,6 +52,13 @@ The table is the only place those names are written for completion. One source, 
 - **Every flag in the table is a flag the parser accepts.** A completion that
   suggests a flag the parser refuses sends the user into an exit 2. The test runs
   each one through the real binary.
+- **Central value options and per-command formats fail closed.** A missing or
+  invalid value for `--target`, `--tools`, `--framework`, `--token-price`,
+  `--prove-limit`, `--prove-timeout`, or `--graph-index` exits 3 before any
+  scanner runs; `sbom`, `cost`, and `iac` reject formats they do not write;
+  delegated commands with their own help pages (`energy`, `banking`, `rules`,
+  etc.) receive `--help`/`-h` directly; unknown top-level commands write
+  diagnostics to stderr only without dumping help to stdout.
 - **A broken ignore rule is a named usage error, not a raw regex error.** A
   pattern that does not compile in `.semgrepignore`, an included file, a
   `.gitignore` file, `--exclude` or `--include` throws `TargetSelectionError`

@@ -51,6 +51,10 @@ function parseFlags(argv: string[]): { positional: string[]; flags: Flags; unkno
       }
       continue;
     }
+    if (arg === '-h') {
+      flags['help'] = true;
+      continue;
+    }
     if (arg.startsWith('-') && arg.length > 1) {
       unknown.push(arg);
       continue;

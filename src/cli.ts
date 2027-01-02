@@ -585,16 +585,25 @@ function parseArgs(): ParsedArgs {
         result.help = true;
         break;
       case '--tools':
-        if (nextArg) {
-          result.tools = nextArg.split(',').map(t => t.trim());
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
+          const parsedTools = nextArg.split(',').map(t => t.trim()).filter(Boolean);
+          if (parsedTools.length > 0) {
+            result.tools = parsedTools;
+          } else if (!SELF_PARSING.has(result.command ?? '')) {
+            result.errors.push('--tools needs a comma-separated scanner list, e.g. --tools opengrep,arniko-secrets');
+          }
           i++;
+        } else if (!SELF_PARSING.has(result.command ?? '')) {
+          result.errors.push('--tools needs a comma-separated scanner list, e.g. --tools opengrep,arniko-secrets');
         }
         break;
       case '--target':
-        if (nextArg) {
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
           result.target = nextArg;
           result.targetGiven = true;
           i++;
+        } else if (!SELF_PARSING.has(result.command ?? '')) {
+          result.errors.push('--target needs a file or directory path, e.g. --target ./src');
         }
         break;
       case '--image':
@@ -608,27 +617,35 @@ function parseArgs(): ParsedArgs {
         }
         break;
       case '--finding':
-        if (nextArg) {
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
           result.finding = nextArg;
           i++;
+        } else {
+          result.errors.push('--finding needs a finding file path or id');
         }
         break;
       case '--cwe':
-        if (nextArg) {
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
           result.cwe = nextArg;
           i++;
+        } else {
+          result.errors.push('--cwe needs a CWE identifier, e.g. --cwe CWE-89');
         }
         break;
       case '--graph-state':
-        if (nextArg) {
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
           result.graphState = nextArg;
           i++;
+        } else {
+          result.errors.push('--graph-state needs a reachability state');
         }
         break;
       case '--graph-reason':
-        if (nextArg) {
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
           result.graphReason = nextArg;
           i++;
+        } else {
+          result.errors.push('--graph-reason needs a reason string');
         }
         break;
       case '--format': {
@@ -760,9 +777,17 @@ function parseArgs(): ParsedArgs {
         result.all = true;
         break;
       case '--framework':
-        if (nextArg && (IAC_FRAMEWORKS as readonly string[]).includes(nextArg)) {
-          result.framework = nextArg;
+        if (nextArg && !nextArg.startsWith('-')) {
+          if ((IAC_FRAMEWORKS as readonly string[]).includes(nextArg)) {
+            result.framework = nextArg;
+          } else {
+            result.errors.push(
+              `--framework ${nextArg} is not a supported IaC framework; use one of: ${IAC_FRAMEWORKS.join(', ')}`,
+            );
+          }
           i++;
+        } else {
+          result.errors.push(`--framework needs an IaC framework (${IAC_FRAMEWORKS.join(', ')})`);
         }
         break;
       case '--check':
@@ -1000,30 +1025,50 @@ function parseArgs(): ParsedArgs {
         result.prove = true;
         break;
       case '--prove-limit':
-        if (nextArg && !nextArg.startsWith('-')) {
-          const limit = parseInt(nextArg, 10);
-          result.proveLimit = Number.isFinite(limit) && limit >= 0 ? limit : 5;
+        if (nextArg && (!nextArg.startsWith('-') || /^-\d+(\.\d+)?$/.test(nextArg))) {
+          const limit = Number(nextArg);
+          if (/^\d+$/.test(nextArg) && Number.isSafeInteger(limit)) {
+            result.proveLimit = limit;
+          } else {
+            result.errors.push(`--prove-limit needs a non-negative integer, got '${nextArg}'`);
+          }
           i++;
+        } else {
+          result.errors.push('--prove-limit needs a non-negative integer, e.g. --prove-limit 5');
         }
         break;
       case '--prove-timeout':
-        if (nextArg && !nextArg.startsWith('-')) {
+        if (nextArg && (!nextArg.startsWith('-') || /^-\d+(\.\d+)?$/.test(nextArg))) {
           const seconds = Number(nextArg);
-          result.proveTimeoutMs = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 60_000;
+          if (nextArg.trim().length > 0 && Number.isFinite(seconds) && seconds > 0) {
+            result.proveTimeoutMs = Math.round(seconds * 1000);
+          } else {
+            result.errors.push(`--prove-timeout needs a positive number of seconds, got '${nextArg}'`);
+          }
           i++;
+        } else {
+          result.errors.push('--prove-timeout needs a positive number of seconds, e.g. --prove-timeout 60');
         }
         break;
       case '--graph-index':
-        if (nextArg && !nextArg.startsWith('-')) {
+        if (nextArg && nextArg.trim().length > 0 && !nextArg.startsWith('-')) {
           result.graphIndex = nextArg;
           i++;
+        } else if (!SELF_PARSING.has(result.command ?? '')) {
+          result.errors.push('--graph-index needs a database file path');
         }
         break;
       case '--token-price':
-        if (nextArg) {
-          const price = parseFloat(nextArg);
-          result.tokenPrice = Number.isFinite(price) && price >= 0 ? price : null;
+        if (nextArg && nextArg.trim().length > 0 && (!nextArg.startsWith('-') || /^-\d+(\.\d+)?$/.test(nextArg))) {
+          const price = Number(nextArg);
+          if (Number.isFinite(price) && price >= 0) {
+            result.tokenPrice = price;
+          } else {
+            result.errors.push(`--token-price needs a non-negative number (USD per million tokens), got '${nextArg}'`);
+          }
           i++;
+        } else {
+          result.errors.push('--token-price needs a non-negative number (USD per million tokens), e.g. --token-price 3.0');
         }
         break;
       case '--diff':
@@ -2754,6 +2799,12 @@ function resolveSbomDestination(args: ParsedArgs, defaultName: string): string |
 
 // Handle cost command: predict time and tokens before anything runs.
 async function handleCost(args: ParsedArgs): Promise<number> {
+  if (args.formatGiven && args.format !== 'table' && args.format !== 'json') {
+    console.error(
+      `${COLORS.critical}Error: ${args.format} is not a cost preview format. This command writes table or json.${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
   const target = resolve(args.target);
   // The same definition of --all the scan uses, so the preview prices the run a
   // user would actually start and not one that skips a scanner at the last step —
@@ -2850,9 +2901,15 @@ async function handleSbom(args: ParsedArgs): Promise<number> {
   // `--format` is one flag for every command, so a name typed here that this
   // command does not write is a refusal rather than a CycloneDX document under
   // another name.
-  if (args.format === 'md') {
+  if (
+    args.formatGiven &&
+    args.format !== 'cyclonedx-json' &&
+    args.format !== 'spdx-json' &&
+    args.format !== 'spdx'
+  ) {
+    const hint = args.format === 'md' ? '; `arniko compliance` writes Markdown' : '';
     console.error(
-      `${COLORS.critical}Error: md is not an SBOM format. This command writes cyclonedx-json or spdx-json; \`arniko compliance\` writes Markdown.${COLORS.reset}`,
+      `${COLORS.critical}Error: ${args.format} is not an SBOM format. This command writes cyclonedx-json or spdx-json${hint}.${COLORS.reset}`,
     );
     return 2;
   }
@@ -2938,6 +2995,12 @@ function resolveSbomTimestamp(args: ParsedArgs): Date {
  * to parse has not run.
  */
 async function handleIac(args: ParsedArgs): Promise<number> {
+  if (args.formatGiven && args.format !== 'table' && args.format !== 'json') {
+    console.error(
+      `${COLORS.critical}Error: ${args.format} is not an IaC format. This command writes table or json.${COLORS.reset}`,
+    );
+    return SCAN_EXIT.usage;
+  }
   const target = resolve(args.target);
   const framework = args.framework as IacFramework | undefined;
 
@@ -3859,7 +3922,7 @@ function ciSuppressErrors(args: ParsedArgs): boolean {
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics', 'energy', 'banking', 'rules']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -4366,7 +4429,7 @@ async function main(): Promise<void> {
         break;
       default:
         console.error(`Unknown command: ${args.command}`);
-        showHelp();
+        console.error('Run "arniko --help" for the full command list.');
         exitCode = 1;
     }
   } catch (error) {
