@@ -33,6 +33,7 @@ _arniko() {
     'operator:Watch ArnikoScan resources and post scan results on a Kubernetes cluster'
     'rules:Run every rule in a pack against its fixtures'
     'policy:Declarative gate over a findings document'
+    'trace-scan:Assess an agent tool-audit JSONL trace and emit a signed TraceAssessment'
     'completion:Print the completion script for a shell'
   )
 
@@ -97,6 +98,7 @@ _arniko() {
     operator) flags=(--namespace --once --interval --api-url --token --ca-file --insecure --help -h --version -v);;
     rules) flags=(--format --engine --timeout --json --help -h --version -v);;
     policy) flags=( --help -h --version -v);;
+    trace-scan) flags=(--trace --db --task-type --principal --run-id --sign-key --key-id --baseline-bundle --baseline-pub --baseline-key-id --min-signals --out --verify --verify-pub --help -h --version -v);;
     completion) flags=(--shell --help -h --version -v);;
   esac
 

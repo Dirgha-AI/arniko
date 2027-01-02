@@ -1,30 +1,43 @@
-# `src/monitors/` — runtime governance
+# `src/monitors/` — runtime governance and trace assessments
 
 ## Purpose
 
-Runtime/agent behaviour monitoring: an eBPF analyzer and loader, and a governance
-module that compares an agent's actions against a learned baseline.
+Runtime and agent behaviour monitoring:
 
-**Nothing here is wired.** No file in `src/` imports this directory, no test
-covers it, and no shipped command reaches it. Treat it as scaffolding awaiting a
-decision, not as a capability.
+- `runtimeGovernance.ts` — fail-closed `node:sqlite` per-task behavioural
+  baselines with Ed25519 signed bundle export/import and bounded rolling-window
+  loop detection (WP-B1).
+- `traceBridge.ts` — converts Dirgha tool-audit JSONL traces into structured
+  `AgentTrace` + `ToolCall` inputs, runs `AgenticSecurityScanner` alongside
+  `RuntimeGovernanceMonitor` (`learningMode: false`), and emits Ed25519-signed
+  `TraceAssessment` JSON for Lokahi policy consumption, wired via
+  `arniko trace-scan` (WP-B2).
+- `ebpf/` — eBPF analyzer and loader scaffolding. **Still unwired.** No shipped
+  command attaches eBPF probes; keep it unadvertised until wired and tested.
 
 ## Invariants
 
-- **Unwired code makes no claim.** It is not in the README's capability table, not
-  in a release note, and not in a coverage floor.
-- **A baseline is data, not a policy.** The governance module may raise an alert
-  from a deviation; it may not block an action without a recorded reason.
-- **eBPF loading requires privileges the product does not assume.** A loader that
-  cannot attach must report why, never silently do nothing.
+- **Arniko recommends and proves; Lokahi decides and logs.** `traceBridge.ts`
+  emits signed `TraceAssessment` evidence (`allow`, `warn`, or `pause`). It
+  never autonomously terminates a live agent loop; Lokahi enforces pauses only
+  under operator-configured signed manifest policy.
+- **No single lexical heuristic can recommend pause.** A lone goal-divergence
+  heuristic (`AGENTIC-A1-001` or `AGENTIC-A1-002`) yields `warn`. Recommending
+  `pause` requires at least `minSignalsForPause` (default 2) actionable signals
+  including at least one non-lexical behavioural signal.
+- **Fail closed on storage, parsing, and signatures.** `BaselineStore` refuses
+  `:memory:` without `testOnlyMemory: true` and throws `BaselineStoreError` on
+  unwritable paths. Malformed JSONL lines throw `TraceParseError`. Unsigned or
+  tampered baseline bundles and assessments are rejected.
+- **eBPF loading requires privileges the product does not assume.** A loader
+  that cannot attach must report why, never silently do nothing.
 
 ## Tests
 
-The five conditions a module must meet to count as tested are in
-`docs/testing.md`; the floor, where one exists, is in `vitest.config.ts`.
-
-None. `tests/` has no file that imports `src/monitors/`. This is recorded in
-`docs/testing.md` and in the defect register.
+Zero-mock real SQLite, Ed25519, and built-CLI subprocess tests live in
+`tests/monitors/runtimeGovernance.test.ts` and
+`tests/monitors/traceBridge.test.ts`. Both are guarded by WP-00
+`scripts/check-no-mocks.sh`.
 
 ## Owner
 
@@ -32,8 +45,7 @@ Department 8 — Enterprise readiness.
 
 ## Never
 
-- Never describe runtime monitoring as available while this directory has no
+- Never mock SQLite, Ed25519 signing, or subprocesses in `tests/monitors/`.
+- Never allow a single lexical heuristic to emit `suggested_action: "pause"`.
+- Never claim eBPF monitoring is active while `src/monitors/ebpf/` has no
   caller.
-- Never extend it without wiring it to a command or a route and testing it
-  through that caller.
-- Never claim an eBPF attach succeeded on the strength of an empty event stream.

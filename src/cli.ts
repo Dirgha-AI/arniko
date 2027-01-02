@@ -1365,6 +1365,7 @@ ${COLORS.bold}COMMANDS:${COLORS.reset}
   check     Write, lint, test and run your own checks (arniko check --help)
   rules     Rule packs: run every rule against its fixtures
   policy    Declarative gate over a findings document: check, baseline
+  trace-scan Assess an agent tool-audit JSONL trace and emit a signed TraceAssessment
 
 ${COLORS.bold}OPTIONS:${COLORS.reset}
   --version, -v          Show version number
@@ -3922,7 +3923,7 @@ function ciSuppressErrors(args: ParsedArgs): boolean {
 }
 
 /** Commands that register subcommands and print their own help. */
-const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics', 'energy', 'banking', 'rules']);
+const SELF_HELPING = new Set(['graph', 'loop', 'benchmark', 'feeds', 'pool', 'bundle', 'deps', 'operator', 'check', 'licenses', 'aggregate', 'policy', 'robotics', 'energy', 'banking', 'rules', 'trace-scan']);
 
 
 // Where the advisory database lives. `arniko deps update` writes it and
@@ -4237,6 +4238,7 @@ const SELF_PARSING = new Set([
   'aggregate',
   'policy',
   'robotics',
+  'trace-scan',
 ]);
 
 async function main(): Promise<void> {
@@ -4405,6 +4407,9 @@ async function main(): Promise<void> {
         break;
       case 'policy':
         exitCode = await (await import('./policy/cli.js')).handlePolicyCommand(process.argv.slice(3));
+        break;
+      case 'trace-scan':
+        exitCode = await (await import('./cli/traceScan.js')).handleTraceScanCommand(process.argv.slice(3));
         break;
       case 'robotics':
         exitCode = await (await import('./robotics/cli.js')).handleRoboticsCommand(process.argv.slice(3));

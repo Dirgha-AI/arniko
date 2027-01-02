@@ -26,7 +26,7 @@ _arniko() {
   esac
 
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance annex iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking robotics operator rules policy completion --help -h --version -v" -- "$cur") )
+    COMPREPLY=( $(compgen -W "scan cost sbom licenses shield compliance annex iac context ci pre-commit deps mcp lsp verify check dashboard graph benchmark feeds pool bundle loop aggregate energy banking robotics operator rules policy trace-scan completion --help -h --version -v" -- "$cur") )
     return 0
   fi
 
@@ -67,6 +67,7 @@ _arniko() {
     operator) opts="--namespace --once --interval --api-url --token --ca-file --insecure" ;;
     rules) opts="--format --engine --timeout --json" ;;
     policy) opts="" ;;
+    trace-scan) opts="--trace --db --task-type --principal --run-id --sign-key --key-id --baseline-bundle --baseline-pub --baseline-key-id --min-signals --out --verify --verify-pub" ;;
     completion) opts="--shell" ;;
   esac
 
