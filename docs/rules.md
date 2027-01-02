@@ -246,16 +246,17 @@ database, and IaC checks cover seven frameworks.
 ## The opt-in extra pack: `arniko-extra`
 
 `rules/security-extra/` holds clean-room rules for classes the default packs do
-not cover in JavaScript and Python: `insecure-tls` (CWE-295) in both languages,
-`ssrf-request-url` (CWE-918) in JavaScript, and the swarm-defense rules for
-JavaScript and TypeScript that flag a quota or tenant key read from a
-client-supplied header, a rate limiter keyed on `req.ip`, `trust proxy` set to
-true, request data reaching `eval`/`new Function`/`vm.runInNewContext`, a
-non-constant-time `===` comparison of a request secret, `jwt.verify` with no
-algorithm allow-list or with expiry checking off, and an unbounded
+not cover in JavaScript and Python. `insecure-tls` (CWE-295) covers both
+languages and `ssrf-request-url` (CWE-918) covers JavaScript. The swarm-defense
+rules for JavaScript and TypeScript flag seven weaknesses. They flag a quota or
+tenant key read from a client-supplied header. They flag a rate limiter keyed
+on `req.ip` and `trust proxy` set to true. They flag request data reaching
+`eval`, `new Function` or `vm.runInNewContext`. They flag a non-constant-time
+`===` comparison of a request secret. They flag `jwt.verify` with no algorithm
+allow-list or with expiry checking off. They flag an unbounded
 `Promise.all(items.map(...))` over request-sized input. The pack is bundled and
-offline but is not in `DEFAULT_RULE_SOURCES`, so the digests pinned by the
-published suite results do not move. Name it explicitly to run it:
+offline, but it is not in `DEFAULT_RULE_SOURCES`. The digests pinned by the
+published suite results therefore do not move. Name it explicitly to run it:
 
 ```bash
 ARNIKO_RULES_SOURCES=arniko-extra arniko scan --target .
