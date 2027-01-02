@@ -67,18 +67,13 @@ happened: it found something, it ran and found nothing, or it broke.
 
 ## Hidden-Unicode heuristics
 
-- **Hidden-Unicode, homoglyph and base64-phrase detection runs in every scan
-  mode, never only under `deepScan`.** `src/scanners/hiddenUnicode.ts` flags
-  Unicode tag blocks (U+E0000–U+E007F, decoded to ASCII), bidi controls
-  (U+202A–U+202E, U+2066–U+2069), interlinear annotation anchors, invisible
-  format controls, soft-hyphen runs and mixed-script homoglyphs inside Latin
-  words. A joiner (ZWJ/ZWNJ) fires only outside emoji clusters, Indic conjuncts
-  after a virama and same-script letter pairs, so Persian ZWNJ, Hindi ZWJ
-  conjuncts and emoji families stay clean. Base64 fires only when a canonical,
-  printable, high-enough-entropy encoding decodes to an instruction phrase.
-  Gate receipts: `tests/scanners/hidden-unicode.test.ts` (200 clean samples,
-  200 injected samples, WP-B5). Tag-block detection and decoding follow
-  LlamaFirewall's MIT hidden_ascii scanner (see NOTICE).
+`src/scanners/hiddenUnicode.ts` runs in every scan mode (not only under `deepScan`):
+tag blocks (U+E0000-U+E007F, decoded), bidi controls, interlinear anchors, invisible
+format controls, soft-hyphen runs, mixed-script homoglyphs. Joiners fire only outside
+emoji clusters, Indic conjuncts after a virama and same-script letter pairs; base64
+fires only when a canonical, printable, high-entropy encoding decodes to an
+instruction phrase. Gate: `tests/scanners/hidden-unicode.test.ts` (WP-B5); tag logic
+follows LlamaFirewall's MIT hidden_ascii scanner (see NOTICE).
 
 ## Tests
 
