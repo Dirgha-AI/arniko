@@ -44,6 +44,17 @@ header in its own file and its `metadata.arniko.source` names the file
 it came from. Ids, messages, metadata and fixtures were rewritten for
 this product.
 
+The hidden-Unicode detectors in `src/scanners/hiddenUnicode.ts` follow the
+hidden_ascii rule of LlamaFirewall
+(https://github.com/meta-llama/PurpleLlama/tree/main/LlamaFirewall),
+Copyright (c) Meta Platforms, Inc. and affiliates, licensed under the MIT
+licence. The Unicode tag block range U+E0000–U+E007F and its tag-to-ASCII
+decoding are taken from `hidden_ascii_scanner.py`. The format-control, bidi,
+joiner-context, homoglyph and base64-phrase rules are Arniko's own: the
+multilingual allowlists (emoji clusters, Indic conjuncts after a virama,
+Arabic-script ZWNJ) and the instruction-phrase list have no upstream
+counterpart. No Llama model weights are used or distributed.
+
 Permission is hereby granted, free of charge, to any person obtaining a
 copy of this software and associated documentation files (the
 "Software"), to deal in the Software without restriction, including

@@ -65,6 +65,16 @@ happened: it found something, it ran and found nothing, or it broke.
   reports `skipped` with the licence named. A missing licence record is not
   permission. An unrecognised deployment value throws at startup.
 
+## Hidden-Unicode heuristics
+
+`src/scanners/hiddenUnicode.ts` runs in every scan mode (not only under `deepScan`):
+tag blocks (U+E0000-U+E007F, decoded), bidi controls, interlinear anchors, invisible
+format controls, soft-hyphen runs, mixed-script homoglyphs. Joiners fire only outside
+emoji clusters, Indic conjuncts after a virama and same-script letter pairs; base64
+fires only when a canonical, printable, high-entropy encoding decodes to an
+instruction phrase. Gate: `tests/scanners/hidden-unicode.test.ts` (WP-B5); tag logic
+follows LlamaFirewall's MIT hidden_ascii scanner (see NOTICE).
+
 ## Tests
 
 The five conditions a module must meet to count as tested are in
